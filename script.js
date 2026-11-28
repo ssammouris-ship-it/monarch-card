@@ -4874,6 +4874,118 @@
   });
   setTimeout(injectAuthBox, 900);
 })();
+/* === النظام الهجين للندرة: الترتيب داخل كل أنمي + ترقية تلقائية === */
+(function initHybridAnimeRaritySystem() {
+  const TIER_VAL = (typeof RANK_POWER !== "undefined" && RANK_POWER)
+    ? RANK_POWER
+    : { N: 1, C: 2, R: 3, SR: 4, SSR: 5, UR: 6, SP: 7 };
+
+  const baseClassify = typeof classifyStrictRarity === "function" ? classifyStrictRarity : null;
+  const animeBoostByKey = new Map();
+  let lastCatalogSize = -1;
+
+  function pickHigher(r1, r2) {
+    const a = r1 || "N";
+    const b = r2 || "N";
+    return (TIER_VAL[b] || 0) > (TIER_VAL[a] || 0) ? b : a;
+  }
+
+  function makeCharKey(ch) {
+    if (!ch) return "";
+    const name = String(ch.name || "").trim().toLowerCase();
+    const anime = String(ch.anime || "").trim().toLowerCase();
+    return name ? (name + "|" + anime) : "";
+  }
+
+  function rebuildHybridRanks(force) {
+    if (typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") {
+      return;
+    }
+    if (!force && characterCatalog.size === lastCatalogSize) return;
+    lastCatalogSize = characterCatalog.size;
+
+    const groups = new Map();
+    characterCatalog.forEach((c) => {
+      if (!c || !c.name) return;
+      const animeKey = String(c.anime || "").trim().toLowerCase();
+      if (!animeKey || animeKey === "anime legend" || animeKey === "unknown") return;
+      if (!groups.has(animeKey)) groups.set(animeKey, []);
+      groups.get(animeKey).push(c);
+    });
+
+    animeBoostByKey.clear();
+
+    groups.forEach((chars) => {
+      chars.sort((a, b) => Number(b.favorites || b.favourites || 0) - Number(a.favorites || a.favourites || 0));
+      const topFav = Number(chars[0]?.favorites || chars[0]?.favourites || 0);
+      const top3Sum = chars.slice(0, 3).reduce((s, x) => s + Number(x.favorites || x.favourites || 0), 0);
+
+      const isMajorAnime = topFav >= 10000 || top3Sum >= 20000;
+      const isMediumAnime = !isMajorAnime && (topFav >= 1500 || top3Sum >= 3500);
+      const isNotableAnime = !isMajorAnime && !isMediumAnime && topFav >= 400;
+
+      chars.forEach((c, idx) => {
+        const rank = idx + 1;
+        const favs = Number(c.favorites || c.favourites || 0);
+        let boost = null;
+
+        if (isMajorAnime) {
+          if (rank === 1 && favs >= 8000) boost = "SP";
+          else if (rank === 2 && favs >= 1200) boost = "UR";
+          else if (rank <= 7 && favs >= 350) boost = "SSR";
+        } else if (isMediumAnime) {
+          if (rank === 1 && favs >= 1500) boost = "UR";
+          else if (rank <= 6 && favs >= 300) boost = "SSR";
+        } else if (isNotableAnime) {
+          if (rank <= 3 && favs >= 300) boost = "SSR";
+          else if (rank <= 6 && favs >= 120) boost = "SR";
+        }
+
+        if (boost) {
+          const key = makeCharKey(c);
+          if (key) animeBoostByKey.set(key, pickHigher(animeBoostByKey.get(key), boost));
+          if (c.id != null) {
+            const idKey = "id:" + String(c.id);
+            animeBoostByKey.set(idKey, pickHigher(animeBoostByKey.get(idKey), boost));
+          }
+        }
+      });
+    });
+
+    let catalogChanged = 0;
+    characterCatalog.forEach((c) => {
+      if (!c) return;
+      const nextR = classifyStrictRarity(c);
+      const finalR = pickHigher(c.rarity, nextR);
+      if (finalR !== c.rarity) {
+        c.rarity = finalR;
+        catalogChanged++;
+      }
+    });
+
+    if (catalogChanged > 0 || force) {
+      if (typeof normalizeAndDedupeInventory === "function") {
+        normalizeAndDedupeInventory(false);
+      }
+      if (typeof saveState === "function") saveState();
+      if (typeof renderInventory === "function") renderInventory();
+      if (typeof renderCodex === "function") renderCodex();
+    }
+  }
+
+  if (baseClassify) {
+    classifyStrictRarity = function (ch) {
+      const baseR = baseClassify(ch);
+      if (!ch) return baseR;
+      const byId = ch.id != null ? animeBoostByKey.get("id:" + String(ch.id)) : null;
+      const byKey = animeBoostByKey.get(makeCharKey(ch));
+      return pickHigher(baseR, pickHigher(byId, byKey));
+    };
+  }
+
+  setTimeout(() => rebuildHybridRanks(true), 600);
+  setInterval(() => rebuildHybridRanks(false), 4000);
+})();
 
 })();
 
