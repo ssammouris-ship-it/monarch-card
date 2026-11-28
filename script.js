@@ -267,20 +267,23 @@
     const hasCombatStory = COMBAT_STORY_RE.test(story);
     const isCombat = !isBlockedAnime && (hasCombatGenre || hasCombatStory);
 
-    if (isCombat) {
-      if (favs >= 18000) return "SP";
-      if (favs >= 9000) return "UR";
-      if (favs >= 3500) return "SSR";
-      if (favs >= 1800) return "SR";
-      if (favs >= 800) return "R";
-      if (favs >= 300) return "C";
-      return "N";
-    }
-
-    if (favs >= 12000) return "SR";
-    if (favs >= 3500) return "R";
-    if (favs >= 900) return "C";
+      if (isCombat) {
+    if (favs >= 14000) return "SP";
+    if (favs >= 5500) return "UR";
+    if (favs >= 1800) return "SSR";
+    if (favs >= 700) return "SR";
+    if (favs >= 280) return "R";
+    if (favs >= 100) return "C";
     return "N";
+  }
+
+  if (favs >= 10000) return "UR";
+  if (favs >= 2200) return "SSR";
+  if (favs >= 850) return "SR";
+  if (favs >= 320) return "R";
+  if (favs >= 110) return "C";
+  return "N";
+
   }
 
   /* =========================================================
