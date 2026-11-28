@@ -4859,7 +4859,7 @@
 
   setInterval(() => {
     if (currentUser && !isBusy) uploadProgress(false);
-  }, 15000);
+  }, 60000);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden" && currentUser) {
@@ -4874,7 +4874,7 @@
   });
   setTimeout(injectAuthBox, 900);
 })();
-/* === النظام الهجين للندرة: الترتيب داخل كل أنمي + ترقية تلقائية === */
+/* === النظام الهجين للندرة (نسخة خفيفة وسريعة بدون لاغ) === */
 (function initHybridAnimeRaritySystem() {
   const TIER_VAL = (typeof RANK_POWER !== "undefined" && RANK_POWER)
     ? RANK_POWER
@@ -4883,6 +4883,7 @@
   const baseClassify = typeof classifyStrictRarity === "function" ? classifyStrictRarity : null;
   const animeBoostByKey = new Map();
   let lastCatalogSize = -1;
+  let isRunning = false;
 
   function pickHigher(r1, r2) {
     const a = r1 || "N";
@@ -4891,26 +4892,45 @@
   }
 
   function makeCharKey(ch) {
-    if (!ch) return "";
-    const name = String(ch.name || "").trim().toLowerCase();
-    const anime = String(ch.anime || "").trim().toLowerCase();
-    return name ? (name + "|" + anime) : "";
+    if (!ch || !ch.name) return "";
+    return String(ch.name).trim().toLowerCase() + "|" + String(ch.anime || "").trim().toLowerCase();
+  }
+
+  function getBoost(ch) {
+    if (!ch) return null;
+    const byId = ch.id != null ? animeBoostByKey.get("id:" + String(ch.id)) : null;
+    const byKey = animeBoostByKey.get(makeCharKey(ch));
+    return byId || byKey ? pickHigher(byId, byKey) : null;
+  }
+
+  if (baseClassify) {
+    classifyStrictRarity = function (ch) {
+      const baseR = baseClassify(ch);
+      const boost = getBoost(ch);
+      return boost ? pickHigher(baseR, boost) : baseR;
+    };
   }
 
   function rebuildHybridRanks(force) {
-    if (typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") {
+    if (isRunning || typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") {
       return;
     }
-    if (!force && characterCatalog.size === lastCatalogSize) return;
-    lastCatalogSize = characterCatalog.size;
+    const curSize = characterCatalog.size;
+    if (!force && curSize - lastCatalogSize < 60) return;
+
+    isRunning = true;
+    lastCatalogSize = curSize;
 
     const groups = new Map();
+    const allChars = [];
     characterCatalog.forEach((c) => {
       if (!c || !c.name) return;
+      allChars.push(c);
       const animeKey = String(c.anime || "").trim().toLowerCase();
       if (!animeKey || animeKey === "anime legend" || animeKey === "unknown") return;
-      if (!groups.has(animeKey)) groups.set(animeKey, []);
-      groups.get(animeKey).push(c);
+      let arr = groups.get(animeKey);
+      if (!arr) { arr = []; groups.set(animeKey, arr); }
+      arr.push(c);
     });
 
     animeBoostByKey.clear();
@@ -4924,7 +4944,9 @@
       const isMediumAnime = !isMajorAnime && (topFav >= 1500 || top3Sum >= 3500);
       const isNotableAnime = !isMajorAnime && !isMediumAnime && topFav >= 400;
 
-      chars.forEach((c, idx) => {
+      const limit = Math.min(chars.length, 7);
+      for (let idx = 0; idx < limit; idx++) {
+        const c = chars[idx];
         const rank = idx + 1;
         const favs = Number(c.favorites || c.favourites || 0);
         let boost = null;
@@ -4949,42 +4971,56 @@
             animeBoostByKey.set(idKey, pickHigher(animeBoostByKey.get(idKey), boost));
           }
         }
-      });
-    });
-
-    let catalogChanged = 0;
-    characterCatalog.forEach((c) => {
-      if (!c) return;
-      const nextR = classifyStrictRarity(c);
-      const finalR = pickHigher(c.rarity, nextR);
-      if (finalR !== c.rarity) {
-        c.rarity = finalR;
-        catalogChanged++;
       }
     });
 
-    if (catalogChanged > 0 || force) {
-      if (typeof normalizeAndDedupeInventory === "function") {
-        normalizeAndDedupeInventory(false);
+    let ptr = 0;
+    const CHUNK = 350;
+    function processChunk() {
+      const end = Math.min(ptr + CHUNK, allChars.length);
+      for (; ptr < end; ptr++) {
+        const c = allChars[ptr];
+        const boost = getBoost(c);
+        if (!c._hybridChecked) {
+          c.rarity = pickHigher(c.rarity, classifyStrictRarity(c));
+          c._hybridChecked = true;
+        } else if (boost) {
+          c.rarity = pickHigher(c.rarity, boost);
+        }
       }
-      if (typeof saveState === "function") saveState();
-      if (typeof renderInventory === "function") renderInventory();
-      if (typeof renderCodex === "function") renderCodex();
+
+      if (ptr < allChars.length) {
+        setTimeout(processChunk, 20);
+        return;
+      }
+
+      let invUpgraded = false;
+      if (typeof state !== "undefined" && Array.isArray(state.inventory)) {
+        for (let i = 0; i < state.inventory.length; i++) {
+          const item = state.inventory[i];
+          if (!item) continue;
+          const cat = characterCatalog.get(item.charId || item.id);
+          const targetR = cat ? cat.rarity : classifyStrictRarity(item);
+          if ((TIER_VAL[targetR] || 0) > (TIER_VAL[item.rarity || "N"] || 0)) {
+            invUpgraded = true;
+            break;
+          }
+        }
+      }
+
+      if (invUpgraded) {
+        if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
+        if (typeof saveState === "function") saveState();
+        if (typeof renderInventory === "function") renderInventory();
+      }
+      isRunning = false;
     }
+
+    setTimeout(processChunk, 30);
   }
 
-  if (baseClassify) {
-    classifyStrictRarity = function (ch) {
-      const baseR = baseClassify(ch);
-      if (!ch) return baseR;
-      const byId = ch.id != null ? animeBoostByKey.get("id:" + String(ch.id)) : null;
-      const byKey = animeBoostByKey.get(makeCharKey(ch));
-      return pickHigher(baseR, pickHigher(byId, byKey));
-    };
-  }
-
-  setTimeout(() => rebuildHybridRanks(true), 600);
-  setInterval(() => rebuildHybridRanks(false), 4000);
+  setTimeout(() => rebuildHybridRanks(true), 2000);
+  setInterval(() => rebuildHybridRanks(false), 30000);
 })();
 
 })();
