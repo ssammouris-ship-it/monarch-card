@@ -430,6 +430,7 @@
       apps: [{}],
       initializeApp: function () { return {}; },
       database: function () { return { ref: function () { return fakeRef; } }; },
+      auth: function () { return { currentUser: null, onAuthStateChanged: function () {} }; },
       analytics: function () { return {}; }
     };
   }
