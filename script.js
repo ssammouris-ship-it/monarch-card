@@ -4605,6 +4605,273 @@
   // توسيع هادئ للكتالوج في الخلفية كل 25 ثانية بدون إرهاق الهاتف
   setTimeout(() => loadNextCatalogBatch(false), 6000);
   setInterval(() => loadNextCatalogBatch(false), 25000);
+  /* === نظام الحسابات والحفظ السحابي التلقائي (Firebase Auth) === */
+(function initCloudAccountSystem() {
+  let currentUser = null;
+  let lastUploadedJson = "";
+  let isBusy = false;
+
+  function getAuth() {
+    if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+      return firebase.auth();
+    }
+    return null;
+  }
+
+  function getDb() {
+    if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
+      return firebase.database();
+    }
+    if (typeof db !== "undefined" && db && typeof db.ref === "function") {
+      return db;
+    }
+    return null;
+  }
+
+  function cleanStateForCloud() {
+    return JSON.parse(JSON.stringify(state || {}));
+  }
+
+  function saveLocally() {
+    if (typeof flushSaveNow === "function") flushSaveNow();
+    else if (typeof saveState === "function") saveState();
+  }
+
+  function translateAuthError(err) {
+    const code = (err && err.code) ? err.code : "";
+    if (code.includes("email-already-in-use")) return "❌ هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول.";
+    if (code.includes("invalid-email")) return "❌ صيغة البريد الإلكتروني غير صحيحة.";
+    if (code.includes("weak-password")) return "❌ كلمة المرور ضعيفة (6 أحرف على الأقل).";
+    if (code.includes("wrong-password") || code.includes("user-not-found") || code.includes("invalid-credential")) {
+      return "❌ البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+    }
+    if (code.includes("network-request-failed")) return "⚠️ لا يوجد اتصال بالإنترنت حالياً.";
+    return "❌ حدث خطأ، تأكد من البيانات والاتصال بالإنترنت.";
+  }
+
+  async function uploadProgress(force) {
+    if (!currentUser || !navigator.onLine) return false;
+    const database = getDb();
+    if (!database) return false;
+
+    const snapshotObj = cleanStateForCloud();
+    const json = JSON.stringify(snapshotObj);
+    if (!force && json === lastUploadedJson) return true;
+
+    try {
+      await database.ref("users/" + currentUser.uid).update({
+        saveData: snapshotObj,
+        email: currentUser.email || "",
+        lastSeen: Date.now()
+      });
+      lastUploadedJson = json;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function pullCloudProgress(uid) {
+    const database = getDb();
+    if (!database) return null;
+    const snap = await database.ref("users/" + uid + "/saveData").once("value");
+    return snap.exists() ? snap.val() : null;
+  }
+
+  function setStatus(msg, color) {
+    const el = document.getElementById("cloudAuthStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.style.color = color || "#94a3b8";
+  }
+
+  function renderAuthBox() {
+    const box = document.getElementById("cloudAuthBox");
+    if (!box) return;
+
+    const btnBase = "flex:1;padding:9px 10px;border-radius:8px;font-weight:700;font-size:0.82rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
+
+    if (currentUser) {
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:6px;">☁️ الحساب محمي ومحفوظ سحابياً</div>
+        <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px;word-break:break-all;">📧 ${currentUser.email}</div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCloudSyncNow" type="button" style="${btnBase}">حفظ الآن</button>
+          <button id="btnCloudLogout" type="button" style="${btnBase}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">تسجيل الخروج</button>
+        </div>
+        <div id="cloudAuthStatus" style="margin-top:6px;font-size:0.76rem;min-height:16px;"></div>
+      `;
+
+      box.querySelector("#btnCloudSyncNow").addEventListener("click", async () => {
+        setStatus("⏳ جارٍ الحفظ على السيرفر...", "#94a3b8");
+        const ok = await uploadProgress(true);
+        setStatus(ok ? "✅ تم حفظ تقدمك وبطاقاتك بنجاح." : "❌ تعذر الحفظ، تحقق من الإنترنت.", ok ? "#4ade80" : "#f87171");
+      });
+
+      box.querySelector("#btnCloudLogout").addEventListener("click", async () => {
+        const auth = getAuth();
+        if (!auth) return;
+        setStatus("⏳ جارٍ الحفظ والخروج...", "#94a3b8");
+        await uploadProgress(true);
+        localStorage.removeItem("monarch_auth_uid");
+        await auth.signOut();
+        currentUser = null;
+        lastUploadedJson = "";
+        renderAuthBox();
+        if (typeof showToast === "function") showToast("تم تسجيل الخروج بنجاح");
+      });
+      return;
+    }
+
+    box.innerHTML = `
+      <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">☁️ حفظ الحساب سحابياً</div>
+      <div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;">اربط حسابك لحماية بطاقاتك وجواهرك واسترجاعها من أي هاتف.</div>
+      <input id="cloudEmailInput" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
+        style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
+      <input id="cloudPassInput" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password"
+        style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
+      <div style="display:flex;gap:8px;">
+        <button id="btnCloudLogin" type="button" style="${btnBase}background:rgba(148,163,184,0.22);border-color:rgba(148,163,184,0.45);">تسجيل الدخول</button>
+        <button id="btnCloudRegister" type="button" style="${btnBase}">إنشاء حساب</button>
+      </div>
+      <div id="cloudAuthStatus" style="margin-top:6px;font-size:0.76rem;min-height:16px;"></div>
+    `;
+
+    const emailEl = box.querySelector("#cloudEmailInput");
+    const passEl = box.querySelector("#cloudPassInput");
+
+    box.querySelector("#btnCloudRegister").addEventListener("click", async () => {
+      if (isBusy) return;
+      const auth = getAuth();
+      if (!auth || typeof auth.createUserWithEmailAndPassword !== "function") {
+        setStatus("⚠️ تعذر الاتصال بخدمة الحسابات.", "#fbbf24");
+        return;
+      }
+      const email = emailEl.value.trim();
+      const pass = passEl.value;
+      if (!email || pass.length < 6) {
+        setStatus("⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.", "#fbbf24");
+        return;
+      }
+
+      isBusy = true;
+      setStatus("⏳ جارٍ إنشاء الحساب وحفظ بطاقاتك...", "#94a3b8");
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        currentUser = cred.user;
+        localStorage.setItem("monarch_auth_uid", currentUser.uid);
+        await uploadProgress(true);
+        renderAuthBox();
+        setStatus("✅ تم إنشاء الحساب وحفظ تقدمك بنجاح!", "#4ade80");
+        if (typeof showToast === "function") showToast("✅ تم ربط حسابك السحابي بنجاح");
+      } catch (err) {
+        setStatus(translateAuthError(err), "#f87171");
+      } finally {
+        isBusy = false;
+      }
+    });
+
+    box.querySelector("#btnCloudLogin").addEventListener("click", async () => {
+      if (isBusy) return;
+      const auth = getAuth();
+      if (!auth || typeof auth.signInWithEmailAndPassword !== "function") {
+        setStatus("⚠️ تعذر الاتصال بخدمة الحسابات.", "#fbbf24");
+        return;
+      }
+      const email = emailEl.value.trim();
+      const pass = passEl.value;
+      if (!email || !pass) {
+        setStatus("⚠️ أدخل البريد الإلكتروني وكلمة المرور.", "#fbbf24");
+        return;
+      }
+
+      isBusy = true;
+      setStatus("⏳ جارٍ تسجيل الدخول واسترجاع بياناتك...", "#94a3b8");
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        currentUser = cred.user;
+        localStorage.setItem("monarch_auth_uid", currentUser.uid);
+
+        const cloudData = await pullCloudProgress(currentUser.uid);
+        if (cloudData && typeof cloudData === "object") {
+          Object.assign(state, cloudData);
+          saveLocally();
+          lastUploadedJson = JSON.stringify(cleanStateForCloud());
+          setStatus("✅ تم استرجاع حسابك! جارٍ تحديث اللعبة...", "#4ade80");
+          setTimeout(() => location.reload(), 900);
+        } else {
+          await uploadProgress(true);
+          renderAuthBox();
+          setStatus("✅ تم الدخول وحفظ تقدمك الحالي على السيرفر.", "#4ade80");
+        }
+      } catch (err) {
+        setStatus(translateAuthError(err), "#f87171");
+      } finally {
+        isBusy = false;
+      }
+    });
+  }
+
+  function injectAuthBox() {
+    if (document.getElementById("cloudAuthBox")) return;
+    const infoBox = document.querySelector("#settingsModal .info-box, .info-box");
+    const targetParent = infoBox ? infoBox.parentElement : document.querySelector("#settingsModal .modal-body, #settingsModal .modal-content");
+    if (!targetParent) return;
+
+    const box = document.createElement("div");
+    box.id = "cloudAuthBox";
+    box.style.cssText =
+      "margin-top:12px;padding:12px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);";
+
+    if (infoBox) targetParent.insertBefore(box, infoBox);
+    else targetParent.appendChild(box);
+
+    renderAuthBox();
+  }
+
+  const auth = getAuth();
+  if (auth && typeof auth.onAuthStateChanged === "function") {
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user || null;
+      injectAuthBox();
+      renderAuthBox();
+
+      if (currentUser && !isBusy) {
+        const savedUid = localStorage.getItem("monarch_auth_uid");
+        if (savedUid !== currentUser.uid) {
+          const cloudData = await pullCloudProgress(currentUser.uid);
+          localStorage.setItem("monarch_auth_uid", currentUser.uid);
+          if (cloudData && typeof cloudData === "object") {
+            Object.assign(state, cloudData);
+            saveLocally();
+            lastUploadedJson = JSON.stringify(cleanStateForCloud());
+            location.reload();
+            return;
+          }
+        }
+        uploadProgress(false);
+      }
+    });
+  }
+
+  setInterval(() => {
+    if (currentUser && !isBusy) uploadProgress(false);
+  }, 15000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && currentUser) {
+      uploadProgress(false);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#btnSettings, #btnProfileHud")) {
+      setTimeout(injectAuthBox, 80);
+    }
+  });
+  setTimeout(injectAuthBox, 900);
+})();
+
 })();
 
 function forceOfflineEnterApp() {
