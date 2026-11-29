@@ -2312,6 +2312,11 @@ db.ref("limitedCards").on("value", (snap) => {
       acquiredAt: Date.now()
     };
     state.inventory.push(newRegular);
+    if (db && navigator.onLine) {
+  db.ref(`limitedCards/${chosen.id}/owners/${freeSlot}`).set({
+    uid: state.uid, name: state.name, claimedAt: newLimited.acquiredAt, lastActiveAt: newLimited.acquiredAt
+  }).catch(() => {});
+}
     return { card: newRegular, rarity, status: "new" };
   }
 
