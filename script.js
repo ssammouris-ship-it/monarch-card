@@ -2528,11 +2528,9 @@ db.ref("limitedCards").on("value", (snap) => {
 
     const outcome = grantPulledCharacter(chosen, rolled);
     trackProgress("packs", 1);
-    flushSaveNow();
+    saveState();
     updateHud();
     renderShop();
-    renderInventory(false);
-    renderCodex();
 
     const note = outcome.status === "challenge_card"
       ? `${t("ch_cards_converted")} +1 ${rolled}`
@@ -2552,11 +2550,8 @@ db.ref("limitedCards").on("value", (snap) => {
     state.gold += pack.goldReward;
     const outcome = grantPulledCharacter(chosen, pack.rarity);
     trackProgress("packs", 1);
-
-    flushSaveNow();
+    saveState();
     updateHud();
-    renderInventory(false);
-    renderCodex();
     playSfx("summon");
 
     const titleTxt = t(pack.id + "_t");
