@@ -2863,12 +2863,45 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  /* --- ألغاز الأنمي (حذف تدريجي 50 -> 100 -> 150 ذهب بدون حذف الصحيح أبداً) --- */
+    /* --- مساعد تحميل الصور السريع + كاش قائمة الكتالوج بدون تجميد --- */
+  let cachedCatalogArr = [];
+  let cachedCatalogArrSize = -1;
+
+  function getCatalogArrayFast() {
+    if (cachedCatalogArrSize !== characterCatalog.size) {
+      cachedCatalogArr = Array.from(characterCatalog.values());
+      cachedCatalogArrSize = characterCatalog.size;
+    }
+    return cachedCatalogArr;
+  }
+
+  function preloadImageSafe(url, timeoutMs = 4500) {
+    return new Promise((resolve) => {
+      if (!url) return resolve(false);
+      let finished = false;
+      const done = (ok) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(false), timeoutMs);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => done(true);
+      img.onerror = () => done(false);
+      img.src = url;
+    });
+  }
+
+  /* --- ألغاز الأنمي (حذف تدريجي + تحميل مسبق للصور بدون تعليق) --- */
   let triviaMode = "image";
   let triviaStreak = 0;
   let currentTriviaAnswer = null;
   const HINT_COSTS = [50, 100, 150];
   let triviaHintCount = 0;
+  let triviaRunId = 0;
+  let triviaNextTimer = null;
 
   function updateTriviaHintBtn() {
     const btn = document.getElementById("btnTrivia5050");
@@ -2904,33 +2937,51 @@ function classifyStrictRarity(ch) {
     updateTriviaHintBtn();
   }
 
-  async function refreshTriviaView() {
+  async function refreshTriviaView(runId = triviaRunId) {
     if (!currentTriviaAnswer) return;
     const mediaBox = document.getElementById("triviaMediaBox");
     const promptEl = document.getElementById("triviaPrompt");
     if (!mediaBox || !promptEl) return;
 
-    const fb = makeFallbackSvg(currentTriviaAnswer.name, currentTriviaAnswer.rarity);
+    const target = currentTriviaAnswer;
+    const fb = makeFallbackSvg(target.name, target.rarity);
+
     if (triviaMode === "image") {
+      promptEl.textContent = "⏳ ...";
+      mediaBox.innerHTML = `<div class="clue-card-box"><div class="clue-emblem">⏳</div></div>`;
+      const optBtns = document.querySelectorAll("#triviaOptions .opt-btn");
+      optBtns.forEach((b) => { b.disabled = true; });
+
+      await preloadImageSafe(target.image, 4500);
+      if (runId !== triviaRunId) return;
+
       promptEl.textContent = t("trivia_who");
-      mediaBox.innerHTML = `<img id="triviaImg" src="${currentTriviaAnswer.image}" alt="Quiz" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />`;
+      mediaBox.innerHTML = `<img id="triviaImg" src="${target.image}" alt="Quiz" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />`;
+      document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => {
+        if (!b.classList.contains("eliminated")) b.disabled = false;
+      });
     } else if (triviaMode === "silhouette") {
       promptEl.textContent = t("trivia_clue");
-      const clue = buildDynamicClueEn(currentTriviaAnswer);
+      const clue = buildDynamicClueEn(target);
       mediaBox.innerHTML = `
         <div class="clue-card-box">
           <div class="clue-emblem">${clue.icon}</div>
-          <div class="clue-tags"><span class="clue-tag">🎬 ${currentTriviaAnswer.anime}</span><span class="clue-tag">⭐ ${currentTriviaAnswer.rarity}</span></div>
+          <div class="clue-tags"><span class="clue-tag">🎬 ${target.anime}</span><span class="clue-tag">⭐ ${target.rarity}</span></div>
           <p id="clueTranslatedText" class="trivia-lore">${t("msg_loading_bio")}</p>
         </div>`;
-      const trClue = await getTranslatedText(`clue_${currentTriviaAnswer.id}`, clue.textEn);
+      const trClue = await Promise.race([
+        getTranslatedText(`clue_${target.id}`, clue.textEn),
+        new Promise((resolve) => setTimeout(() => resolve(clue.textEn), 2500))
+      ]);
+      if (runId !== triviaRunId) return;
       const clueEl = document.getElementById("clueTranslatedText");
       if (clueEl) clueEl.textContent = `« ${trClue} »`;
     } else {
       promptEl.textContent = t("trivia_lore");
       mediaBox.innerHTML = `<p id="triviaLoreText" class="trivia-lore">${t("msg_loading_bio")}</p>`;
-      const bio = await getTranslatedBio(currentTriviaAnswer);
-      const first = (currentTriviaAnswer.name || "").split(" ")[0];
+      const bio = await getTranslatedBio(target);
+      if (runId !== triviaRunId) return;
+      const first = (target.name || "").split(" ")[0];
       const masked = first.length > 2
         ? bio.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
         : bio;
@@ -2940,7 +2991,7 @@ function classifyStrictRarity(ch) {
   }
 
   function pickRandomDistinctChars(count, minFav = 0) {
-    const all = Array.from(characterCatalog.values());
+    const all = getCatalogArrayFast();
     if (all.length < count) return [];
     const chosen = [];
     const used = new Set();
@@ -2957,6 +3008,7 @@ function classifyStrictRarity(ch) {
   }
 
   async function loadNextTriviaQuestion() {
+    if (triviaNextTimer) { clearTimeout(triviaNextTimer); triviaNextTimer = null; }
     if (characterCatalog.size < 4) {
       await ensureRichCatalog();
       if (characterCatalog.size < 4) return;
@@ -2964,6 +3016,7 @@ function classifyStrictRarity(ch) {
     const choices = pickRandomDistinctChars(4, 0);
     if (choices.length < 4) return;
 
+    const runId = ++triviaRunId;
     currentTriviaAnswer = choices[0];
     triviaHintCount = 0;
     updateTriviaHintBtn();
@@ -2980,10 +3033,11 @@ function classifyStrictRarity(ch) {
       b.addEventListener("click", () => handleTriviaAnswer(b, opt.id === currentTriviaAnswer.id));
       optBox.appendChild(b);
     });
-    await refreshTriviaView();
+    await refreshTriviaView(runId);
   }
 
   function handleTriviaAnswer(btn, isCorrect) {
+    if (triviaNextTimer) { clearTimeout(triviaNextTimer); triviaNextTimer = null; }
     document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => {
       b.disabled = true;
       if (Number(b.dataset.id) === currentTriviaAnswer.id) b.classList.add("correct");
@@ -3004,17 +3058,28 @@ function classifyStrictRarity(ch) {
     }
     const streakEl = document.getElementById("triviaStreak");
     if (streakEl) streakEl.textContent = triviaStreak;
-    setTimeout(loadNextTriviaQuestion, 1250);
+    triviaNextTimer = setTimeout(() => {
+      triviaNextTimer = null;
+      if (document.getElementById("soloTriviaPane")?.classList.contains("active")) {
+        loadNextTriviaQuestion();
+      }
+    }, 1250);
   }
 
-  /* --- تحدي الشعبية (سريع بدون فرز كامل الكتالوج) --- */
-  let popBetState = { phase: "bet", baseBet: 0, pot: 0, round: 0, pair: [] };
+  /* --- تحدي الشعبية (انتظار تحميل الصورتين قبل بدء العدّاد) --- */
+  let popBetState = { phase: "bet", imagesReady: false, baseBet: 0, pot: 0, round: 0, pair: [] };
   let popTimerInterval = null;
+  let popNextTimer = null;
+  let popRunId = 0;
 
   function stopPopTimer() {
     if (popTimerInterval) {
       clearInterval(popTimerInterval);
       popTimerInterval = null;
+    }
+    if (popNextTimer) {
+      clearTimeout(popNextTimer);
+      popNextTimer = null;
     }
   }
 
@@ -3022,7 +3087,7 @@ function classifyStrictRarity(ch) {
     stopPopTimer();
     const startedAt = Date.now();
     popTimerInterval = setInterval(() => {
-      if (popBetState.phase !== "playing") return stopPopTimer();
+      if (popBetState.phase !== "playing" || !popBetState.imagesReady) return stopPopTimer();
       const left = Math.max(0, 6000 - (Date.now() - startedAt));
       const fill = document.getElementById("popTimerFill");
       const txt = document.getElementById("popTimerText");
@@ -3038,12 +3103,31 @@ function classifyStrictRarity(ch) {
         popBetState.phase = "lost";
         showToast(t("pop_timeout"));
         renderPopularityGame();
-        setTimeout(() => {
+        popNextTimer = setTimeout(() => {
+          popNextTimer = null;
           popBetState.phase = "bet";
           renderPopularityGame();
         }, 1500);
       }
     }, 100);
+  }
+
+  async function startPopRoundWithPreload() {
+    stopPopTimer();
+    const runId = ++popRunId;
+    popBetState.imagesReady = false;
+    renderPopularityGame();
+
+    const p0 = popBetState.pair[0]?.image || "";
+    const p1 = popBetState.pair[1]?.image || "";
+    await Promise.all([preloadImageSafe(p0, 4500), preloadImageSafe(p1, 4500)]);
+
+    if (runId !== popRunId || popBetState.phase !== "playing") return;
+    if (!document.getElementById("soloPopPane")?.classList.contains("active")) return;
+
+    popBetState.imagesReady = true;
+    renderPopularityGame();
+    startPopTimer();
   }
 
   function pickDifficultyScaledPair(round) {
@@ -3069,6 +3153,7 @@ function classifyStrictRarity(ch) {
 
     if (popBetState.phase === "bet") {
       stopPopTimer();
+      popRunId++;
       box.innerHTML = `
         <div class="pop-bet-panel" style="grid-column:1/-1;">
           <p class="muted-text">${t("pop_pick_bet")}</p>
@@ -3083,13 +3168,14 @@ function classifyStrictRarity(ch) {
           const bet = Number(btn.dataset.bet);
           if (state.gold < bet) return showToast(t("msg_no_gold"));
           if (characterCatalog.size < 10) await ensureRichCatalog();
+          const pair = pickDifficultyScaledPair(1);
+          if (pair.length < 2) return showToast("⏳ Loading heroes...");
           state.gold -= bet;
           saveState();
           updateHud();
-          popBetState = { phase: "playing", baseBet: bet, pot: bet * 2, round: 1, pair: pickDifficultyScaledPair(1) };
+          popBetState = { phase: "playing", imagesReady: false, baseBet: bet, pot: bet * 2, round: 1, pair };
           playSfx("click");
-          renderPopularityGame();
-          startPopTimer();
+          startPopRoundWithPreload();
         });
       });
       return;
@@ -3104,7 +3190,8 @@ function classifyStrictRarity(ch) {
     if (popBetState.phase === "playing") {
       const tw = document.createElement("div");
       tw.className = "pop-timer-wrap";
-      tw.innerHTML = `<div id="popTimerHead" class="pop-timer-head"><span>${t("pop_time")}</span><span id="popTimerText">6.0s</span></div><div class="pop-timer-track"><div id="popTimerFill" class="pop-timer-fill"></div></div>`;
+      const timeLbl = popBetState.imagesReady ? "6.0s" : "⏳ ...";
+      tw.innerHTML = `<div id="popTimerHead" class="pop-timer-head"><span>${t("pop_time")}</span><span id="popTimerText">${timeLbl}</span></div><div class="pop-timer-track"><div id="popTimerFill" class="pop-timer-fill"></div></div>`;
       box.appendChild(tw);
     }
 
@@ -3116,8 +3203,12 @@ function classifyStrictRarity(ch) {
       const fallback = makeFallbackSvg(ch.name, ch.rarity);
       const card = document.createElement("div");
       card.className = "pop-card" + (reveal ? (ch.favorites >= maxFav ? " win-hl" : " lose-hl") : "");
+      if (popBetState.phase === "playing" && !popBetState.imagesReady) {
+        card.style.opacity = "0.65";
+        card.style.pointerEvents = "none";
+      }
       card.innerHTML = `${reveal ? `<div class="pop-fav-badge">❤️ ${ch.favorites.toLocaleString()}</div>` : ""}<img src="${ch.image}" alt="${ch.name}" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" /><div class="pop-card-info"><h4>${ch.name}</h4><p class="muted-text">${ch.anime}</p></div>`;
-      if (popBetState.phase === "playing") {
+      if (popBetState.phase === "playing" && popBetState.imagesReady) {
         card.addEventListener("click", () => {
           stopPopTimer();
           if (ch.favorites >= other.favorites) {
@@ -3130,7 +3221,8 @@ function classifyStrictRarity(ch) {
             popBetState.phase = "lost";
             showToast(t("pop_lost"));
             renderPopularityGame();
-            setTimeout(() => {
+            popNextTimer = setTimeout(() => {
+              popNextTimer = null;
               popBetState.phase = "bet";
               renderPopularityGame();
             }, 1500);
@@ -3165,23 +3257,28 @@ function classifyStrictRarity(ch) {
         popBetState.phase = "playing";
         popBetState.pair = pickDifficultyScaledPair(popBetState.round);
         playSfx("click");
-        renderPopularityGame();
-        startPopTimer();
+        startPopRoundWithPreload();
       });
     }
   }
 
-  /* --- طور المهارة البصري الجديد: تخمين الشخصية من الظل أو اللقطة المقربة بمؤقت 8 ثوانٍ --- */
+  /* --- طور تخمين الظل واللقطة المقربة (انتظار تحميل الصورة قبل بدء العدّاد) --- */
   let shadowMode = "silhouette";
   let shadowStreak = 0;
   let currentShadowAnswer = null;
   let shadowTimerInterval = null;
+  let shadowNextTimer = null;
+  let shadowRunId = 0;
   let shadowLocked = false;
 
   function stopShadowTimer() {
     if (shadowTimerInterval) {
       clearInterval(shadowTimerInterval);
       shadowTimerInterval = null;
+    }
+    if (shadowNextTimer) {
+      clearTimeout(shadowNextTimer);
+      shadowNextTimer = null;
     }
   }
 
@@ -3281,7 +3378,8 @@ function classifyStrictRarity(ch) {
         const sv = document.getElementById("shadowStreakVal");
         if (sv) sv.textContent = "0";
         showToast(`${t("shadow_timeout")} (${currentShadowAnswer?.name || ""})`);
-        setTimeout(() => {
+        shadowNextTimer = setTimeout(() => {
+          shadowNextTimer = null;
           if (document.getElementById("soloShadowPane")?.classList.contains("active")) {
             loadNextShadowQuestion();
           }
@@ -3296,21 +3394,27 @@ function classifyStrictRarity(ch) {
       await ensureRichCatalog();
       if (characterCatalog.size < 4) return;
     }
-    const choices = pickRandomDistinctChars(4, 1500);
+    const choices = pickRandomDistinctChars(4, 500);
     if (choices.length < 4) return;
 
+    const runId = ++shadowRunId;
     currentShadowAnswer = choices[0];
-    shadowLocked = false;
+    shadowLocked = true;
     updateShadowTabText();
 
     const img = document.getElementById("shadowStageImg");
     const optBox = document.getElementById("shadowOptions");
+    const fill = document.getElementById("shadowTimerFill");
+    const txt = document.getElementById("shadowTimerText");
+    const head = document.getElementById("shadowTimerHead");
     if (!img || !optBox) return;
 
-    const fb = makeFallbackSvg(currentShadowAnswer.name, currentShadowAnswer.rarity);
+    if (fill) { fill.style.width = "100%"; fill.classList.remove("danger"); }
+    if (head) head.classList.remove("danger");
+    if (txt) txt.textContent = "⏳ ...";
+
     img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
-    img.onerror = () => { img.onerror = null; img.src = fb; };
-    img.src = currentShadowAnswer.image;
+    img.src = "";
 
     const options = [...choices].sort(() => Math.random() - 0.5);
     optBox.innerHTML = "";
@@ -3320,10 +3424,21 @@ function classifyStrictRarity(ch) {
       b.className = "opt-btn";
       b.textContent = opt.name;
       b.dataset.id = opt.id;
+      b.disabled = true;
       b.addEventListener("click", () => handleShadowPick(b, opt.id === currentShadowAnswer.id));
       optBox.appendChild(b);
     });
 
+    const fb = makeFallbackSvg(currentShadowAnswer.name, currentShadowAnswer.rarity);
+    await preloadImageSafe(currentShadowAnswer.image, 4500);
+    if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+
+    img.onerror = () => { img.onerror = null; img.src = fb; };
+    img.src = currentShadowAnswer.image;
+    optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
+    if (txt) txt.textContent = "8.0s";
+
+    shadowLocked = false;
     startShadowTimer();
   }
 
@@ -3360,12 +3475,15 @@ function classifyStrictRarity(ch) {
     const sv = document.getElementById("shadowStreakVal");
     if (sv) sv.textContent = String(shadowStreak);
 
-    setTimeout(() => {
+    shadowNextTimer = setTimeout(() => {
+      shadowNextTimer = null;
       if (document.getElementById("soloShadowPane")?.classList.contains("active")) {
         loadNextShadowQuestion();
       }
     }, 1350);
   }
+
+
   /* === نهاية الجزء 6 من 8 (الصق الجزء 7 مباشرة هنا) === */
   /* =========================================================
      13. النزالات أونلاين 1v1 + نقل الملكية في Firebase + البحث التلقائي (Quick Match)
