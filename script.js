@@ -166,125 +166,191 @@
   ];
 
   // قائمة VIP الموحدة والصارمة (تدمج VIP_RULES + EXTRA_LEGENDS + Gokuu Son بدون أي تعارض)
-  const STRICT_LEGENDS_RULES = [
-    // SP (القمة المطلقة)
-    { names: ["monkey d. luffy", "luffy monkey"], anime: "one piece", rarity: "SP" },
-    { names: ["satoru gojo", "satoru gojou"], anime: "jujutsu", rarity: "SP" },
-    { names: ["ryomen sukuna", "sukuna"], anime: "jujutsu", rarity: "SP" },
-    { names: ["son goku", "goku son", "gokuu son", "son gokuu"], anime: "dragon ball", rarity: "SP" },
-    { names: ["beerus"], anime: "dragon ball", story: /god of destruction|universe 7|whis/i, rarity: "SP" },
-    { names: ["whis"], anime: "dragon ball", story: /angel|beerus|universe 7|grand minister/i, rarity: "SP" },
-    { names: ["zeno", "zen-oh"], anime: "dragon ball", story: /omni-king|universe|multiverse|god/i, rarity: "SP" },
-    { names: ["goku black", "gokuu black"], anime: "dragon ball", story: /zamasu|saiyan|zero mortals|time ring/i, rarity: "SP" },
-    { names: ["broly", "jiren"], anime: "dragon ball", story: /saiyan|pride troopers|universe|power/i, rarity: "SP" },
-    { names: ["guts"], anime: "berserk", rarity: "SP" },
-    { names: ["sung jin-woo", "jin-u seong", "jinwoo sung"], anime: "solo leveling", rarity: "SP" },
-    { names: ["sosuke aizen", "sousuke aizen"], anime: "bleach", rarity: "SP" },
-    { names: ["yhwach", "genryuusai shigekuni yamamoto"], anime: "bleach", story: /quincy|soul society|gotei|zanpakuto|captain/i, rarity: "SP" },
-    { names: ["madara uchiha", "uchiha madara"], anime: "naruto", rarity: "SP" },
-    { names: ["hashirama senju", "kaguya otsutsuki", "kaguya ootsutsuki", "isshiki otsutsuki"], anime: "naruto", story: /hokage|chakra|otsutsuki|shinobi|konoha/i, rarity: "SP" },
-    { names: ["levi", "levi ackerman"], anime: "titan", rarity: "SP" },
-    { names: ["lelouch lamperouge", "lelouch vi britannia"], anime: "geass", rarity: "SP" },
-    { names: ["shigeo kageyama"], anime: "mob psycho", rarity: "SP" },
-    { names: ["rimuru tempest"], anime: "slime", rarity: "SP" },
-    { names: ["saitama"], anime: "one punch", rarity: "SP" },
-    { names: ["edward newgate", "newgate edward", "shanks", "kaido", "kaidou", "gol d. roger", "roger gol d."], anime: "one piece", rarity: "SP" },
-    { names: ["isaac netero", "meruem"], anime: "hunter", rarity: "SP" },
-    { names: ["yoriichi tsugikuni"], anime: "demon slayer", rarity: "SP" },
-    { names: ["anos voldigoad"], anime: "demon king academy", rarity: "SP" },
-    { names: ["gilgamesh"], anime: "fate", rarity: "SP" },
-    { names: ["ainz ooal gown"], anime: "overlord", rarity: "SP" },
-    { names: ["sinbad"], anime: "magi", rarity: "SP" },
-    { names: ["alucard"], anime: "hellsing", story: /vampire|hellsing|integra|undead/i, rarity: "SP" },
-    { names: ["reinhard van astrea"], anime: "re:zero", story: /sword saint|knight|astrea/i, rarity: "SP" },
-    { names: ["simon"], anime: "gurren lagann", story: /drill|spiral|kamina|gunmen|lagann/i, rarity: "SP" },
-    { names: ["mori jin", "jin mori"], anime: "god of high school", story: /taekwondo|monkey king|tournament/i, rarity: "SP" },
+const STRICT_LEGENDS_RULES = [
+  // ==================== SP (الأقوى مطلقاً في عالمهم وعالم الأنمي) ====================
+  { names: ["zeno", "zen-oh", "whis", "beerus", "son goku", "goku son", "gokuu son", "goku"], anime: /dragon ball/i, rarity: "SP" },
+  { names: ["monkey d. luffy", "luffy monkey", "gol d. roger", "edward newgate", "newgate edward", "whitebeard", "shanks", "kaido", "kaidou"], anime: /one piece/i, rarity: "SP" },
+  { names: ["madara uchiha", "uchiha madara", "hashirama senju", "senju hashirama", "kaguya otsutsuki", "kaguya ootsutsuki", "naruto uzumaki", "uzumaki naruto"], anime: /naruto|boruto/i, rarity: "SP" },
+  { names: ["yhwach", "sosuke aizen", "sousuke aizen", "aizen sousuke", "ichigo kurosaki", "kurosaki ichigo", "genryuusai shigekuni yamamoto", "shigekuni yamamoto-genryuusai"], anime: /bleach/i, rarity: "SP" },
+  { names: ["ryomen sukuna", "sukuna", "satoru gojo", "satoru gojou", "gojou satoru"], anime: /jujutsu/i, rarity: "SP" },
+  { names: ["meruem", "isaac netero", "netero isaac"], anime: /hunter/i, rarity: "SP" },
+  { names: ["yoriichi tsugikuni", "tsugikuni yoriichi", "muzan kibutsuji", "kibutsuji muzan"], anime: /kimetsu|demon slayer/i, rarity: "SP" },
+  { names: ["levi", "levi ackerman", "eren yeager", "eren jaeger"], anime: /shingeki|titan/i, rarity: "SP" },
+  { names: ["saitama"], anime: /one punch/i, rarity: "SP" },
+  { names: ["rimuru tempest", "tempest rimuru"], anime: /slime/i, rarity: "SP" },
+  { names: ["sung jin-woo", "jin-woo sung", "jin-u seong", "jinwoo sung"], anime: /solo leveling|ore dake/i, rarity: "SP" },
+  { names: ["all might", "toshinori yagi", "all for one"], anime: /hero academia|boku no hero/i, rarity: "SP" },
+  { names: ["julius novachrono", "lucius zogratis"], anime: /black clover/i, rarity: "SP" },
+  { names: ["father", "van hohenheim"], anime: /fullmetal|hagane/i, rarity: "SP" },
+  { names: ["giorno giovanna", "dio brando"], anime: /jojo/i, rarity: "SP" },
+  { names: ["guts", "griffith"], anime: /berserk/i, rarity: "SP" },
+  { names: ["gilgamesh"], anime: /fate/i, rarity: "SP" },
+  { names: ["ainz ooal gown", "momonga"], anime: /overlord/i, rarity: "SP" },
+  { names: ["reinhard van astrea"], anime: /re:zero|rezero/i, rarity: "SP" },
+  { names: ["shigeo kageyama", "mob"], anime: /mob psycho/i, rarity: "SP" },
+  { names: ["simon"], anime: /gurren lagann/i, rarity: "SP" },
+  { names: ["alucard"], anime: /hellsing/i, rarity: "SP" },
+  { names: ["sinbad"], anime: /magi/i, rarity: "SP" },
+  { names: ["anos voldigoad"], anime: /maou gakuin|demon king/i, rarity: "SP" },
+  { names: ["mori jin", "jin mori"], anime: /god of high/i, rarity: "SP" },
+  { names: ["escanor", "meliodas"], anime: /nanatsu|seven deadly/i, rarity: "SP" },
+  { names: ["yuujirou hanma", "yujiro hanma"], anime: /baki/i, rarity: "SP" },
+  { names: ["adam", "zeus"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SP" },
+  { names: ["musashi miyamoto", "miyamoto musashi"], anime: /vagabond/i, rarity: "SP" },
+  { names: ["wang qi", "ouki", "ou ki"], anime: /kingdom/i, rarity: "SP" },
+  { names: ["orsted"], anime: /mushoku/i, rarity: "SP" },
 
-    // UR (النخبة والعباقرة)
-    { names: ["naruto uzumaki", "sasuke uchiha", "itachi uchiha", "minato namikaze", "kakashi hatake", "pain", "nagato", "obito uchiha", "jiraiya"], anime: "naruto", rarity: "UR" },
-    { names: ["roronoa zoro", "zoro roronoa", "sanji", "dracule mihawk", "mihawk dracule", "trafalgar law", "law trafalgar", "donquixote doflamingo", "portgas d. ace", "sabo", "monkey d. garp"], anime: "one piece", rarity: "UR" },
-    { names: ["eren yeager", "eren jaeger", "mikasa ackerman", "erwin smith"], anime: "titan", rarity: "UR" },
-    { names: ["ichigo kurosaki", "kisuke urahara", "kenpachi zaraki", "byakuya kuchiki", "ulquiorra cifer", "toushirou hitsugaya", "toshiro hitsugaya"], anime: "bleach", rarity: "UR" },
-    { names: ["light yagami", "l lawliet", "ryuk"], anime: "death note", rarity: "UR" },
-    { names: ["killua zoldyck", "hisoka morow", "gon freecss", "kurapika", "chrollo lucilfer", "zeno zoldyck", "silva zoldyck", "illumi zoldyck"], anime: "hunter", rarity: "UR" },
-    { names: ["vegeta", "piccolo", "gohan son", "son gohan", "frieza", "freeza", "cell", "majin buu"], anime: "dragon ball", rarity: "UR" },
-    { names: ["tanjirou kamado", "tanjiro kamado", "muzan kibutsuji", "kokushibo", "akaza", "kyoujurou rengoku", "kyojuro rengoku"], anime: "demon slayer", rarity: "UR" },
-    { names: ["toji fushiguro", "suguru geto", "suguru getou", "yuuta okkotsu", "yuta okkotsu"], anime: "jujutsu", rarity: "UR" },
-    { names: ["edward elric", "roy mustang"], anime: "fullmetal", rarity: "UR" },
-    { names: ["dio brando", "jotaro kujo", "giorno giovanna"], anime: "jojo", rarity: "UR" },
-    { names: ["dazai osamu", "osamu dazai", "chuuya nakahara"], anime: "bungo", rarity: "UR" },
-    { names: ["gintoki sakata"], anime: "gintama", rarity: "UR" },
-    { names: ["garou", "tatsumaki"], anime: "one punch", rarity: "UR" },
-    { names: ["escanor", "meliodas", "ban"], anime: "seven deadly sins", rarity: "UR" },
-    { names: ["all might", "toshinori yagi"], anime: "hero academia", rarity: "UR" },
-    { names: ["griffith"], anime: "berserk", rarity: "UR" },
-    { names: ["thorfinn"], anime: "vinland", rarity: "UR" },
-    { names: ["saber", "artoria pendragon", "archer", "emiya"], anime: "fate", rarity: "UR" },
-    { names: ["frieren"], anime: "frieren", rarity: "UR" },
-    { names: ["makima", "denji"], anime: "chainsaw man", rarity: "UR" },
-    { names: ["esdeath", "akame"], anime: "akame ga kill", rarity: "UR" },
-    { names: ["yami sukehiro", "asta"], anime: "black clover", rarity: "UR" },
-    { names: ["yuujirou hanma", "yujiro hanma", "baki hanma"], anime: "baki", rarity: "UR" },
-    { names: ["musashi miyamoto"], anime: "vagabond", rarity: "UR" },
-    { names: ["alucard"], anime: "castlevania", story: /dracula|dhampir|vampire|belmont/i, rarity: "UR" },
+  // ==================== UR (الثاني والثالث من حيث القوة في عالمهم) ====================
+  { names: ["vegeta", "broly", "jiren", "goku black", "gokuu black", "vegito", "gogeta"], anime: /dragon ball/i, rarity: "UR" },
+  { names: ["marshall d. teach", "blackbeard", "dracule mihawk", "mihawk dracule", "monkey d. garp", "garp monkey", "sakazuki", "akainu", "charlotte linlin", "big mom"], anime: /one piece/i, rarity: "UR" },
+  { names: ["sasuke uchiha", "uchiha sasuke", "minato namikaze", "namikaze minato", "obito uchiha", "uchiha obito", "isshiki otsutsuki", "isshiki ootsutsuki"], anime: /naruto|boruto/i, rarity: "UR" },
+  { names: ["kenpachi zaraki", "zaraki kenpachi", "kisuke urahara", "urahara kisuke", "shunsui kyouraku", "kyouraku shunsui", "ichibei hyousube"], anime: /bleach/i, rarity: "UR" },
+  { names: ["yuuta okkotsu", "yuta okkotsu", "okkotsu yuuta", "kenjaku", "toji fushiguro", "touji fushiguro", "fushiguro touji"], anime: /jujutsu/i, rarity: "UR" },
+  { names: ["hisoka morow", "hisoka", "chrollo lucilfer", "ging freecss", "zeno zoldyck", "silva zoldyck"], anime: /hunter/i, rarity: "UR" },
+  { names: ["kokushibo", "kokushibou", "gyomei himejima", "himejima gyoumei", "douma", "doma"], anime: /kimetsu|demon slayer/i, rarity: "UR" },
+  { names: ["mikasa ackerman", "zeke yeager", "zeke jaeger", "kenny ackerman"], anime: /shingeki|titan/i, rarity: "UR" },
+  { names: ["garou", "boros", "blast", "tatsumaki"], anime: /one punch/i, rarity: "UR" },
+  { names: ["milim nava", "guy crimson", "veldora tempest", "diablo"], anime: /slime/i, rarity: "UR" },
+  { names: ["ashborn", "antares", "thomas andre", "igris", "beru"], anime: /solo leveling|ore dake/i, rarity: "UR" },
+  { names: ["tomura shigaraki", "shigaraki tomura", "izuku midoriya", "midoriya izuku"], anime: /hero academia|boku no hero/i, rarity: "UR" },
+  { names: ["yami sukehiro", "sukehiro yami", "asta", "mereoleona vermillion"], anime: /black clover/i, rarity: "UR" },
+  { names: ["king bradley", "wrath", "roy mustang", "edward elric"], anime: /fullmetal|hagane/i, rarity: "UR" },
+  { names: ["jotaro kujo", "joutarou kuujou", "johnny joestar", "funny valentine", "enrico pucci"], anime: /jojo/i, rarity: "UR" },
+  { names: ["skull knight", "zodd", "nosferatu zodd"], anime: /berserk/i, rarity: "UR" },
+  { names: ["thors snorresson", "thorfinn", "thorkell"], anime: /vinland/i, rarity: "UR" },
+  { names: ["li mu", "riboku", "xin li", "li xin", "shin"], anime: /kingdom/i, rarity: "UR" },
+  { names: ["saber", "artoria pendragon", "archer", "emiya", "enkidu"], anime: /fate/i, rarity: "UR" },
+  { names: ["shalltear bloodfallen", "demiurge", "sebas tian"], anime: /overlord/i, rarity: "UR" },
+  { names: ["makima", "denji", "chainsaw man"], anime: /chainsaw/i, rarity: "UR" },
+  { names: ["frieren", "himmel", "serie"], anime: /frieren|sousou/i, rarity: "UR" },
+  { names: ["ken kaneki", "kaneki ken", "kishou arima", "arima kishou"], anime: /tokyo ghoul/i, rarity: "UR" },
+  { names: ["esdeath", "akame"], anime: /akame ga kill/i, rarity: "UR" },
+  { names: ["ban", "king", "merlin"], anime: /nanatsu|seven deadly/i, rarity: "UR" },
+  { names: ["baki hanma", "hanma baki", "pickle", "musashi miyamoto"], anime: /baki/i, rarity: "UR" },
+  { names: ["sesshoumaru", "sesshomaru", "inuyasha"], anime: /inuyasha/i, rarity: "UR" },
+  { names: ["yusuke urameshi", "yuusuke urameshi", "hiei", "raizen"], anime: /yu yu|yuu yuu/i, rarity: "UR" },
+  { names: ["gintoki sakata", "sakata gintoki", "utsuro", "kamui"], anime: /gintama/i, rarity: "UR" },
+  { names: ["chuuya nakahara", "nakahara chuuya", "osamu dazai", "dazai osamu", "fyodor dostoyevsky"], anime: /bungo|bungou/i, rarity: "UR" },
+  { names: ["kafka hibino", "hibino kafka", "mina ashiro"], anime: /kaiju|kaijuu/i, rarity: "UR" },
+  { names: ["tarou sakamoto", "taro sakamoto", "takamura"], anime: /sakamoto/i, rarity: "UR" },
+  { names: ["alucard"], anime: /castlevania/i, rarity: "UR" },
+  { names: ["kusuo saiki", "saiki kusuo"], anime: /saiki/i, rarity: "UR" },
+  { names: ["lelouch lamperouge", "lelouch vi britannia", "suzaku kururugi"], anime: /code geass/i, rarity: "UR" },
+  { names: ["thor", "poseidon", "buddha", "shiva", "hades"], anime: /shuumatsu|ragnarok|walk/i, rarity: "UR" },
 
-    // SSR (شخصيات قوية ومحبوبة)
-    { names: ["sebastian michaelis"], anime: "black butler", rarity: "SSR" },
-    { names: ["ken kaneki"], anime: "tokyo ghoul", rarity: "SSR" },
-    { names: ["robin nico", "nico robin", "nami"], anime: "one piece", rarity: "SSR" },
-    { names: ["senkuu ishigami"], anime: "dr. stone", rarity: "SSR" },
-    { names: ["manjirou sano"], anime: "tokyo revengers", rarity: "SSR" },
-    { names: ["megumi fushiguro"], anime: "jujutsu", rarity: "SSR" },
-    { names: ["kusuo saiki"], anime: "saiki", rarity: "SSR" },
-    { names: ["koro-sensei"], anime: "assassination", rarity: "SSR" },
-    { names: ["keigo takami", "izuku midoriya", "katsuki bakugou", "shouto todoroki"], anime: "hero academia", rarity: "SSR" },
-    { names: ["shinei nouzen"], anime: "86", rarity: "SSR" }
-  ];
+  // ==================== SSR (من الرابع إلى العاشر من حيث القوة في عالمهم) ====================
+  { names: ["son gohan", "gohan son", "piccolo", "frieza", "freeza", "cell", "majin buu", "trunks", "future trunks", "hit", "android 17", "no. 17"], anime: /dragon ball/i, rarity: "SSR" },
+  { names: ["roronoa zoro", "zoro roronoa", "sanji", "vinsmoke sanji", "trafalgar law", "trafalgar d. water law", "eustass kid", "silvers rayleigh", "katakuri charlotte", "charlotte katakuri", "yamato", "kuzan", "aokiji", "borsalino", "kizaru", "sabo", "marco", "portgas d. ace", "ace portgas", "boa hancock", "jinbe", "king", "ben beckman"], anime: /one piece/i, rarity: "SSR" },
+  { names: ["itachi uchiha", "uchiha itachi", "nagato", "pain", "kakashi hatake", "hatake kakashi", "might guy", "maito gai", "jiraiya", "tobirama senju", "hiruzen sarutobi", "orochimaru", "tsunade", "tsunade senju", "gaara", "killer b", "kisame hoshigaki", "shisui uchiha", "kabuto yakushi"], anime: /naruto|boruto/i, rarity: "SSR" },
+  { names: ["ulquiorra cifer", "byakuya kuchiki", "kuchiki byakuya", "toshiro hitsugaya", "toushirou hitsugaya", "gin ichimaru", "ichimaru gin", "grimmjow jaegerjaquez", "coyote starrk", "yoruichi shihouin", "retsu unohana", "shinji hirako", "hirako shinji", "renji abarai", "abarai renji", "rukia kuchiki", "uryuu ishida", "jugram haschwalth"], anime: /bleach/i, rarity: "SSR" },
+  { names: ["suguru geto", "suguru getou", "getou suguru", "yuki tsukumo", "hajime kashimo", "yuuji itadori", "yuji itadori", "itadori yuuji", "maki zenin", "megumi fushiguro", "fushiguro megumi", "mahito", "jougo", "jogo", "choso", "chousou", "kinji hakari", "kento nanami", "aoi todo", "aoi toudou"], anime: /jujutsu/i, rarity: "SSR" },
+  { names: ["killua zoldyck", "zoldyck killua", "gon freecss", "kurapika", "neferpitou", "illumi zoldyck", "feitan portor", "feitan", "kite", "biscuit krueger", "shaiapouf", "menthuthuyoupi", "razor", "uvogin", "morel mackernasey"], anime: /hunter/i, rarity: "SSR" },
+  { names: ["akaza", "tanjirou kamado", "tanjiro kamado", "sanemi shinazugawa", "giyuu tomioka", "kyojuro rengoku", "kyoujurou rengoku", "muichiro tokito", "muichirou tokitou", "obanai iguro", "tengen uzui", "zenitsu agatsuma", "inosuke hashibira", "mitsuri kanroji", "shinobu kochou", "shinobu kocho", "nezuko kamado"], anime: /kimetsu|demon slayer/i, rarity: "SSR" },
+  { names: ["reiner braun", "annie leonhart", "erwin smith", "armin arlert", "bertholdt hoover", "porco galliard", "hange zoe", "hanji zoe"], anime: /shingeki|titan/i, rarity: "SSR" },
+  { names: ["bang", "silver fang", "flashy flash", "atomic samurai", "genos", "metal bat", "onsoku no sonic", "speed-o'-sound sonic", "watchman dog", "darkshine", "king"], anime: /one punch/i, rarity: "SSR" },
+  { names: ["benimaru", "shion", "zegion", "ranga", "souei", "hinata sakaguchi", "leon cromwell", "luminous valentine", "carrion"], anime: /slime/i, rarity: "SSR" },
+  { names: ["cha hae-in", "hae-in cha", "go gun-hee", "liu zhigang", "hwang dongsoo"], anime: /solo leveling|ore dake/i, rarity: "SSR" },
+  { names: ["katsuki bakugou", "bakugou katsuki", "enji todoroki", "todoroki enji", "endeavor", "shouto todoroki", "shoto todoroki", "keigo takami", "hawks", "dabi", "rumi usagiyama", "mirko", "shouta aizawa", "mirio togata", "twice", "himiko toga", "fumikage tokoyami"], anime: /hero academia|boku no hero/i, rarity: "SSR" },
+  { names: ["yuno", "yuno grinberryall", "nozel silva", "fuegoleon vermillion", "licht", "nacht faust", "noelle silva", "dante zogratis", "zenon zogratis", "vanica zogratis", "william vangeance", "zora ideale"], anime: /black clover/i, rarity: "SSR" },
+  { names: ["scar", "alphonse elric", "greed", "ling yao", "pride", "envy", "lust", "olivier mira armstrong", "alex louis armstrong", "izumi curtis", "riza hawkeye"], anime: /fullmetal|hagane/i, rarity: "SSR" },
+  { names: ["josuke higashikata", "jousuke higashikata", "joseph joestar", "yoshikage kira", "diavolo", "jean pierre polnareff", "bruno bucciarati", "jolyne cujoh", "gyro zeppeli", "noriaki kakyoin", "jonathan joestar", "kars", "leone abbacchio"], anime: /jojo/i, rarity: "SSR" },
+  { names: ["askeladd", "bjorn", "canute"], anime: /vinland/i, rarity: "SSR" },
+  { names: ["qiang lei", "kyoukai", "huan yi", "kanki", "wang jian", "ousen", "yang duanhe", "youtanwa", "meng wu", "moubu"], anime: /kingdom/i, rarity: "SSR" },
+  { names: ["cu chulainn", "cú chulainn", "lancer", "karna", "heracles", "berserker", "iskandar", "jeanne d'arc", "mordred", "medusa"], anime: /fate/i, rarity: "SSR" },
+  { names: ["albedo", "cocytus", "aura bella fiora", "mare bello fiore", "pandora's actor", "narberal gamma"], anime: /overlord/i, rarity: "SSR" },
+  { names: ["aki hayakawa", "power", "kishibe", "reze", "quanxi", "katana man"], anime: /chainsaw/i, rarity: "SSR" },
+  { names: ["fern", "stark", "eisen", "flamme", "aura", "macht"], anime: /frieren|sousou/i, rarity: "SSR" },
+  { names: ["touka kirishima", "ayato kirishima", "juuzou suzuya", "eto yoshimura", "koutarou amon", "shuu tsukiyama", "renji yomo"], anime: /tokyo ghoul/i, rarity: "SSR" },
+  { names: ["tatsumi", "leone", "bulat", "lubbock", "mine", "najenda", "kurome", "wave"], anime: /akame ga kill/i, rarity: "SSR" },
+  { names: ["gowther", "diane", "zeldris", "estarossa", "mael", "arthur pendragon"], anime: /nanatsu|seven deadly/i, rarity: "SSR" },
+  { names: ["jack hanma", "kaoru hanayama", "doppo orochi", "retsu kaiou", "biscuit oliva", "goki shibukawa"], anime: /baki/i, rarity: "SSR" },
+  { names: ["kurama", "kazuma kuwabara", "toguro", "sensui", "genkai"], anime: /yu yu|yuu yuu/i, rarity: "SSR" },
+  { names: ["naraku", "kikyou", "kagome higurashi", "miroku", "sango"], anime: /inuyasha/i, rarity: "SSR" },
+  { names: ["shinsuke takasugi", "kotarou katsura", "toushirou hijikata", "sougo okita", "kagura", "umibouzu"], anime: /gintama/i, rarity: "SSR" },
+  { names: ["ryuunosuke akutagawa", "atsushi nakajima", "yukichi fukuzawa", "ougei mori", "ranpo edogawa", "kyouka izumi", "akiko yosano"], anime: /bungo|bungou/i, rarity: "SSR" },
+  { names: ["aladdin", "alibaba saluja", "morgiana", "hakuryuu ren", "judar", "kouen ren"], anime: /magi/i, rarity: "SSR" },
+  { names: ["rudeus greyrat", "ruijerd superdia", "eris boreas greyrat", "ghislaine dedoldia", "roxy migurdia"], anime: /mushoku/i, rarity: "SSR" },
+  { names: ["soushirou hoshina", "hoshina soushirou", "kikoru shinomiya", "gen narumi", "reno ichikawa"], anime: /kaiju|kaijuu/i, rarity: "SSR" },
+  { names: ["yoichi nagumo", "nagumo yoichi", "shin asakura", "shishiba", "osaragi", "kei uzuki"], anime: /sakamoto/i, rarity: "SSR" },
+  { names: ["manjirou sano", "mikey", "ken ryuguji", "draken", "izana kurokawa", "baji keisuke"], anime: /tokyo revengers/i, rarity: "SSR" },
+  { names: ["sebastian michaelis", "undertaker", "grell sutcliff"], anime: /kuroshitsuji|black butler/i, rarity: "SSR" },
+  { names: ["koro-sensei", "karma akabane", "nagisa shiota"], anime: /assassination|ansatsu/i, rarity: "SSR" },
+  { names: ["shinei nouzen"], anime: /86/i, rarity: "SSR" },
+  { names: ["sasaki kojirou", "jack the ripper", "lu bu", "qin shi huang", "nikola tesla", "beelzebub"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SSR" },
+  { names: ["yami yuugi", "yami yugi", "seto kaiba"], anime: /yu-gi-oh|yugioh/i, rarity: "SSR" },
+  { names: ["franken stein", "death the kid", "maka albarn", "black star"], anime: /soul eater/i, rarity: "SSR" },
+  { names: ["kallen kouzuki", "kallen stadtfeld"], anime: /code geass/i, rarity: "SSR" },
+  { names: ["natsu dragneel", "erza scarlet", "gildarts clive", "acnologia", "zeref dragneel", "laxus dreyar", "gray fullbuster"], anime: /fairy tail/i, rarity: "SSR" },
+  { names: ["shinra kusakabe", "benimaru shinmon", "arthur boyle", "joker", "sho kusakabe"], anime: /fire force|enen no shouboutai/i, rarity: "SSR" },
+  { names: ["rudo", "enjin"], anime: /gachiakuta/i, rarity: "SSR" },
+  { names: ["vash the stampede", "nicholas d. wolfwood"], anime: /trigun/i, rarity: "SSR" },
+  { names: ["spike spiegel", "vicious"], anime: /cowboy bebop/i, rarity: "SSR" },
+  { names: ["kamina", "yoko littner", "lordgenome"], anime: /gurren lagann/i, rarity: "SSR" },
+  { names: ["satan jacob", "maou sadao"], anime: /hataraku maou|devil is a part/i, rarity: "SSR" }
+];
 
-  const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|hyouka|nichijou|lucky star|nisekoi|love live|kimi ni todoke|violet evergarden|anohana|angel beats|haruhi|dress-up|komi|bunny girl|rascal does not dream|oreimo|haikyuu|blue lock|kuroko|aikatsu|real girl|food wars|shokugeki|paradise kiss|tokyo mew mew|natsume|princess kaguya/i;
-  const COMBAT_GENRES = ["Action", "Adventure", "Fantasy", "Supernatural", "Sci-Fi", "Mecha"];
-  const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|king|assassin|hero|villain|hunter|ninja|pirate|shinigami|sorcerer|saiyan|titan|alchemist|stand|quirk|strongest|army|vampire|mecha|martial|monster|knight)\b/i;
+const STRICT_LEGENDS_MAP = new Map();
+for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
+  const rule = STRICT_LEGENDS_RULES[i];
+  for (let j = 0; j < rule.names.length; j++) {
+    const key = rule.names[j];
+    let bucket = STRICT_LEGENDS_MAP.get(key);
+    if (!bucket) { bucket = []; STRICT_LEGENDS_MAP.set(key, bucket); }
+    bucket.push(rule);
+  }
+}
 
-  function classifyStrictRarity(ch) {
-    if (!ch) return "N";
-    const name = String(ch.name || "").trim().toLowerCase();
-    const anime = String(ch.anime || "").trim().toLowerCase();
-    const story = String(ch.bioEn || "").toLowerCase();
-    const favs = Number(ch.favorites || ch.favourites || 0);
-    const genres = Array.isArray(ch.genres) ? ch.genres : [];
+const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|angel beats|haruhi|dress-up|komi|bunny girl|blue lock|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|spy x family|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|howl|mononoke|dr\. stone|death note|monster|steins;gate|classroom of the elite/i;
+const COMBAT_GENRES = ["Action", "Adventure", "Fantasy", "Supernatural", "Sci-Fi", "Martial Arts", "Mecha"];
+const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon)\b/i;
 
-    for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
-      const rule = STRICT_LEGENDS_RULES[i];
-      if (rule.names.includes(name)) {
-        const animeOk = !rule.anime || !anime || anime.includes(rule.anime) || story.includes(rule.anime);
-        const storyOk = !rule.story || rule.story.test(story) || story.length < 30;
-        if (animeOk && storyOk) return rule.rarity;
-      }
+function classifyStrictRarity(ch) {
+  if (!ch) return "N";
+  const name = String(ch.name || "").trim().toLowerCase();
+  const anime = String(ch.anime || "").trim().toLowerCase();
+  const favs = Number(ch.favorites || ch.favourites || 0);
+
+  const matchedRules = STRICT_LEGENDS_MAP.get(name);
+  if (matchedRules) {
+    const isSingleWord = !name.includes(" ");
+    for (let i = 0; i < matchedRules.length; i++) {
+      const rule = matchedRules[i];
+      const animeOk = !rule.anime
+        || (!anime && !isSingleWord)
+        || (anime && (rule.anime instanceof RegExp ? rule.anime.test(anime) : anime.includes(rule.anime)));
+      if (animeOk) return rule.rarity;
     }
+  }
 
-    const isBlockedAnime = NON_COMBAT_ANIME_RE.test(anime);
-    const hasCombatGenre = genres.some((g) => COMBAT_GENRES.includes(g));
-    const hasCombatStory = COMBAT_STORY_RE.test(story);
-    const isCombat = !isBlockedAnime && (hasCombatGenre || hasCombatStory);
-
-      if (isCombat) {
-    if (favs >= 14000) return "SP";
-    if (favs >= 5500) return "UR";
-    if (favs >= 1800) return "SSR";
-    if (favs >= 700) return "SR";
-    if (favs >= 280) return "R";
-    if (favs >= 100) return "C";
+  const isBlockedAnime = NON_COMBAT_ANIME_RE.test(anime);
+  if (isBlockedAnime) {
+    if (favs >= 15000) return "SR";
+    if (favs >= 3500) return "R";
+    if (favs >= 900) return "C";
     return "N";
   }
 
-  if (favs >= 10000) return "UR";
-  if (favs >= 2200) return "SSR";
-  if (favs >= 850) return "SR";
-  if (favs >= 320) return "R";
-  if (favs >= 110) return "C";
-  return "N";
+  const genres = Array.isArray(ch.genres) ? ch.genres : [];
+  const hasCombatGenre = genres.some((g) => COMBAT_GENRES.includes(g));
+  const story = String(ch.bioEn || "").toLowerCase();
+  const hasCombatStory = COMBAT_STORY_RE.test(story);
+  const isCombat = hasCombatGenre || hasCombatStory;
 
+  if (isCombat) {
+    if (favs >= 25000) return "UR";
+    if (favs >= 9000) return "SSR";
+    if (favs >= 1800) return "SR";
+    if (favs >= 600) return "R";
+    if (favs >= 200) return "C";
+    return "N";
   }
+
+  if (favs >= 15000) return "SR";
+  if (favs >= 3500) return "R";
+  if (favs >= 900) return "C";
+  return "N";
+}
+
 
   /* =========================================================
      4. قاموس الترجمة الكامل للغات الأربع (AR / EN / FR / JA)
