@@ -4874,153 +4874,16 @@
   });
   setTimeout(injectAuthBox, 900);
 })();
-/* === النظام الهجين للندرة (نسخة خفيفة وسريعة بدون لاغ) === */
-(function initHybridAnimeRaritySystem() {
-  const TIER_VAL = (typeof RANK_POWER !== "undefined" && RANK_POWER)
-    ? RANK_POWER
-    : { N: 1, C: 2, R: 3, SR: 4, SSR: 5, UR: 6, SP: 7 };
-
-  const baseClassify = typeof classifyStrictRarity === "function" ? classifyStrictRarity : null;
-  const animeBoostByKey = new Map();
-  let lastCatalogSize = -1;
-  let isRunning = false;
-
-  function pickHigher(r1, r2) {
-    const a = r1 || "N";
-    const b = r2 || "N";
-    return (TIER_VAL[b] || 0) > (TIER_VAL[a] || 0) ? b : a;
-  }
-
-  function makeCharKey(ch) {
-    if (!ch || !ch.name) return "";
-    return String(ch.name).trim().toLowerCase() + "|" + String(ch.anime || "").trim().toLowerCase();
-  }
-
-  function getBoost(ch) {
-    if (!ch) return null;
-    const byId = ch.id != null ? animeBoostByKey.get("id:" + String(ch.id)) : null;
-    const byKey = animeBoostByKey.get(makeCharKey(ch));
-    return byId || byKey ? pickHigher(byId, byKey) : null;
-  }
-
-  if (baseClassify) {
-    classifyStrictRarity = function (ch) {
-      const baseR = baseClassify(ch);
-      const boost = getBoost(ch);
-      return boost ? pickHigher(baseR, boost) : baseR;
-    };
-  }
-
-  function rebuildHybridRanks(force) {
-    if (isRunning || typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") {
-      return;
-    }
-    const curSize = characterCatalog.size;
-    if (!force && curSize - lastCatalogSize < 60) return;
-
-    isRunning = true;
-    lastCatalogSize = curSize;
-
-    const groups = new Map();
-    const allChars = [];
+/* === تنظيف سريع لمرة واحدة لرتب الكتالوج (بدون أي ثقل) === */
+(function syncStrictCombatRaritiesOnce() {
+  setTimeout(() => {
+    if (typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") return;
     characterCatalog.forEach((c) => {
-      if (!c || !c.name) return;
-      allChars.push(c);
-      const animeKey = String(c.anime || "").trim().toLowerCase();
-      if (!animeKey || animeKey === "anime legend" || animeKey === "unknown") return;
-      let arr = groups.get(animeKey);
-      if (!arr) { arr = []; groups.set(animeKey, arr); }
-      arr.push(c);
+      if (c) c.rarity = classifyStrictRarity(c);
     });
-
-    animeBoostByKey.clear();
-
-    groups.forEach((chars) => {
-      chars.sort((a, b) => Number(b.favorites || b.favourites || 0) - Number(a.favorites || a.favourites || 0));
-      const topFav = Number(chars[0]?.favorites || chars[0]?.favourites || 0);
-      const top3Sum = chars.slice(0, 3).reduce((s, x) => s + Number(x.favorites || x.favourites || 0), 0);
-
-      const isMajorAnime = topFav >= 10000 || top3Sum >= 20000;
-      const isMediumAnime = !isMajorAnime && (topFav >= 1500 || top3Sum >= 3500);
-      const isNotableAnime = !isMajorAnime && !isMediumAnime && topFav >= 400;
-
-      const limit = Math.min(chars.length, 7);
-      for (let idx = 0; idx < limit; idx++) {
-        const c = chars[idx];
-        const rank = idx + 1;
-        const favs = Number(c.favorites || c.favourites || 0);
-        let boost = null;
-
-        if (isMajorAnime) {
-          if (rank === 1 && favs >= 8000) boost = "SP";
-          else if (rank === 2 && favs >= 1200) boost = "UR";
-          else if (rank <= 7 && favs >= 350) boost = "SSR";
-        } else if (isMediumAnime) {
-          if (rank === 1 && favs >= 1500) boost = "UR";
-          else if (rank <= 6 && favs >= 300) boost = "SSR";
-        } else if (isNotableAnime) {
-          if (rank <= 3 && favs >= 300) boost = "SSR";
-          else if (rank <= 6 && favs >= 120) boost = "SR";
-        }
-
-        if (boost) {
-          const key = makeCharKey(c);
-          if (key) animeBoostByKey.set(key, pickHigher(animeBoostByKey.get(key), boost));
-          if (c.id != null) {
-            const idKey = "id:" + String(c.id);
-            animeBoostByKey.set(idKey, pickHigher(animeBoostByKey.get(idKey), boost));
-          }
-        }
-      }
-    });
-
-    let ptr = 0;
-    const CHUNK = 350;
-    function processChunk() {
-      const end = Math.min(ptr + CHUNK, allChars.length);
-      for (; ptr < end; ptr++) {
-        const c = allChars[ptr];
-        const boost = getBoost(c);
-        if (!c._hybridChecked) {
-          c.rarity = pickHigher(c.rarity, classifyStrictRarity(c));
-          c._hybridChecked = true;
-        } else if (boost) {
-          c.rarity = pickHigher(c.rarity, boost);
-        }
-      }
-
-      if (ptr < allChars.length) {
-        setTimeout(processChunk, 20);
-        return;
-      }
-
-      let invUpgraded = false;
-      if (typeof state !== "undefined" && Array.isArray(state.inventory)) {
-        for (let i = 0; i < state.inventory.length; i++) {
-          const item = state.inventory[i];
-          if (!item) continue;
-          const cat = characterCatalog.get(item.charId || item.id);
-          const targetR = cat ? cat.rarity : classifyStrictRarity(item);
-          if ((TIER_VAL[targetR] || 0) > (TIER_VAL[item.rarity || "N"] || 0)) {
-            invUpgraded = true;
-            break;
-          }
-        }
-      }
-
-      if (invUpgraded) {
-        if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
-        if (typeof saveState === "function") saveState();
-        if (typeof renderInventory === "function") renderInventory();
-      }
-      isRunning = false;
-    }
-
-    setTimeout(processChunk, 30);
-  }
-
-  setTimeout(() => rebuildHybridRanks(true), 2000);
-  setInterval(() => rebuildHybridRanks(false), 30000);
+    if (typeof saveCaches === "function") saveCaches();
+    if (typeof renderCodex === "function") renderCodex();
+  }, 700);
 })();
 
 })();
