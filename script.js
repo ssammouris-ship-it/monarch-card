@@ -4940,16 +4940,72 @@ function classifyStrictRarity(ch) {
   });
   setTimeout(injectAuthBox, 900);
 })();
-/* === تنظيف سريع لمرة واحدة لرتب الكتالوج (بدون أي ثقل) === */
+
+  /* === تنظيف ومزامنة سريعة لمرة واحدة لرتب الكتالوج وبطاقات المخزون === */
 (function syncStrictCombatRaritiesOnce() {
+  if (typeof STRICT_LEGENDS_MAP !== "undefined") {
+    const thorfinnRule = STRICT_LEGENDS_MAP.get("thorfinn");
+    if (thorfinnRule && !STRICT_LEGENDS_MAP.has("thorfinn karlsefni")) {
+      STRICT_LEGENDS_MAP.set("thorfinn karlsefni", thorfinnRule);
+    }
+  }
+
   setTimeout(() => {
-    if (typeof characterCatalog === "undefined" || !characterCatalog || typeof characterCatalog.forEach !== "function") return;
-    characterCatalog.forEach((c) => {
-      if (c) c.rarity = classifyStrictRarity(c);
-    });
+    const catByName = new Map();
+    if (typeof characterCatalog !== "undefined" && characterCatalog && typeof characterCatalog.forEach === "function") {
+      characterCatalog.forEach((c) => {
+        if (!c) return;
+        c.rarity = classifyStrictRarity(c);
+        if (c.name) catByName.set(String(c.name).trim().toLowerCase(), c);
+      });
+    }
+
+    if (typeof state !== "undefined" && Array.isArray(state.inventory)) {
+      let changed = false;
+      for (let i = 0; i < state.inventory.length; i++) {
+        const item = state.inventory[i];
+        if (!item || typeof item !== "object") continue;
+
+        const normName = String(item.name || "").trim().toLowerCase();
+        const cat = (typeof characterCatalog !== "undefined" && characterCatalog.get(item.charId || item.id)) || catByName.get(normName);
+
+        const strictR = classifyStrictRarity({
+          name: (cat && cat.name) || item.name,
+          anime: (cat && cat.anime) || item.anime || "",
+          bioEn: (cat && cat.bioEn) || item.bioEn || "",
+          favorites: Number((cat && cat.favorites) || item.favorites || 0),
+          genres: (cat && cat.genres) || []
+        });
+
+        if (item.rarity !== strictR) {
+          item.rarity = strictR;
+          changed = true;
+        }
+
+        if (typeof LIMITED_CAPS !== "undefined" && LIMITED_CAPS[strictR]) {
+          const cap = LIMITED_CAPS[strictR];
+          if (item.maxCopies !== cap || !item.serial || item.serial > cap) {
+            item.maxCopies = cap;
+            item.serial = Math.min(Number(item.serial) || 1, cap);
+            changed = true;
+          }
+        } else if (item.maxCopies != null || item.serial != null) {
+          item.maxCopies = null;
+          item.serial = null;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (typeof flushSaveNow === "function") flushSaveNow();
+        else if (typeof saveState === "function") saveState();
+      }
+    }
+
     if (typeof saveCaches === "function") saveCaches();
+    if (typeof renderInventory === "function") renderInventory();
     if (typeof renderCodex === "function") renderCodex();
-  }, 700);
+  }, 800);
 })();
 
 })();
