@@ -1004,11 +1004,40 @@ function classifyStrictRarity(ch) {
     cachedPoolSize = characterCatalog.size;
     return pools;
   }
-
-  /* =========================================================
-     6. جلب الشخصيات من AniList + التوسيع التلقائي بعد 4860 شخصية
+    /* =========================================================
+     6. جلب الشخصيات القتالية من AniList + سقف ذكي + إيقاف الجلب أثناء اللعب
   ========================================================= */
   const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+  const MAX_CATALOG_SIZE = 2500;
+  const CURSOR_KEY = "monarch_anilist_cursor_v2";
+
+  function isGameplayBusy() {
+    try {
+      if (typeof soloState !== "undefined" && soloState && soloState.active && soloState.phase !== "idle" && soloState.phase !== "result") return true;
+      if (typeof popBetState !== "undefined" && popBetState && popBetState.phase === "playing") return true;
+      if (typeof shadowTimerInterval !== "undefined" && shadowTimerInterval !== null) return true;
+      if (typeof currentRoomCode !== "undefined" && currentRoomCode !== null) return true;
+      if (document.getElementById("mythicOpenOverlay")) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function trimCatalogToCap() {
+    if (characterCatalog.size <= MAX_CATALOG_SIZE) return;
+    const all = Array.from(characterCatalog.values());
+    all.sort((a, b) => {
+      const aLim = LIMITED_CAPS[a.rarity] ? 1 : 0;
+      const bLim = LIMITED_CAPS[b.rarity] ? 1 : 0;
+      if (aLim !== bLim) return bLim - aLim;
+      return Number(b.favorites || 0) - Number(a.favorites || 0);
+    });
+    const kept = all.slice(0, MAX_CATALOG_SIZE);
+    characterCatalog.clear();
+    for (let i = 0; i < kept.length; i++) {
+      characterCatalog.set(kept[i].id, kept[i]);
+    }
+    cachedRarityPools = null;
+  }
 
   function cleanDescription(raw) {
     if (!raw) return "";
@@ -1041,6 +1070,7 @@ function classifyStrictRarity(ch) {
       image: raw.image,
       bioEn: raw.bioEn || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`
     };
+    if (typeof isAllowedAnimeCharacter === "function" && !isAllowedAnimeCharacter(obj)) return null;
     obj.rarity = classifyStrictRarity(obj);
     characterCatalog.set(id, obj);
     if (shouldSave) saveCharCache();
@@ -1049,6 +1079,7 @@ function classifyStrictRarity(ch) {
 
   let isFetchingAniList = false;
   async function fetchAniListPage(page, searchQuery = "", sortMode = "FAVOURITES_DESC") {
+    const isSearch = Boolean(searchQuery && searchQuery.trim());
     const query = `
       query ($page: Int, $search: String) {
         Page(page: $page, perPage: 45) {
@@ -1066,7 +1097,7 @@ function classifyStrictRarity(ch) {
       }
     `;
     const variables = { page };
-    if (searchQuery && searchQuery.trim()) variables.search = searchQuery.trim();
+    if (isSearch) variables.search = searchQuery.trim();
 
     const res = await fetch(ANILIST_ENDPOINT, {
       method: "POST",
@@ -1078,6 +1109,7 @@ function classifyStrictRarity(ch) {
     const list = json?.data?.Page?.characters || [];
     const before = characterCatalog.size;
     list.forEach((item) => {
+      if (!isSearch && characterCatalog.size >= MAX_CATALOG_SIZE + 500) return;
       const img = item.image?.large || "";
       if (!img || img.includes("default.jpg")) return;
       const node = item.media?.nodes?.[0];
@@ -1099,29 +1131,34 @@ function classifyStrictRarity(ch) {
   }
 
   function getNextUnseenPage() {
-    const saved = Number(localStorage.getItem("monarch_anilist_cursor_v1")) || 1;
-    const bySize = Math.floor(characterCatalog.size / 45) + 1;
-    return Math.max(codexPageCursor, saved, bySize);
+    const saved = Number(localStorage.getItem(CURSOR_KEY)) || 1;
+    return Math.max(1, saved);
   }
 
   async function loadNextCatalogBatch(showNotice = false) {
     if (isFetchingAniList || !navigator.onLine) return 0;
+    if (!showNotice && isGameplayBusy()) return 0;
+
+    const cap = showNotice ? MAX_CATALOG_SIZE + 500 : MAX_CATALOG_SIZE;
+    if (characterCatalog.size >= cap) {
+      if (showNotice && typeof showToast === "function") {
+        showToast(`✅ ${characterCatalog.size} / ${cap}`);
+      }
+      return 0;
+    }
+
     isFetchingAniList = true;
     let added = 0;
     try {
-      if (characterCatalog.size >= 4500) {
-        const idPage = Number(localStorage.getItem("monarch_anilist_id_page_v1")) || 1;
-        added = await fetchAniListPage(idPage, "", "ID_DESC");
-        localStorage.setItem("monarch_anilist_id_page_v1", String(idPage + 1));
-      } else {
-        const targetPage = getNextUnseenPage();
-        added = await fetchAniListPage(targetPage, "", "FAVOURITES_DESC");
-        codexPageCursor = targetPage + 1;
-        localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
-      }
+      const targetPage = getNextUnseenPage();
+      added = await fetchAniListPage(targetPage, "", "FAVOURITES_DESC");
+      codexPageCursor = targetPage + 1;
+      localStorage.setItem(CURSOR_KEY, String(codexPageCursor));
       if (added > 0) {
         if (typeof updateHud === "function") updateHud();
-        if (typeof renderCodex === "function") renderCodex();
+        if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") {
+          renderCodex();
+        }
       }
       if (showNotice && typeof showToast === "function") {
         showToast(added > 0 ? `+${added} (${characterCatalog.size})` : "⏳ ...");
@@ -1133,20 +1170,27 @@ function classifyStrictRarity(ch) {
   }
 
   async function ensureRichCatalog() {
-    if (isFetchingAniList || !navigator.onLine) return;
+    if (!localStorage.getItem("monarch_combat_clean_v2")) {
+      trimCatalogToCap();
+      saveCharCache();
+      localStorage.setItem("monarch_combat_clean_v2", "1");
+    }
+    if (isFetchingAniList || !navigator.onLine || characterCatalog.size >= MAX_CATALOG_SIZE) return;
     isFetchingAniList = true;
     try {
       const nextP = getNextUnseenPage();
-      const pages = characterCatalog.size < 80 ? [1, 2, 12] : [nextP];
+      const pages = characterCatalog.size < 80 ? [1, 2, 3] : [nextP];
       for (const p of pages) {
-        await fetchAniListPage(p);
+        await fetchAniListPage(p, "", "FAVOURITES_DESC");
         codexPageCursor = Math.max(codexPageCursor, p + 1);
-        localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
+        localStorage.setItem(CURSOR_KEY, String(codexPageCursor));
       }
       saveCharCache();
       if (typeof initStartScreenBackground === "function") initStartScreenBackground();
       if (typeof updateHud === "function") updateHud();
-      if (typeof renderCodex === "function") renderCodex();
+      if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") {
+        renderCodex();
+      }
     } catch (_) {} finally {
       isFetchingAniList = false;
     }
