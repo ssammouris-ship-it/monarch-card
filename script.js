@@ -2443,13 +2443,11 @@ db.ref("limitedCards").on("value", (snap) => {
         });
       }
     }
-
     trackProgress("packs", qty);
-    flushSaveNow();
+    saveState();
     updateHud();
     renderShop();
-    renderInventory(false);
-    renderCodex();
+
 
     if (qty === 1 && lastSingleOutcome) {
       const o = lastSingleOutcome;
