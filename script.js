@@ -1414,7 +1414,8 @@ function classifyStrictRarity(ch) {
   }
 
   // المزامنة السحابية التلقائية للملف الشخصي والنوادر
-  async function syncPlayerToCloud() {
+    let lastLimitedSyncAt = 0;
+  async function syncPlayerToCloud(forceLimited = false) {
     if (!db || !navigator.onLine) return;
     const now = Date.now();
     const rankObj = getRankByTrophies(state.trophies);
@@ -1435,6 +1436,9 @@ function classifyStrictRarity(ch) {
       lastActive: now
     }).catch(() => {});
 
+    if (!forceLimited && now - lastLimitedSyncAt < 120000) return;
+    lastLimitedSyncAt = now;
+
     for (let i = 0; i < state.inventory.length; i++) {
       const card = state.inventory[i];
       const max = LIMITED_CAPS[card.rarity];
@@ -1448,6 +1452,7 @@ function classifyStrictRarity(ch) {
       }).catch(() => {});
     }
   }
+
 
   // حفظ واسترجاع كامل الحساب عبر كود المزامنة السحابية (MNR-XXXX-XXXX)
   async function backupAccountToCloud(showMessage = true) {
