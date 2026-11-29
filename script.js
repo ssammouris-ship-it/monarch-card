@@ -1611,11 +1611,15 @@ function classifyStrictRarity(ch) {
 
   function initFirebaseListeners() {
     if (!db) return;
+    let codexSyncTimer = null;
+db.ref("limitedCards").on("value", (snap) => {
+  limitedRegistry = snap.val() || {};
+  if (document.getElementById("viewCodex")?.classList.contains("active")) {
+    clearTimeout(codexSyncTimer);
+    codexSyncTimer = setTimeout(renderCodex, 250);
+  }
+});
 
-    db.ref("limitedCards").on("value", (snap) => {
-      limitedRegistry = snap.val() || {};
-      renderCodex();
-    });
 
     db.ref(`challenges/${state.uid}`).on("value", (snap) => {
       const list = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
