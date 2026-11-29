@@ -1336,15 +1336,60 @@ function classifyStrictRarity(ch) {
       setTimeout(() => { try { ctx.close(); } catch (_) {} }, 800);
     } catch (_) {}
   }
+  let bgmCtx = null;
+  let bgmBuffer = null;
+  let bgmSource = null;
+  let bgmLoading = false;
 
-  function updateBgmPlayback() {
-    const audio = document.getElementById("bgmAudio");
+  async function updateBgmPlayback() {
+    const oldAudio = document.getElementById("bgmAudio");
+    if (oldAudio) { oldAudio.pause(); oldAudio.currentTime = 0; }
     const btn = document.getElementById("btnAudioToggle");
     if (btn) btn.textContent = state.bgmEnabled ? "🔊" : "🔇";
-    if (!audio) return;
-    if (state.bgmEnabled) { audio.volume = 0.35; audio.play().catch(() => {}); }
-    else audio.pause();
+
+    if (!state.bgmEnabled) {
+      if (bgmSource) { try { bgmSource.stop(); } catch (_) {} bgmSource = null; }
+      return;
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!bgmCtx) bgmCtx = new AudioCtx();
+      if (bgmCtx.state === "suspended") await bgmCtx.resume();
+
+      if (!bgmBuffer) {
+        if (bgmLoading) return;
+        bgmLoading = true;
+        const src = oldAudio?.getAttribute("src") || "bgm.mp3";
+        const res = await fetch(src);
+        const arr = await res.arrayBuffer();
+        bgmBuffer = await bgmCtx.decodeAudioData(arr);
+        bgmLoading = false;
+      }
+
+      if (!state.bgmEnabled || bgmSource) return;
+      const srcNode = bgmCtx.createBufferSource();
+      const gainNode = bgmCtx.createGain();
+      srcNode.buffer = bgmBuffer;
+      srcNode.loop = true;
+      gainNode.gain.value = 0.35;
+      srcNode.connect(gainNode);
+      gainNode.connect(bgmCtx.destination);
+      srcNode.start(0);
+      bgmSource = srcNode;
+    } catch (_) {
+      bgmLoading = false;
+    }
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!bgmCtx) return;
+    if (document.hidden) bgmCtx.suspend().catch(() => {});
+    else if (state.bgmEnabled) bgmCtx.resume().catch(() => {});
+  });
+
+  
 
   function applyLanguage(lang) {
     state.lang = I18N[lang] ? lang : "ar";
