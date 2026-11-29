@@ -200,7 +200,7 @@ const STRICT_LEGENDS_RULES = [
   { names: ["wang qi", "ouki", "ou ki"], anime: /kingdom/i, rarity: "SP" },
   { names: ["orsted"], anime: /mushoku/i, rarity: "SP" },
 
-  // ==================== UR (الثاني والثالث من حيث القوة في عالمهم) ====================
+  // ==================== UR (الثاني والثالث من حيث القوة + نخبة القتال الذهني) ====================
   { names: ["vegeta", "broly", "jiren", "goku black", "gokuu black", "vegito", "gogeta"], anime: /dragon ball/i, rarity: "UR" },
   { names: ["marshall d. teach", "blackbeard", "dracule mihawk", "mihawk dracule", "monkey d. garp", "garp monkey", "sakazuki", "akainu", "charlotte linlin", "big mom"], anime: /one piece/i, rarity: "UR" },
   { names: ["sasuke uchiha", "uchiha sasuke", "minato namikaze", "namikaze minato", "obito uchiha", "uchiha obito", "isshiki otsutsuki", "isshiki ootsutsuki"], anime: /naruto|boruto/i, rarity: "UR" },
@@ -217,7 +217,7 @@ const STRICT_LEGENDS_RULES = [
   { names: ["king bradley", "wrath", "roy mustang", "edward elric"], anime: /fullmetal|hagane/i, rarity: "UR" },
   { names: ["jotaro kujo", "joutarou kuujou", "johnny joestar", "funny valentine", "enrico pucci"], anime: /jojo/i, rarity: "UR" },
   { names: ["skull knight", "zodd", "nosferatu zodd"], anime: /berserk/i, rarity: "UR" },
-  { names: ["thors snorresson", "thorfinn", "thorkell"], anime: /vinland/i, rarity: "UR" },
+  { names: ["thors snorresson", "thorfinn", "thorfinn karlsefni", "thorkell"], anime: /vinland/i, rarity: "UR" },
   { names: ["li mu", "riboku", "xin li", "li xin", "shin"], anime: /kingdom/i, rarity: "UR" },
   { names: ["saber", "artoria pendragon", "archer", "emiya", "enkidu"], anime: /fate/i, rarity: "UR" },
   { names: ["shalltear bloodfallen", "demiurge", "sebas tian"], anime: /overlord/i, rarity: "UR" },
@@ -235,10 +235,18 @@ const STRICT_LEGENDS_RULES = [
   { names: ["tarou sakamoto", "taro sakamoto", "takamura"], anime: /sakamoto/i, rarity: "UR" },
   { names: ["alucard"], anime: /castlevania/i, rarity: "UR" },
   { names: ["kusuo saiki", "saiki kusuo"], anime: /saiki/i, rarity: "UR" },
-  { names: ["lelouch lamperouge", "lelouch vi britannia", "suzaku kururugi"], anime: /code geass/i, rarity: "UR" },
   { names: ["thor", "poseidon", "buddha", "shiva", "hades"], anime: /shuumatsu|ragnarok|walk/i, rarity: "UR" },
+  // استثناءات القتال الذهني والتنافس القتالي (UR)
+  { names: ["lelouch lamperouge", "lelouch vi britannia", "suzaku kururugi"], anime: /code geass/i, rarity: "UR" },
+  { names: ["light yagami", "yagami light", "l lawliet", "lawliet l"], anime: /death note/i, rarity: "UR" },
+  { names: ["johan liebert", "liebert johan"], anime: /monster/i, rarity: "UR" },
+  { names: ["kiyotaka ayanokouji", "ayanokouji kiyotaka", "kiyotaka ayanokoji"], anime: /classroom of the elite|youkoso jitsuryoku/i, rarity: "UR" },
+  { names: ["senkuu ishigami", "senku ishigami", "ishigami senkuu"], anime: /dr\.?\s*stone/i, rarity: "UR" },
+  { names: ["yuuichi katagiri", "yuichi katagiri", "katagiri yuuichi"], anime: /tomodachi game/i, rarity: "UR" },
+  { names: ["rin itoshi", "itoshi rin", "sae itoshi", "itoshi sae", "michael kaiser", "noel noa"], anime: /blue lock/i, rarity: "UR" },
+  { names: ["mamoru takamura", "takamura mamoru"], anime: /hajime no ippo/i, rarity: "UR" },
 
-  // ==================== SSR (من الرابع إلى العاشر من حيث القوة في عالمهم) ====================
+  // ==================== SSR (من الرابع إلى العاشر من حيث القوة) ====================
   { names: ["son gohan", "gohan son", "piccolo", "frieza", "freeza", "cell", "majin buu", "trunks", "future trunks", "hit", "android 17", "no. 17"], anime: /dragon ball/i, rarity: "SSR" },
   { names: ["roronoa zoro", "zoro roronoa", "sanji", "vinsmoke sanji", "trafalgar law", "trafalgar d. water law", "eustass kid", "silvers rayleigh", "katakuri charlotte", "charlotte katakuri", "yamato", "kuzan", "aokiji", "borsalino", "kizaru", "sabo", "marco", "portgas d. ace", "ace portgas", "boa hancock", "jinbe", "king", "ben beckman"], anime: /one piece/i, rarity: "SSR" },
   { names: ["itachi uchiha", "uchiha itachi", "nagato", "pain", "kakashi hatake", "hatake kakashi", "might guy", "maito gai", "jiraiya", "tobirama senju", "hiruzen sarutobi", "orochimaru", "tsunade", "tsunade senju", "gaara", "killer b", "kisame hoshigaki", "shisui uchiha", "kabuto yakushi"], anime: /naruto|boruto/i, rarity: "SSR" },
@@ -286,7 +294,15 @@ const STRICT_LEGENDS_RULES = [
   { names: ["vash the stampede", "nicholas d. wolfwood"], anime: /trigun/i, rarity: "SSR" },
   { names: ["spike spiegel", "vicious"], anime: /cowboy bebop/i, rarity: "SSR" },
   { names: ["kamina", "yoko littner", "lordgenome"], anime: /gurren lagann/i, rarity: "SSR" },
-  { names: ["satan jacob", "maou sadao"], anime: /hataraku maou|devil is a part/i, rarity: "SSR" }
+  { names: ["satan jacob", "maou sadao"], anime: /hataraku maou|devil is a part/i, rarity: "SSR" },
+  // استثناءات القتال الذهني والتنافس القتالي (SSR)
+  { names: ["ryuk", "near", "nate river", "mello"], anime: /death note/i, rarity: "SSR" },
+  { names: ["kenzou tenma", "kenzo tenma", "wolfgang grimmer"], anime: /monster/i, rarity: "SSR" },
+  { names: ["arisu sakayanagi", "kakeru ryuuen", "rokusuke kouenji"], anime: /classroom of the elite|youkoso jitsuryoku/i, rarity: "SSR" },
+  { names: ["tsukasa shishiou", "tsukasa shishio", "ryuusui nanami", "gen asagiri", "kohaku"], anime: /dr\.?\s*stone/i, rarity: "SSR" },
+  { names: ["rintarou okabe", "okabe rintarou", "kurisu makise", "makise kurisu"], anime: /steins;?gate/i, rarity: "SSR" },
+  { names: ["yoichi isagi", "isagi yoichi", "seishirou nagi", "seishiro nagi", "meguru bachira", "shouei barou", "shoei barou", "ryuusei shidou", "hyouma chigiri", "oliver aiku"], anime: /blue lock/i, rarity: "SSR" },
+  { names: ["ippo makunouchi", "makunouchi ippo", "ichirou miyata", "ichiro miyata", "takeshi sendou", "takeshi sendo", "ryou mashiba", "ryo mashiba"], anime: /hajime no ippo/i, rarity: "SSR" }
 ];
 
 const STRICT_LEGENDS_MAP = new Map();
@@ -300,9 +316,50 @@ for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
   }
 }
 
-const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|angel beats|haruhi|dress-up|komi|bunny girl|blue lock|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|spy x family|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|howl|mononoke|dr\. stone|death note|monster|steins;gate|classroom of the elite/i;
-const COMBAT_GENRES = ["Action", "Adventure", "Fantasy", "Supernatural", "Sci-Fi", "Martial Arts", "Mecha"];
-const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon)\b/i;
+const ALLOWED_EXCEPTION_ANIME_RE = /death note|code geass|monster|classroom of the elite|youkoso jitsuryoku|dr\.?\s*stone|steins;?gate|tomodachi game|blue lock|hajime no ippo/i;
+const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|haruhi|dress-up|komi|bunny girl|seishun buta|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|apothecary diaries|kusuriya|spy x family|my dress-up|rent-a-girlfriend|kanojo, okarishimasu|quintessential quintuplets|gotoubun|nisekoi|chuunibyou|tamako|non non biyori|yuru camp|laided-back camp/i;
+const CORE_COMBAT_GENRES = ["Action", "Martial Arts", "Mecha"];
+const MAGIC_FANTASY_GENRES = ["Fantasy", "Supernatural", "Sci-Fi", "Adventure"];
+const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon|sorcerer|mage|guild|dungeon|boss|dragon)\b/i;
+
+function matchLegendRule(name, anime) {
+  const matchedRules = STRICT_LEGENDS_MAP.get(name);
+  if (!matchedRules) return null;
+  const isSingleWord = !name.includes(" ");
+  for (let i = 0; i < matchedRules.length; i++) {
+    const rule = matchedRules[i];
+    const animeOk = !rule.anime
+      || (!anime && !isSingleWord)
+      || (anime && (rule.anime instanceof RegExp ? rule.anime.test(anime) : anime.includes(rule.anime)));
+    if (animeOk) return rule;
+  }
+  return null;
+}
+
+function isAllowedAnimeCharacter(ch) {
+  if (!ch) return false;
+  const name = String(ch.name || "").trim().toLowerCase();
+  const anime = String(ch.anime || "").trim().toLowerCase();
+  if (matchLegendRule(name, anime)) return true;
+  if (ALLOWED_EXCEPTION_ANIME_RE.test(anime)) return true;
+  if (NON_COMBAT_ANIME_RE.test(anime)) return false;
+
+  const genres = Array.isArray(ch.genres) ? ch.genres : [];
+  const story = String(ch.bioEn || "").toLowerCase();
+
+  if (genres.length > 0) {
+    if (genres.some((g) => CORE_COMBAT_GENRES.includes(g))) return true;
+    const hasMagicFantasy = genres.some((g) => MAGIC_FANTASY_GENRES.includes(g));
+    const hasSoftGenre = genres.includes("Slice of Life") || genres.includes("Music");
+    const hasRomance = genres.includes("Romance");
+    if (hasMagicFantasy && !hasSoftGenre && (!hasRomance || COMBAT_STORY_RE.test(story))) {
+      return true;
+    }
+    return false;
+  }
+
+  return COMBAT_STORY_RE.test(story);
+}
 
 function classifyStrictRarity(ch) {
   if (!ch) return "N";
@@ -310,20 +367,18 @@ function classifyStrictRarity(ch) {
   const anime = String(ch.anime || "").trim().toLowerCase();
   const favs = Number(ch.favorites || ch.favourites || 0);
 
-  const matchedRules = STRICT_LEGENDS_MAP.get(name);
-  if (matchedRules) {
-    const isSingleWord = !name.includes(" ");
-    for (let i = 0; i < matchedRules.length; i++) {
-      const rule = matchedRules[i];
-      const animeOk = !rule.anime
-        || (!anime && !isSingleWord)
-        || (anime && (rule.anime instanceof RegExp ? rule.anime.test(anime) : anime.includes(rule.anime)));
-      if (animeOk) return rule.rarity;
-    }
+  const legend = matchLegendRule(name, anime);
+  if (legend) return legend.rarity;
+
+  if (ALLOWED_EXCEPTION_ANIME_RE.test(anime)) {
+    if (favs >= 10000) return "SSR";
+    if (favs >= 1000) return "SR";
+    if (favs >= 300) return "R";
+    if (favs >= 90) return "C";
+    return "N";
   }
 
-  const isBlockedAnime = NON_COMBAT_ANIME_RE.test(anime);
-  if (isBlockedAnime) {
+  if (NON_COMBAT_ANIME_RE.test(anime)) {
     if (favs >= 15000) return "SR";
     if (favs >= 3500) return "R";
     if (favs >= 900) return "C";
@@ -331,17 +386,17 @@ function classifyStrictRarity(ch) {
   }
 
   const genres = Array.isArray(ch.genres) ? ch.genres : [];
-  const hasCombatGenre = genres.some((g) => COMBAT_GENRES.includes(g));
   const story = String(ch.bioEn || "").toLowerCase();
-  const hasCombatStory = COMBAT_STORY_RE.test(story);
-  const isCombat = hasCombatGenre || hasCombatStory;
+  const isCombat =
+    genres.some((g) => CORE_COMBAT_GENRES.includes(g) || MAGIC_FANTASY_GENRES.includes(g)) ||
+    COMBAT_STORY_RE.test(story);
 
   if (isCombat) {
-    if (favs >= 25000) return "UR";
-    if (favs >= 9000) return "SSR";
-    if (favs >= 1800) return "SR";
-    if (favs >= 600) return "R";
-    if (favs >= 200) return "C";
+    if (favs >= 22000) return "UR";
+    if (favs >= 7500) return "SSR";
+    if (favs >= 700) return "SR";
+    if (favs >= 220) return "R";
+    if (favs >= 70) return "C";
     return "N";
   }
 
@@ -350,7 +405,6 @@ function classifyStrictRarity(ch) {
   if (favs >= 900) return "C";
   return "N";
 }
-
 
   /* =========================================================
      4. قاموس الترجمة الكامل للغات الأربع (AR / EN / FR / JA)
