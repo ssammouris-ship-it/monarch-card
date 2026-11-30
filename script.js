@@ -5279,6 +5279,139 @@ function classifyStrictRarity(ch) {
     if (typeof renderCodex === "function") renderCodex();
   }, 800);
 })();
+  /* === نظام أكواد الجواهر (Promo Codes) مربوط بـ Firebase === */
+  (function initPromoCodeSystem() {
+    let isRedeeming = false;
+
+    function getPromoDb() {
+      if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
+        return firebase.database();
+      }
+      return typeof db !== "undefined" ? db : null;
+    }
+
+    function getClaimerId() {
+      try {
+        if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+          return firebase.auth().currentUser.uid;
+        }
+      } catch (_) {}
+      return state.uid;
+    }
+
+    async function redeemPromoCode() {
+      if (isRedeeming) return;
+      if (!navigator.onLine) return showToast("⚠️ لا يوجد اتصال بالإنترنت!");
+      const database = getPromoDb();
+      if (!database) return showToast("⚠️ تعذر الاتصال بالسيرفر!");
+
+      const inp = document.getElementById("promoCodeInput");
+      const btn = document.getElementById("btnRedeemPromo");
+      const raw = (inp?.value || "").trim().toUpperCase();
+      const code = raw.replace(/[^A-Z0-9_-]/g, "");
+
+      if (!code || code.length < 3) {
+        return showToast("⚠️ أدخل كوداً صحيحاً أولاً!");
+      }
+
+      isRedeeming = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const snap = await database.ref(`promoCodes/${code}`).once("value");
+        if (!snap.exists()) {
+          showToast("❌ هذا الكود غير صحيح أو غير موجود!");
+          return;
+        }
+
+        const data = snap.val() || {};
+        if (data.active === false) {
+          showToast("❌ هذا الكود متوقف حالياً!");
+          return;
+        }
+
+        const claimerId = getClaimerId();
+        const usedBy = data.usedBy || {};
+        if (!state.redeemedCodes || typeof state.redeemedCodes !== "object") {
+          state.redeemedCodes = {};
+        }
+
+        if (usedBy[claimerId] || usedBy[state.uid] || state.redeemedCodes[code]) {
+          showToast("⚠️ لقد استعملت هذا الكود من قبل في حسابك!");
+          return;
+        }
+
+        const usedCount = Number(data.usedCount || 0);
+        const maxUses = Number(data.maxUses || 1);
+        if (usedCount >= maxUses) {
+          showToast("❌ وصل هذا الكود للحد الأقصى من الاستعمال!");
+          return;
+        }
+
+        const rewardGems = Math.max(0, Number(data.gems || 0));
+        const rewardGold = Math.max(0, Number(data.gold || 0));
+
+        await database.ref(`promoCodes/${code}`).update({
+          usedCount: usedCount + 1,
+          [`usedBy/${claimerId}`]: Date.now(),
+          [`usedBy/${state.uid}`]: Date.now()
+        });
+
+        state.gems = Number(state.gems || 0) + rewardGems;
+        state.gold = Number(state.gold || 0) + rewardGold;
+        state.redeemedCodes[code] = Date.now();
+        if (typeof pushInboxLog === "function") {
+          pushInboxLog(`🎟️ ${code}: +${rewardGems} 💎${rewardGold ? ` | +${rewardGold} 🪙` : ""}`);
+        }
+
+        flushSaveNow();
+        updateHud();
+        if (typeof playSfx === "function") playSfx("win");
+        if (inp) inp.value = "";
+
+        const msgParts = [];
+        if (rewardGems > 0) msgParts.push(`+${rewardGems} 💎`);
+        if (rewardGold > 0) msgParts.push(`+${rewardGold} 🪙`);
+        showToast(`🎉 تم تفعيل الكود بنجاح! (${msgParts.join(" | ")})`);
+      } catch (err) {
+        showToast("⚠️ حدث خطأ أثناء تفعيل الكود، أعد المحاولة.");
+      } finally {
+        isRedeeming = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function injectPromoBox() {
+      const grid = document.getElementById("shopPacksGrid");
+      if (!grid || !grid.parentElement || document.getElementById("promoCodeBox")) return;
+
+      const box = document.createElement("div");
+      box.id = "promoCodeBox";
+      box.style.cssText =
+        "background:linear-gradient(145deg,#0f172a,#1e293b);border:1px solid rgba(251,191,36,0.45);border-radius:14px;padding:12px;margin:0 0 12px 0;";
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:0.86rem;color:#fbbf24;margin-bottom:8px;">🎟️ استبدال كود الجواهر</div>
+        <div style="display:flex;gap:8px;">
+          <input id="promoCodeInput" type="text" placeholder="أدخل الكود (مثلاً: ANIME2026)"
+            style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.84rem;text-transform:uppercase;direction:ltr;" />
+          <button id="btnRedeemPromo" type="button"
+            style="padding:9px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:800;font-size:0.84rem;cursor:pointer;white-space:nowrap;">
+            تفعيل
+          </button>
+        </div>
+      `;
+
+      grid.parentElement.insertBefore(box, grid);
+      box.querySelector("#btnRedeemPromo").addEventListener("click", redeemPromoCode);
+    }
+
+    setTimeout(injectPromoBox, 500);
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest('.nav-btn[data-tab="viewShop"]')) {
+        setTimeout(injectPromoBox, 50);
+      }
+    });
+  })();
 
 })();
 
