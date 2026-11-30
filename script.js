@@ -1554,27 +1554,49 @@ function classifyStrictRarity(ch) {
     if (state.inboxHistory.length > 20) state.inboxHistory.length = 20;
     saveState();
   }
-
-  // إرسال تحدي باستخدام بطاقة التحدي (SP / UR / SSR) ضد مالك عشوائي أو محدد
+  // إرسال تحدي باستخدام بطاقة التحدي (SP / UR / SSR) مع حماية كاملة من الضياع
   async function sendChallengeCardAttack(rarity, specificTarget = null) {
     ensureStateIntegrity();
     if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
     if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
 
+    // 1) جلب قائمة اللاعبين المتصلين حالياً (آخر نشاط أقل من 60 ثانية)
+    const onlineUids = new Set();
+    try {
+      const playersSnap = await db.ref("players").get();
+      if (playersSnap.exists()) {
+        const now = Date.now();
+        playersSnap.forEach((child) => {
+          const p = child.val();
+          if (p && p.uid && p.lastActive && (now - Number(p.lastActive) < 60000)) {
+            onlineUids.add(p.uid);
+          }
+        });
+      }
+    } catch (_) {}
+
     let target = specificTarget;
-    if (!target) {
+    if (target) {
+      // إذا اخترت لاعباً محدداً من السجل وهو غير متصل -> نرفض بدون خصم البطاقة
+      if (!onlineUids.has(target.uid)) {
+        return showToast("⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي.");
+      }
+    } else {
+      // اختيار مالك متصل فقط من بين ملاك هذه الرتبة
       const candidates = [];
       Object.entries(limitedRegistry).forEach(([cid, entry]) => {
         const ch = characterCatalog.get(Number(cid));
         if (!ch || ch.rarity !== rarity) return;
         const owners = entry?.owners || {};
         Object.entries(owners).forEach(([slot, ow]) => {
-          if (isValidOwner(ow) && ow.uid !== state.uid) {
+          if (isValidOwner(ow) && ow.uid !== state.uid && onlineUids.has(ow.uid)) {
             candidates.push({ charId: Number(cid), charName: ch.name, rarity, slot: Number(slot), uid: ow.uid, name: ow.name });
           }
         });
       });
-      if (!candidates.length) return showToast(t("ch_cards_no_targets"));
+      if (!candidates.length) {
+        return showToast("⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم بطاقة التحدي.");
+      }
       target = candidates[Math.floor(Math.random() * candidates.length)];
     }
 
@@ -1626,71 +1648,44 @@ function classifyStrictRarity(ch) {
     switchOnlineSubTab("lobby");
     attachToRoom(roomCode, "p1");
     showToast(`${t("ch_cards_sent")} (${roomCode})`);
-  }
 
-  // رفض التحدي: دفع غرامة الجواهر لحماية البطاقة أو خسارتها وعودتها للمتجر
-  async function handleChallengeDecline(ch) {
-    if (!db) return;
-    if (ch.kind === "challenge_card") {
-      const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
-      if (state.gems >= penalty) {
-        state.gems -= penalty;
-        pushInboxLog(`💎 -${penalty} | ${ch.charName}`);
-        showToast(`${t("ch_cards_paid")} (-${penalty} 💎)`);
-      } else {
-        // حذف البطاقة من مخزون اللاعب وإرجاعها حرة في السيرفر
-        state.inventory = state.inventory.filter(
-          (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
-        );
-        await db.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
-        pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
-        showToast(t("ch_cards_forfeit"));
-      }
+    // 2) مراقبة التحدي: إذا مرّت 30 ثانية بدون رد أو خرجت من الانتظار -> تُسترجع البطاقة تلقائياً
+    let refunded = false;
+    const refundCard = async (reasonMsg) => {
+      if (refunded) return;
+      refunded = true;
+      clearInterval(watchInterval);
+      state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
       flushSaveNow();
       updateHud();
-      renderInventory(true);
-      renderCodex();
-    }
-    await db.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      await db.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
+      await db.ref(`duels/${roomCode}`).remove().catch(() => {});
+      if (currentRoomCode === roomCode) leaveCurrentRoom(false);
+      showToast(reasonMsg);
+    };
+
+    const startedAt = Date.now();
+    const watchInterval = setInterval(async () => {
+      if (refunded) return clearInterval(watchInterval);
+      try {
+        const roomSnap = await db.ref(`duels/${roomCode}`).get();
+        if (!roomSnap.exists()) {
+          await refundCard("↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي لحسابك.");
+          return;
+        }
+        const roomVal = roomSnap.val();
+        if (roomVal.status && roomVal.status !== "waiting") {
+          clearInterval(watchInterval);
+          return;
+        }
+        if (Date.now() - startedAt >= 30000) {
+          await refundCard("⏳ انتهت المهلة (30ث) ولم يرد الخصم — تم استرجاع بطاقة التحدي!");
+        }
+      } catch (_) {}
+    }, 3000);
   }
 
-  function initFirebaseListeners() {
-    if (!db) return;
-    let codexSyncTimer = null;
-db.ref("limitedCards").on("value", (snap) => {
-  limitedRegistry = snap.val() || {};
-  if (document.getElementById("viewCodex")?.classList.contains("active")) {
-    clearTimeout(codexSyncTimer);
-    codexSyncTimer = setTimeout(renderCodex, 250);
-  }
-});
 
-
-    db.ref(`challenges/${state.uid}`).on("value", (snap) => {
-      const list = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
-      incomingChallengesCache = list;
-      const badge = document.getElementById("incomingBadge");
-      const dot = document.getElementById("navOnlineDot");
-      if (badge) {
-        badge.textContent = list.length;
-        badge.classList.toggle("hidden", list.length === 0);
-      }
-      if (dot) dot.classList.toggle("hidden", list.length === 0);
-      renderIncomingChallenges(list);
-      if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
-    });
-
-    // لوحة المتصدرين العالمية Top 50
-    db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
-      const players = [];
-      snap.forEach((child) => {
-        const v = child.val();
-        if (v && v.name) players.push(v);
-      });
-      leaderboardPlayersCache = players;
-      renderLeaderboard(players);
-    });
-  }
   /* === نهاية الجزء 3 من 8 (الصق الجزء 4 مباشرة هنا) === */
   /* =========================================================
      9. الشريط العلوي المطور، نافذة بطاقات التحدي، المخزون (فرز + تدوير)، وملف البطاقة
