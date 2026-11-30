@@ -1684,6 +1684,68 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
     }, 3000);
   }
+  // رفض التحدي: دفع غرامة الجواهر لحماية البطاقة أو خسارتها وعودتها للمتجر
+  async function handleChallengeDecline(ch) {
+    if (!db) return;
+    if (ch.kind === "challenge_card") {
+      const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
+      if (state.gems >= penalty) {
+        state.gems -= penalty;
+        pushInboxLog(`💎 -${penalty} | ${ch.charName}`);
+        showToast(`${t("ch_cards_paid")} (-${penalty} 💎)`);
+      } else {
+        // حذف البطاقة من مخزون اللاعب وإرجاعها حرة في السيرفر
+        state.inventory = state.inventory.filter(
+          (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
+        );
+        await db.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
+        pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
+        showToast(t("ch_cards_forfeit"));
+      }
+      flushSaveNow();
+      updateHud();
+      renderInventory(true);
+      renderCodex();
+    }
+    await db.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+  }
+
+  function initFirebaseListeners() {
+    if (!db) return;
+    let codexSyncTimer = null;
+    db.ref("limitedCards").on("value", (snap) => {
+      limitedRegistry = snap.val() || {};
+      if (document.getElementById("viewCodex")?.classList.contains("active")) {
+        clearTimeout(codexSyncTimer);
+        codexSyncTimer = setTimeout(renderCodex, 250);
+      }
+    });
+
+    db.ref(`challenges/${state.uid}`).on("value", (snap) => {
+      const list = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
+      incomingChallengesCache = list;
+      const badge = document.getElementById("incomingBadge");
+      const dot = document.getElementById("navOnlineDot");
+      if (badge) {
+        badge.textContent = list.length;
+        badge.classList.toggle("hidden", list.length === 0);
+      }
+      if (dot) dot.classList.toggle("hidden", list.length === 0);
+      renderIncomingChallenges(list);
+      if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
+    });
+
+    // لوحة المتصدرين العالمية Top 50
+    db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
+      const players = [];
+      snap.forEach((child) => {
+        const v = child.val();
+        if (v && v.name) players.push(v);
+      });
+      leaderboardPlayersCache = players;
+      renderLeaderboard(players);
+    });
+  }
 
 
   /* === نهاية الجزء 3 من 8 (الصق الجزء 4 مباشرة هنا) === */
