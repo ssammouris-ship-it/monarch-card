@@ -1722,6 +1722,14 @@ function classifyStrictRarity(ch) {
     setTxt("invTotalCount", state.inventory.length);
     setTxt("settingsUid", state.uid);
     setTxt("settingsCatalogCount", characterCatalog.size);
+        if (!window._onlineHeartbeatStarted) {
+      window._onlineHeartbeatStarted = true;
+      setInterval(() => {
+        if (db && navigator.onLine && !document.hidden) {
+          db.ref(`players/${state.uid}/lastActive`).set(Date.now()).catch(() => {});
+        }
+      }, 25000);
+    }
 
     // ربط النقر على عدّاد بطاقات التحدي في الشريط العلوي بنافذة بطاقات التحدي
     const ticketEl = document.getElementById("ticketCount");
