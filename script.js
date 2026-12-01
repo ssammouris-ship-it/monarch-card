@@ -1486,7 +1486,8 @@ function classifyStrictRarity(ch) {
       title: state.title || "",
       rankIcon: rankObj.icon,
       shieldUntil: state.shieldUntil || 0,
-      lastActive: now
+      lastActive: getServerTs()
+
     }).catch(() => {});
 
     if (!forceLimited && now - lastLimitedSyncAt < 120000) return;
