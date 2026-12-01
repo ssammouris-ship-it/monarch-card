@@ -5602,6 +5602,263 @@ function classifyStrictRarity(ch) {
     applyFairUpgradesNow();
     setTimeout(applyFairUpgradesNow, 1500);
   })();
+  /* === الإصلاح 3: صياد الأساطير (SSR / UR / SP فقط بعد الوصول لـ 3000 شخصية) === */
+  (function initPost3000LegendsHunter() {
+    const EXTRA_LEGENDS_KEY = "monarch_extra_legends_v1";
+    const HUNTER_META_KEY = "monarch_legend_hunter_meta_v1";
+    const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
+    let isHunting = false;
+
+    function normKey(s) {
+      return String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/ou/g, "o")
+        .replace(/uu/g, "u")
+        .replace(/[-'’.]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function loadHunterMeta() {
+      try {
+        const d = JSON.parse(localStorage.getItem(HUNTER_META_KEY) || "{}");
+        return {
+          searched: Array.isArray(d.searched) ? d.searched : [],
+          scanPage: Math.max(61, Number(d.scanPage) || 61)
+        };
+      } catch (_) {
+        return { searched: [], scanPage: 61 };
+      }
+    }
+
+    function saveHunterMeta(meta) {
+      try { localStorage.setItem(HUNTER_META_KEY, JSON.stringify(meta)); } catch (_) {}
+    }
+
+    function loadSavedExtraLegends() {
+      try {
+        const list = JSON.parse(localStorage.getItem(EXTRA_LEGENDS_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveExtraLegends(list) {
+      try { localStorage.setItem(EXTRA_LEGENDS_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function restoreExtraLegendsToCatalog() {
+      const saved = loadSavedExtraLegends();
+      if (!saved.length) return;
+      let added = 0;
+      for (let i = 0; i < saved.length; i++) {
+        const c = saved[i];
+        if (!c || !c.id) continue;
+        c.rarity = classifyStrictRarity(c);
+        if (!RARE_TIERS.has(c.rarity)) continue;
+        if (!characterCatalog.has(Number(c.id))) {
+          characterCatalog.set(Number(c.id), c);
+          added++;
+        }
+      }
+      if (added > 0) {
+        cachedRarityPools = null;
+        const cntEl = document.getElementById("settingsCatalogCount");
+        if (cntEl) cntEl.textContent = String(characterCatalog.size);
+        renderCodex();
+      }
+    }
+
+    function cleanAniBio(raw) {
+      return String(raw || "")
+        .replace(/~!|!~/g, "")
+        .replace(/__|\*\*|~~/g, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 420);
+    }
+
+    function toRareCharObj(node) {
+      if (!node || !node.id || !node.name?.full || !node.image?.large) return null;
+      if (node.image.large.includes("default.jpg")) return null;
+      const m = node.media?.nodes?.[0];
+      const anime = m?.title?.english || m?.title?.romaji || "Anime Legend";
+      const genres = Array.isArray(m?.genres) ? m.genres : [];
+      const sample = characterCatalog.values().next().value || {};
+
+      const obj = {
+        id: Number(node.id),
+        name: node.name.full.trim(),
+        anime,
+        img: node.image.large,
+        image: node.image.large,
+        favorites: Number(node.favourites || 0),
+        genres,
+        bioEn: cleanAniBio(node.description)
+      };
+      if ("charId" in sample) obj.charId = obj.id;
+      obj.rarity = classifyStrictRarity(obj);
+      return RARE_TIERS.has(obj.rarity) ? obj : null;
+    }
+
+    async function aniListPost(query, variables) {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (!res.ok) throw new Error("AniList HTTP " + res.status);
+      return res.json();
+    }
+
+    async function huntOnlyLegends(btn) {
+      const isAr = state.lang === "ar";
+      if (!navigator.onLine) {
+        showToast(isAr ? "📡 تحتاج للإنترنت للبحث عن أساطير جديدة" : "📡 Internet required to search for new legends");
+        return;
+      }
+      if (isHunting) return;
+      isHunting = true;
+
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = isAr ? "⏳ جاري البحث عن أساطير SSR / UR / SP..." : "⏳ Hunting SSR / UR / SP Legends...";
+
+      try {
+        const meta = loadHunterMeta();
+        const searchedSet = new Set(meta.searched);
+        const existingNorms = new Set();
+        characterCatalog.forEach((c) => {
+          if (c?.name) existingNorms.add(normKey(c.name));
+        });
+
+        const newlyFound = [];
+        const addIfRareNew = (node) => {
+          const obj = toRareCharObj(node);
+          if (!obj || characterCatalog.has(obj.id)) return false;
+          characterCatalog.set(obj.id, obj);
+          existingNorms.add(normKey(obj.name));
+          newlyFound.push(obj);
+          return true;
+        };
+
+        // 1) البحث المباشر عن الشخصيات الأسطورية الناقصة من القائمة
+        const missingBatch = [];
+        if (typeof STRICT_LEGENDS_RULES !== "undefined") {
+          for (let i = 0; i < STRICT_LEGENDS_RULES.length && missingBatch.length < 8; i++) {
+            const rule = STRICT_LEGENDS_RULES[i];
+            if (!rule || !RARE_TIERS.has(rule.rarity) || !rule.names?.length) continue;
+            const alreadyOwned = rule.names.some((n) => existingNorms.has(normKey(n)));
+            const primary = rule.names[0];
+            const pKey = normKey(primary);
+            if (!alreadyOwned && !searchedSet.has(pKey)) {
+              missingBatch.push(primary);
+              searchedSet.add(pKey);
+            }
+          }
+        }
+
+        if (missingBatch.length > 0) {
+          const varDefs = missingBatch.map((_, i) => `$q${i}: String`).join(", ");
+          const fields = `id name { full } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { romaji english } genres } }`;
+          const aliases = missingBatch.map((_, i) => `c${i}: Character(search: $q${i}) { ${fields} }`).join("\n");
+          const vars = {};
+          missingBatch.forEach((q, i) => { vars[`q${i}`] = q; });
+
+          const json = await aniListPost(`query (${varDefs}) { ${aliases} }`, vars);
+          if (json?.data) {
+            Object.values(json.data).forEach((node) => addIfRareNew(node));
+          }
+        }
+
+        // 2) إذا لم نجد كفاية، نمسح صفحات عميقة من AniList ونقبل فقط SSR / UR / SP
+        if (newlyFound.length < 4) {
+          const pageQuery = `
+            query ($page: Int) {
+              Page(page: $page, perPage: 50) {
+                pageInfo { hasNextPage }
+                characters(sort: FAVOURITES_DESC) {
+                  id
+                  name { full }
+                  image { large }
+                  description(asHtml: false)
+                  favourites
+                  media(sort: POPULARITY_DESC, perPage: 1) {
+                    nodes { title { romaji english } genres }
+                  }
+                }
+              }
+            }
+          `;
+          for (let step = 0; step < 3 && newlyFound.length < 6; step++) {
+            const pJson = await aniListPost(pageQuery, { page: meta.scanPage });
+            const pageData = pJson?.data?.Page;
+            const chars = pageData?.characters || [];
+            chars.forEach((node) => addIfRareNew(node));
+            if (pageData?.pageInfo?.hasNextPage) meta.scanPage++;
+            else break;
+          }
+        }
+
+        meta.searched = Array.from(searchedSet);
+        saveHunterMeta(meta);
+
+        if (newlyFound.length > 0) {
+          const saved = loadSavedExtraLegends();
+          const savedMap = new Map(saved.map((x) => [Number(x.id), x]));
+          newlyFound.forEach((c) => savedMap.set(c.id, c));
+          saveExtraLegends(Array.from(savedMap.values()));
+
+          cachedRarityPools = null;
+          saveCharCache();
+          const cntEl = document.getElementById("settingsCatalogCount");
+          if (cntEl) cntEl.textContent = String(characterCatalog.size);
+          renderCodex();
+
+          const summary = newlyFound.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
+          showToast(
+            isAr
+              ? `👑 تم اكتشاف +${newlyFound.length} أساطير (${summary})`
+              : `👑 Found +${newlyFound.length} Legends (${summary})`
+          );
+        } else {
+          showToast(
+            isAr
+              ? "🔎 لم تظهر أساطير جديدة في هذه الدفعة — اضغط مرة أخرى للمسح الأعمق!"
+              : "🔎 No new legends in this batch — tap again to scan deeper!"
+          );
+        }
+      } catch (err) {
+        console.warn("Legends hunter error:", err);
+        showToast(isAr ? "⚠️ ضغط مؤقت على السيرفر، حاول بعد ثوانٍ" : "⚠️ Rate limited, try again in a few seconds");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        isHunting = false;
+      }
+    }
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const btn = e.target?.closest?.("#viewCodex button");
+        if (!btn) return;
+        if (btn.closest("#codexRarityFilters") || btn.closest("#codexGrid") || btn.classList.contains("r-chip")) return;
+        if (characterCatalog.size < 3000) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        huntOnlyLegends(btn);
+      },
+      true
+    );
+
+    restoreExtraLegendsToCatalog();
+    setTimeout(restoreExtraLegendsToCatalog, 1600);
+  })();
 
 })();
 
