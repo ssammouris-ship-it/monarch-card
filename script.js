@@ -5474,6 +5474,134 @@ function classifyStrictRarity(ch) {
       }
     });
   })();
+  /* === الإصلاح 2: إنصاف الشخصيات المظلومة وتطبيع أسماء AniList === */
+  (function upgradeFairCombatRankings() {
+    function normLegendName(str) {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .replace(/ou/g, "o")
+        .replace(/uu/g, "u")
+        .replace(/[-'’.]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    const EXTRA_FAIR_RULES = [
+      // ==================== SP (تصحيح أسماء AniList) ====================
+      { names: ["roger gold", "gold roger", "gol d roger"], anime: /one piece/i, rarity: "SP" },
+      { names: ["genryuusai yamamoto", "yamamoto genryuusai", "yamamoto"], anime: /bleach/i, rarity: "SP" },
+      { names: ["d"], anime: /vampire hunter d/i, rarity: "SP" },
+
+      // ==================== UR ====================
+      { names: ["garp", "sengoku", "shiki"], anime: /one piece/i, rarity: "UR" },
+      { names: ["gyoumei himejima", "gyomei himejima"], anime: /kimetsu|demon slayer/i, rarity: "UR" },
+      { names: ["misogi kumagawa", "medaka kurokami"], anime: /medaka/i, rarity: "UR" },
+      { names: ["cid kagenou", "shadow"], anime: /eminence|kage no jitsuryokusha/i, rarity: "UR" },
+      { names: ["mash burnedead", "innocent zero"], anime: /mashle/i, rarity: "UR" },
+      { names: ["momoshiki otsutsuki", "momoshiki ootsutsuki"], anime: /naruto|boruto/i, rarity: "UR" },
+      { names: ["sephiroth"], anime: /final fantasy/i, rarity: "UR" },
+      { names: ["ichibee hyousube", "ichibei hyousube"], anime: /bleach/i, rarity: "UR" },
+
+      // ==================== SSR ====================
+      { names: ["isshou", "issho", "fujitora", "aramaki", "ryokugyu", "bartholomew kuma", "kuma bartholomew", "kuma", "donquixote doflamingo", "doflamingo", "crocodile", "sir crocodile", "enel", "rob lucci", "koby", "coby"], anime: /one piece/i, rarity: "SSR" },
+      { names: ["yuugi mutou", "yugi mutou", "yugi muto", "atem", "seto kaiba"], anime: /yu-gi-oh|yugioh/i, rarity: "SSR" },
+      { names: ["mayuri kurotsuchi", "sajin komamura", "soifon", "nelliel tu odelschwanck", "tier harribel", "barragan louisenbairn", "lille barro", "gerard valkyrie", "askin nakk le vaar", "gremmy thoumeaux", "oetsu nimaiya", "senjumaru shutara"], anime: /bleach/i, rarity: "SSR" },
+      { names: ["konan", "deidara", "sasori", "kakuzu", "hidan", "rock lee", "neji hyuuga", "shikamaru nara", "danzo shimura", "sakura haruno", "onoki"], anime: /naruto|boruto/i, rarity: "SSR" },
+      { names: ["alluka zoldyck", "nanika", "knuckle bine", "phinks", "machi"], anime: /hunter/i, rarity: "SSR" },
+      { names: ["teresa", "clare", "priscilla"], anime: /claymore/i, rarity: "SSR" },
+      { names: ["mikoto suoh", "reisi munakata", "yashiro isana"], anime: /^k$|k:|k project/i, rarity: "SSR" },
+      { names: ["rain ames", "orter madl", "lance crown", "dot barrett"], anime: /mashle/i, rarity: "SSR" },
+      { names: ["rakurou hizutome", "sunraku"], anime: /shangri/i, rarity: "SSR" },
+      { names: ["licht bach"], anime: /plunderer/i, rarity: "SSR" },
+      { names: ["tifa lockhart", "cloud strife"], anime: /final fantasy/i, rarity: "SSR" },
+      { names: ["tomodachi", "friend"], anime: /20th century/i, rarity: "SSR" },
+      { names: ["alpha"], anime: /eminence|kage no jitsuryokusha/i, rarity: "SSR" }
+    ];
+
+    const NORM_MAP = new Map();
+    function addRuleToNormMap(rule) {
+      for (let i = 0; i < rule.names.length; i++) {
+        const k = normLegendName(rule.names[i]);
+        if (!k) continue;
+        let arr = NORM_MAP.get(k);
+        if (!arr) { arr = []; NORM_MAP.set(k, arr); }
+        arr.push(rule);
+      }
+    }
+
+    if (typeof STRICT_LEGENDS_RULES !== "undefined") {
+      STRICT_LEGENDS_RULES.forEach(addRuleToNormMap);
+    }
+    EXTRA_FAIR_RULES.forEach(addRuleToNormMap);
+
+    matchLegendRule = function (name, anime) {
+      const norm = normLegendName(name);
+      if (!norm) return null;
+
+      const keysToTry = [norm];
+      const parts = norm.split(" ");
+      if (parts.length === 2) keysToTry.push(`${parts[1]} ${parts[0]}`);
+
+      const cleanAnime = String(anime || "").trim().toLowerCase();
+      const hasRealAnime = cleanAnime && cleanAnime !== "anime legend";
+      const isSingleWord = parts.length === 1;
+
+      for (let tIdx = 0; tIdx < keysToTry.length; tIdx++) {
+        const rules = NORM_MAP.get(keysToTry[tIdx]);
+        if (!rules) continue;
+        for (let i = 0; i < rules.length; i++) {
+          const rule = rules[i];
+          const animeOk = !rule.anime
+            || (!hasRealAnime && !isSingleWord)
+            || (hasRealAnime && (rule.anime instanceof RegExp ? rule.anime.test(cleanAnime) : cleanAnime.includes(rule.anime)));
+          if (animeOk) return rule;
+        }
+      }
+      return null;
+    };
+
+    function applyFairUpgradesNow() {
+      const catByNorm = new Map();
+      characterCatalog.forEach((c) => {
+        if (!c) return;
+        c.rarity = classifyStrictRarity(c);
+        if (c.name) catByNorm.set(normLegendName(c.name), c);
+      });
+      cachedRarityPools = null;
+
+      let invChanged = false;
+      for (let i = 0; i < state.inventory.length; i++) {
+        const item = state.inventory[i];
+        if (!item) continue;
+        const cat = characterCatalog.get(Number(item.charId || item.id)) || catByNorm.get(normLegendName(item.name));
+        const newR = classifyStrictRarity({
+          name: cat?.name || item.name,
+          anime: cat?.anime || item.anime || "",
+          bioEn: cat?.bioEn || item.bioEn || "",
+          favorites: Number(cat?.favorites || item.favorites || 0),
+          genres: cat?.genres || []
+        });
+
+        if ((RANK_POWER[newR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+          item.rarity = newR;
+          if (LIMITED_CAPS[newR]) {
+            item.maxCopies = LIMITED_CAPS[newR];
+            item.serial = Math.min(Number(item.serial) || 1, LIMITED_CAPS[newR]);
+          }
+          invChanged = true;
+        }
+      }
+
+      saveCharCache();
+      if (invChanged) flushSaveNow();
+      renderInventory(false);
+      renderCodex();
+    }
+
+    applyFairUpgradesNow();
+    setTimeout(applyFairUpgradesNow, 1500);
+  })();
 
 })();
 
