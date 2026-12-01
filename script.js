@@ -5859,6 +5859,411 @@ function classifyStrictRarity(ch) {
     restoreExtraLegendsToCatalog();
     setTimeout(restoreExtraLegendsToCatalog, 1600);
   })();
+  /* === الإصلاح 4: قائمة الغرف المتاحة في نزالات الأونلاين (Online 1v1) === */
+  (function initOpenRoomsLobby() {
+    const MAX_ROOM_AGE_MS = 15 * 60 * 1000;
+    const roomsFromPublic = new Map();
+    const roomsFromMain = new Map();
+    let iAmHosting = false;
+    let publishedCode = null;
+    let listenersAttached = false;
+
+    const L = {
+      ar: {
+        title: "الغرف المتاحة الآن",
+        empty: "لا توجد غرف مفتوحة حالياً — أنشئ غرفة وسيراها اللاعبون هنا فوراً!",
+        offline: "📡 اتصل بالإنترنت لعرض الغرف المتاحة",
+        join: "⚔️ دخول",
+        yours: "غرفتك",
+        safe: "🛡️ نزال آمن",
+        gems: "💎 رهان جواهر",
+        card: "🔥 رهان بطاقة",
+        justNow: "الآن",
+        minAgo: "د",
+        joining: "⚡ جاري الدخول للغرفة..."
+      },
+      en: {
+        title: "Available Rooms",
+        empty: "No open rooms right now — create one and players will see it live!",
+        offline: "📡 Connect to the internet to see live rooms",
+        join: "⚔️ Join",
+        yours: "Your Room",
+        safe: "🛡️ Safe Duel",
+        gems: "💎 Gem Stake",
+        card: "🔥 Card Stake",
+        justNow: "Now",
+        minAgo: "m",
+        joining: "⚡ Joining room..."
+      },
+      fr: {
+        title: "Salles disponibles",
+        empty: "Aucune salle ouverte — créez-en une pour qu'elle apparaisse ici !",
+        offline: "📡 Connectez-vous pour voir les salles",
+        join: "⚔️ Rejoindre",
+        yours: "Votre salle",
+        safe: "🛡️ Duel sûr",
+        gems: "💎 Mise gemmes",
+        card: "🔥 Mise carte",
+        justNow: "À l'instant",
+        minAgo: "min",
+        joining: "⚡ Connexion à la salle..."
+      },
+      ja: {
+        title: "参加可能なルーム",
+        empty: "現在オープンなルームはありません。作成するとここに表示されます！",
+        offline: "📡 インターネット接続が必要です",
+        join: "⚔️ 参加",
+        yours: "自分のルーム",
+        safe: "🛡️ 安全対戦",
+        gems: "💎 ジェム賭け",
+        card: "🔥 カード賭け",
+        justNow: "今",
+        minAgo: "分前",
+        joining: "⚡ ルームに参加中..."
+      }
+    };
+
+    function tr() {
+      return L[state?.lang] || L.en;
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getDb() {
+      if (typeof firebase === "undefined" || !firebase.database) return null;
+      try { return firebase.database(); } catch (_) { return null; }
+    }
+
+    function formatMode(mode, modeTag) {
+      const t = tr();
+      if (mode === "stake_gems") return t.gems;
+      if (mode === "stake_card") return t.card;
+      if (mode === "safe") return t.safe;
+      return modeTag || t.safe;
+    }
+
+    function formatAgo(ts) {
+      const t = tr();
+      if (!ts) return t.justNow;
+      const mins = Math.floor((Date.now() - Number(ts)) / 60000);
+      if (mins < 1) return t.justNow;
+      return `${mins}${t.minAgo}`;
+    }
+
+    function injectOpenRoomsBox() {
+      const setupBox = document.getElementById("roomSetupBox");
+      if (!setupBox) return null;
+      let box = document.getElementById("openRoomsBox");
+      if (box) return box;
+
+      box = document.createElement("div");
+      box.id = "openRoomsBox";
+      box.style.cssText =
+        "margin-top:14px;padding:12px;border-radius:14px;background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.3);box-sizing:border-box;";
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;display:inline-block;"></span>
+            <strong id="openRoomsTitle" style="font-size:0.9rem;color:#f8fafc;"></strong>
+            <span id="openRoomsCount" style="padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.18);color:#38bdf8;font-size:0.75rem;font-weight:800;">0</span>
+          </div>
+          <button type="button" id="btnRefreshOpenRooms" style="padding:4px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:0.76rem;cursor:pointer;">🔄</button>
+        </div>
+        <div id="openRoomsList" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
+      `;
+
+      const actionsGrid = setupBox.querySelector(".online-actions-grid");
+      if (actionsGrid) actionsGrid.insertAdjacentElement("afterend", box);
+      else setupBox.appendChild(box);
+
+      box.querySelector("#btnRefreshOpenRooms").addEventListener("click", () => {
+        if (typeof playSfx === "function") playSfx("click");
+        renderOpenRooms();
+      });
+
+      return box;
+    }
+
+    function parseMainRoom(code, r) {
+      if (!/^\d{4}$/.test(String(code)) || !r || typeof r !== "object") return null;
+      const st = String(r.status || "").toLowerCase();
+      const hasP2 = Boolean(
+        r.p2?.uid || r.p2Uid || r.guestUid || r.guest?.uid || (typeof r.p2 === "string" && r.p2)
+      );
+      if (hasP2) return null;
+      if (st && !["waiting", "open", "pending"].includes(st)) return null;
+
+      const ts = Number(r.createdAt || r.updatedAt || r.ts || 0);
+      if (ts && Date.now() - ts > MAX_ROOM_AGE_MS) return null;
+
+      const hostName = r.p1?.name || r.p1Name || r.hostName || r.host?.name || "Player";
+      const hostUid = r.p1?.uid || r.p1Uid || r.hostUid || r.host?.uid || "";
+      const mode = r.mode || "safe";
+
+      let stakeLabel = "";
+      if (mode === "stake_gems") {
+        stakeLabel = `${Number(r.gemStake || r.gemsStake || 30)} 💎`;
+      } else if (mode === "stake_card") {
+        stakeLabel = r.p1StakeCard?.name || r.p1?.stakeCard?.name || "🔥";
+      } else if (Number(r.goldStake || 0) > 0) {
+        stakeLabel = `${Number(r.goldStake)} 🪙`;
+      }
+
+      return { code: String(code), hostName, hostUid, mode, modeTag: "", stakeLabel, createdAt: ts };
+    }
+
+    function renderOpenRooms() {
+      const box = injectOpenRoomsBox();
+      if (!box) return;
+      const t = tr();
+
+      const titleEl = box.querySelector("#openRoomsTitle");
+      const countEl = box.querySelector("#openRoomsCount");
+      const listEl = box.querySelector("#openRoomsList");
+      if (titleEl) titleEl.textContent = t.title;
+
+      if (!navigator.onLine) {
+        if (countEl) countEl.textContent = "0";
+        listEl.innerHTML = `<div style="text-align:center;font-size:0.78rem;color:#94a3b8;padding:10px 4px;">${t.offline}</div>`;
+        return;
+      }
+
+      const merged = new Map();
+      const now = Date.now();
+
+      roomsFromMain.forEach((r, code) => {
+        if (!r.createdAt || now - r.createdAt <= MAX_ROOM_AGE_MS) merged.set(code, r);
+      });
+      roomsFromPublic.forEach((r, code) => {
+        if (!r.createdAt || now - r.createdAt <= MAX_ROOM_AGE_MS) merged.set(code, r);
+      });
+
+      const list = Array.from(merged.values()).sort(
+        (a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)
+      );
+
+      if (countEl) countEl.textContent = String(list.length);
+
+      if (!list.length) {
+        listEl.innerHTML = `<div style="text-align:center;font-size:0.78rem;color:#94a3b8;padding:12px 6px;line-height:1.5;">${t.empty}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list
+        .map((r) => {
+          const isMine = Boolean(r.hostUid && state?.uid && r.hostUid === state.uid);
+          const modeText = formatMode(r.mode, r.modeTag);
+          const stakeChip = r.stakeLabel
+            ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(245,158,11,0.18);color:#fbbf24;font-size:0.72rem;font-weight:800;">${esc(r.stakeLabel)}</span>`
+            : "";
+
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:12px;background:#1e293b;border:1px solid ${isMine ? "rgba(251,191,36,0.5)" : "#334155"};">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong style="color:#f8fafc;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">👑 ${esc(r.hostName)}</strong>
+                  <span style="font-size:0.72rem;color:#38bdf8;font-weight:800;direction:ltr;">#${esc(r.code)}</span>
+                  <span style="font-size:0.68rem;color:#64748b;">• ${formatAgo(r.createdAt)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <span style="font-size:0.74rem;color:#cbd5e1;">${esc(modeText)}</span>
+                  ${stakeChip}
+                </div>
+              </div>
+              ${
+                isMine
+                  ? `<span style="padding:6px 10px;border-radius:9px;background:rgba(251,191,36,0.14);color:#fde047;font-size:0.74rem;font-weight:800;white-space:nowrap;">${t.yours}</span>`
+                  : `<button type="button" data-quick-join="${esc(r.code)}" style="padding:8px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:0.8rem;font-weight:900;cursor:pointer;white-space:nowrap;">${t.join}</button>`
+              }
+            </div>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll("[data-quick-join]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.dataset.quickJoin;
+          if (!code) return;
+          if (typeof playSfx === "function") playSfx("click");
+          iAmHosting = false;
+
+          const input = document.getElementById("inputRoomCode");
+          const joinBtn = document.getElementById("btnJoinRoom");
+          if (input && joinBtn) {
+            input.value = code;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            showToast(tr().joining);
+            joinBtn.click();
+          }
+        });
+      });
+    }
+
+    function attachFirebaseListeners() {
+      if (listenersAttached) return;
+      const db = getDb();
+      if (!db || !navigator.onLine) return;
+      listenersAttached = true;
+
+      try {
+        db.ref("publicRooms").on(
+          "value",
+          (snap) => {
+            roomsFromPublic.clear();
+            const data = snap.val();
+            if (data && typeof data === "object") {
+              Object.keys(data).forEach((code) => {
+                const r = data[code];
+                if (/^\d{4}$/.test(code) && r && r.hostName) {
+                  roomsFromPublic.set(code, { ...r, code });
+                }
+              });
+            }
+            renderOpenRooms();
+          },
+          () => {}
+        );
+      } catch (_) {}
+
+      try {
+        db.ref("rooms").on(
+          "value",
+          (snap) => {
+            roomsFromMain.clear();
+            const data = snap.val();
+            if (data && typeof data === "object") {
+              Object.keys(data).forEach((code) => {
+                const parsed = parseMainRoom(code, data[code]);
+                if (parsed) roomsFromMain.set(code, parsed);
+              });
+            }
+            renderOpenRooms();
+          },
+          () => {}
+        );
+      } catch (_) {}
+    }
+
+    function removePublicRoom(code) {
+      if (!code) return;
+      const db = getDb();
+      if (!db) return;
+      try { db.ref("publicRooms/" + code).remove(); } catch (_) {}
+    }
+
+    function cleanupMyPublicRoom() {
+      if (publishedCode) {
+        removePublicRoom(publishedCode);
+        publishedCode = null;
+      }
+      iAmHosting = false;
+    }
+
+    function getSelectedModeAndStake() {
+      const activeCard = document.querySelector("#duelModeCards .duel-mode-card.active");
+      const mode = activeCard?.dataset?.mode || "safe";
+      const modeTag = (document.getElementById("activeDuelModeTag")?.textContent || "").trim();
+      let stakeLabel = (document.getElementById("p1StakeLabel")?.textContent || "").trim();
+      if (stakeLabel === "---") stakeLabel = "";
+
+      if (!stakeLabel) {
+        if (mode === "safe") {
+          const g = Number(document.getElementById("inputGoldStake")?.value || 0);
+          if (g > 0) stakeLabel = `${g} 🪙`;
+        } else if (mode === "stake_gems") {
+          const activeGem = document.querySelector("#gemsStakeBox [data-gem-stake].active");
+          const gm = Number(activeGem?.dataset?.gemStake || 30);
+          stakeLabel = `${gm} 💎`;
+        }
+      }
+      return { mode, modeTag, stakeLabel };
+    }
+
+    function syncMyActiveRoomState() {
+      const duelBox = document.getElementById("activeDuelBox");
+      const code = (document.getElementById("activeRoomCode")?.textContent || "").trim();
+      const isOpen = duelBox && !duelBox.classList.contains("hidden") && /^\d{4}$/.test(code);
+
+      if (!isOpen) {
+        if (publishedCode) cleanupMyPublicRoom();
+        return;
+      }
+
+      const p2Txt = (document.getElementById("p2NameLabel")?.textContent || "").trim();
+      const p2Waiting =
+        !p2Txt ||
+        p2Txt === "..." ||
+        p2Txt === "---" ||
+        /wait|انتظار|بانتظار|attente|待機/i.test(p2Txt);
+
+      if (iAmHosting && p2Waiting) {
+        if (publishedCode !== code && navigator.onLine) {
+          const db = getDb();
+          if (db) {
+            const { mode, modeTag, stakeLabel } = getSelectedModeAndStake();
+            const roomRef = db.ref("publicRooms/" + code);
+            if (typeof roomRef.onDisconnect === "function") {
+              try { roomRef.onDisconnect().remove(); } catch (_) {}
+            }
+            roomRef.set({
+              code,
+              hostUid: state?.uid || "",
+              hostName: state?.name || "Player",
+              mode,
+              modeTag,
+              stakeLabel,
+              createdAt: Date.now()
+            });
+            publishedCode = code;
+          }
+        }
+      } else if (!p2Waiting) {
+        // الغرفة امتلأت بانضمام الخصم -> نحذفها من قائمة الانتظار
+        if (publishedCode === code || roomsFromPublic.has(code)) {
+          removePublicRoom(code);
+          if (publishedCode === code) publishedCode = null;
+        }
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+
+      if (target.closest("#btnCreateRoom")) {
+        iAmHosting = true;
+        setTimeout(syncMyActiveRoomState, 500);
+      } else if (target.closest("#btnJoinRoom")) {
+        iAmHosting = false;
+      } else if (target.closest("#btnLeaveRoom")) {
+        cleanupMyPublicRoom();
+      } else if (target.closest('.nav-btn[data-tab="viewOnline"]') || target.closest(".lang-chip")) {
+        setTimeout(() => {
+          injectOpenRoomsBox();
+          attachFirebaseListeners();
+          renderOpenRooms();
+        }, 120);
+      }
+    });
+
+    window.addEventListener("online", () => {
+      attachFirebaseListeners();
+      renderOpenRooms();
+    });
+    window.addEventListener("offline", renderOpenRooms);
+    window.addEventListener("beforeunload", cleanupMyPublicRoom);
+
+    injectOpenRoomsBox();
+    attachFirebaseListeners();
+    renderOpenRooms();
+    setInterval(syncMyActiveRoomState, 1200);
+  })();
 
 })();
 
