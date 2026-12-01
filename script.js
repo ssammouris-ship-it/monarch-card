@@ -1797,7 +1797,9 @@ function classifyStrictRarity(ch) {
       window._onlineHeartbeatStarted = true;
       setInterval(() => {
         if (db && navigator.onLine && !document.hidden) {
-          db.ref(`players/${state.uid}/lastActive`).set(Date.now()).catch(() => {});
+          
+       db.ref(`players/${state.uid}/lastActive`).set(getServerTs()).catch(() => {});
+
         }
       }, 25000);
     }
