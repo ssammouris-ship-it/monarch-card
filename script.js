@@ -6327,6 +6327,540 @@ function classifyStrictRarity(ch) {
     renderOpenRooms();
     setInterval(syncMyActiveRoomState, 1200);
   })();
+  /* === الميزة الجديدة: خانة المفضلة + البيع المتعدد للبطاقات === */
+  (function initFavoritesAndBulkSell() {
+    let bulkSellMode = false;
+    const selectedForSell = new Set();
+
+    const L = {
+      ar: {
+        favChip: "⭐ المفضلة",
+        addFav: "☆ إضافة للمفضلة",
+        remFav: "⭐ إزالة من المفضلة",
+        favAdded: "⭐ تمت الإضافة إلى المفضلة",
+        favRemoved: "تمت الإزالة من المفضلة",
+        bulkBtn: "💰 بيع متعدد",
+        bulkExit: "✕ إنهاء التحديد",
+        selected: "المحدد",
+        cards: "بطاقة",
+        copies: "نسخة",
+        selVisible: "☑️ تحديد الظاهر",
+        clearSel: "مسح التحديد",
+        sellNow: "💰 بيع المحدد",
+        protectedRare: "👑 البطاقات النادرة (SP/UR/SSR) محمية ولا تُباع",
+        protectedFav: "⭐ أزل البطاقة من المفضلة أولاً لبيعها",
+        pickFirst: "⚠️ حدّد بطاقة واحدة على الأقل للبيع",
+        confirmTitle: "💰 تأكيد البيع المتعدد",
+        confirmDesc: "هل تريد بيع البطاقات المحددة نهائياً مقابل:",
+        confirmBtn: "✅ تأكيد البيع",
+        cancelBtn: "إلغاء",
+        soldDone: "✅ تم بيع البطاقات بنجاح:",
+        noFavs: "لا توجد بطاقات في المفضلة بعد — اضغط على ☆ في أي بطاقة لإضافتها!",
+        noSellable: "لا توجد بطاقات قابلة للبيع في العرض الحالي."
+      },
+      en: {
+        favChip: "⭐ Favorites",
+        addFav: "☆ Add to Favorites",
+        remFav: "⭐ Remove Favorite",
+        favAdded: "⭐ Added to Favorites",
+        favRemoved: "Removed from Favorites",
+        bulkBtn: "💰 Bulk Sell",
+        bulkExit: "✕ Done",
+        selected: "Selected",
+        cards: "cards",
+        copies: "copies",
+        selVisible: "☑️ Select Visible",
+        clearSel: "Clear",
+        sellNow: "💰 Sell Selected",
+        protectedRare: "👑 Limited rares (SP/UR/SSR) are protected",
+        protectedFav: "⭐ Unfavorite this card first to sell it",
+        pickFirst: "⚠️ Select at least one card to sell",
+        confirmTitle: "💰 Confirm Bulk Sale",
+        confirmDesc: "Sell the selected cards permanently for:",
+        confirmBtn: "✅ Confirm Sale",
+        cancelBtn: "Cancel",
+        soldDone: "✅ Sold successfully:",
+        noFavs: "No favorite cards yet — tap ☆ on any card to add it!",
+        noSellable: "No sellable cards in the current view."
+      },
+      fr: {
+        favChip: "⭐ Favoris",
+        addFav: "☆ Ajouter aux favoris",
+        remFav: "⭐ Retirer des favoris",
+        favAdded: "⭐ Ajoutée aux favoris",
+        favRemoved: "Retirée des favoris",
+        bulkBtn: "💰 Vente multiple",
+        bulkExit: "✕ Fermer",
+        selected: "Sélection",
+        cards: "cartes",
+        copies: "copies",
+        selVisible: "☑️ Tout sélectionner",
+        clearSel: "Effacer",
+        sellNow: "💰 Vendre",
+        protectedRare: "👑 Les cartes rares (SP/UR/SSR) sont protégées",
+        protectedFav: "⭐ Retire d'abord cette carte des favoris",
+        pickFirst: "⚠️ Sélectionne au moins une carte",
+        confirmTitle: "💰 Confirmer la vente",
+        confirmDesc: "Vendre définitivement les cartes sélectionnées pour :",
+        confirmBtn: "✅ Confirmer",
+        cancelBtn: "Annuler",
+        soldDone: "✅ Cartes vendues :",
+        noFavs: "Aucun favori — clique sur ☆ sur une carte pour l'ajouter !",
+        noSellable: "Aucune carte vendable affichée."
+      },
+      ja: {
+        favChip: "⭐ お気に入り",
+        addFav: "☆ お気に入り追加",
+        remFav: "⭐ お気に入り解除",
+        favAdded: "⭐ お気に入りに追加しました",
+        favRemoved: "お気に入りから解除しました",
+        bulkBtn: "💰 一括売却",
+        bulkExit: "✕ 終了",
+        selected: "選択中",
+        cards: "種",
+        copies: "枚",
+        selVisible: "☑️ 表示分を選択",
+        clearSel: "解除",
+        sellNow: "💰 選択を売却",
+        protectedRare: "👑 限定レア(SP/UR/SSR)は保護されています",
+        protectedFav: "⭐ 売却するには先にお気に入りを解除してください",
+        pickFirst: "⚠️ 売却するカードを選択してください",
+        confirmTitle: "💰 一括売却の確認",
+        confirmDesc: "選択したカードを売却して以下を獲得します：",
+        confirmBtn: "✅ 売却する",
+        cancelBtn: "キャンセル",
+        soldDone: "✅ 売却完了：",
+        noFavs: "お気に入りはまだありません。カードの☆をタップして追加！",
+        noSellable: "売却可能なカードがありません。"
+      }
+    };
+
+    function tx(key) {
+      const pack = L[state?.lang] || L.ar;
+      return pack[key] || L.ar[key] || key;
+    }
+
+    // تنسيقات زر المفضلة وشريط البيع المتعدد
+    if (!document.getElementById("monarchFavBulkCss")) {
+      const st = document.createElement("style");
+      st.id = "monarchFavBulkCss";
+      st.textContent = `
+        .inv-fav-btn {
+          position: absolute; bottom: 26px; inset-inline-start: 6px; z-index: 4;
+          width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22);
+          background: rgba(2,6,23,0.78); color: #cbd5e1; font-size: 0.85rem; line-height: 1;
+          display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+        }
+        .inv-fav-btn.is-fav {
+          border-color: #fbbf24; background: rgba(245,158,11,0.25); color: #fbbf24;
+          box-shadow: 0 0 8px rgba(251,191,36,0.45);
+        }
+        .inv-bulk-btn {
+          padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(245,158,11,0.5);
+          background: rgba(245,158,11,0.16); color: #fde047; font-size: 0.76rem;
+          font-weight: 800; cursor: pointer; white-space: nowrap;
+        }
+        .inv-bulk-btn.active {
+          border-color: #ef4444; background: rgba(239,68,68,0.22); color: #fca5a5;
+        }
+        .bulk-sell-bar {
+          background: linear-gradient(145deg, #0f172a, #1e293b);
+          border: 1.5px solid rgba(245,158,11,0.55); border-radius: 13px;
+          padding: 10px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .bulk-sell-top {
+          display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+          font-size: 0.8rem; color: #f8fafc;
+        }
+        .bulk-sell-actions {
+          display: flex; gap: 6px; flex-wrap: wrap;
+        }
+        .bulk-sell-actions button {
+          flex: 1; min-width: 90px; padding: 8px 6px; border-radius: 9px; font-size: 0.76rem;
+          font-weight: 800; cursor: pointer; border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+        }
+        .bulk-sell-actions .btn-bulk-go {
+          border: none; background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff;
+        }
+        .bulk-sell-actions .btn-bulk-go:disabled { opacity: 0.45; cursor: not-allowed; }
+        .inv-card.bulk-selected {
+          outline: 2.5px solid #22c55e; box-shadow: 0 0 14px rgba(34,197,94,0.55); transform: scale(0.97);
+        }
+        .inv-card.bulk-locked { opacity: 0.52; }
+        .inv-sel-badge {
+          position: absolute; top: 6px; inset-inline-end: 6px; z-index: 6;
+          width: 24px; height: 24px; border-radius: 50%; display: flex;
+          align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 900;
+          background: rgba(2,6,23,0.82); border: 2px solid #94a3b8; color: #fff;
+        }
+        .inv-card.bulk-selected .inv-sel-badge {
+          background: #22c55e; border-color: #bbf7d0; color: #052e16;
+        }
+        .inv-card.bulk-locked .inv-sel-badge {
+          background: rgba(15,23,42,0.9); border-color: #64748b; color: #fbbf24; font-size: 0.72rem;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function ensureFavMap() {
+      if (!state.favorites || typeof state.favorites !== "object" || Array.isArray(state.favorites)) {
+        state.favorites = {};
+      }
+      return state.favorites;
+    }
+
+    function getFavKey(card) {
+      return String(card?.charId || card?.id || card?.name || "");
+    }
+
+    function getCardSelKey(card) {
+      return String(card?.uidCard || card?.charId || card?.id || "");
+    }
+
+    function isCardFav(card) {
+      const k = getFavKey(card);
+      return Boolean(k && ensureFavMap()[k]);
+    }
+
+    function countOwnedFavorites() {
+      const favs = ensureFavMap();
+      let n = 0;
+      for (let i = 0; i < state.inventory.length; i++) {
+        if (favs[getFavKey(state.inventory[i])]) n++;
+      }
+      return n;
+    }
+
+    function toggleCardFavorite(card, silent = false) {
+      const favs = ensureFavMap();
+      const k = getFavKey(card);
+      if (!k) return false;
+      const nowFav = !favs[k];
+      if (nowFav) {
+        favs[k] = true;
+        selectedForSell.delete(getCardSelKey(card));
+      } else {
+        delete favs[k];
+      }
+      if (typeof playSfx === "function") playSfx("click");
+      flushSaveNow();
+      if (!silent) showToast(nowFav ? tx("favAdded") : tx("favRemoved"));
+      renderInventory(false);
+      return nowFav;
+    }
+
+    function ensureFavFilterChip() {
+      const wrap = document.getElementById("invRarityFilters");
+      if (!wrap) return;
+      let chip = document.getElementById("chipInvFav");
+      if (!chip) {
+        chip = document.createElement("button");
+        chip.id = "chipInvFav";
+        chip.type = "button";
+        chip.className = "r-chip";
+        chip.dataset.r = "FAV";
+        const allChip = wrap.querySelector('[data-r="ALL"]');
+        if (allChip) allChip.insertAdjacentElement("afterend", chip);
+        else wrap.prepend(chip);
+
+        chip.addEventListener("click", () => {
+          wrap.querySelectorAll(".r-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          invFilterRarity = "FAV";
+          if (typeof playSfx === "function") playSfx("click");
+          renderInventory(true);
+        });
+      }
+      chip.textContent = `${tx("favChip")} (${countOwnedFavorites()})`;
+      chip.classList.toggle("active", invFilterRarity === "FAV");
+    }
+
+    function calcSelectionTotals() {
+      let cardsCount = 0;
+      let totalCopies = 0;
+      let totalGold = 0;
+      let totalDust = 0;
+
+      for (let i = 0; i < state.inventory.length; i++) {
+        const c = state.inventory[i];
+        const sk = getCardSelKey(c);
+        if (!selectedForSell.has(sk)) continue;
+        if (LIMITED_CAPS[c.rarity] || isCardFav(c)) {
+          selectedForSell.delete(sk);
+          continue;
+        }
+        const copies = Math.max(1, Number(c.copies || c.count || 1));
+        cardsCount++;
+        totalCopies += copies;
+        totalGold += copies * (RANK_POWER[c.rarity] || 1) * 18;
+        totalDust += copies * (RECYCLE_DUST_VALUE[c.rarity] || 5);
+      }
+      return { cardsCount, totalCopies, totalGold, totalDust };
+    }
+
+    function openBulkSellConfirmModal() {
+      const totals = calcSelectionTotals();
+      if (totals.cardsCount === 0) return showToast(tx("pickFirst"));
+
+      document.getElementById("bulkSellConfirmModal")?.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "bulkSellConfirmModal";
+      overlay.className = "mpro-overlay";
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:350px;border-color:#f59e0b;text-align:center;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">${tx("confirmTitle")}</h3>
+            <button type="button" class="mpro-close" id="btnCloseBulkConf">✕</button>
+          </div>
+          <p style="font-size:0.84rem;color:#cbd5e1;margin:6px 0 10px;">
+            ${tx("confirmDesc")}<br/>
+            <b style="color:#fff;">${totals.cardsCount} ${tx("cards")} (${totals.totalCopies} ${tx("copies")})</b>
+          </p>
+          <div style="display:flex;justify-content:center;gap:14px;padding:10px;border-radius:12px;background:#1e293b;margin-bottom:14px;font-size:1rem;font-weight:900;">
+            <span style="color:#fbbf24;">+${fmtCompact(totals.totalGold)} 🪙</span>
+            <span style="color:#7dd3fc;">+${fmtCompact(totals.totalDust)} ✨</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+            <button type="button" id="btnCancelBulkConf" class="secondary-btn">${tx("cancelBtn")}</button>
+            <button type="button" id="btnGoBulkConf" class="mpro-btn" style="padding:10px;">${tx("confirmBtn")}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseBulkConf").onclick = () => overlay.remove();
+      overlay.querySelector("#btnCancelBulkConf").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelector("#btnGoBulkConf").onclick = () => {
+        overlay.remove();
+        executeBulkSell();
+      };
+    }
+
+    function executeBulkSell() {
+      const totals = calcSelectionTotals();
+      if (totals.cardsCount === 0) return;
+
+      state.inventory = state.inventory.filter((c) => {
+        const sk = getCardSelKey(c);
+        if (!selectedForSell.has(sk)) return true;
+        if (LIMITED_CAPS[c.rarity] || isCardFav(c)) return true;
+        return false;
+      });
+
+      state.gold += totals.totalGold;
+      state.dust += totals.totalDust;
+      selectedForSell.clear();
+      bulkSellMode = false;
+
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      renderShop();
+      if (typeof playSfx === "function") playSfx("win");
+      showToast(`${tx("soldDone")} +${fmtCompact(totals.totalGold)} 🪙 | +${fmtCompact(totals.totalDust)} ✨`);
+    }
+
+    function renderBulkControls(filteredVisibleCards) {
+      const toolsBar = document.getElementById("invProToolsBar");
+      const grid = document.getElementById("invGrid");
+      if (!toolsBar || !grid) return;
+
+      let toggleBtn = document.getElementById("btnToggleBulkSell");
+      if (!toggleBtn) {
+        toggleBtn = document.createElement("button");
+        toggleBtn.id = "btnToggleBulkSell";
+        toggleBtn.type = "button";
+        toolsBar.appendChild(toggleBtn);
+        toggleBtn.addEventListener("click", () => {
+          bulkSellMode = !bulkSellMode;
+          if (!bulkSellMode) selectedForSell.clear();
+          if (typeof playSfx === "function") playSfx("click");
+          renderInventory(false);
+        });
+      }
+      toggleBtn.className = "inv-bulk-btn" + (bulkSellMode ? " active" : "");
+      toggleBtn.textContent = bulkSellMode ? tx("bulkExit") : tx("bulkBtn");
+
+      let bulkBar = document.getElementById("bulkSellBar");
+      if (!bulkSellMode) {
+        bulkBar?.remove();
+        return;
+      }
+
+      if (!bulkBar) {
+        bulkBar = document.createElement("div");
+        bulkBar.id = "bulkSellBar";
+        bulkBar.className = "bulk-sell-bar";
+        grid.parentElement.insertBefore(bulkBar, grid);
+      }
+
+      const totals = calcSelectionTotals();
+      bulkBar.innerHTML = `
+        <div class="bulk-sell-top">
+          <span>${tx("selected")}: <b style="color:#4ade80;">${totals.cardsCount}</b> ${tx("cards")} (${totals.totalCopies} ${tx("copies")})</span>
+          <span style="font-weight:900;direction:ltr;">
+            <span style="color:#fbbf24;">+${fmtCompact(totals.totalGold)} 🪙</span> •
+            <span style="color:#7dd3fc;">+${fmtCompact(totals.totalDust)} ✨</span>
+          </span>
+        </div>
+        <div class="bulk-sell-actions">
+          <button type="button" id="btnBulkSelVisible">${tx("selVisible")}</button>
+          <button type="button" id="btnBulkClearSel">${tx("clearSel")}</button>
+          <button type="button" id="btnBulkSellExec" class="btn-bulk-go" ${totals.cardsCount === 0 ? "disabled" : ""}>${tx("sellNow")}</button>
+        </div>
+      `;
+
+      bulkBar.querySelector("#btnBulkSelVisible").onclick = () => {
+        let added = 0;
+        filteredVisibleCards.forEach((c) => {
+          if (!LIMITED_CAPS[c.rarity] && !isCardFav(c)) {
+            selectedForSell.add(getCardSelKey(c));
+            added++;
+          }
+        });
+        if (added === 0) showToast(tx("noSellable"));
+        if (typeof playSfx === "function") playSfx("click");
+        renderInventory(false);
+      };
+
+      bulkBar.querySelector("#btnBulkClearSel").onclick = () => {
+        selectedForSell.clear();
+        if (typeof playSfx === "function") playSfx("click");
+        renderInventory(false);
+      };
+
+      bulkBar.querySelector("#btnBulkSellExec").onclick = openBulkSellConfirmModal;
+    }
+
+    // ترقية عرض المخزون لدعم فلتر المفضلة + زر النجمة + وضع البيع المتعدد
+    renderInventory = function (resetLimit = false) {
+      if (resetLimit) invRenderLimit = 30;
+      const grid = document.getElementById("invGrid");
+      const loadMoreBox = document.getElementById("invLoadMoreBox");
+      if (!grid) return;
+
+      ensureInvToolsUi();
+      ensureFavFilterChip();
+
+      const sorted = [...state.inventory].sort((a, b) => {
+        if (invSortMode === "newest") return Number(b.acquiredAt || 0) - Number(a.acquiredAt || 0);
+        if (invSortMode === "copies") return Number(b.copies || 1) - Number(a.copies || 1);
+        if (invSortMode === "pop") return Number(b.favorites || 0) - Number(a.favorites || 0);
+        if (invSortMode === "anime") return String(a.anime || "").localeCompare(String(b.anime || ""));
+        return (RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0) || (Number(b.favorites || 0) - Number(a.favorites || 0));
+      });
+
+      const q = invSearchQuery.trim().toLowerCase();
+      const filtered = sorted.filter((c) => {
+        const matchR =
+          invFilterRarity === "ALL"
+            ? true
+            : invFilterRarity === "FAV"
+            ? isCardFav(c)
+            : c.rarity === invFilterRarity;
+        return matchR && (!q || String(c.name || "").toLowerCase().includes(q) || String(c.anime || "").toLowerCase().includes(q));
+      });
+
+      const slice = filtered.slice(0, invRenderLimit);
+      renderBulkControls(slice);
+
+      grid.innerHTML = "";
+      if (slice.length === 0) {
+        const emptyMsg = invFilterRarity === "FAV" ? tx("noFavs") : t("msg_no_cards");
+        grid.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">${emptyMsg}</p>`;
+        loadMoreBox?.classList.add("hidden");
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      slice.forEach((card) => {
+        const fav = isCardFav(card);
+        const isLimited = Boolean(LIMITED_CAPS[card.rarity]);
+        const sk = getCardSelKey(card);
+        const isLockedForSell = bulkSellMode && (isLimited || fav);
+        const isSelected = bulkSellMode && !isLockedForSell && selectedForSell.has(sk);
+
+        const div = document.createElement("div");
+        div.className = "inv-card" + (isSelected ? " bulk-selected" : "") + (isLockedForSell ? " bulk-locked" : "");
+        const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
+        const copies = Math.max(1, Number(card.copies || card.count || 1));
+        const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
+        const fallback = makeFallbackSvg(card.name, card.rarity);
+        const selBadgeHtml = bulkSellMode
+          ? `<span class="inv-sel-badge">${isLockedForSell ? (fav ? "⭐" : "🔒") : isSelected ? "✓" : ""}</span>`
+          : "";
+
+        div.innerHTML = `
+          <img src="${card.image}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+          <div class="inv-card-top">
+            <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
+            ${serialHtml}
+          </div>
+          ${selBadgeHtml}
+          <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
+          ${copyHtml}
+          <div class="inv-card-name">${card.name}</div>
+        `;
+
+        div.querySelector(".inv-fav-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleCardFavorite(card);
+        });
+
+        div.addEventListener("click", () => {
+          if (!bulkSellMode) {
+            openCardDossierModal(card, true);
+            return;
+          }
+          if (isLimited) return showToast(tx("protectedRare"));
+          if (fav) return showToast(tx("protectedFav"));
+          if (selectedForSell.has(sk)) selectedForSell.delete(sk);
+          else selectedForSell.add(sk);
+          if (typeof playSfx === "function") playSfx("click");
+          renderInventory(false);
+        });
+
+        frag.appendChild(div);
+      });
+
+      grid.appendChild(frag);
+      loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
+    };
+
+    // إضافة زر المفضلة داخل نافذة تفاصيل البطاقة أيضاً
+    const origOpenDossier = openCardDossierModal;
+    openCardDossierModal = async function (cardOrChar, isOwnedCard = false) {
+      const promise = origOpenDossier.apply(this, arguments);
+      const cid = Number(cardOrChar?.charId || cardOrChar?.id);
+      const ownedCard =
+        isOwnedCard
+          ? cardOrChar
+          : state.inventory.find((c) => Number(c.charId || c.id) === cid);
+
+      const body = document.getElementById("cardModalBody");
+      if (body && ownedCard && !document.getElementById("btnToggleDossierFav")) {
+        const btn = document.createElement("button");
+        btn.id = "btnToggleDossierFav";
+        btn.type = "button";
+        btn.className = "secondary-btn full-w";
+        btn.style.cssText = "margin-top:10px;border-color:rgba(251,191,36,0.55);color:#fde047;";
+        btn.textContent = isCardFav(ownedCard) ? tx("remFav") : tx("addFav");
+        btn.addEventListener("click", () => {
+          const nowFav = toggleCardFavorite(ownedCard);
+          btn.textContent = nowFav ? tx("remFav") : tx("addFav");
+        });
+
+        const avBtn = document.getElementById("btnSetCardAvatar");
+        if (avBtn) avBtn.insertAdjacentElement("beforebegin", btn);
+        else body.appendChild(btn);
+      }
+      return promise;
+    };
+
+    ensureFavFilterChip();
+    renderInventory(false);
+  })();
 
 })();
 
