@@ -5602,12 +5602,14 @@ function classifyStrictRarity(ch) {
     applyFairUpgradesNow();
     setTimeout(applyFairUpgradesNow, 1500);
   })();
-  /* === الإصلاح 3: صياد الأساطير (SSR / UR / SP فقط بعد الوصول لـ 3000 شخصية) === */
+  /* === الإصلاح 3 (المطوّر): صياد الأساطير SSR/UR/SP وإلغاء رسالة 3000/3000 === */
   (function initPost3000LegendsHunter() {
     const EXTRA_LEGENDS_KEY = "monarch_extra_legends_v1";
     const HUNTER_META_KEY = "monarch_legend_hunter_meta_v1";
+    const CAP_FLAG_KEY = "monarch_hit_3000_cap_v1";
     const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
     let isHunting = false;
+    let lastCodexBtn = null;
 
     function normKey(s) {
       return String(s || "")
@@ -5723,9 +5725,11 @@ function classifyStrictRarity(ch) {
       if (isHunting) return;
       isHunting = true;
 
-      const origHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = isAr ? "⏳ جاري البحث عن أساطير SSR / UR / SP..." : "⏳ Hunting SSR / UR / SP Legends...";
+      const origHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = isAr ? "⏳ جاري البحث عن أساطير SSR / UR / SP..." : "⏳ Hunting SSR / UR / SP Legends...";
+      }
 
       try {
         const meta = loadHunterMeta();
@@ -5745,7 +5749,7 @@ function classifyStrictRarity(ch) {
           return true;
         };
 
-        // 1) البحث المباشر عن الشخصيات الأسطورية الناقصة من القائمة
+        // 1) البحث المباشر عن الأساطير الناقصة من قائمة القوة
         const missingBatch = [];
         if (typeof STRICT_LEGENDS_RULES !== "undefined") {
           for (let i = 0; i < STRICT_LEGENDS_RULES.length && missingBatch.length < 8; i++) {
@@ -5774,7 +5778,7 @@ function classifyStrictRarity(ch) {
           }
         }
 
-        // 2) إذا لم نجد كفاية، نمسح صفحات عميقة من AniList ونقبل فقط SSR / UR / SP
+        // 2) مسح صفحات AniList بعد الـ 3000 وقبول SSR / UR / SP فقط
         if (newlyFound.length < 4) {
           const pageQuery = `
             query ($page: Int) {
@@ -5835,19 +5839,35 @@ function classifyStrictRarity(ch) {
         console.warn("Legends hunter error:", err);
         showToast(isAr ? "⚠️ ضغط مؤقت على السيرفر، حاول بعد ثوانٍ" : "⚠️ Rate limited, try again in a few seconds");
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = origHtml;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
         isHunting = false;
       }
+    }
+
+    function isCodexLoadMoreBtn(btn) {
+      if (!btn || !btn.closest("#viewCodex")) return false;
+      if (btn.closest("#codexRarityFilters") || btn.classList.contains("r-chip")) return false;
+      const txt = (btn.textContent || "").trim();
+      const id = (btn.id || "").toLowerCase();
+      return (
+        /load more|legends|تحميل المزيد|الأساطير|charger|もっと/i.test(txt) ||
+        /loadmore|morelegend|codexmore/i.test(id)
+      );
     }
 
     document.addEventListener(
       "click",
       (e) => {
-        const btn = e.target?.closest?.("#viewCodex button");
-        if (!btn) return;
-        if (btn.closest("#codexRarityFilters") || btn.closest("#codexGrid") || btn.classList.contains("r-chip")) return;
-        if (characterCatalog.size < 3000) return;
+        const btn = e.target?.closest?.("button");
+        if (!isCodexLoadMoreBtn(btn)) return;
+        lastCodexBtn = btn;
+
+        const reachedCap =
+          characterCatalog.size >= 2850 || localStorage.getItem(CAP_FLAG_KEY) === "1";
+        if (!reachedCap) return;
 
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -5856,17 +5876,40 @@ function classifyStrictRarity(ch) {
       true
     );
 
+    // في حال ظهر إشعار 3000 / 3000 لأي سبب، نفعّل صياد الأساطير فوراً ونخفي الإشعار
+    const toastEl = document.getElementById("toastBanner");
+    if (toastEl && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        const txt = toastEl.textContent || "";
+        if (/3000\s*\/\s*3000/.test(txt)) {
+          try { localStorage.setItem(CAP_FLAG_KEY, "1"); } catch (_) {}
+          if (!isHunting) huntOnlyLegends(lastCodexBtn);
+        }
+      }).observe(toastEl, { childList: true, characterData: true, subtree: true });
+    }
+
     restoreExtraLegendsToCatalog();
     setTimeout(restoreExtraLegendsToCatalog, 1600);
   })();
-  /* === الإصلاح 4: قائمة الغرف المتاحة في نزالات الأونلاين (Online 1v1) === */
+
+  /* === الإصلاح 4 (المطوّر): قائمة الغرف المتاحة بتوقيت سيرفر Firebase === */
   (function initOpenRoomsLobby() {
-    const MAX_ROOM_AGE_MS = 15 * 60 * 1000;
+    const MAX_ROOM_AGE_MS = 20 * 60 * 1000;
     const roomsFromPublic = new Map();
     const roomsFromMain = new Map();
     let iAmHosting = false;
     let publishedCode = null;
     let listenersAttached = false;
+    let serverOffset = 0;
+
+    function serverNow() {
+      return Date.now() + serverOffset;
+    }
+
+    function isFreshRoom(ts) {
+      if (!ts) return true;
+      return serverNow() - Number(ts) <= MAX_ROOM_AGE_MS;
+    }
 
     const L = {
       ar: {
@@ -5951,9 +5994,74 @@ function classifyStrictRarity(ch) {
     function formatAgo(ts) {
       const t = tr();
       if (!ts) return t.justNow;
-      const mins = Math.floor((Date.now() - Number(ts)) / 60000);
+      const mins = Math.floor((serverNow() - Number(ts)) / 60000);
       if (mins < 1) return t.justNow;
       return `${mins}${t.minAgo}`;
+    }
+
+    function parseMainRoom(code, r) {
+      if (!/^\d{4}$/.test(String(code)) || !r || typeof r !== "object") return null;
+      const st = String(r.status || "").toLowerCase();
+      const hasP2 = Boolean(
+        r.p2?.uid || r.p2Uid || r.guestUid || r.guest?.uid || (typeof r.p2 === "string" && r.p2)
+      );
+      if (hasP2) return null;
+      if (st && !["waiting", "open", "pending"].includes(st)) return null;
+
+      const ts = Number(r.createdAt || r.updatedAt || r.ts || 0);
+      if (!isFreshRoom(ts)) return null;
+
+      const hostName = r.p1?.name || r.p1Name || r.hostName || r.host?.name || "Player";
+      const hostUid = r.p1?.uid || r.p1Uid || r.hostUid || r.host?.uid || "";
+      const mode = r.mode || "safe";
+
+      let stakeLabel = "";
+      if (mode === "stake_gems") {
+        stakeLabel = `${Number(r.gemStake || r.gemsStake || 30)} 💎`;
+      } else if (mode === "stake_card") {
+        stakeLabel = r.p1StakeCard?.name || r.p1?.stakeCard?.name || "🔥";
+      } else if (Number(r.goldStake || 0) > 0) {
+        stakeLabel = `${Number(r.goldStake)} 🪙`;
+      }
+
+      return { code: String(code), hostName, hostUid, mode, modeTag: "", stakeLabel, createdAt: ts };
+    }
+
+    function applyPublicSnapshot(snap) {
+      roomsFromPublic.clear();
+      const data = snap && snap.val ? snap.val() : null;
+      if (data && typeof data === "object") {
+        Object.keys(data).forEach((code) => {
+          const r = data[code];
+          if (/^\d{4}$/.test(code) && r && r.hostName) {
+            roomsFromPublic.set(code, { ...r, code });
+          }
+        });
+      }
+      renderOpenRooms();
+    }
+
+    function applyMainSnapshot(snap) {
+      roomsFromMain.clear();
+      const data = snap && snap.val ? snap.val() : null;
+      if (data && typeof data === "object") {
+        Object.keys(data).forEach((code) => {
+          const parsed = parseMainRoom(code, data[code]);
+          if (parsed) roomsFromMain.set(code, parsed);
+        });
+      }
+      renderOpenRooms();
+    }
+
+    function forceFetchRooms() {
+      attachFirebaseListeners();
+      const db = getDb();
+      if (!db || !navigator.onLine) {
+        renderOpenRooms();
+        return;
+      }
+      try { db.ref("publicRooms").once("value").then(applyPublicSnapshot).catch(() => {}); } catch (_) {}
+      try { db.ref("rooms").once("value").then(applyMainSnapshot).catch(() => {}); } catch (_) {}
     }
 
     function injectOpenRoomsBox() {
@@ -5984,38 +6092,10 @@ function classifyStrictRarity(ch) {
 
       box.querySelector("#btnRefreshOpenRooms").addEventListener("click", () => {
         if (typeof playSfx === "function") playSfx("click");
-        renderOpenRooms();
+        forceFetchRooms();
       });
 
       return box;
-    }
-
-    function parseMainRoom(code, r) {
-      if (!/^\d{4}$/.test(String(code)) || !r || typeof r !== "object") return null;
-      const st = String(r.status || "").toLowerCase();
-      const hasP2 = Boolean(
-        r.p2?.uid || r.p2Uid || r.guestUid || r.guest?.uid || (typeof r.p2 === "string" && r.p2)
-      );
-      if (hasP2) return null;
-      if (st && !["waiting", "open", "pending"].includes(st)) return null;
-
-      const ts = Number(r.createdAt || r.updatedAt || r.ts || 0);
-      if (ts && Date.now() - ts > MAX_ROOM_AGE_MS) return null;
-
-      const hostName = r.p1?.name || r.p1Name || r.hostName || r.host?.name || "Player";
-      const hostUid = r.p1?.uid || r.p1Uid || r.hostUid || r.host?.uid || "";
-      const mode = r.mode || "safe";
-
-      let stakeLabel = "";
-      if (mode === "stake_gems") {
-        stakeLabel = `${Number(r.gemStake || r.gemsStake || 30)} 💎`;
-      } else if (mode === "stake_card") {
-        stakeLabel = r.p1StakeCard?.name || r.p1?.stakeCard?.name || "🔥";
-      } else if (Number(r.goldStake || 0) > 0) {
-        stakeLabel = `${Number(r.goldStake)} 🪙`;
-      }
-
-      return { code: String(code), hostName, hostUid, mode, modeTag: "", stakeLabel, createdAt: ts };
     }
 
     function renderOpenRooms() {
@@ -6035,13 +6115,11 @@ function classifyStrictRarity(ch) {
       }
 
       const merged = new Map();
-      const now = Date.now();
-
       roomsFromMain.forEach((r, code) => {
-        if (!r.createdAt || now - r.createdAt <= MAX_ROOM_AGE_MS) merged.set(code, r);
+        if (isFreshRoom(r.createdAt)) merged.set(code, r);
       });
       roomsFromPublic.forEach((r, code) => {
-        if (!r.createdAt || now - r.createdAt <= MAX_ROOM_AGE_MS) merged.set(code, r);
+        if (isFreshRoom(r.createdAt)) merged.set(code, r);
       });
 
       const list = Array.from(merged.values()).sort(
@@ -6112,19 +6190,10 @@ function classifyStrictRarity(ch) {
       listenersAttached = true;
 
       try {
-        db.ref("publicRooms").on(
+        db.ref(".info/serverTimeOffset").on(
           "value",
           (snap) => {
-            roomsFromPublic.clear();
-            const data = snap.val();
-            if (data && typeof data === "object") {
-              Object.keys(data).forEach((code) => {
-                const r = data[code];
-                if (/^\d{4}$/.test(code) && r && r.hostName) {
-                  roomsFromPublic.set(code, { ...r, code });
-                }
-              });
-            }
+            serverOffset = Number(snap.val() || 0);
             renderOpenRooms();
           },
           () => {}
@@ -6132,21 +6201,11 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       try {
-        db.ref("rooms").on(
-          "value",
-          (snap) => {
-            roomsFromMain.clear();
-            const data = snap.val();
-            if (data && typeof data === "object") {
-              Object.keys(data).forEach((code) => {
-                const parsed = parseMainRoom(code, data[code]);
-                if (parsed) roomsFromMain.set(code, parsed);
-              });
-            }
-            renderOpenRooms();
-          },
-          () => {}
-        );
+        db.ref("publicRooms").on("value", applyPublicSnapshot, () => {});
+      } catch (_) {}
+
+      try {
+        db.ref("rooms").on("value", applyMainSnapshot, () => {});
       } catch (_) {}
     }
 
@@ -6211,6 +6270,7 @@ function classifyStrictRarity(ch) {
             if (typeof roomRef.onDisconnect === "function") {
               try { roomRef.onDisconnect().remove(); } catch (_) {}
             }
+            const svTs = firebase?.database?.ServerValue?.TIMESTAMP || serverNow();
             roomRef.set({
               code,
               hostUid: state?.uid || "",
@@ -6218,13 +6278,12 @@ function classifyStrictRarity(ch) {
               mode,
               modeTag,
               stakeLabel,
-              createdAt: Date.now()
+              createdAt: svTs
             });
             publishedCode = code;
           }
         }
       } else if (!p2Waiting) {
-        // الغرفة امتلأت بانضمام الخصم -> نحذفها من قائمة الانتظار
         if (publishedCode === code || roomsFromPublic.has(code)) {
           removePublicRoom(code);
           if (publishedCode === code) publishedCode = null;
@@ -6244,18 +6303,11 @@ function classifyStrictRarity(ch) {
       } else if (target.closest("#btnLeaveRoom")) {
         cleanupMyPublicRoom();
       } else if (target.closest('.nav-btn[data-tab="viewOnline"]') || target.closest(".lang-chip")) {
-        setTimeout(() => {
-          injectOpenRoomsBox();
-          attachFirebaseListeners();
-          renderOpenRooms();
-        }, 120);
+        setTimeout(forceFetchRooms, 120);
       }
     });
 
-    window.addEventListener("online", () => {
-      attachFirebaseListeners();
-      renderOpenRooms();
-    });
+    window.addEventListener("online", forceFetchRooms);
     window.addEventListener("offline", renderOpenRooms);
     window.addEventListener("beforeunload", cleanupMyPublicRoom);
 
