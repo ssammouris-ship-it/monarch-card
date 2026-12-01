@@ -1574,11 +1574,11 @@ function classifyStrictRarity(ch) {
     try {
       const playersSnap = await db.ref("players").get();
       if (playersSnap.exists()) {
-        const now = Date.now();
+       const now = getServerNow();
         playersSnap.forEach((child) => {
-          const p = child.val();
-          if (p && p.uid && p.lastActive && (now - Number(p.lastActive) < 60000)) {
-            onlineUids.add(p.uid);
+         const p = child.val();
+        if (p && p.uid && p.lastActive && (now - Number(p.lastActive) < 120000)) {
+         onlineUids.add(p.uid);
           }
         });
       }
