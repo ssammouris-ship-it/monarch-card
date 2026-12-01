@@ -1,4 +1,4 @@
-const CACHE_NAME = "monarch-anime-cards-v60";
+const CACHE_NAME = "monarch-anime-cards-v61";
 const CORE_ASSETS = [
   "./",
   "./index.html",
