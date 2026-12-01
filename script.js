@@ -22,6 +22,14 @@
   } catch (err) {
     console.warn("Firebase offline fallback:", err);
   }
+  let serverTimeOffset = 0;
+  const getServerNow = () => Date.now() + serverTimeOffset;
+  const getServerTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || getServerNow());
+  if (db) {
+    db.ref(".info/serverTimeOffset").on("value", (s) => {
+      serverTimeOffset = Number(s.val() || 0);
+    });
+  }
 
   /* =========================================================
      2. تنسيقات الواجهة الموحّدة (فائقة الخفة بدون التغبيش الثقيل)
