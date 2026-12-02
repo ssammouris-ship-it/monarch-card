@@ -8116,6 +8116,415 @@ function classifyStrictRarity(ch) {
       renderShop();
     }, 1700);
   })();
+  /* === التحديث التلقائي العميق لسجل النوادر (SP / UR / SSR) === */
+  (function initAutoDeepRareCodex() {
+    const EXTRA_KEY = "monarch_extra_legends_v1";
+    const META_KEY = "monarch_auto_codex_v3";
+    const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
+
+    let isRunning = false;
+    let cooldownUntil = 0;
+    let statusText = "";
+    let sessionFound = 0;
+
+    // قائمة إضافية لأساطير قتالية قوية لضمان اكتشافها تلقائياً
+    const EXTRA_DEEP_TARGETS = [
+      "Yhwach", "Ichibei Hyousube", "Shunsui Kyouraku", "Jugram Haschwalth",
+      "Gol D. Roger", "Edward Newgate", "Marshall D. Teach", "Monkey D. Garp",
+      "Oden Kouzuki", "Dracule Mihawk", "Kaidou", "Charlotte Linlin",
+      "Hashirama Senju", "Madara Uchiha", "Kaguya Ootsutsuki", "Isshiki Ootsutsuki",
+      "Ryomen Sukuna", "Satoru Gojou", "Toji Fushiguro", "Yuuta Okkotsu", "Kenjaku",
+      "Yoriichi Tsugikuni", "Kokushibou", "Muzan Kibutsuji", "Gyomei Himejima",
+      "Meruem", "Isaac Netero", "Chrollo Lucilfer", "Ging Freecss",
+      "Rimuru Tempest", "Milim Nava", "Guy Crimson", "Veldora Tempest", "Diablo",
+      "Ainz Ooal Gown", "Shalltear Bloodfallen", "Reinhard van Astrea",
+      "Sung Jin-Woo", "Anos Voldigoad", "Cid Kagenou", "Orsted",
+      "Gilgamesh", "Enkidu", "Artoria Pendragon", "Karna",
+      "Guts", "Griffith", "Skull Knight", "Musashi Miyamoto", "Thors Snorresson",
+      "Julius Novachrono", "Lucius Zogratis", "Yami Sukehiro", "Mereoleona Vermillion",
+      "Yuujirou Hanma", "Baki Hanma", "Zeus", "Adam", "Thor", "Poseidon", "Buddha", "Hades",
+      "Ouki", "Riboku", "Kyoukai", "Kanki", "Ousen",
+      "Saitama", "Garou", "Boros", "Blast", "Tatsumaki", "Bang",
+      "Whis", "Beerus", "Zeno", "Jiren", "Broly", "Gokuu Black",
+      "Alucard", "Sinbad", "Kenshirou", "Utsuro", "Makima", "Frieren", "Serie",
+      "Takamura", "Tarou Sakamoto", "Mash Burnedead", "Medaka Kurokami", "Misogi Kumagawa"
+    ];
+
+    function normName(s) {
+      return String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/ou/g, "o")
+        .replace(/uu/g, "u")
+        .replace(/[-'’.]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function readMeta() {
+      try {
+        const d = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+        return {
+          searched: Array.isArray(d.searched) ? d.searched : [],
+          animePage: Math.max(1, Number(d.animePage) || 1),
+          charPage: Math.max(45, Number(d.charPage) || 45),
+          phase: Number(d.phase || 0)
+        };
+      } catch (_) {
+        return { searched: [], animePage: 1, charPage: 45, phase: 0 };
+      }
+    }
+
+    function saveMeta(m) {
+      try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (_) {}
+    }
+
+    function readSavedExtras() {
+      try {
+        const list = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeSavedExtras(list) {
+      try { localStorage.setItem(EXTRA_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function cleanBio(raw) {
+      return String(raw || "")
+        .replace(/~!([\s\S]*?)!~/g, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[*_~`#>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 400);
+    }
+
+    function buildRareFromNode(node, forcedAnime = "", forcedGenres = null) {
+      if (!node || !node.id || !node.name?.full || !node.image?.large) return null;
+      if (node.image.large.includes("default.jpg")) return null;
+
+      const mediaNode = node.media?.nodes?.[0];
+      const anime = forcedAnime || mediaNode?.title?.english || mediaNode?.title?.romaji || "Anime Legend";
+      const genres = Array.isArray(forcedGenres)
+        ? forcedGenres
+        : (Array.isArray(mediaNode?.genres) ? mediaNode.genres : []);
+
+      const obj = {
+        id: Number(node.id),
+        name: node.name.full.trim(),
+        nativeName: node.name.native || "",
+        anime,
+        image: node.image.large,
+        favorites: Number(node.favourites || 0),
+        genres,
+        bioEn: cleanBio(node.description) || `${node.name.full.trim()} from ${anime}.`
+      };
+
+      obj.rarity = classifyStrictRarity(obj);
+      return RARE_TIERS.has(obj.rarity) ? obj : null;
+    }
+
+    function persistFoundLegends(newlyFound) {
+      if (!newlyFound.length) return;
+      const saved = readSavedExtras();
+      const byId = new Map(saved.map((x) => [Number(x.id), x]));
+      newlyFound.forEach((c) => byId.set(Number(c.id), c));
+      writeSavedExtras(Array.from(byId.values()));
+
+      cachedRarityPools = null;
+      saveCharCache();
+      sessionFound += newlyFound.length;
+
+      const cntEl = document.getElementById("settingsCatalogCount");
+      if (cntEl) cntEl.textContent = String(characterCatalog.size);
+
+      if (document.getElementById("viewCodex")?.classList.contains("active")) {
+        renderCodex();
+      }
+    }
+
+    async function postSingleAniQuery(query, variables) {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (res.status === 429) {
+        const waitSec = Math.max(15, Number(res.headers.get("Retry-After") || 25));
+        cooldownUntil = Date.now() + waitSec * 1000;
+        const err = new Error("RATE_LIMIT");
+        err.waitSec = waitSec;
+        throw err;
+      }
+      if (!res.ok) {
+        cooldownUntil = Date.now() + 20000;
+        throw new Error("HTTP_" + res.status);
+      }
+      const json = await res.json();
+      if (!json || !json.data) {
+        cooldownUntil = Date.now() + 15000;
+        throw new Error("EMPTY_DATA");
+      }
+      return json.data;
+    }
+
+    function pickNextMissingTarget(searchedSet, existingNorms) {
+      // 1) من قائمة قواعد الأساطير الأساسية
+      if (typeof STRICT_LEGENDS_RULES !== "undefined") {
+        for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
+          const rule = STRICT_LEGENDS_RULES[i];
+          if (!rule || !RARE_TIERS.has(rule.rarity) || !rule.names?.length) continue;
+          const alreadyHave = rule.names.some((n) => existingNorms.has(normName(n)));
+          const primary = rule.names[0];
+          const pk = normName(primary);
+          if (!alreadyHave && !searchedSet.has(pk)) return primary;
+        }
+      }
+      // 2) من القائمة الإضافية العميقة
+      for (let i = 0; i < EXTRA_DEEP_TARGETS.length; i++) {
+        const name = EXTRA_DEEP_TARGETS[i];
+        const k = normName(name);
+        if (!existingNorms.has(k) && !searchedSet.has(k)) return name;
+      }
+      return null;
+    }
+
+    function updateFooterStatusUi() {
+      const box = document.getElementById("autoDeepCodexBox");
+      if (!box) return;
+      const isAr = state.lang === "ar";
+      const stEl = box.querySelector("#autoDeepCodexStatus");
+      const btnEl = box.querySelector("#btnDeepLegendsNow");
+
+      if (stEl) {
+        if (!navigator.onLine) {
+          stEl.textContent = isAr ? "📡 أوفلاين — سيعود التحديث التلقائي عند توفر الإنترنت" : "📡 Offline — auto-update resumes online";
+        } else if (statusText) {
+          stEl.textContent = statusText;
+        } else {
+          const m = readMeta();
+          stEl.textContent = isAr
+            ? `⚡ التحديث التلقائي العميق مفعّل (صفحة الأنمي #${m.animePage} • +${sessionFound} مكتشفة)`
+            : `⚡ Deep Auto-Update Active (Anime Page #${m.animePage} • +${sessionFound} found)`;
+        }
+      }
+
+      if (btnEl) {
+        btnEl.style.opacity = isRunning ? "0.65" : "1";
+        btnEl.textContent = isRunning
+          ? (isAr ? "⏳ جاري البحث العميق عن الأساطير..." : "⏳ Deep scanning legends...")
+          : (isAr ? "⚡ بحث عميق فوري عن الأساطير (SSR / UR / SP)" : "⚡ Deep Scan Legends Now (SSR / UR / SP)");
+      }
+    }
+
+    async function runOneDeepStep(manualTrigger = false) {
+      const isAr = state.lang === "ar";
+      if (!navigator.onLine) {
+        if (manualTrigger) showToast(isAr ? "📡 تحتاج للإنترنت للبحث عن أساطير جديدة" : "📡 Internet required");
+        updateFooterStatusUi();
+        return;
+      }
+      if (isRunning) return;
+      if (!manualTrigger && (document.hidden || isGameplayBusy() || isFetchingAniList)) return;
+
+      if (Date.now() < cooldownUntil) {
+        if (manualTrigger) {
+          const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
+          showToast(isAr ? `⏳ انتظر ${left} ثانية ثم أعد المحاولة` : `⏳ Please wait ${left}s`);
+        }
+        updateFooterStatusUi();
+        return;
+      }
+
+      isRunning = true;
+      statusText = isAr ? "🔎 جاري البحث العميق تلقائياً عن أساطير جديدة..." : "🔎 Auto-scanning deeply for new legends...";
+      updateFooterStatusUi();
+
+      try {
+        const meta = readMeta();
+        const searchedSet = new Set(meta.searched);
+        const existingNorms = new Set();
+        characterCatalog.forEach((c) => {
+          if (c?.name) existingNorms.add(normName(c.name));
+        });
+
+        const found = [];
+        const tryAdd = (node, forcedAnime = "", forcedGenres = null) => {
+          const obj = buildRareFromNode(node, forcedAnime, forcedGenres);
+          if (!obj || characterCatalog.has(obj.id)) return;
+          characterCatalog.set(obj.id, obj);
+          existingNorms.add(normName(obj.name));
+          found.push(obj);
+        };
+
+        // تناوب ذكي بين البحث بالاسم، مسح أنميات القتال، ومسح الصفحات العميقة
+        const missingName = pickNextMissingTarget(searchedSet, existingNorms);
+        const mode = (missingName && meta.phase % 2 === 0) ? "name" : (meta.phase % 3 === 1 ? "anime" : "chars");
+        meta.phase = (meta.phase + 1) % 6;
+
+        if (mode === "name" && missingName) {
+          searchedSet.add(normName(missingName));
+          meta.searched = Array.from(searchedSet);
+          saveMeta(meta);
+
+          const data = await postSingleAniQuery(
+            `query ($search: String) {
+              Page(page: 1, perPage: 5) {
+                characters(search: $search, sort: FAVOURITES_DESC) {
+                  id name { full native } image { large } description(asHtml: false) favourites
+                  media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { romaji english } genres } }
+                }
+              }
+            }`,
+            { search: missingName }
+          );
+          (data?.Page?.characters || []).forEach((n) => tryAdd(n));
+        } else if (mode === "anime") {
+          const pageNum = meta.animePage;
+          const data = await postSingleAniQuery(
+            `query ($page: Int) {
+              Page(page: $page, perPage: 5) {
+                pageInfo { hasNextPage }
+                media(type: ANIME, genre_in: ["Action", "Fantasy", "Supernatural"], sort: POPULARITY_DESC) {
+                  title { romaji english }
+                  genres
+                  characters(sort: [FAVOURITES_DESC, ROLE], perPage: 10) {
+                    nodes { id name { full native } image { large } description(asHtml: false) favourites }
+                  }
+                }
+              }
+            }`,
+            { page: pageNum }
+          );
+          const mediaList = data?.Page?.media || [];
+          mediaList.forEach((m) => {
+            const title = m?.title?.english || m?.title?.romaji || "Anime Legend";
+            const genres = Array.isArray(m?.genres) ? m.genres : [];
+            (m?.characters?.nodes || []).forEach((n) => tryAdd(n, title, genres));
+          });
+          meta.animePage = data?.Page?.pageInfo?.hasNextPage ? pageNum + 1 : 1;
+          saveMeta(meta);
+        } else {
+          const pageNum = meta.charPage;
+          const data = await postSingleAniQuery(
+            `query ($page: Int) {
+              Page(page: $page, perPage: 25) {
+                pageInfo { hasNextPage }
+                characters(sort: FAVOURITES_DESC) {
+                  id name { full native } image { large } description(asHtml: false) favourites
+                  media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { romaji english } genres } }
+                }
+              }
+            }`,
+            { page: pageNum }
+          );
+          (data?.Page?.characters || []).forEach((n) => tryAdd(n));
+          meta.charPage = data?.Page?.pageInfo?.hasNextPage ? pageNum + 1 : 45;
+          saveMeta(meta);
+        }
+
+        if (found.length > 0) {
+          persistFoundLegends(found);
+          const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
+          statusText = isAr ? `👑 تم اكتشاف +${found.length} أساطير: ${preview}` : `👑 Found +${found.length}: ${preview}`;
+          if (manualTrigger || document.getElementById("viewCodex")?.classList.contains("active")) {
+            showToast(statusText);
+          }
+        } else {
+          statusText = "";
+          if (manualTrigger) {
+            showToast(isAr ? "🔎 تم المسح — التحديث التلقائي يواصل البحث أعمق..." : "🔎 Scanned — auto-update keeps scanning deeper...");
+          }
+        }
+      } catch (err) {
+        statusText = "";
+        if (manualTrigger) {
+          if (err && err.message === "RATE_LIMIT") {
+            showToast(isAr ? `⏳ هدّئ قليلاً (${err.waitSec}ث)، التحديث التلقائي سيتابع وحده` : `⏳ Cooling down (${err.waitSec}s), auto-update will resume`);
+          } else {
+            showToast(isAr ? "⏳ جاري إعادة المحاولة تلقائياً بعد قليل..." : "⏳ Retrying automatically shortly...");
+          }
+        }
+      } finally {
+        isRunning = false;
+        updateFooterStatusUi();
+      }
+    }
+
+    // استبدال زر النوادر القديم بعنصر جديد تماماً يتجاوز الأكواد القديمة
+    function upgradeCodexFooterControl() {
+      const oldBtn = document.getElementById("btnCodexMoreLive");
+      const wrap = oldBtn ? oldBtn.parentElement : document.querySelector("#codexGrid .codex-load-more");
+      if (!wrap) return;
+      if (oldBtn) oldBtn.remove();
+
+      let box = document.getElementById("autoDeepCodexBox");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "autoDeepCodexBox";
+        box.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;";
+        box.innerHTML = `
+          <div id="autoDeepCodexStatus" style="font-size:0.76rem;color:#38bdf8;font-weight:700;text-align:center;padding:4px 8px;"></div>
+          <div id="btnDeepLegendsNow" role="button" tabindex="0" class="secondary-btn full-w"
+               style="display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;border-color:rgba(251,191,36,0.5);color:#fde047;font-weight:800;"></div>
+        `;
+        wrap.appendChild(box);
+        box.querySelector("#btnDeepLegendsNow").addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof playSfx === "function") playSfx("click");
+          runOneDeepStep(true);
+        });
+      }
+      updateFooterStatusUi();
+    }
+
+    const origRenderCodexAuto = renderCodex;
+    renderCodex = function () {
+      const scroller = document.scrollingElement || document.documentElement;
+      const savedScroll = scroller ? scroller.scrollTop : 0;
+      origRenderCodexAuto.apply(this, arguments);
+      upgradeCodexFooterControl();
+      if (savedScroll > 0 && scroller) scroller.scrollTop = savedScroll;
+    };
+
+    // استرجاع الأساطير المحفوظة مسبقاً عند التشغيل
+    (function restoreSavedDeepLegends() {
+      const saved = readSavedExtras();
+      let restored = 0;
+      saved.forEach((c) => {
+        if (!c || !c.id) return;
+        c.rarity = classifyStrictRarity(c);
+        if (RARE_TIERS.has(c.rarity) && !characterCatalog.has(Number(c.id))) {
+          characterCatalog.set(Number(c.id), c);
+          restored++;
+        }
+      });
+      if (restored > 0) {
+        cachedRarityPools = null;
+        const cntEl = document.getElementById("settingsCatalogCount");
+        if (cntEl) cntEl.textContent = String(characterCatalog.size);
+      }
+    })();
+
+    // تفعيل التحديث التلقائي في الخلفية وعند فتح تبويب النوادر
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.('.nav-btn[data-tab="viewCodex"]')) {
+        setTimeout(() => {
+          upgradeCodexFooterControl();
+          runOneDeepStep(false);
+        }, 300);
+      }
+    });
+
+    upgradeCodexFooterControl();
+    setTimeout(() => runOneDeepStep(false), 3500);
+    setInterval(() => runOneDeepStep(false), 14000);
+  })();
 
 })();
 
