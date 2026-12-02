@@ -1,0 +1,82 @@
+name: Build Offline Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Prepare web assets inside www
+        run: |
+          mkdir -p www
+          cp -f index.html style.css script.js sw.js manifest.json icon.png bgm.mp3 www/ 2>/dev/null || true
+          for f in *.png *.jpg *.jpeg *.webp *.mp3 *.wav *.ogg *.svg *.json *.css *.js; do
+            if [ -f "$f" ] && [ "$f" != "package.json" ] && [ "$f" != "package-lock.json" ] && [ "$f" != "capacitor.config.json" ]; then
+              cp -f "$f" www/ 2>/dev/null || true
+            fi
+          done
+          ls -la www
+
+      - name: Configure Capacitor
+        run: |
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.monarch.animecards",
+            "appName": "Anime Card Legends",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            },
+            "android": {
+              "backgroundColor": "#070912"
+            }
+          }
+          EOF
+
+      - name: Install Capacitor & Add Android
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap add android
+
+      - name: Apply App Icon (icon.png)
+        run: |
+          if [ -f "www/icon.png" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+              mkdir -p "$dir"
+              cp -f www/icon.png "$dir/ic_launcher.png"
+              cp -f www/icon.png "$dir/ic_launcher_round.png"
+            done
+          fi
+
+      - name: Sync & Build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anime-Card-Legends-Offline-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
