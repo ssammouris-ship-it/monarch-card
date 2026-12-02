@@ -8525,6 +8525,413 @@ function classifyStrictRarity(ch) {
     setTimeout(() => runOneDeepStep(false), 3500);
     setInterval(() => runOneDeepStep(false), 14000);
   })();
+  /* === نظام دعوة الأصدقاء مقابل الجواهر (+200 💎 للطرفين) === */
+  (function initFriendReferralSystem() {
+    const REWARD_GEMS = 200;
+    const MAX_INVITES = 25;
+    const CLAIMED_LOCAL_KEY = "monarch_ref_claimed_v1";
+    const FALLBACK_SHARE_URL = "https://ssammouris-ship-it.github.io/monarch-card/";
+
+    let isSubmittingRef = false;
+    let rewardsListenerAttached = false;
+
+    const RL = {
+      ar: {
+        title: "🤝 ادعُ صديقاً واربح 200 💎 لكما معاً!",
+        sub: "شارك كود دعوتك مع أصدقائك؛ عند تفعيله يحصل كل منكما على 200 جوهرة فوراً.",
+        myCode: "كود دعوتك:",
+        copy: "📋 نسخ",
+        share: "📤 مشاركة",
+        copied: "📋 تم نسخ كود الدعوة!",
+        ph: "أدخل كود صديقك (مثلاً: ACL-XXXX)",
+        claim: "استلام 200 💎",
+        claimedDone: "✅ تم تفعيل كود دعوة سابقاً في هذا الحساب",
+        countLbl: "الأصدقاء المدعوون",
+        errOffline: "⚠️ تحتاج للاتصال بالإنترنت لتفعيل كود الدعوة!",
+        errInvalid: "⚠️ أدخل كود دعوة صحيح أولاً!",
+        errSelf: "❌ لا يمكنك استعمال كود دعوتك الخاص!",
+        errAlready: "⚠️ لقد استعملت كود دعوة من قبل في حسابك!",
+        errNotFound: "❌ كود الدعوة غير موجود! تأكد من الكتابة الصحيحة.",
+        errMax: "⚠️ وصل صاحب هذا الكود للحد الأقصى من الدعوات.",
+        okClaimed: "🎉 مبروك! تم تفعيل كود صديقك وحصلت على +200 💎",
+        okRewarded: "🎉 صديقك {name} استعمل كود دعوتك! حصلت على +200 💎",
+        shareTitle: "أساطير بطاقات الأنمي",
+        shareMsg: "⚔️ انضم إليّ في لعبة أساطير بطاقات الأنمي! استعمل كود دعوتي ({code}) في المتجر لتحصل على 200 جوهرة مجانية 💎:\n{url}"
+      },
+      en: {
+        title: "🤝 Invite a Friend & Both Get 200 💎!",
+        sub: "Share your invite code — when a friend redeems it, you both get 200 Gems instantly.",
+        myCode: "Your Invite Code:",
+        copy: "📋 Copy",
+        share: "📤 Share",
+        copied: "📋 Invite code copied!",
+        ph: "Enter friend's code (e.g. ACL-XXXX)",
+        claim: "Claim 200 💎",
+        claimedDone: "✅ Referral code already redeemed on this account",
+        countLbl: "Friends Invited",
+        errOffline: "⚠️ Internet connection required!",
+        errInvalid: "⚠️ Please enter a valid invite code!",
+        errSelf: "❌ You cannot use your own invite code!",
+        errAlready: "⚠️ You already redeemed an invite code!",
+        errNotFound: "❌ Invite code not found!",
+        errMax: "⚠️ This player reached the max invite limit.",
+        okClaimed: "🎉 Invite code redeemed! You received +200 💎",
+        okRewarded: "🎉 {name} used your invite code! You earned +200 💎",
+        shareTitle: "Anime Card Legends",
+        shareMsg: "⚔️ Join me in Anime Card Legends! Enter my invite code ({code}) in the Shop to get 200 FREE Gems 💎:\n{url}"
+      },
+      fr: {
+        title: "🤝 Invite un ami : +200 💎 chacun !",
+        sub: "Partage ton code : dès qu'un ami l'utilise, vous gagnez tous les deux 200 Gemmes.",
+        myCode: "Ton code d'invitation :",
+        copy: "📋 Copier",
+        share: "📤 Partager",
+        copied: "📋 Code copié !",
+        ph: "Code d'un ami (ex: ACL-XXXX)",
+        claim: "Recevoir 200 💎",
+        claimedDone: "✅ Code d'invitation déjà utilisé sur ce compte",
+        countLbl: "Amis invités",
+        errOffline: "⚠️ Connexion Internet requise !",
+        errInvalid: "⚠️ Entre un code valide !",
+        errSelf: "❌ Impossible d'utiliser ton propre code !",
+        errAlready: "⚠️ Tu as déjà utilisé un code d'invitation !",
+        errNotFound: "❌ Code introuvable !",
+        errMax: "⚠️ Ce joueur a atteint la limite d'invitations.",
+        okClaimed: "🎉 Code activé ! +200 💎 reçues",
+        okRewarded: "🎉 {name} a utilisé ton code ! +200 💎 gagnées",
+        shareTitle: "Anime Card Legends",
+        shareMsg: "⚔️ Rejoins-moi sur Anime Card Legends ! Utilise mon code ({code}) dans la boutique pour gagner 200 Gemmes 💎 :\n{url}"
+      },
+      ja: {
+        title: "🤝 友達招待で2人とも200 💎獲得！",
+        sub: "招待コードをシェアしよう！友達が入力するとお互いに200ジェム獲得できます。",
+        myCode: "あなたの招待コード:",
+        copy: "📋 コピー",
+        share: "📤 シェア",
+        copied: "📋 コピーしました！",
+        ph: "友達のコードを入力 (例: ACL-XXXX)",
+        claim: "200 💎 獲得",
+        claimedDone: "✅ このアカウントは招待コード使用済みです",
+        countLbl: "招待した人数",
+        errOffline: "⚠️ インターネット接続が必要です！",
+        errInvalid: "⚠️ 正しいコードを入力してください！",
+        errSelf: "❌ 自分のコードは使えません！",
+        errAlready: "⚠️ すでに招待コードを使用済みです！",
+        errNotFound: "❌ コードが見つかりません！",
+        errMax: "⚠️ このコードは招待上限に達しました。",
+        okClaimed: "🎉 招待コード適用！+200 💎 獲得",
+        okRewarded: "🎉 {name} さんがあなたのコードを使用！+200 💎 獲得",
+        shareTitle: "アニメカード・レジェンド",
+        shareMsg: "⚔️ アニメカード・レジェンドで一緒に遊ぼう！ショップで招待コード ({code}) を入力すると200ジェム無料 💎:\n{url}"
+      }
+    };
+
+    function rtx(key) {
+      const pack = RL[state?.lang] || RL.ar;
+      return pack[key] || RL.ar[key] || key;
+    }
+
+    function getRefDb() {
+      if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
+        try { return firebase.database(); } catch (_) {}
+      }
+      return typeof db !== "undefined" ? db : null;
+    }
+
+    function makeInviteCode() {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let seg = "";
+      for (let i = 0; i < 5; i++) {
+        seg += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return "ACL-" + seg;
+    }
+
+    function ensureInviteFields() {
+      ensureStateIntegrity();
+      let dirty = false;
+      if (!state.inviteCode || typeof state.inviteCode !== "string") {
+        state.inviteCode = makeInviteCode();
+        dirty = true;
+      }
+      if (typeof state.inviteCount !== "number") {
+        state.inviteCount = Math.max(0, Number(state.inviteCount || 0));
+      }
+      if (!state.referredBy) {
+        const localClaimed = localStorage.getItem(CLAIMED_LOCAL_KEY);
+        if (localClaimed) state.referredBy = localClaimed;
+      }
+      if (dirty) flushSaveNow();
+    }
+
+    function getShareLink() {
+      const isLiveWeb =
+        location.protocol.startsWith("http") &&
+        location.hostname &&
+        location.hostname !== "localhost" &&
+        !location.hostname.startsWith("127.");
+      const base = isLiveWeb ? `${location.origin}${location.pathname}` : FALLBACK_SHARE_URL;
+      return `${base}?ref=${encodeURIComponent(state.inviteCode)}`;
+    }
+
+    async function registerMyCodeInFirebase() {
+      const database = getRefDb();
+      if (!database || !navigator.onLine) return;
+      ensureInviteFields();
+      try {
+        await database.ref(`referrals/codes/${state.inviteCode}`).update({
+          uid: state.uid,
+          name: state.name || "Player",
+          updatedAt: Date.now()
+        });
+      } catch (_) {}
+    }
+
+    function listenForReferralRewards() {
+      if (rewardsListenerAttached) return;
+      const database = getRefDb();
+      if (!database || !navigator.onLine) return;
+      rewardsListenerAttached = true;
+
+      const rewardsRef = database.ref(`referrals/rewards/${state.uid}`);
+      rewardsRef.on("value", (snap) => {
+        if (!snap.exists()) return;
+        const entries = snap.val() || {};
+        Object.entries(entries).forEach(([key, entry]) => {
+          if (!entry || entry.claimed === true) return;
+          const flagRef = database.ref(`referrals/rewards/${state.uid}/${key}/claimed`);
+          flagRef.transaction(
+            (curr) => {
+              if (curr === true) return;
+              return true;
+            },
+            (err, committed) => {
+              if (err || !committed) return;
+              const gemsVal = Number(entry.gems || REWARD_GEMS);
+              const friendName = entry.fromName || "Friend";
+              state.gems = Number(state.gems || 0) + gemsVal;
+              state.inviteCount = Number(state.inviteCount || 0) + 1;
+              if (typeof pushInboxLog === "function") {
+                pushInboxLog(`🤝 ${friendName}: +${gemsVal} 💎`);
+              }
+              flushSaveNow();
+              updateHud();
+              renderInviteBox();
+              if (typeof playSfx === "function") playSfx("win");
+              showToast(rtx("okRewarded").replace("{name}", friendName));
+            }
+          );
+        });
+      });
+    }
+
+    async function redeemFriendInviteCode() {
+      if (isSubmittingRef) return;
+      ensureInviteFields();
+
+      if (!navigator.onLine) return showToast(rtx("errOffline"));
+      const database = getRefDb();
+      if (!database) return showToast(rtx("errOffline"));
+
+      if (state.referredBy || localStorage.getItem(CLAIMED_LOCAL_KEY)) {
+        return showToast(rtx("errAlready"));
+      }
+
+      const inp = document.getElementById("friendInviteInput");
+      const btn = document.getElementById("btnClaimInvite");
+      const code = String(inp?.value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+
+      if (!code || code.length < 5) return showToast(rtx("errInvalid"));
+      if (code === state.inviteCode) return showToast(rtx("errSelf"));
+
+      isSubmittingRef = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        // 1) التحقق من أن هذا الحساب لم يستعمل كود دعوة سابقاً في السيرفر
+        const claimedSnap = await database.ref(`referrals/claimedBy/${state.uid}`).once("value");
+        if (claimedSnap.exists()) {
+          const prevCode = claimedSnap.val()?.code || "USED";
+          state.referredBy = prevCode;
+          localStorage.setItem(CLAIMED_LOCAL_KEY, prevCode);
+          flushSaveNow();
+          renderInviteBox();
+          showToast(rtx("errAlready"));
+          return;
+        }
+
+        // 2) البحث عن صاحب كود الدعوة
+        const codeSnap = await database.ref(`referrals/codes/${code}`).once("value");
+        if (!codeSnap.exists()) {
+          showToast(rtx("errNotFound"));
+          return;
+        }
+
+        const owner = codeSnap.val() || {};
+        if (!owner.uid || owner.uid === state.uid) {
+          showToast(rtx("errSelf"));
+          return;
+        }
+
+        // 3) التحقق من عدم تجاوز الحد الأقصى لدعوات صاحب الكود
+        const ownerRewardsSnap = await database.ref(`referrals/rewards/${owner.uid}`).once("value");
+        const existingCount = ownerRewardsSnap.exists()
+          ? Object.keys(ownerRewardsSnap.val() || {}).length
+          : 0;
+        if (existingCount >= MAX_INVITES) {
+          showToast(rtx("errMax"));
+          return;
+        }
+
+        const svTs = window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now();
+
+        // 4) تسجيل الاستعمال وإرسال المكافأة لصاحب الكود
+        await Promise.all([
+          database.ref(`referrals/claimedBy/${state.uid}`).set({
+            code,
+            inviterUid: owner.uid,
+            at: svTs
+          }),
+          database.ref(`referrals/rewards/${owner.uid}/${state.uid}`).set({
+            fromUid: state.uid,
+            fromName: state.name || "Player",
+            gems: REWARD_GEMS,
+            claimed: false,
+            at: svTs
+          })
+        ]);
+
+        // 5) منح المكافأة الفورية للصديق الجديد
+        state.gems = Number(state.gems || 0) + REWARD_GEMS;
+        state.referredBy = code;
+        localStorage.setItem(CLAIMED_LOCAL_KEY, code);
+        if (typeof pushInboxLog === "function") {
+          pushInboxLog(`🤝 ${code}: +${REWARD_GEMS} 💎`);
+        }
+
+        flushSaveNow();
+        updateHud();
+        renderInviteBox();
+        if (typeof playSfx === "function") playSfx("win");
+        showToast(rtx("okClaimed"));
+      } catch (_) {
+        showToast(rtx("errOffline"));
+      } finally {
+        isSubmittingRef = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function shareInviteNow() {
+      ensureInviteFields();
+      registerMyCodeInFirebase();
+      const url = getShareLink();
+      const text = rtx("shareMsg").replace("{code}", state.inviteCode).replace("{url}", url);
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: rtx("shareTitle"), text, url });
+          return;
+        } catch (_) {}
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(rtx("copied"));
+      } catch (_) {
+        showToast(state.inviteCode);
+      }
+    }
+
+    function renderInviteBox() {
+      const grid = document.getElementById("shopPacksGrid");
+      if (!grid || !grid.parentElement) return;
+      ensureInviteFields();
+
+      let box = document.getElementById("inviteFriendBox");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "inviteFriendBox";
+        box.style.cssText =
+          "background:linear-gradient(145deg,#0f172a,#172554);border:1px solid rgba(56,189,248,0.48);border-radius:14px;padding:12px;margin:0 0 12px 0;";
+        const promoBox = document.getElementById("promoCodeBox");
+        if (promoBox && promoBox.parentElement === grid.parentElement) {
+          promoBox.insertAdjacentElement("afterend", box);
+        } else {
+          grid.parentElement.insertBefore(box, grid);
+        }
+      }
+
+      const alreadyClaimed = Boolean(state.referredBy || localStorage.getItem(CLAIMED_LOCAL_KEY));
+      const urlRefParam = (() => {
+        try { return new URLSearchParams(location.search).get("ref") || ""; } catch (_) { return ""; }
+      })();
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <div style="font-weight:900;font-size:0.88rem;color:#38bdf8;">${rtx("title")}</div>
+          <span style="font-size:0.72rem;font-weight:800;color:#fbbf24;background:rgba(245,158,11,0.16);padding:2px 8px;border-radius:999px;white-space:nowrap;">
+            ${rtx("countLbl")}: ${Number(state.inviteCount || 0)}/${MAX_INVITES}
+          </span>
+        </div>
+        <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:9px;line-height:1.45;">${rtx("sub")}</div>
+
+        <div style="display:flex;align-items:center;gap:6px;background:#020617;border:1px solid #334155;border-radius:10px;padding:7px 9px;margin-bottom:9px;">
+          <span style="font-size:0.74rem;color:#94a3b8;">${rtx("myCode")}</span>
+          <b style="flex:1;color:#fde047;font-size:0.9rem;letter-spacing:0.5px;direction:ltr;text-align:center;">${state.inviteCode}</b>
+          <button type="button" id="btnCopyInviteCode" style="padding:6px 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:0.75rem;font-weight:800;cursor:pointer;">${rtx("copy")}</button>
+          <button type="button" id="btnShareInviteCode" style="padding:6px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:0.75rem;font-weight:800;cursor:pointer;">${rtx("share")}</button>
+        </div>
+
+        ${
+          alreadyClaimed
+            ? `<div style="font-size:0.76rem;color:#4ade80;font-weight:700;text-align:center;padding:6px;border-radius:8px;background:rgba(34,197,94,0.12);">${rtx("claimedDone")}</div>`
+            : `<div style="display:flex;gap:8px;">
+                <input id="friendInviteInput" type="text" value="${urlRefParam}" placeholder="${rtx("ph")}"
+                  style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;text-transform:uppercase;direction:ltr;" />
+                <button id="btnClaimInvite" type="button"
+                  style="padding:9px 12px;border:none;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:900;font-size:0.8rem;cursor:pointer;white-space:nowrap;">
+                  ${rtx("claim")}
+                </button>
+              </div>`
+        }
+      `;
+
+      box.querySelector("#btnCopyInviteCode")?.addEventListener("click", async () => {
+        if (typeof playSfx === "function") playSfx("click");
+        registerMyCodeInFirebase();
+        try {
+          await navigator.clipboard.writeText(state.inviteCode);
+          showToast(rtx("copied"));
+        } catch (_) {
+          showToast(state.inviteCode);
+        }
+      });
+
+      box.querySelector("#btnShareInviteCode")?.addEventListener("click", () => {
+        if (typeof playSfx === "function") playSfx("click");
+        shareInviteNow();
+      });
+
+      box.querySelector("#btnClaimInvite")?.addEventListener("click", redeemFriendInviteCode);
+    }
+
+    const origRenderShopRef = renderShop;
+    renderShop = function () {
+      origRenderShopRef.apply(this, arguments);
+      renderInviteBox();
+    };
+
+    ensureInviteFields();
+    registerMyCodeInFirebase();
+    listenForReferralRewards();
+    setTimeout(renderInviteBox, 650);
+
+    window.addEventListener("online", () => {
+      registerMyCodeInFirebase();
+      listenForReferralRewards();
+    });
+  })();
 
 })();
 
