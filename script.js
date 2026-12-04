@@ -8932,6 +8932,728 @@ function classifyStrictRarity(ch) {
       listenForReferralRewards();
     });
   })();
+  /* === الإصلاح 6: تعدد نسخ UR/SSR لحساب واحد + ربح النوادر أوفلاين + إصلاح صور لغز الظل === */
+  (function initMultiSlotOfflineRaresAndShadowFix() {
+    const REGISTRY_CACHE_KEY = "monarch_limited_registry_cache_v1";
+    const OFFLINE_CLAIMS_KEY = "monarch_offline_rare_claims_v1";
+
+    let srvOffset = 0;
+    let registrySynced = false;
+    const pendingSlotKeys = new Set();
+    const verifiedOfflineImgIds = new Set();
+    let lastShadowCharId = null;
+
+    const srvNow = () => Date.now() + srvOffset;
+    const srvTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || srvNow());
+
+    function getRealtimeDb() {
+      if (typeof db !== "undefined" && db) return db;
+      if (typeof firebase !== "undefined" && firebase.database) {
+        try { return firebase.database(); } catch (_) {}
+      }
+      return null;
+    }
+
+    function saveRegistryCache() {
+      try { localStorage.setItem(REGISTRY_CACHE_KEY, JSON.stringify(limitedRegistry || {})); } catch (_) {}
+    }
+
+    function loadRegistryCache() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(REGISTRY_CACHE_KEY) || "null");
+        if (raw && typeof raw === "object") {
+          limitedRegistry = { ...raw, ...(limitedRegistry || {}) };
+        }
+      } catch (_) {}
+    }
+
+    function readOfflineClaims() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(OFFLINE_CLAIMS_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeOfflineClaims(arr) {
+      try { localStorage.setItem(OFFLINE_CLAIMS_KEY, JSON.stringify(arr || [])); } catch (_) {}
+    }
+
+    function queueOfflineClaim(entry) {
+      const list = readOfflineClaims();
+      const exists = list.some(
+        (x) => Number(x.charId) === Number(entry.charId) && Number(x.slot) === Number(entry.slot)
+      );
+      if (!exists) {
+        list.push(entry);
+        writeOfflineClaims(list);
+      }
+    }
+
+    function removeOfflineClaim(charId, slot) {
+      const list = readOfflineClaims().filter(
+        (x) => !(Number(x.charId) === Number(charId) && Number(x.slot) === Number(slot))
+      );
+      writeOfflineClaims(list);
+    }
+
+    function getCardSerials(card, maxCopies) {
+      const cap = Number(maxCopies || LIMITED_CAPS[card?.rarity] || 1);
+      let arr = Array.isArray(card?.serials)
+        ? card.serials.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= cap)
+        : [];
+      arr = Array.from(new Set(arr));
+      if (!arr.length && card?.serial) {
+        arr.push(Math.min(cap, Math.max(1, Number(card.serial) || 1)));
+      }
+      const expected = Math.min(cap, Math.max(1, Number(card?.copies || card?.count || arr.length || 1)));
+      for (let s = 1; s <= cap && arr.length < expected; s++) {
+        if (!arr.includes(s)) arr.push(s);
+      }
+      arr.sort((a, b) => a - b);
+      return arr;
+    }
+
+    function isOwnerActive(ow, rarity) {
+      if (!isValidOwner(ow)) return false;
+      if (ow.uid === state.uid) return true;
+      const maxIdleMs = (INACTIVITY_DAYS[rarity] || 30) * DAY_MS;
+      if (ow.lastActiveAt && srvNow() - Number(ow.lastActiveAt) > maxIdleMs) return false;
+      return true;
+    }
+
+    /* -------------------------------------------------------
+       1) إصلاح الصورة البديلة (تعمل بدون أخطاء في جميع النوافذ + بدون كشف الاسم في الألغاز)
+    ------------------------------------------------------- */
+    makeFallbackSvg = function (name, rarity) {
+      const safe = encodeURIComponent((name || "Hero").slice(0, 14));
+      const r = encodeURIComponent(rarity || "R");
+      return `data:image/svg+xml;charset=utf-8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27420%27><defs><linearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27><stop offset=%270%25%27 stop-color=%27%231b2345%27/><stop offset=%27100%25%27 stop-color=%27%230b0f1e%27/></linearGradient></defs><rect width=%27100%25%27 height=%27100%25%27 fill=%27url(%23g)%27/><text x=%2750%25%27 y=%2746%25%27 fill=%27%23f5c542%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27>${r}</text><text x=%2750%25%27 y=%2758%25%27 fill=%27%23ffffff%27 font-size=%2720%27 text-anchor=%27middle%27>${safe}</text></svg>`;
+    };
+
+    function makeMysteryFallbackSvg(rarity) {
+      const r = encodeURIComponent(rarity || "?");
+      return `data:image/svg+xml;charset=utf-8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27420%27><defs><linearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27><stop offset=%270%25%27 stop-color=%27%231b2345%27/><stop offset=%27100%25%27 stop-color=%27%230b0f1e%27/></linearGradient></defs><rect width=%27100%25%27 height=%27100%25%27 fill=%27url(%23g)%27/><text x=%2750%25%27 y=%2752%25%27 fill=%27%23a855f7%27 font-size=%2792%27 font-weight=%27bold%27 text-anchor=%27middle%27>?</text><text x=%2750%25%27 y=%2769%25%27 fill=%27%23f5c542%27 font-size=%2724%27 font-weight=%27bold%27 text-anchor=%27middle%27>${r}</text></svg>`;
+    }
+
+    /* -------------------------------------------------------
+       2) دعم امتلاك نفس اللاعب لجميع نسخ UR/SSR + السحب أوفلاين
+    ------------------------------------------------------- */
+    getCleanOwnersForChar = function (cid, maxCopies) {
+      const map = new Map();
+      const numCid = Number(cid);
+      const remote = limitedRegistry[numCid]?.owners || limitedRegistry[String(numCid)]?.owners || {};
+      const ch = characterCatalog.get(numCid);
+      const rarity = ch?.rarity || (maxCopies === 1 ? "SP" : maxCopies === 3 ? "UR" : "SSR");
+
+      Object.entries(remote).forEach(([slot, ow]) => {
+        const slotNum = Number(slot);
+        if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
+        if (!isOwnerActive(ow, rarity)) return;
+        map.set(String(slotNum), ow);
+      });
+
+      if (!registrySynced) {
+        state.inventory.forEach((c) => {
+          if (Number(c.charId) === numCid && LIMITED_CAPS[c.rarity]) {
+            const slots = getCardSerials(c, maxCopies);
+            slots.forEach((s) => {
+              if (!map.has(String(s))) {
+                map.set(String(s), {
+                  uid: state.uid,
+                  name: state.name,
+                  claimedAt: c.acquiredAt || srvNow(),
+                  lastActiveAt: srvNow()
+                });
+              }
+            });
+          }
+        });
+      }
+      return map;
+    };
+
+    function convertSlotToChallengeCard(charId, slot, rarity, cardName) {
+      const numCid = Number(charId);
+      const idx = state.inventory.findIndex(
+        (c) => Number(c.charId) === numCid && LIMITED_CAPS[c.rarity]
+      );
+      if (idx === -1) return false;
+
+      const card = state.inventory[idx];
+      const cap = LIMITED_CAPS[card.rarity] || 1;
+      const slots = getCardSerials(card, cap).filter((s) => s !== Number(slot));
+
+      if (slots.length === 0) {
+        state.inventory.splice(idx, 1);
+      } else {
+        card.serials = slots;
+        card.serial = slots[0];
+        card.copies = slots.length;
+        card.count = slots.length;
+        card.maxCopies = cap;
+      }
+
+      ensureStateIntegrity();
+      state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      renderCodex();
+
+      const isAr = state.lang === "ar";
+      showToast(
+        isAr
+          ? `⚔️ ${cardName} #${slot} محجوزة للاعب آخر — تحوّلت لبطاقة تحدي (+1 ${rarity})`
+          : `⚔️ ${cardName} #${slot} is owned by another player — converted to Challenge Card (+1 ${rarity})`
+      );
+      return true;
+    }
+
+    function claimSlotAtomic(charId, slot, rarity, cardName, onFailConvert) {
+      const database = getRealtimeDb();
+      const numCid = Number(charId);
+      const numSlot = Number(slot);
+      if (!database || !navigator.onLine) {
+        queueOfflineClaim({ charId: numCid, slot: numSlot, rarity, name: cardName, at: Date.now() });
+        return;
+      }
+
+      const key = `${numCid}_${numSlot}`;
+      pendingSlotKeys.add(key);
+
+      const ref = database.ref(`limitedCards/${numCid}/owners/${numSlot}`);
+      ref.transaction(
+        (current) => {
+          if (current && isValidOwner(current) && current.uid !== state.uid) {
+            if (isOwnerActive(current, rarity)) return; // مملوكة فعلاً للاعب آخر
+          }
+          return {
+            uid: state.uid,
+            name: state.name,
+            claimedAt: current?.uid === state.uid && current.claimedAt ? current.claimedAt : srvTs(),
+            lastActiveAt: srvTs()
+          };
+        },
+        (err, committed, snap) => {
+          pendingSlotKeys.delete(key);
+          if (err) return;
+
+          if (committed) {
+            removeOfflineClaim(numCid, numSlot);
+            if (!limitedRegistry[numCid]) limitedRegistry[numCid] = { owners: {} };
+            if (!limitedRegistry[numCid].owners) limitedRegistry[numCid].owners = {};
+            limitedRegistry[numCid].owners[numSlot] = snap?.val() || {
+              uid: state.uid,
+              name: state.name,
+              claimedAt: srvNow(),
+              lastActiveAt: srvNow()
+            };
+            saveRegistryCache();
+          } else if (onFailConvert) {
+            removeOfflineClaim(numCid, numSlot);
+            const maxCopies = LIMITED_CAPS[rarity] || 1;
+            const owners = getCleanOwnersForChar(numCid, maxCopies);
+            let altSlot = null;
+            for (let s = 1; s <= maxCopies; s++) {
+              if (!owners.has(String(s))) { altSlot = s; break; }
+            }
+
+            if (altSlot) {
+              const card = state.inventory.find((c) => Number(c.charId) === numCid);
+              if (card) {
+                const slots = getCardSerials(card, maxCopies).filter((s) => s !== numSlot);
+                if (!slots.includes(altSlot)) slots.push(altSlot);
+                slots.sort((a, b) => a - b);
+                card.serials = slots;
+                card.serial = slots[0];
+                card.copies = slots.length;
+                card.count = slots.length;
+                flushSaveNow();
+              }
+              claimSlotAtomic(numCid, altSlot, rarity, cardName, true);
+            } else {
+              convertSlotToChallengeCard(numCid, numSlot, rarity, cardName);
+            }
+          }
+        }
+      );
+    }
+
+    const prevGrant = grantPulledCharacter;
+    grantPulledCharacter = function (chosen, forcedRarity = null) {
+      ensureStateIntegrity();
+      const rarity = forcedRarity || chosen.rarity || "N";
+      const maxCopies = LIMITED_CAPS[rarity] || null;
+      if (!maxCopies) return prevGrant.apply(this, arguments);
+
+      const numCid = Number(chosen.id);
+      const normName = String(chosen.name || "").trim().toLowerCase();
+      const existing = state.inventory.find(
+        (c) => Number(c.charId) === numCid || String(c.name || "").trim().toLowerCase() === normName
+      );
+
+      // البحث عن أول خانة متاحة (سواء أونلاين أو أوفلاين من السجل المحفوظ)
+      const owners = getCleanOwnersForChar(numCid, maxCopies);
+      let freeSlot = null;
+      for (let s = 1; s <= maxCopies; s++) {
+        if (!owners.has(String(s))) {
+          freeSlot = s;
+          break;
+        }
+      }
+
+      // تتحول إلى بطاقة تحدي فقط عندما تمتلئ جميع الخانات المتاحة فعلاً
+      if (!freeSlot) {
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        return { card: chosen, rarity, status: "challenge_card", serial: null, maxCopies };
+      }
+
+      // حجز فوري محلياً (يمنع تكرار نفس الخانة عند الشراء بالجملة أو أوفلاين)
+      if (!limitedRegistry[numCid]) limitedRegistry[numCid] = { owners: {} };
+      if (!limitedRegistry[numCid].owners) limitedRegistry[numCid].owners = {};
+      limitedRegistry[numCid].owners[freeSlot] = {
+        uid: state.uid,
+        name: state.name,
+        claimedAt: srvNow(),
+        lastActiveAt: srvNow()
+      };
+      saveRegistryCache();
+
+      let targetCard = existing;
+      if (existing) {
+        const slots = getCardSerials(existing, maxCopies);
+        if (!slots.includes(freeSlot)) slots.push(freeSlot);
+        slots.sort((a, b) => a - b);
+        existing.serials = slots;
+        existing.serial = slots[0];
+        existing.maxCopies = maxCopies;
+        existing.copies = slots.length;
+        existing.count = slots.length;
+      } else {
+        targetCard = {
+          uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          charId: numCid,
+          name: chosen.name,
+          nativeName: chosen.nativeName || "",
+          anime: chosen.anime || "Anime Legend",
+          image: chosen.image,
+          bioEn: chosen.bioEn || "",
+          favorites: Number(chosen.favorites || 0),
+          rarity,
+          serial: freeSlot,
+          serials: [freeSlot],
+          maxCopies,
+          copies: 1,
+          count: 1,
+          acquiredAt: Date.now()
+        };
+        state.inventory.push(targetCard);
+      }
+
+      if (navigator.onLine && registrySynced && getRealtimeDb()) {
+        claimSlotAtomic(numCid, freeSlot, rarity, chosen.name, true);
+      } else {
+        queueOfflineClaim({ charId: numCid, slot: freeSlot, rarity, name: chosen.name, at: Date.now() });
+      }
+
+      return {
+        card: targetCard,
+        rarity,
+        status: existing ? "copy" : "new",
+        serial: freeSlot,
+        maxCopies
+      };
+    };
+
+    // تحديث المزامنة السحابية لتشمل جميع النسخ التي يملكها اللاعب من نفس UR/SSR
+    let lastMultiSyncAt = 0;
+    syncPlayerToCloud = async function (forceLimited = false) {
+      const database = getRealtimeDb();
+      if (!database || !navigator.onLine) return;
+      const now = srvNow();
+      const rankObj = getRankByTrophies(state.trophies);
+      const spCount = state.inventory.filter((c) => c.rarity === "SP").length;
+      const rareCount = state.inventory.reduce(
+        (sum, c) => sum + (LIMITED_CAPS[c.rarity] ? Math.max(1, Number(c.copies || 1)) : 0),
+        0
+      );
+
+      database.ref(`players/${state.uid}`).update({
+        uid: state.uid,
+        name: state.name,
+        trophies: Number(state.trophies || 0),
+        spCount,
+        rareCount,
+        totalCards: state.inventory.length,
+        avatar: state.avatar || "",
+        title: state.title || "",
+        rankIcon: rankObj.icon,
+        shieldUntil: state.shieldUntil || 0,
+        lastActive: srvTs()
+      }).catch(() => {});
+
+      if (!registrySynced) return;
+      if (!forceLimited && now - lastMultiSyncAt < 120000) return;
+      lastMultiSyncAt = now;
+
+      for (let i = 0; i < state.inventory.length; i++) {
+        const card = state.inventory[i];
+        const max = LIMITED_CAPS[card.rarity];
+        if (!max || !card.charId) continue;
+        const slots = getCardSerials(card, max);
+        slots.forEach((slot) => {
+          const remoteOwner = limitedRegistry[card.charId]?.owners?.[slot];
+          if (remoteOwner && remoteOwner.uid === state.uid) {
+            database.ref(`limitedCards/${card.charId}/owners/${slot}`).update({
+              name: state.name,
+              lastActiveAt: srvTs()
+            }).catch(() => {});
+          }
+        });
+      }
+    };
+
+    // مطابقة النسخ المتعددة والنسخ التي تم ربحها أوفلاين فور عودة الإنترنت
+    function reconcileMultiSlotRares() {
+      if (!registrySynced || !navigator.onLine) return;
+
+      // 1) تأكيد حجز البطاقات التي ربحها اللاعب أثناء اللعب أوفلاين
+      const pendingOffline = readOfflineClaims();
+      if (pendingOffline.length > 0) {
+        pendingOffline.forEach((item) => {
+          const key = `${item.charId}_${item.slot}`;
+          if (!pendingSlotKeys.has(key)) {
+            claimSlotAtomic(item.charId, item.slot, item.rarity, item.name, true);
+          }
+        });
+      }
+
+      // 2) مطابقة جميع البطاقات النادرة في المخزون مع السيرفر
+      const offlineMap = new Set(readOfflineClaims().map((x) => `${x.charId}_${x.slot}`));
+      let convertedTotal = 0;
+      let changed = false;
+
+      for (let i = state.inventory.length - 1; i >= 0; i--) {
+        const card = state.inventory[i];
+        const max = LIMITED_CAPS[card.rarity];
+        if (!max || !card.charId) continue;
+
+        const cid = Number(card.charId);
+        const owners = getCleanOwnersForChar(cid, max);
+        const remoteMySlots = [];
+        owners.forEach((ow, s) => {
+          if (ow.uid === state.uid) remoteMySlots.push(Number(s));
+        });
+
+        const localSlots = getCardSerials(card, max);
+        const finalSlots = new Set(remoteMySlots);
+
+        for (let k = 0; k < localSlots.length; k++) {
+          const s = localSlots[k];
+          if (finalSlots.has(s)) continue;
+          const sk = `${cid}_${s}`;
+          if (pendingSlotKeys.has(sk) || offlineMap.has(sk)) {
+            finalSlots.add(s);
+            continue;
+          }
+
+          if (!owners.has(String(s))) {
+            finalSlots.add(s);
+            claimSlotAtomic(cid, s, card.rarity, card.name, true);
+          } else {
+            let alt = null;
+            for (let m = 1; m <= max; m++) {
+              if (!owners.has(String(m)) && !finalSlots.has(m)) { alt = m; break; }
+            }
+            if (alt) {
+              finalSlots.add(alt);
+              claimSlotAtomic(cid, alt, card.rarity, card.name, true);
+            } else {
+              state.challengeCards[card.rarity] = Number(state.challengeCards[card.rarity] || 0) + 1;
+              convertedTotal++;
+              changed = true;
+            }
+          }
+        }
+
+        const sortedSlots = Array.from(finalSlots).sort((a, b) => a - b);
+        if (sortedSlots.length === 0) {
+          state.inventory.splice(i, 1);
+          changed = true;
+        } else {
+          const prevStr = (card.serials || []).join(",");
+          const nextStr = sortedSlots.join(",");
+          if (prevStr !== nextStr || card.copies !== sortedSlots.length || card.serial !== sortedSlots[0]) {
+            card.serials = sortedSlots;
+            card.serial = sortedSlots[0];
+            card.copies = sortedSlots.length;
+            card.count = sortedSlots.length;
+            card.maxCopies = max;
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        flushSaveNow();
+        updateHud();
+        renderInventory(false);
+        renderCodex();
+        if (convertedTotal > 0) {
+          const isAr = state.lang === "ar";
+          showToast(
+            isAr
+              ? `⚔️ تم تحويل ${convertedTotal} نسخة مكررة إلى بطاقات تحدي`
+              : `⚔️ Converted ${convertedTotal} duplicate copy(s) into Challenge Cards`
+          );
+        }
+      }
+    }
+
+    // إظهار عدد النسخ المملوكة (×2 / ×3 ...) على بطاقات UR/SSR داخل المخزون
+    const prevRenderInv = renderInventory;
+    renderInventory = function () {
+      prevRenderInv.apply(this, arguments);
+      const grid = document.getElementById("invGrid");
+      if (!grid) return;
+
+      const invByName = new Map();
+      state.inventory.forEach((c) => {
+        if (c && c.name && LIMITED_CAPS[c.rarity]) {
+          invByName.set(String(c.name).trim(), c);
+        }
+      });
+
+      grid.querySelectorAll(".inv-card").forEach((el) => {
+        const nameTxt = (el.querySelector(".inv-card-name")?.textContent || "").trim();
+        const card = invByName.get(nameTxt);
+        if (!card) return;
+        const cap = LIMITED_CAPS[card.rarity];
+        const slots = getCardSerials(card, cap);
+        if (slots.length > 1) {
+          const serialTag = el.querySelector(".serial-tag");
+          if (serialTag) serialTag.textContent = `${slots.length}/${cap}`;
+          if (!el.querySelector(".copy-count-badge")) {
+            const badge = document.createElement("span");
+            badge.className = "copy-count-badge";
+            badge.textContent = `×${slots.length}`;
+            el.appendChild(badge);
+          }
+        }
+      });
+    };
+
+    /* -------------------------------------------------------
+       3) إصلاح لغز الظل والتكبير (وألغاز الصور) عند اللعب أوفلاين
+    ------------------------------------------------------- */
+    async function pickCharWithVerifiedImage(minFav = 0, excludeIds = new Set()) {
+      const all = getCatalogArrayFast();
+      if (!all.length) return null;
+
+      if (navigator.onLine) {
+        for (let tries = 0; tries < 4; tries++) {
+          const pick = pickRandomDistinctChars(1, minFav)[0];
+          if (!pick || excludeIds.has(Number(pick.id))) continue;
+          const ok = await preloadImageSafe(pick.image, 3500);
+          if (ok) {
+            verifiedOfflineImgIds.add(Number(pick.id));
+            return pick;
+          }
+        }
+        return pickRandomDistinctChars(1, minFav)[0] || all[0];
+      }
+
+      // أوفلاين: استخدام الصور التي ثبت وجودها فعلاً في كاش الجهاز
+      if (verifiedOfflineImgIds.size > 0) {
+        const known = Array.from(verifiedOfflineImgIds)
+          .map((id) => characterCatalog.get(id))
+          .filter((c) => c && c.image && !excludeIds.has(Number(c.id)));
+        if (known.length > 0) {
+          return known[Math.floor(Math.random() * known.length)];
+        }
+      }
+
+      const seen = new Set();
+      const candidates = [];
+
+      // الأولوية لبطاقات مخزون اللاعب لأن صورها غالباً محفوظة في الكاش
+      const invShuffled = [...state.inventory].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < invShuffled.length; i++) {
+        const item = invShuffled[i];
+        const cid = Number(item?.charId || item?.id);
+        const cat = characterCatalog.get(cid) || item;
+        if (cat && cat.image && !seen.has(cid) && !excludeIds.has(cid)) {
+          seen.add(cid);
+          candidates.push({ ...cat, id: cid || cat.id });
+        }
+      }
+
+      const catSample = pickRandomDistinctChars(48, minFav);
+      for (let i = 0; i < catSample.length; i++) {
+        const ch = catSample[i];
+        if (ch && ch.image && !seen.has(Number(ch.id)) && !excludeIds.has(Number(ch.id))) {
+          seen.add(Number(ch.id));
+          candidates.push(ch);
+        }
+      }
+
+      for (let i = 0; i < candidates.length; i += 8) {
+        const batch = candidates.slice(i, i + 8);
+        const res = await Promise.all(
+          batch.map((c) => preloadImageSafe(c.image, 900).then((ok) => (ok ? c : null)))
+        );
+        const okList = res.filter(Boolean);
+        if (okList.length > 0) {
+          okList.forEach((c) => verifiedOfflineImgIds.add(Number(c.id)));
+          return okList[Math.floor(Math.random() * okList.length)];
+        }
+      }
+
+      return null;
+    }
+
+    loadNextShadowQuestion = async function () {
+      stopShadowTimer();
+      if (characterCatalog.size < 4) {
+        await ensureRichCatalog();
+        if (characterCatalog.size < 4) return;
+      }
+
+      const runId = ++shadowRunId;
+      shadowLocked = true;
+      updateShadowTabText();
+
+      const img = document.getElementById("shadowStageImg");
+      const optBox = document.getElementById("shadowOptions");
+      const fill = document.getElementById("shadowTimerFill");
+      const txt = document.getElementById("shadowTimerText");
+      const head = document.getElementById("shadowTimerHead");
+      if (!img || !optBox) return;
+
+      if (fill) { fill.style.width = "100%"; fill.classList.remove("danger"); }
+      if (head) head.classList.remove("danger");
+      if (txt) txt.textContent = "⏳ ...";
+
+      const exclude = lastShadowCharId ? new Set([lastShadowCharId]) : new Set();
+      let target = await pickCharWithVerifiedImage(500, exclude);
+      if (!target && lastShadowCharId) {
+        target = await pickCharWithVerifiedImage(0, new Set());
+      }
+      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+
+      if (!target) {
+        img.className = "shadow-img";
+        img.alt = "?";
+        img.src = makeMysteryFallbackSvg("?");
+        optBox.innerHTML = "";
+        if (txt) txt.textContent = "📡";
+        const isAr = state.lang === "ar";
+        showToast(
+          isAr
+            ? "📡 افتح بطاقاتك بالإنترنت مرة واحدة لحفظ صور الشخصيات للعب الظل أوفلاين"
+            : "📡 Browse your cards online once to cache images for offline Shadow mode"
+        );
+        return;
+      }
+
+      lastShadowCharId = Number(target.id);
+      currentShadowAnswer = target;
+
+      // اختيار 3 خيارات خاطئة مختلفة عن الإجابة الصحيحة
+      const distractors = [];
+      const usedIds = new Set([Number(target.id)]);
+      const sample = pickRandomDistinctChars(16, 0);
+      for (let i = 0; i < sample.length && distractors.length < 3; i++) {
+        if (!usedIds.has(Number(sample[i].id))) {
+          usedIds.add(Number(sample[i].id));
+          distractors.push(sample[i]);
+        }
+      }
+      if (distractors.length < 3) return;
+
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      optBox.innerHTML = "";
+      options.forEach((opt) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt-btn";
+        b.textContent = opt.name;
+        b.dataset.id = opt.id;
+        b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
+        optBox.appendChild(b);
+      });
+
+      const mysteryFb = makeMysteryFallbackSvg(target.rarity);
+      img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
+      img.alt = "?";
+      img.onerror = () => { img.onerror = null; img.src = mysteryFb; };
+      img.src = target.image;
+
+      if (txt) txt.textContent = "8.0s";
+      shadowLocked = false;
+      startShadowTimer();
+    };
+
+    // حماية ألغاز الصور أيضاً من كشف الاسم أوفلاين
+    const prevRefreshTrivia = refreshTriviaView;
+    refreshTriviaView = async function (runId = triviaRunId) {
+      if (!currentTriviaAnswer || triviaMode !== "image") {
+        return prevRefreshTrivia.apply(this, arguments);
+      }
+      const mediaBox = document.getElementById("triviaMediaBox");
+      const promptEl = document.getElementById("triviaPrompt");
+      if (!mediaBox || !promptEl) return;
+
+      const target = currentTriviaAnswer;
+      const mysteryFb = makeMysteryFallbackSvg(target.rarity);
+
+      promptEl.textContent = "⏳ ...";
+      mediaBox.innerHTML = `<div class="clue-card-box"><div class="clue-emblem">⏳</div></div>`;
+      document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => { b.disabled = true; });
+
+      const loaded = await preloadImageSafe(target.image, navigator.onLine ? 4500 : 1000);
+      if (runId !== triviaRunId) return;
+
+      promptEl.textContent = t("trivia_who");
+      mediaBox.innerHTML = `<img id="triviaImg" src="${loaded ? target.image : mysteryFb}" alt="?" decoding="async" onerror="this.onerror=null;this.src='${mysteryFb}'" />`;
+      document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => {
+        if (!b.classList.contains("eliminated")) b.disabled = false;
+      });
+    };
+
+    /* -------------------------------------------------------
+       4) تشغيل الكاش المحلي ومستمع Firebase الموحّد لـ limitedCards
+    ------------------------------------------------------- */
+    loadRegistryCache();
+    const database = getRealtimeDb();
+    if (database) {
+      database.ref(".info/serverTimeOffset").on("value", (s) => {
+        srvOffset = Number(s.val() || 0);
+      });
+
+      // استبدال المستمعين القدامى بمستمع واحد يدعم النسخ المتعددة والسحب أوفلاين
+      database.ref("limitedCards").off("value");
+      let recTimer = null;
+      database.ref("limitedCards").on("value", (snap) => {
+        limitedRegistry = snap.val() || {};
+        registrySynced = true;
+        saveRegistryCache();
+        clearTimeout(recTimer);
+        recTimer = setTimeout(() => {
+          reconcileMultiSlotRares();
+          if (document.getElementById("viewCodex")?.classList.contains("active")) {
+            renderCodex();
+          }
+        }, 350);
+      });
+    }
+
+    window.addEventListener("online", () => {
+      if (registrySynced) reconcileMultiSlotRares();
+    });
+  })();
 
 })();
 
