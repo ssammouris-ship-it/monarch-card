@@ -12185,6 +12185,565 @@ function classifyStrictRarity(ch) {
     // استرجاع فوري لأي بطاقات نادرة مسجلة باسم هذا الحساب في السيرفر (مثل Gojou #1/1)
     setTimeout(() => recoverOwnedLimitedCardsFromServer(false), 3200);
   })();
+  /* === التحديث 9 (الجزء 1): تصنيف عالمي ذكي (الاسم + البديل + الياباني) لجميع أساطير الأنمي والمانغا === */
+  (function initGlobalLegendsClassifierV9() {
+    function normV9(s) {
+      return String(s || "").trim().toLowerCase()
+        .replace(/ou/g, "o").replace(/uu/g, "u").replace(/['’`.,\-_:()]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    // قواعد شاملة حسب العمل (تفحص الاسم الكامل + الأسماء البديلة + الاسم الياباني)
+    const WORLD_RULES_V9 = [
+      // ==================== ONE PIECE ====================
+      {
+        anime: /one piece/i, rarity: "SP",
+        exact: ["im", "imu", "im sama", "imu sama", "saint im", "saint imu", "joy boy", "joyboy", "rocks d xebec", "xebec", "monkey d dragon", "dragon", "figarland garling", "garling figarland", "garling", "shimotsuki ryuma", "ryuma", "gol d roger", "gold roger", "edward newgate", "whitebeard", "kaido", "shanks", "monkey d luffy"],
+        re: /\b(imu sama|joy boy|rocks d xebec|monkey d dragon|figarland garling|shimotsuki ryuma)\b/i,
+        nativeRe: /イム|ジョイボーイ|ロックス|ガーリング|リューマ/
+      },
+      {
+        anime: /one piece/i, rarity: "UR",
+        exact: ["jaygarcia saturn", "jaygarcia saturn sei", "saint jaygarcia saturn", "saturn", "marcus mars", "marcus mars sei", "saint marcus mars", "mars", "topman warcury", "topman warcury sei", "saint topman warcury", "warcury", "ethanbaron v nusjuro", "ethanbaron v nusjuro sei", "saint ethanbaron v nusjuro", "nusjuro", "shepherd ju peter", "shepherd ju peter sei", "saint shepherd ju peter", "ju peter", "loki", "shamrock figarland", "figarland shamrock", "scopper gaban", "gaban", "kong", "sengoku", "shiki", "oden kozuki", "kozuki oden", "silvers rayleigh", "dracule mihawk", "monkey d garp", "marshall d teach", "blackbeard", "sakazuki", "akainu", "charlotte linlin", "big mom"],
+        re: /\b(jaygarcia saturn|marcus mars|topman warcury|ethanbaron|nusjuro|ju peter|scopper gaban|shamrock figarland)\b/i,
+        nativeRe: /サターン聖|マーズ聖|ウォーキュリー聖|ナス寿郎聖|ピーター聖|ロキ|ギャバン/
+      },
+      {
+        anime: /one piece/i, rarity: "SSR",
+        exact: ["dorry", "brogy", "hajrudin", "oars", "little oars jr", "jaguar d saul", "saul", "morley", "jarul", "kuzan", "aokiji", "borsalino", "kizaru", "issho", "fujitora", "aramaki", "ryokugyu", "bartholomew kuma", "kuma", "donquixote doflamingo", "doflamingo", "crocodile", "sir crocodile", "enel", "rob lucci", "charlotte katakuri", "katakuri", "king", "alber", "queen", "jack", "shiryu", "magellan", "charlotte cracker", "charlotte smoothie", "marco", "portgas d ace", "sabo", "yamato", "boa hancock", "jinbe", "ben beckman", "koby", "coby", "uta", "vista", "jozu", "emporio ivankov", "edward weevil", "s hawk", "s snake", "s shark", "s bear", "stussy", "kaku", "roronoa zoro", "sanji", "trafalgar law", "eustass kid"],
+        re: /\b(jaguar d saul|little oars|charlotte cracker|charlotte smoothie|emporio ivankov|edward weevil|bartholomew kuma)\b/i
+      },
+
+      // ==================== DRAGON BALL ====================
+      {
+        anime: /dragon ball/i, rarity: "SP",
+        exact: ["zeno", "zen oh", "zen o", "zenou", "zeno sama", "omni king", "daishinkan", "grand priest", "whis", "vados", "marcarita", "cus", "korn", "mojito", "awamo", "sour", "camparri", "cognac", "cukatail", "martinu", "beerus", "champa", "belmod", "vermoud", "quitela", "heles", "iwan", "mosco", "mule", "arak", "liquir", "sidra", "rumsshi", "geene", "super shenron", "moro", "granolah", "granola", "gas", "zamasu", "fused zamasu", "vegito", "vegetto", "gogeta", "son goku", "goku", "gomah"],
+        re: /\b(zen oh|zeno sama|omni king|daishinkan|grand priest|super shenron|fused zamasu|king gomah)\b/i,
+        nativeRe: /全王|大神官|モロ|グラノラ|ガス|ゴマー|ザマス|シャンパ|ヴァドス/
+      },
+      {
+        anime: /dragon ball/i, rarity: "UR",
+        exact: ["vegeta", "broly", "jiren", "goku black", "son gohan", "gohan", "piccolo", "frieza", "freeza", "cell max", "cell", "majin buu", "kid buu", "super buu", "hit", "toppo", "kefla", "janemba", "cooler", "omega shenron", "yi xing long", "towa", "mira", "fu", "demigra", "cumber", "hearts", "glorio", "majin kuu", "majin duu", "arinsu", "baby", "super 17", "bardock", "future trunks", "trunks", "merus"],
+        re: /\b(cell max|omega shenron|majin kuu|majin duu|super 17|goku black)\b/i
+      },
+      {
+        anime: /dragon ball/i, rarity: "SSR",
+        exact: ["dabura", "bojack", "gamma 1", "gamma 2", "dyspo", "caulifla", "kale", "cabba", "android 17", "jinzoningen 17", "jinzoningen 17 go", "android 18", "jinzoningen 18", "jinzoningen 18 go", "gotenks", "uub", "frost", "neva", "tamagami", "turles", "tapion"],
+        re: /\b(gamma 1|gamma 2|jinzoningen 17|jinzoningen 18|android 17|android 18)\b/i
+      },
+
+      // ==================== NARUTO & BORUTO ====================
+      {
+        anime: /naruto|boruto/i, rarity: "SP",
+        exact: ["shibai otsutsuki", "isshiki otsutsuki", "kaguya otsutsuki", "hagoromo otsutsuki", "jigen", "kurama", "juubi", "ten tails", "naruto uzumaki", "madara uchiha", "hashirama senju", "jura"],
+        re: /\b(shibai|isshiki|kaguya|hagoromo)\s+o+tsutsuki\b|\b(kurama|juubi|ten tails|jigen)\b/i,
+        nativeRe: /シバイ|イッシキ|カグヤ|ハゴロモ|九喇嘛|十尾|ジゲン/
+      },
+      {
+        anime: /naruto|boruto/i, rarity: "UR",
+        exact: ["momoshiki otsutsuki", "hamura otsutsuki", "indra otsutsuki", "asura otsutsuki", "toneri otsutsuki", "kinshiki otsutsuki", "urashiki otsutsuki", "daemon", "code", "eida", "ada", "kawaki", "boruto uzumaki", "sasuke uchiha", "minato namikaze", "obito uchiha", "gyuki", "hidari", "matsuri", "mamushi"],
+        re: /\b(momoshiki|hamura|indra|asura|toneri|kinshiki|urashiki)\s+o+tsutsuki\b/i
+      },
+      {
+        anime: /naruto|boruto/i, rarity: "SSR",
+        exact: ["shukaku", "matatabi", "isobu", "son goku", "kokuo", "saiken", "chomei", "kashin koji", "delta", "boro", "sarada uchiha", "mitsuki", "hanzo", "mu", "gengetsu hozuki", "onoki", "mei terumi", "fourth raikage", "darui", "itachi uchiha", "nagato", "pain", "kakashi hatake", "might guy", "maito gai", "jiraiya", "tobirama senju", "hiruzen sarutobi", "orochimaru", "tsunade", "gaara", "killer b", "killer bee", "kisame hoshigaki", "shisui uchiha", "kabuto yakushi", "konan", "deidara", "sasori", "kakuzu", "hidan", "rock lee", "neji hyuga", "shikamaru nara", "danzo shimura", "sakura haruno"]
+      },
+
+      // ==================== BLACK CLOVER ====================
+      {
+        anime: /black clover/i, rarity: "SP",
+        exact: ["lucifero", "astaroth", "beelzebub", "megicula", "lucius zogratis", "julius novachrono"],
+        re: /\b(lucifero|astaroth|beelzebub|megicula|lucius zogratis)\b/i,
+        nativeRe: /ルチフェロ|アスタロト|ベルゼブブ|メギキュラ|ルシウス/
+      },
+      {
+        anime: /black clover/i, rarity: "UR",
+        exact: ["liebe", "zagred", "adrammelech", "lilith", "naamah", "lumiere silvamillion clover", "lumiere", "acier silva", "ryuya ryudo", "morgen faust", "yami sukehiro", "asta", "mereoleona vermillion", "licht", "yuno", "yuno grinberryall", "noelle silva"],
+        re: /\b(adrammelech|lumiere silvamillion|ryuya ryudo|morgen faust|zagred)\b/i
+      },
+      {
+        anime: /black clover/i, rarity: "SSR",
+        exact: ["patolli", "patri", "morris libardirt", "gadjah", "lolopechka", "charlotte roselei", "jack the ripper", "dorothy unsworth", "rill boismortier", "luck voltia", "magna swing", "charmy pappitson", "yosuga", "ichika yami", "secre swallowtail", "vetto", "fana", "rhya", "dante zogratis", "zenon zogratis", "vanica zogratis", "nacht faust", "fuegoleon vermillion", "nozel silva", "william vangeance", "zora ideale"]
+      },
+
+      // ==================== BLEACH / JJK / SOLO / TENSURA / OPM / CSM / OTHERS ====================
+      { anime: /bleach/i, rarity: "SP", exact: ["soul king", "reio", "yhwach", "sosuke aizen", "ichigo kurosaki", "genryusai shigekuni yamamoto", "ichibei hyosube", "ichibe hyosube"], nativeRe: /霊王|ユーハバッハ/ },
+      { anime: /bleach/i, rarity: "UR", exact: ["lille barro", "gerard valkyrie", "pernida parnkgjas", "askin nakk le vaar", "gremmy thomeaux", "oetsu nimaiya", "senjumaru shutara", "jugram haschwalth", "kenpachi zaraki", "kisuke urahara", "shunsui kyoraku"] },
+      { anime: /jujutsu/i, rarity: "SP", exact: ["ryomen sukuna", "sukuna", "satoru gojo"] },
+      { anime: /jujutsu/i, rarity: "UR", exact: ["mahoraga", "yorozu", "yuta okkotsu", "kenjaku", "toji fushiguro", "yuki tsukumo", "hajime kashimo", "suguru geto"] },
+      { anime: /jujutsu/i, rarity: "SSR", exact: ["uraume", "hiromi higuruma", "ryu ishigori", "takako uro", "tengen", "naoya zenin", "hanami", "dagon", "miguel", "kinji hakari", "yuji itadori", "maki zenin", "megumi fushiguro", "mahito", "jogo", "choso", "kento nanami", "aoi todo"] },
+      { anime: /solo leveling|ore dake/i, rarity: "SP", exact: ["sung jin woo", "jin woo sung", "jin u seong", "antares", "ashborn"] },
+      { anime: /solo leveling|ore dake/i, rarity: "UR", exact: ["bellion", "kamish", "baran", "rakan", "sillad", "thomas andre", "igris", "beru", "suho sung", "sung suho"] },
+      { anime: /slime/i, rarity: "SP", exact: ["rimuru tempest", "veldanava", "velzard", "velgrynd", "chloe aubert", "feldway", "milim nava", "guy crimson"] },
+      { anime: /slime/i, rarity: "UR", exact: ["veldora tempest", "diablo", "testarossa", "ultima", "carrera", "rudra", "dagruel", "dino", "zegion", "benimaru", "hinata sakaguchi", "luminous valentine", "leon cromwell"] },
+      { anime: /one[- ]?punch/i, rarity: "SP", exact: ["saitama", "god"] },
+      { anime: /one[- ]?punch/i, rarity: "UR", exact: ["garou", "boros", "boros sama", "blast", "tatsumaki", "orochi", "psykos", "black sperm", "platinum sperm", "empty void"] },
+      { anime: /chainsaw/i, rarity: "SP", exact: ["darkness devil", "falling devil", "pochita", "chainsaw man", "makima"] },
+      { anime: /chainsaw/i, rarity: "UR", exact: ["yoru", "gun devil", "fami", "denji", "quanxi", "kishibe"] },
+      { anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SP", exact: ["demon king", "supreme deity", "chaos", "meliodas", "escanor", "arthur pendragon"] },
+      { anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "UR", exact: ["lancelot", "mael", "zeldris", "ban", "king", "merlin", "tristan", "percival"] },
+      { anime: /re:zero|rezero/i, rarity: "SP", exact: ["reinhard van astrea", "satella", "regulus corneas", "pandora", "reid astrea", "volcanica"] },
+      { anime: /re:zero|rezero/i, rarity: "UR", exact: ["sekhmet", "echidna", "roswaal l mathers", "emilia", "beatrice"] },
+      { anime: /shuumatsu|ragnarok|walk/i, rarity: "SP", exact: ["zeus", "adam", "odin"] },
+      { anime: /shuumatsu|ragnarok|walk/i, rarity: "UR", exact: ["thor", "poseidon", "buddha", "shiva", "hades", "beelzebub", "loki", "apollo", "susanoo no mikoto", "sasaki kojiro", "qin shi huang", "nikola tesla", "lu bu"] },
+      { anime: /tower of god|kami no to/i, rarity: "SP", exact: ["phantaminum", "enryu", "zahard", "jahad", "urek mazino"] },
+      { anime: /tower of god|kami no to/i, rarity: "UR", exact: ["twenty fifth bam", "bam", "viola", "jue viole grace", "khun eduan", "arie hon", "gustang", "traumerei", "khel hellam", "white", "kallavan"] },
+      { anime: /tower of god|kami no to/i, rarity: "SSR", exact: ["khun aguero agnes", "endorsi zahard", "yuri zahard", "evankhell", "jinsung ha", "karaka", "hwaryun", "rak wraithraiser", "yasratcha", "yihwa yeon"] },
+      { anime: /fairy tail/i, rarity: "SP", exact: ["acnologia", "ignia", "zeref dragneel"] },
+      { anime: /fairy tail/i, rarity: "UR", exact: ["selene", "mercphobia", "aldoron", "irene belserion", "august", "gildarts clive", "natsu dragneel", "erza scarlet", "laxus dreyar"] },
+      { anime: /fate/i, rarity: "SP", exact: ["gilgamesh", "solomon", "goetia", "tiamat", "king hassan", "first hassan", "merlin", "ort", "arcueid brunestud"] },
+      { anime: /fate/i, rarity: "UR", exact: ["artoria pendragon", "saber", "enkidu", "karna", "morgan", "oberon", "arjuna alter", "scathach", "ozymandias", "heracles", "cu chulainn", "emiya", "archer", "iskandar", "jeanne d arc"] },
+      { anime: /fire force|enen no shobotai/i, rarity: "SP", exact: ["evangelist", "shinra kusakabe", "benimaru shinmon", "arthur boyle"] },
+      { anime: /fire force|enen no shobotai/i, rarity: "UR", exact: ["dragon", "leonard burns", "haumea", "sho kusakabe", "joker", "charon"] },
+      { anime: /mushoku/i, rarity: "SP", exact: ["orsted", "hitogami", "laplace"] },
+      { anime: /mushoku/i, rarity: "UR", exact: ["rudeus greyrat", "perugius dola", "badigadi", "gal farion", "atoferatofe rybak", "ruijerd superdia", "kalman"] },
+      { anime: /berserk/i, rarity: "SP", exact: ["guts", "griffith", "femto", "void", "skull knight"] },
+      { anime: /berserk/i, rarity: "UR", exact: ["nosferatu zodd", "zodd", "slann", "slan", "ubik", "conrad", "grunbeld", "ganishka"] },
+      { anime: /kagurabachi/i, rarity: "UR", exact: ["chihiro rokuhira", "sojo", "shiba", "samura"] },
+      { anime: /dandadan/i, rarity: "UR", exact: ["ken takakura", "okarun", "momo ayase", "turbo granny", "seiko ayase", "evil eye"] }
+    ];
+
+    function collectCandidateNames(ch) {
+      const out = [];
+      const push = (v) => {
+        const n = normV9(v);
+        if (n && !out.includes(n)) out.push(n);
+        const parts = n.split(" ");
+        if (parts.length === 2) {
+          const rev = `${parts[1]} ${parts[0]}`;
+          if (!out.includes(rev)) out.push(rev);
+        }
+      };
+      if (ch.name) push(ch.name);
+      if (Array.isArray(ch.altNames)) ch.altNames.forEach(push);
+      return out;
+    }
+
+    function matchWorldRuleV9(ch) {
+      if (!ch) return null;
+      const anime = String(ch.anime || "").trim().toLowerCase();
+      const native = String(ch.nativeName || "");
+      const names = collectCandidateNames(ch);
+
+      for (let i = 0; i < WORLD_RULES_V9.length; i++) {
+        const r = WORLD_RULES_V9[i];
+        if (r.anime && anime && anime !== "anime legend" && !r.anime.test(anime)) continue;
+        if (r.anime && (!anime || anime === "anime legend") && !r.nativeRe) continue;
+
+        if (r.nativeRe && native && r.nativeRe.test(native)) return r;
+        if (r.exact) {
+          for (let j = 0; j < names.length; j++) {
+            if (r.exact.includes(names[j])) return r;
+          }
+        }
+        if (r.re) {
+          for (let j = 0; j < names.length; j++) {
+            if (r.re.test(names[j])) return r;
+          }
+        }
+      }
+      return null;
+    }
+
+    const prevClsV9 = classifyStrictRarity;
+    classifyStrictRarity = function (ch) {
+      const m = matchWorldRuleV9(ch);
+      if (m) return m.rarity;
+      return prevClsV9.apply(this, arguments);
+    };
+
+    const prevAllowV9 = isAllowedAnimeCharacter;
+    isAllowedAnimeCharacter = function (ch) {
+      if (matchWorldRuleV9(ch)) return true;
+      return prevAllowV9.apply(this, arguments);
+    };
+
+    window._monarchMatchWorldRuleV9 = matchWorldRuleV9;
+  })();
+  /* === التحديث 9 (الجزء 2): محرّك جلب أساطير العالم (أنمي + مانغا) + جلب إيمو والغوروسي + بحث عالمي فوري === */
+  (function initWorldLegendsFetcherV9() {
+    const EXTRA_KEY = "monarch_extra_legends_v1";
+    const META_V9_KEY = "monarch_world_engine_v9";
+    const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
+
+    let busy = false;
+    let cooldownUntil = 0;
+    let sessionAdded = 0;
+
+    // 1) ضربات مباشرة للشخصيات الأسطورية الأهم (بالاسم الإنجليزي + الياباني) لضمان ظهورها فوراً
+    const PRIORITY_STRIKES = [
+      { q: "イム", animeRe: /one piece/i },
+      { q: "Imu", animeRe: /one piece/i },
+      { q: "Jaygarcia Saturn", animeRe: /one piece/i },
+      { q: "Marcus Mars", animeRe: /one piece/i },
+      { q: "Topman Warcury", animeRe: /one piece/i },
+      { q: "Ethanbaron", animeRe: /one piece/i },
+      { q: "Ju Peter", animeRe: /one piece/i },
+      { q: "Figarland Garling", animeRe: /one piece/i },
+      { q: "Rocks D. Xebec", animeRe: /one piece/i },
+      { q: "Joy Boy", animeRe: /one piece/i },
+      { q: "全王", animeRe: /dragon ball/i },
+      { q: "大神官", animeRe: /dragon ball/i },
+      { q: "Moro", animeRe: /dragon ball/i },
+      { q: "Granolah", animeRe: /dragon ball/i },
+      { q: "Gas", animeRe: /dragon ball/i },
+      { q: "Shibai", animeRe: /naruto|boruto/i },
+      { q: "Isshiki", animeRe: /naruto|boruto/i },
+      { q: "Lucifero", animeRe: /black clover/i },
+      { q: "Megicula", animeRe: /black clover/i },
+      { q: "Lucius Zogratis", animeRe: /black clover/i },
+      { q: "Antares", animeRe: /solo leveling|ore dake/i },
+      { q: "Veldanava", animeRe: /slime/i },
+      { q: "Darkness Devil", animeRe: /chainsaw/i },
+      { q: "霊王", animeRe: /bleach/i }
+    ];
+
+    // 2) قائمة أعظم أعمال الأنمي والمانغا والمانهوا (يجلب الشخصيات من داخل كل عمل صفحة بصفحة)
+    const FRANCHISE_QUEUE = [
+      { search: "ONE PIECE", type: "MANGA", maxPages: 12 },
+      { search: "Dragon Ball Super", type: "MANGA", maxPages: 5 },
+      { search: "Dragon Ball Super", type: "ANIME", maxPages: 5 },
+      { search: "Naruto", type: "MANGA", maxPages: 6 },
+      { search: "Boruto", type: "MANGA", maxPages: 5 },
+      { search: "Black Clover", type: "MANGA", maxPages: 6 },
+      { search: "Bleach", type: "MANGA", maxPages: 6 },
+      { search: "Jujutsu Kaisen", type: "MANGA", maxPages: 5 },
+      { search: "Ore dake Level Up na Ken", type: "MANGA", maxPages: 4 },
+      { search: "Tensei shitara Slime Datta Ken", type: "MANGA", maxPages: 5 },
+      { search: "One-Punch Man", type: "MANGA", maxPages: 5 },
+      { search: "Chainsaw Man", type: "MANGA", maxPages: 4 },
+      { search: "Hunter x Hunter", type: "MANGA", maxPages: 5 },
+      { search: "Kimetsu no Yaiba", type: "MANGA", maxPages: 4 },
+      { search: "Shuumatsu no Valkyrie", type: "MANGA", maxPages: 4 },
+      { search: "Nanatsu no Taizai", type: "MANGA", maxPages: 4 },
+      { search: "Berserk", type: "MANGA", maxPages: 4 },
+      { search: "Kami no Tou", type: "MANGA", maxPages: 5 },
+      { search: "Omniscient Reader", type: "MANGA", maxPages: 4 },
+      { search: "Fairy Tail", type: "MANGA", maxPages: 5 },
+      { search: "Enen no Shouboutai", type: "MANGA", maxPages: 4 },
+      { search: "Re:Zero", type: "ANIME", maxPages: 4 },
+      { search: "Overlord", type: "ANIME", maxPages: 4 },
+      { search: "Mushoku Tensei", type: "ANIME", maxPages: 4 },
+      { search: "Kingdom", type: "MANGA", maxPages: 4 },
+      { search: "Baki", type: "MANGA", maxPages: 4 },
+      { search: "Boku no Hero Academia", type: "MANGA", maxPages: 5 },
+      { search: "Fate/Grand Order", type: "ANIME", maxPages: 4 },
+      { search: "Sakamoto Days", type: "MANGA", maxPages: 3 },
+      { search: "Kaijuu 8-gou", type: "MANGA", maxPages: 3 },
+      { search: "Dandadan", type: "MANGA", maxPages: 3 },
+      { search: "Kagurabachi", type: "MANGA", maxPages: 2 }
+    ];
+
+    function readMetaV9() {
+      try {
+        const d = JSON.parse(localStorage.getItem(META_V9_KEY) || "{}");
+        return {
+          strikeIdx: Math.max(0, Number(d.strikeIdx) || 0),
+          fIdx: Math.max(0, Number(d.fIdx) || 0),
+          fPage: Math.max(1, Number(d.fPage) || 1),
+          worldMangaPage: Math.max(1, Number(d.worldMangaPage) || 1),
+          worldAnimePage: Math.max(1, Number(d.worldAnimePage) || 1),
+          toggle: Number(d.toggle || 0)
+        };
+      } catch (_) {
+        return { strikeIdx: 0, fIdx: 0, fPage: 1, worldMangaPage: 1, worldAnimePage: 1, toggle: 0 };
+      }
+    }
+    function saveMetaV9(m) {
+      try { localStorage.setItem(META_V9_KEY, JSON.stringify(m)); } catch (_) {}
+    }
+
+    function saveFoundV9(foundArr) {
+      if (!foundArr.length) return;
+      let existing = [];
+      try { existing = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch (_) {}
+      const map = new Map((Array.isArray(existing) ? existing : []).map((x) => [Number(x.id), x]));
+      foundArr.forEach((c) => {
+        map.set(Number(c.id), { ...c, bioEn: String(c.bioEn || "").slice(0, 180) });
+      });
+      try { localStorage.setItem(EXTRA_KEY, JSON.stringify(Array.from(map.values()))); } catch (_) {}
+      cachedRarityPools = null;
+      saveCharCache();
+      sessionAdded += foundArr.length;
+      const cntEl = document.getElementById("settingsCatalogCount");
+      if (cntEl) cntEl.textContent = String(characterCatalog.size);
+      if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+    }
+
+    async function postAniV9(query, variables) {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (res.status === 429) {
+        const wait = Math.max(15, Number(res.headers.get("Retry-After") || 25));
+        cooldownUntil = Date.now() + wait * 1000;
+        const err = new Error("RATE_LIMIT");
+        err.wait = wait;
+        throw err;
+      }
+      if (!res.ok) throw new Error("HTTP_" + res.status);
+      return res.json();
+    }
+
+    function acceptCharNodeV9(nd, animeTitle, genres, outArr, acceptAnyRare = true) {
+      if (!nd?.id || !nd?.name?.full) return false;
+      const img = nd.image?.large || "";
+      if (!img || img.includes("default.jpg")) return false;
+
+      const obj = {
+        id: Number(nd.id),
+        name: nd.name.full.trim(),
+        nativeName: nd.name.native || "",
+        altNames: Array.isArray(nd.name.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 5) : [],
+        anime: animeTitle || "Anime Legend",
+        image: img,
+        favorites: Number(nd.favourites || 0),
+        genres: Array.isArray(genres) ? genres : ["Action"],
+        bioEn: cleanDescription(nd.description).slice(0, 180) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
+      };
+      obj.rarity = classifyStrictRarity(obj);
+      if (acceptAnyRare && !RARE_TIERS.has(obj.rarity)) return false;
+
+      const prev = characterCatalog.get(obj.id);
+      if (prev) {
+        if ((RANK_POWER[obj.rarity] || 0) > (RANK_POWER[prev.rarity] || 0)) {
+          prev.rarity = obj.rarity;
+          prev.altNames = obj.altNames;
+          prev.nativeName = obj.nativeName || prev.nativeName;
+          outArr.push(prev);
+          return true;
+        }
+        return false;
+      }
+
+      characterCatalog.set(obj.id, obj);
+      outArr.push(obj);
+      return true;
+    }
+
+    async function runWorldLegendsStep(manual = false) {
+      const isAr = state.lang === "ar";
+      if (!navigator.onLine) {
+        if (manual) showToast(isAr ? "📡 تحتاج للإنترنت لجلب أساطير جديدة" : "📡 Internet required");
+        return;
+      }
+      if (busy) return;
+      if (!manual && (document.hidden || isGameplayBusy())) return;
+      if (Date.now() < cooldownUntil) {
+        if (manual) showToast(`⏳ ${Math.ceil((cooldownUntil - Date.now()) / 1000)}s`);
+        return;
+      }
+
+      busy = true;
+      renderWorldBtnV9();
+      try {
+        const meta = readMetaV9();
+        const found = [];
+        let stageNote = "";
+
+        // المرحلة 0: جلب الشخصيات الأسطورية المستعصية (إيمو، الغوروسي، زينو، مورو، شيباي، لوسيفيرو...)
+        if (meta.strikeIdx < PRIORITY_STRIKES.length) {
+          const batch = PRIORITY_STRIKES.slice(meta.strikeIdx, meta.strikeIdx + 4);
+          const varDefs = batch.map((_, i) => `$q${i}: String`).join(", ");
+          const fields = `id name { full native alternative } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 8) { nodes { title { english romaji } genres } }`;
+          const aliases = batch.map((_, i) => `p${i}: Page(page: 1, perPage: 15) { characters(search: $q${i}) { ${fields} } }`).join("\n");
+          const vars = {};
+          batch.forEach((b, i) => { vars[`q${i}`] = b.q; });
+
+          const json = await postAniV9(`query (${varDefs}) { ${aliases} }`, vars);
+          batch.forEach((b, i) => {
+            const list = json?.data?.[`p${i}`]?.characters || [];
+            list.forEach((nd) => {
+              const matchedM = (nd.media?.nodes || []).find((m) => b.animeRe.test(String(m?.title?.english || m?.title?.romaji || "")));
+              if (matchedM) {
+                const title = matchedM.title?.english || matchedM.title?.romaji || "Anime Legend";
+                acceptCharNodeV9(nd, title, matchedM.genres || ["Action"], found, true);
+              }
+            });
+          });
+          meta.strikeIdx += batch.length;
+          stageNote = batch.map((b) => b.q).join(" / ");
+        }
+        // المرحلة 1: مسح عميق لصفحات المانغا والأنمي لأعظم 32 عملاً (صفحة بصفحة)
+        else if (meta.fIdx < FRANCHISE_QUEUE.length) {
+          const item = FRANCHISE_QUEUE[meta.fIdx];
+          const q = `
+            query ($search: String, $type: MediaType, $page: Int) {
+              Media(search: $search, type: $type) {
+                title { english romaji }
+                genres
+                characters(page: $page, perPage: 25, sort: FAVOURITES_DESC) {
+                  pageInfo { hasNextPage }
+                  nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
+                }
+              }
+            }
+          `;
+          const json = await postAniV9(q, { search: item.search, type: item.type, page: meta.fPage });
+          const media = json?.data?.Media;
+          const title = media?.title?.english || media?.title?.romaji || item.search;
+          const genres = media?.genres || ["Action"];
+          const cData = media?.characters;
+          (cData?.nodes || []).forEach((nd) => acceptCharNodeV9(nd, title, genres, found, true));
+
+          stageNote = `${title} (${item.type} #${meta.fPage})`;
+          if (cData?.pageInfo?.hasNextPage && meta.fPage < item.maxPages) {
+            meta.fPage++;
+          } else {
+            meta.fIdx++;
+            meta.fPage = 1;
+          }
+        }
+        // المرحلة 2: المسح العالمي اللانهائي لكل مانغا وأنمي قتالي وفانتازي في العالم (∞)
+        else {
+          const isManga = meta.toggle % 2 === 0;
+          const page = isManga ? meta.worldMangaPage : meta.worldAnimePage;
+          const mType = isManga ? "MANGA" : "ANIME";
+          const q = `
+            query ($page: Int, $type: MediaType) {
+              Page(page: $page, perPage: 6) {
+                pageInfo { hasNextPage }
+                media(type: $type, genre_in: ["Action", "Fantasy", "Supernatural"], sort: POPULARITY_DESC) {
+                  title { english romaji }
+                  genres
+                  characters(page: 1, perPage: 15, sort: FAVOURITES_DESC) {
+                    nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
+                  }
+                }
+              }
+            }
+          `;
+          const json = await postAniV9(q, { page, type: mType });
+          const pg = json?.data?.Page;
+          (pg?.media || []).forEach((m) => {
+            const title = m?.title?.english || m?.title?.romaji || "Anime Legend";
+            (m?.characters?.nodes || []).forEach((nd) => acceptCharNodeV9(nd, title, m?.genres || ["Action"], found, true));
+          });
+          stageNote = `${mType} #${page}`;
+          if (isManga) meta.worldMangaPage = pg?.pageInfo?.hasNextPage ? meta.worldMangaPage + 1 : 1;
+          else meta.worldAnimePage = pg?.pageInfo?.hasNextPage ? meta.worldAnimePage + 1 : 1;
+          meta.toggle++;
+        }
+
+        saveMetaV9(meta);
+
+        if (found.length > 0) {
+          saveFoundV9(found);
+          if (manual) {
+            const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
+            showToast(isAr ? `🌑 +${found.length} أساطير (${preview})` : `🌑 +${found.length} Legends (${preview})`);
+          }
+        } else if (manual) {
+          showToast(isAr ? `🌑 تم مسح ${stageNote} — اضغط مجدداً للاستمرار` : `🌑 Scanned ${stageNote} — tap again`);
+        }
+      } catch (err) {
+        if (manual) {
+          showToast(err?.message === "RATE_LIMIT" ? `⏳ AniList (${err.wait}s)` : "⚠️ أعد المحاولة بعد لحظات");
+        }
+      } finally {
+        busy = false;
+        renderWorldBtnV9();
+      }
+    }
+
+    function renderWorldBtnV9() {
+      const codexView = document.getElementById("viewCodex");
+      const grid = document.getElementById("codexGrid");
+      if (!codexView || !grid) return;
+
+      let btn = document.getElementById("btnFetchMegaLegends");
+      if (btn && !btn.dataset.v9World) {
+        btn.remove();
+        btn = null;
+      }
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.id = "btnFetchMegaLegends";
+        btn.dataset.v9World = "1";
+        btn.type = "button";
+        grid.parentElement.insertBefore(btn, grid);
+        btn.addEventListener("click", () => {
+          if (typeof playSfx === "function") playSfx("click");
+          runWorldLegendsStep(true);
+        });
+      }
+
+      const isAr = state.lang === "ar";
+      btn.disabled = busy;
+      const left = busy
+        ? (isAr ? "⏳ جاري مسح الأنمي والمانغا..." : "⏳ Scanning Anime & Manga...")
+        : (isAr ? "🌑 استدعاء أساطير العالم (أنمي + مانغا)" : "🌑 Summon World Legends (Anime + Manga)");
+      const right = sessionAdded > 0 ? `+${sessionAdded} 👑 • ∞` : "∞";
+      btn.innerHTML = `<span>${left}</span><span class="dark-hunt-pill">${right}</span>`;
+    }
+
+    // ترقية خانة البحث في سجل النوادر لتجلب أي أسطورة من AniList (أنمي + مانغا + الأسماء البديلة) فوراً
+    const searchEl = document.getElementById("codexSearch");
+    if (searchEl && !searchEl.dataset.v9LiveSearch) {
+      searchEl.dataset.v9LiveSearch = "1";
+      let liveSearchTimer = null;
+      searchEl.addEventListener("input", () => {
+        clearTimeout(liveSearchTimer);
+        const qTxt = (searchEl.value || "").trim();
+        if (qTxt.length < 2 || !navigator.onLine) return;
+        liveSearchTimer = setTimeout(async () => {
+          if (Date.now() < cooldownUntil) return;
+          try {
+            const q = `
+              query ($s: String) {
+                Page(page: 1, perPage: 15) {
+                  characters(search: $s) {
+                    id name { full native alternative } image { large } description(asHtml: false) favourites
+                    media(sort: POPULARITY_DESC, perPage: 5) { nodes { title { english romaji } genres } }
+                  }
+                }
+              }
+            `;
+            const json = await postAniV9(q, { s: qTxt });
+            const chars = json?.data?.Page?.characters || [];
+            const found = [];
+            chars.forEach((nd) => {
+              const medias = nd.media?.nodes || [];
+              const bestM = medias[0];
+              const title = bestM?.title?.english || bestM?.title?.romaji || "Anime Legend";
+              const genres = bestM?.genres || ["Action"];
+              // تجربة جميع الأعمال المرتبطة بالشخصية (أنمي + مانغا) لضمان مطابقة القاعدة الصحيحة
+              let matchedTitle = title;
+              let matchedGenres = genres;
+              for (let k = 0; k < medias.length; k++) {
+                const mTitle = medias[k]?.title?.english || medias[k]?.title?.romaji || "";
+                const testObj = {
+                  name: nd.name.full,
+                  nativeName: nd.name.native || "",
+                  altNames: nd.name.alternative || [],
+                  anime: mTitle
+                };
+                if (window._monarchMatchWorldRuleV9 && window._monarchMatchWorldRuleV9(testObj)) {
+                  matchedTitle = mTitle;
+                  matchedGenres = medias[k]?.genres || genres;
+                  break;
+                }
+              }
+              acceptCharNodeV9(nd, matchedTitle, matchedGenres, found, true);
+            });
+            if (found.length > 0) saveFoundV9(found);
+          } catch (_) {}
+        }, 550);
+      });
+    }
+
+    const prevCodexV9 = renderCodex;
+    renderCodex = function () {
+      prevCodexV9.apply(this, arguments);
+      renderWorldBtnV9();
+    };
+
+    // تشغيل تلقائي هادئ لجلب إيمو والغوروسي وأساطير المانغا والأنمي فور فتح اللعبة
+    renderWorldBtnV9();
+    setTimeout(() => runWorldLegendsStep(false), 2000);
+    setInterval(() => runWorldLegendsStep(false), 14000);
+  })();
 
 })();
 
