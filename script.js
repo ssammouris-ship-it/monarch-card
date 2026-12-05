@@ -9654,6 +9654,1310 @@ function classifyStrictRarity(ch) {
       if (registrySynced) reconcileMultiSlotRares();
     });
   })();
+  /* === التحديث 7 (الجزء 1): سقف الحزم SSR + شظايا التحدي 10/10 + التحدي الاختياري +1000 جوهرة === */
+  (function initPackCapShardsAndOptionalChallenge() {
+    const SHARDS_PER_CARD = 10;
+    const DEFENDER_WIN_GEMS = 1000;
+    const SSR_CAPPED_PACKS = new Set(["pack_N", "pack_C", "pack_R", "pack_S", "pack_SR"]);
+    const ONLINE_WINDOW_MS = 120000;
+
+    let chOffset = 0;
+    let shownOptionalChId = null;
+    const chNow = () => Date.now() + chOffset;
+    const chTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || chNow());
+    const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+
+    // 1) إصلاح مظهر بطاقات Pack Results (×50) لعدم انضغاط الصور
+    if (!document.getElementById("monarchBulkFixCss")) {
+      const st = document.createElement("style");
+      st.id = "monarchBulkFixCss";
+      st.textContent = `
+        #bulkResultsModal .mpro-scroll { align-content: start !important; grid-auto-rows: max-content !important; }
+        #bulkResultsModal .mpro-scroll > div { min-height: 118px; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    // 2) سقف الحزم N و C و R و S و SR هو SSR فقط (بما فيها عدّاد الضمان Pity)
+    const srPack = SHOP_PACKS.find((p) => p.id === "pack_SR");
+    if (srPack) srPack.rates = { R: 16, S: 42, SR: 41.75, SSR: 0.25 };
+    const rPack = SHOP_PACKS.find((p) => p.id === "pack_R");
+    if (rPack) rPack.rates = { C: 18, R: 54, S: 20, SR: 7.9, SSR: 0.1 };
+    const cPack = SHOP_PACKS.find((p) => p.id === "pack_C");
+    if (cPack) cPack.rates = { N: 16, C: 60, R: 19, S: 4, SR: 1 };
+
+    rollAndGrantFromPack = function (pack) {
+      state.pity = Number(state.pity || 0) + 1;
+      let rolledRarity = rollRarity(pack.rates);
+      const isCapped = SSR_CAPPED_PACKS.has(pack.id);
+
+      if (state.pity >= PITY_THRESHOLD) {
+        if (isCapped) {
+          rolledRarity = "SSR";
+        } else {
+          const r = Math.random();
+          rolledRarity = r < 0.12 ? "SP" : r < 0.38 ? "UR" : "SSR";
+        }
+        state.pity = 0;
+      } else if (LIMITED_CAPS[rolledRarity]) {
+        state.pity = 0;
+      }
+
+      if (isCapped && (rolledRarity === "UR" || rolledRarity === "SP")) {
+        rolledRarity = "SSR";
+      }
+
+      const chosen = pickCharForRarity(rolledRarity);
+      if (!chosen) return null;
+      return grantPulledCharacter(chosen, rolledRarity);
+    };
+
+    // 3) نظام شظايا بطاقات التحدي (10 بطاقات مكررة/مكتملة = 1 بطاقة تحدي)
+    function ensureShardsState() {
+      ensureStateIntegrity();
+      if (!state.challengeShards || typeof state.challengeShards !== "object") {
+        state.challengeShards = { SP: 0, UR: 0, SSR: 0 };
+      }
+      state.challengeShards.SP = Math.max(0, Number(state.challengeShards.SP || 0));
+      state.challengeShards.UR = Math.max(0, Number(state.challengeShards.UR || 0));
+      state.challengeShards.SSR = Math.max(0, Number(state.challengeShards.SSR || 0));
+    }
+
+    function addChallengeShard(rarity, count = 1) {
+      ensureShardsState();
+      if (!LIMITED_CAPS[rarity]) return { shards: 0, crafted: 0 };
+      state.challengeShards[rarity] += Math.max(1, Number(count || 1));
+      let crafted = 0;
+      while (state.challengeShards[rarity] >= SHARDS_PER_CARD) {
+        state.challengeShards[rarity] -= SHARDS_PER_CARD;
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        crafted++;
+      }
+      return { shards: state.challengeShards[rarity], crafted };
+    }
+    window._monarchAddChallengeShard = addChallengeShard;
+
+    const prevGrantForShards = grantPulledCharacter;
+    grantPulledCharacter = function (chosen, forcedRarity = null) {
+      ensureShardsState();
+      const bSP = Number(state.challengeCards.SP || 0);
+      const bUR = Number(state.challengeCards.UR || 0);
+      const bSSR = Number(state.challengeCards.SSR || 0);
+
+      const res = prevGrantForShards.apply(this, arguments);
+      if (res && res.status === "challenge_card" && LIMITED_CAPS[res.rarity]) {
+        const r = res.rarity;
+        if (r === "SP" && state.challengeCards.SP > bSP) state.challengeCards.SP = bSP;
+        if (r === "UR" && state.challengeCards.UR > bUR) state.challengeCards.UR = bUR;
+        if (r === "SSR" && state.challengeCards.SSR > bSSR) state.challengeCards.SSR = bSSR;
+
+        const prog = addChallengeShard(r, 1);
+        res.shardProgress = prog.shards;
+        res.craftedCard = prog.crafted > 0;
+        if (prog.crafted > 0) {
+          showToast(
+            state.lang === "ar"
+              ? `🎉 اكتمل 10/10! حصلت على بطاقة تحدي ${r} كاملة ⚔️`
+              : `🎉 10/10 Complete! Earned +1 ${r} Challenge Card ⚔️`
+          );
+        }
+      }
+      return res;
+    };
+
+    if (I18N.ar) { I18N.ar.ch_cards_converted = "⚔️ تقدم بطاقة التحدي (+1/10):"; I18N.ar.bulk_ch_gained = "⚔️ شظايا التحدي المكتسبة (كل 10 = 1 بطاقة):"; }
+    if (I18N.en) { I18N.en.ch_cards_converted = "⚔️ Challenge Progress (+1/10):"; I18N.en.bulk_ch_gained = "⚔️ Challenge Shards Gained (10 = 1 Card):"; }
+    if (I18N.fr) { I18N.fr.ch_cards_converted = "⚔️ Progression Défi (+1/10) :"; I18N.fr.bulk_ch_gained = "⚔️ Fragments Défi (10 = 1 Carte) :"; }
+    if (I18N.ja) { I18N.ja.ch_cards_converted = "⚔️ 挑戦ゲージ (+1/10):"; I18N.ja.bulk_ch_gained = "⚔️ 挑戦かけら獲得 (10個で1枚):"; }
+
+    // نافذة بطاقات التحدي مع عدّاد 0/10 لكل مستوى ومعلومة جائزة 1000 جوهرة
+    openChallengeCardsModal = function () {
+      ensureShardsState();
+      document.getElementById("chCardsModal")?.remove();
+      const isAr = state.lang === "ar";
+
+      const tiers = [
+        { key: "SP", color: "#ec4899", bg: "rgba(236,72,153,0.16)" },
+        { key: "UR", color: "#ef4444", bg: "rgba(239,68,68,0.16)" },
+        { key: "SSR", color: "#f59e0b", bg: "rgba(245,158,11,0.16)" }
+      ];
+
+      const overlay = document.createElement("div");
+      overlay.id = "chCardsModal";
+      overlay.className = "mpro-overlay";
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:375px;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#fb7185;">${t("ch_cards_title")}</h3>
+            <button type="button" class="mpro-close" id="btnCloseChCards">✕</button>
+          </div>
+          <div style="font-size:0.75rem;color:#cbd5e1;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">
+            ${
+              isAr
+                ? `🔹 كل <b>10</b> بطاقات مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`
+                : `🔹 Collect <b>10/10</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`
+            }
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
+            ${tiers.map((tr) => {
+              const cnt = Number(state.challengeCards[tr.key] || 0);
+              const sh = Number(state.challengeShards[tr.key] || 0);
+              const pct = Math.min(100, Math.round((sh / SHARDS_PER_CARD) * 100));
+              return `
+                <div style="padding:10px 12px;border-radius:12px;background:${tr.bg};border:1px solid ${tr.color};">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div>
+                      <div style="font-weight:900;color:${tr.color};font-size:0.98rem;">${tr.key} × ${cnt}</div>
+                      <div style="font-size:0.72rem;color:#e2e8f0;margin-top:2px;">
+                        ${isAr ? "تقدم البطاقة القادمة:" : "Next Card:"} <b style="color:#fde047;" dir="ltr">${sh}/${SHARDS_PER_CARD}</b>
+                      </div>
+                    </div>
+                    <button type="button" class="mpro-btn" data-use-ch="${tr.key}" ${cnt <= 0 ? "disabled" : ""}>⚔️ ${t("ch_cards_use")}</button>
+                  </div>
+                  <div class="mpro-bar-track" style="margin-top:7px;"><div class="mpro-bar-fill" style="width:${pct}%;background:${tr.color};"></div></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <button type="button" id="btnDoneChCards" class="secondary-btn full-w">${t("btn_cancel")}</button>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseChCards").onclick = () => overlay.remove();
+      overlay.querySelector("#btnDoneChCards").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelectorAll("[data-use-ch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tier = btn.dataset.useCh;
+          overlay.remove();
+          sendChallengeCardAttack(tier);
+        });
+      });
+    };
+
+    // 4) إزالة التحدي الإجباري والضريبة -> نافذة اختيارية بدون عقاب (+1000 💎 عند الفوز)
+    document.getElementById("mandatoryChModal")?.remove();
+
+    function closeOptionalPopup() {
+      shownOptionalChId = null;
+      document.getElementById("optionalChModal")?.remove();
+      document.getElementById("mandatoryChModal")?.remove();
+    }
+
+    handleChallengeDecline = async function (ch) {
+      const database = getRtDb();
+      closeOptionalPopup();
+      if (!database || !ch) return;
+      if (ch.kind === "challenge_card") {
+        await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
+        if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
+        showToast(
+          state.lang === "ar"
+            ? "✅ رفضت التحدي بدون أي عقاب — بطاقتك بأمان."
+            : "✅ Challenge declined with zero penalty — your card is safe."
+        );
+        return;
+      }
+      await database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+    };
+
+    function openOptionalChallengePopup(ch) {
+      if (!ch || !ch.id || shownOptionalChId === ch.id) return;
+      if (currentRoomCode && String(currentRoomCode) === String(ch.roomCode)) return;
+      closeOptionalPopup();
+      shownOptionalChId = ch.id;
+
+      const isAr = state.lang === "ar";
+      const overlay = document.createElement("div");
+      overlay.id = "optionalChModal";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "10090";
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:365px;border:2px solid #38bdf8;text-align:center;">
+          <div style="font-size:2rem;margin-bottom:4px;">⚔️</div>
+          <h3 style="margin:0 0 6px;color:#38bdf8;font-size:1.05rem;">
+            ${isAr ? "تحدي على بطاقتك النادرة!" : "Rare Card Duel Challenge!"}
+          </h3>
+          <p style="margin:0 0 10px;font-size:0.84rem;color:#e2e8f0;line-height:1.5;">
+            <b>${ch.fromName}</b> ${isAr ? "يتحداك على" : "challenges you for"}<br/>
+            <span style="color:#fbbf24;font-weight:900;">${ch.charName} (${ch.rarity} #${ch.slot})</span>
+          </p>
+          <div style="padding:10px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.4);margin-bottom:12px;font-size:0.8rem;color:#e2e8f0;line-height:1.55;">
+            <div>🏆 ${isAr ? "إذا قبلت وفزت: تحتفظ ببطاقتك وتربح <b style='color:#fde047;'>+1000 جوهرة 💎</b>!" : "If you accept & WIN: keep your card + win <b style='color:#fde047;'>+1000 Gems 💎</b>!"}</div>
+            <div style="color:#fca5a5;margin-top:4px;">💔 ${isAr ? "إذا قبلت وخسرت: تفقد البطاقة للخصم." : "If you accept & LOSE: you lose the card to the challenger."}</div>
+            <div style="color:#7dd3fc;margin-top:4px;">🛡️ ${isAr ? "يمكنك الرفض بحرية بدون أي عقاب أو ضريبة." : "You may decline freely with zero penalty."}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" id="btnOptChAccept" class="mpro-btn" style="padding:11px;font-size:0.88rem;">
+              ⚔️ ${isAr ? "قبول النزال (اربح 1000 💎)" : "Accept Duel (Win 1000 💎)"}
+            </button>
+            <button type="button" id="btnOptChDecline" class="secondary-btn full-w" style="padding:10px;font-size:0.84rem;">
+              ❌ ${isAr ? "رفض التحدي (بدون عقاب)" : "Decline (No Penalty)"}
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      if (typeof playSfx === "function") playSfx("summon");
+
+      overlay.querySelector("#btnOptChAccept").onclick = async () => {
+        closeOptionalPopup();
+        const database = getRtDb();
+        if (database) await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
+        const inp = document.getElementById("inputRoomCode");
+        if (inp) inp.value = ch.roomCode;
+        switchMainTab("viewOnline");
+        switchOnlineSubTab("lobby");
+        joinOnlineRoom(ch.roomCode);
+      };
+
+      overlay.querySelector("#btnOptChDecline").onclick = () => handleChallengeDecline(ch);
+    }
+
+    // إرسال التحدي الاختياري مع استرجاع بطاقة التحدي تلقائياً عند الرفض أو انتهاء الانتظار
+    sendChallengeCardAttack = async function (rarity, specificTarget = null) {
+      ensureShardsState();
+      const database = getRtDb();
+      const isAr = state.lang === "ar";
+      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
+
+      const onlineUids = new Set();
+      try {
+        const playersSnap = await database.ref("players").get();
+        if (playersSnap.exists()) {
+          const now = chNow();
+          playersSnap.forEach((child) => {
+            const p = child.val();
+            if (p && p.uid && p.lastActive && now - Number(p.lastActive) < ONLINE_WINDOW_MS) onlineUids.add(p.uid);
+          });
+        }
+      } catch (_) {}
+
+      let target = specificTarget;
+      if (target) {
+        if (!onlineUids.has(target.uid)) {
+          return showToast(isAr ? "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي." : "⚠️ Player is offline! Challenge card not used.");
+        }
+      } else {
+        const candidates = [];
+        Object.entries(limitedRegistry).forEach(([cid, entry]) => {
+          const ch = characterCatalog.get(Number(cid));
+          if (!ch || ch.rarity !== rarity) return;
+          Object.entries(entry?.owners || {}).forEach(([slot, ow]) => {
+            if (isValidOwner(ow) && ow.uid !== state.uid && onlineUids.has(ow.uid)) {
+              candidates.push({ charId: Number(cid), charName: ch.name, rarity, slot: Number(slot), uid: ow.uid, name: ow.name });
+            }
+          });
+        });
+        if (!candidates.length) {
+          return showToast(isAr ? "⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم البطاقة." : "⚠️ No online owner for this tier! Card not used.");
+        }
+        target = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      if (characterCatalog.size < 6) await ensureRichCatalog();
+      const roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      const boardCards = pickSixUniqueRarityCards().map((c) => ({ id: c.id, name: c.name, image: c.image, rarity: c.rarity }));
+      const challengeId = "chc_" + Date.now();
+      const expiresAt = chNow() + 90000;
+
+      await database.ref(`duels/${roomCode}`).set({
+        code: roomCode, duelType: "challenge_card", challengeTier: rarity,
+        targetCharId: target.charId, targetSlot: target.slot, defenderWinGems: DEFENDER_WIN_GEMS,
+        goldStake: 0, gemsStake: 0, status: "waiting", turn: "p1",
+        cards: boardCards, picked: ["", "", "", "", "", ""],
+        p1: { uid: state.uid, name: state.name, consent: true, stakeCard: null },
+        p2: null, createdAt: chTs(), expiresAt
+      });
+
+      await database.ref(`challenges/${target.uid}/${challengeId}`).set({
+        id: challengeId, kind: "challenge_card", fromUid: state.uid, fromName: state.name,
+        charId: target.charId, charName: target.charName, rarity, slot: target.slot,
+        defenderWinGems: DEFENDER_WIN_GEMS, roomCode, status: "pending", createdAt: chTs(), expiresAt
+      });
+
+      state.challengeCards[rarity] = Math.max(0, state.challengeCards[rarity] - 1);
+      pushInboxLog(`⚔️ ${target.charName} (${rarity}) → ${target.name}`);
+      flushSaveNow(); updateHud();
+      switchMainTab("viewOnline"); switchOnlineSubTab("lobby"); attachToRoom(roomCode, "p1");
+      showToast(`${t("ch_cards_sent")} (#${roomCode})`);
+
+      let done = false;
+      const refundAndClean = async (msg) => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        flushSaveNow(); updateHud();
+        await database.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
+        await database.ref(`duels/${roomCode}`).remove().catch(() => {});
+        if (currentRoomCode === roomCode) leaveCurrentRoom(false);
+        if (msg) showToast(msg);
+      };
+
+      const timer = setInterval(async () => {
+        if (done) return clearInterval(timer);
+        try {
+          const [rSnap, cSnap] = await Promise.all([
+            database.ref(`duels/${roomCode}`).get(),
+            database.ref(`challenges/${target.uid}/${challengeId}`).get()
+          ]);
+          const cVal = cSnap.exists() ? cSnap.val() : null;
+          if (cVal && cVal.status === "declined") {
+            return refundAndClean(isAr ? "❌ رفض الخصم التحدي — تم استرجاع بطاقة التحدي لحسابك." : "❌ Opponent declined — Challenge Card refunded.");
+          }
+          if (!rSnap.exists()) {
+            return refundAndClean(isAr ? "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي." : "↩️ Challenge cancelled — Card refunded.");
+          }
+          if (rSnap.val()?.status && rSnap.val().status !== "waiting") {
+            done = true; clearInterval(timer); return;
+          }
+          if (chNow() >= expiresAt) {
+            return refundAndClean(isAr ? "⏳ لم يرد الخصم — تم استرجاع بطاقة التحدي لحسابك." : "⏳ No response — Challenge Card refunded.");
+          }
+        } catch (_) {}
+      }, 3000);
+    };
+
+    // تحديث جائزة المدافع عند الفوز في نزال بطاقة التحدي إلى +1000 جوهرة وحماية النسخ الإضافية
+    const prevFinalizeOnline = finalizeOnlineMatchRewards;
+    finalizeOnlineMatchRewards = async function (room) {
+      const wasRewarded = rewardedRooms.has(room.code);
+      let backupExtraSlots = null;
+      if (!wasRewarded && room.duelType === "challenge_card" && currentRole === "p2" && room.p2?.stakeCard) {
+        const owned = state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId));
+        if (owned && Array.isArray(owned.serials) && owned.serials.length > 1) {
+          backupExtraSlots = { card: { ...owned }, remaining: owned.serials.filter((s) => Number(s) !== Number(room.targetSlot)) };
+        }
+      }
+
+      await prevFinalizeOnline.apply(this, arguments);
+      if (wasRewarded || room.duelType !== "challenge_card") return;
+
+      const picked = room.picked || [];
+      let p1S = 0, p2S = 0;
+      (room.cards || []).forEach((c, i) => {
+        const p = RANK_POWER[c.rarity] || 1;
+        if (picked[i] === "p1") p1S += p; else if (picked[i] === "p2") p2S += p;
+      });
+      const winner = p1S >= p2S ? "p1" : "p2";
+
+      if (winner === "p2" && currentRole === "p2") {
+        state.gems += (DEFENDER_WIN_GEMS - 20);
+        pushInboxLog(`🏆 +${DEFENDER_WIN_GEMS} 💎 (${room.p2?.stakeCard?.name || "Defense"})`);
+        flushSaveNow(); updateHud();
+        showToast(state.lang === "ar" ? "🏆 مبروك! دافعت عن بطاقتك وربحت +1000 💎!" : "🏆 Victory! Defended your card & won +1000 💎!");
+      } else if (winner === "p1" && currentRole === "p2" && backupExtraSlots && backupExtraSlots.remaining.length > 0) {
+        const rest = backupExtraSlots.card;
+        rest.serials = backupExtraSlots.remaining;
+        rest.serial = rest.serials[0];
+        rest.copies = rest.serials.length;
+        rest.count = rest.serials.length;
+        if (!state.inventory.some((c) => Number(c.charId) === Number(rest.charId))) {
+          state.inventory.push(rest);
+          flushSaveNow(); renderInventory(false);
+        }
+      }
+    };
+
+    // تحديث عرض التحديات الواردة (بدون ضريبة)
+    renderIncomingChallenges = function (list) {
+      const box = document.getElementById("challengesList");
+      if (!box) return;
+      if (!list.length) { box.innerHTML = `<p class="muted-text" style="text-align:center;padding:16px;">---</p>`; return; }
+      const isAr = state.lang === "ar";
+      box.innerHTML = "";
+      list.forEach((ch) => {
+        const div = document.createElement("div");
+        div.className = "codex-item";
+        const note = ch.kind === "challenge_card"
+          ? (isAr ? " • 🏆 فوز: +1000 💎 | رفض بدون عقاب" : " • 🏆 Win: +1000 💎 | Free Decline")
+          : "";
+        div.innerHTML = `
+          <div class="codex-meta">
+            <h4>⚔️ ${ch.fromName}</h4>
+            <p class="muted-text"><b>${ch.charName} (${ch.rarity} #${ch.slot})</b>${note}</p>
+          </div>
+          <div class="row-gap">
+            <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
+            <button class="danger-btn-sm btn-reject-ch">${t("btn_reject")}</button>
+          </div>`;
+        div.querySelector(".btn-accept-ch").addEventListener("click", async () => {
+          const database = getRtDb();
+          if (database) await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
+          const inp = document.getElementById("inputRoomCode");
+          if (inp) inp.value = ch.roomCode;
+          switchOnlineSubTab("lobby");
+          joinOnlineRoom(ch.roomCode);
+        });
+        div.querySelector(".btn-reject-ch").addEventListener("click", () => handleChallengeDecline(ch));
+        box.appendChild(div);
+      });
+    };
+
+    // استبدال مستمع التحديات الإجباري القديم بالمستمع الاختياري الجديد
+    const rt = getRtDb();
+    if (rt) {
+      rt.ref(".info/serverTimeOffset").on("value", (s) => { chOffset = Number(s.val() || 0); });
+      rt.ref(`challenges/${state.uid}`).off("value");
+      rt.ref(`challenges/${state.uid}`).on("value", (snap) => {
+        const pending = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
+        incomingChallengesCache = pending;
+        const badge = document.getElementById("incomingBadge");
+        const dot = document.getElementById("navOnlineDot");
+        if (badge) { badge.textContent = pending.length; badge.classList.toggle("hidden", pending.length === 0); }
+        if (dot) dot.classList.toggle("hidden", pending.length === 0);
+        renderIncomingChallenges(pending);
+        if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
+
+        const optCh = pending.find((c) => c.kind === "challenge_card");
+        if (optCh) openOptionalChallengePopup(optCh);
+        else closeOptionalPopup();
+      });
+    }
+    ensureShardsState();
+  })();
+  /* === التحديث 7 (الجزء 2): موسوعة الأساطير الناقصة (DB / OP / Naruto / BC وغيرها) + جلب مباشر === */
+  (function initMegaMissingLegendsSystem() {
+    const EXTRA_KEY = "monarch_extra_legends_v1";
+    const MEGA_DONE_KEY = "monarch_mega_legends_done_v1";
+    const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
+
+    function normKey(s) {
+      return String(s || "").trim().toLowerCase()
+        .replace(/ou/g, "o").replace(/uu/g, "u").replace(/[-'’.,]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    // قواعد التصنيف الدقيقة للأساطير الناقصة (SP / UR / SSR)
+    const MEGA_RULES = [
+      // === Dragon Ball (زينو، الكاهن، الملائكة، الحكام، الشياطين) ===
+      { names: ["zen oh", "zeno", "daishinkan", "grand priest", "vados", "champa", "super shenron", "moro", "granolah", "granola", "gas", "zamasu", "fused zamasu", "vegito", "gogeta"], anime: /dragon ball/i, rarity: "SP" },
+      { names: ["toppo", "kefla", "janemba", "cooler", "omega shenron", "yi xing long", "super buu", "kid buu", "belmod", "vermoud", "quitela", "heles", "liquiir", "rumsshi", "sidra", "mosco", "arak", "iwan", "geene", "marcarita", "towa", "mira", "fu", "demigra", "cumber", "gomah", "glorio", "cell max"], anime: /dragon ball/i, rarity: "UR" },
+      { names: ["dabura", "bojack", "gamma 1", "gamma 2", "dyspo", "caulifla", "kale", "cabba", "baby", "super 17", "bardock", "majin kuu", "majin duu", "arinsu", "panzy"], anime: /dragon ball/i, rarity: "SSR" },
+
+      // === One Piece (إيمو، الغوروسي، العمالقة، روكس، جوي بوي، دراغون) ===
+      { names: ["im", "imu", "joy boy", "rocks d xebec", "monkey d dragon", "figarland garling", "garling figarland", "ryuma", "shimotsuki ryuma"], anime: /one piece/i, rarity: "SP" },
+      { names: ["jaygarcia saturn", "saturn", "marcus mars", "topman warcury", "ethanbaron v nusjuro", "nusjuro", "shepherd ju peter", "ju peter", "loki", "sengoku", "shiki", "silvers rayleigh", "scopper gaban", "kong", "shamrock figarland"], anime: /one piece/i, rarity: "UR" },
+      { names: ["dorry", "brogy", "hajrudin", "oars", "little oars jr", "jaguar d saul", "saul", "morley", "shiryu", "magellan", "queen", "jack", "charlotte cracker", "charlotte smoothie", "emporio ivankov", "vista", "jozu", "uta", "kaku", "stussy", "s hawk"], anime: /one piece/i, rarity: "SSR" },
+
+      // === Naruto & Boruto (البيجو، الجوبي، إيشيكي، الأوتسوتسوكي، كارا) ===
+      { names: ["shibai ootsutsuki", "shibai otsutsuki", "isshiki ootsutsuki", "isshiki otsutsuki", "hagoromo ootsutsuki", "hagoromo otsutsuki", "jigen", "kurama", "juubi", "ten tails"], anime: /naruto|boruto/i, rarity: "SP" },
+      { names: ["momoshiki ootsutsuki", "momoshiki otsutsuki", "hamura ootsutsuki", "indra ootsutsuki", "asura ootsutsuki", "toneri ootsutsuki", "kinshiki ootsutsuki", "urashiki ootsutsuki", "daemon", "code", "eida", "ada", "kawaki", "boruto uzumaki", "gyuki", "jura"], anime: /naruto|boruto/i, rarity: "UR" },
+      { names: ["shukaku", "matatabi", "isobu", "kokuo", "saiken", "chomei", "kashin koji", "delta", "boro", "sarada uchiha", "mitsuki", "hanzo", "mu", "gengetsu hozuki", "mei terumi", "a", "fourth raikage", "darui"], anime: /naruto|boruto/i, rarity: "SSR" },
+
+      // === Black Clover (الشياطين، لوسيوس، لوميير، باتولي) ===
+      { names: ["lucifero", "astaroth", "beelzebub", "megicula", "lucius zogratis"], anime: /black clover/i, rarity: "SP" },
+      { names: ["liebe", "zagred", "adrammelech", "lilith", "naamah", "lumiere silvamillion clover", "lumiere", "acier silva", "ryuya ryudo", "morgen faust"], anime: /black clover/i, rarity: "UR" },
+      { names: ["patolli", "patri", "morris libardirt", "gadjah", "lolopechka", "charlotte roselei", "jack the ripper", "dorothy unsworth", "rill boismortier", "luck voltia", "magna swing", "charmy pappitson", "yosuga", "ichika yami", "secre swallowtail", "vetto", "fana", "rhya"], anime: /black clover/i, rarity: "SSR" },
+
+      // === أساطير باقي الأنميات الناقصة ===
+      { names: ["soul king", "reio"], anime: /bleach/i, rarity: "SP" },
+      { names: ["lille barro", "gerard valkyrie", "pernida parnkgjas", "askin nakk le vaar", "gremmy thoumeaux", "oetsu nimaiya", "senjumaru shutara", "jugram haschwalth"], anime: /bleach/i, rarity: "UR" },
+      { names: ["tenjiro kirinji", "kirio hikifune", "barragan louisenbairn", "tier harribel", "nelliel tu odelschwanck", "bazz b", "bambietta basterbine", "kugo ginjo", "shukuro tsukishima"], anime: /bleach/i, rarity: "SSR" },
+      { names: ["mahoraga", "yorozu"], anime: /jujutsu/i, rarity: "UR" },
+      { names: ["uraume", "hiromi higuruma", "ryu ishigori", "takako uro", "tengen", "naoya zenin", "hanami", "dagon", "miguel"], anime: /jujutsu/i, rarity: "SSR" },
+      { names: ["antares", "ashborn"], anime: /solo leveling|ore dake/i, rarity: "SP" },
+      { names: ["bellion", "kamish", "baran", "rakan", "sillad"], anime: /solo leveling|ore dake/i, rarity: "UR" },
+      { names: ["querehsha", "legia", "christopher reed"], anime: /solo leveling|ore dake/i, rarity: "SSR" },
+      { names: ["veldanava", "velzard", "velgrynd", "chloe aubert", "feldway"], anime: /slime/i, rarity: "SP" },
+      { names: ["testarossa", "ultima", "carrera", "rudra", "dagruel", "dino", "zegion"], anime: /slime/i, rarity: "UR" },
+      { names: ["ramiris", "diablo"], anime: /slime/i, rarity: "SSR" },
+      { names: ["god"], anime: /one[- ]?punch/i, rarity: "SP" },
+      { names: ["orochi", "psykos", "black sperm", "platinum sperm"], anime: /one[- ]?punch/i, rarity: "UR" },
+      { names: ["elder centipede", "gouketsu", "overgrown rover", "drive knight", "metal knight", "zombieman", "amai mask", "child emperor"], anime: /one[- ]?punch/i, rarity: "SSR" },
+      { names: ["darkness devil", "falling devil", "pochita"], anime: /chainsaw/i, rarity: "SP" },
+      { names: ["yoru", "gun devil", "fami"], anime: /chainsaw/i, rarity: "UR" },
+      { names: ["angel devil", "hirofumi yoshida"], anime: /chainsaw/i, rarity: "SSR" },
+      { names: ["demon king", "supreme deity"], anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SP" },
+      { names: ["lancelot", "mael", "zeldris"], anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "UR" },
+      { names: ["chandler", "cusack", "tristan", "percival"], anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SSR" },
+      { names: ["satella", "regulus corneas", "pandora", "reid astrea", "volcanica"], anime: /re:zero|rezero/i, rarity: "SP" },
+      { names: ["sekhmet", "echidna"], anime: /re:zero|rezero/i, rarity: "UR" },
+      { names: ["roswaal l mathers", "beatrice", "garfiel tinsel", "wilhelm van astrea", "julius juukulius"], anime: /re:zero|rezero/i, rarity: "SSR" },
+      { names: ["odin"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SP" },
+      { names: ["loki", "apollo", "susanoo no mikoto"], anime: /shuumatsu|ragnarok|walk/i, rarity: "UR" },
+      { names: ["okita souji", "leonidas", "raiden tameemon", "heracles", "anubis"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SSR" },
+      { names: ["hantengu", "gyokko", "nakime", "kaigaku", "kanao tsuyuri", "genya shinazugawa", "kanae kochou"], anime: /kimetsu|demon slayer/i, rarity: "SSR" },
+      { names: ["acnologia", "ignia"], anime: /fairy tail/i, rarity: "SP" },
+      { names: ["selene", "mercphobia", "aldoron", "irene belserion", "august", "zeref dragneel"], anime: /fairy tail/i, rarity: "UR" },
+      { names: ["jellal fernandes", "mirajane strauss", "gajeel redfox"], anime: /fairy tail/i, rarity: "SSR" },
+      { names: ["solomon", "goetia", "tiamat", "first hassan", "king hassan", "merlin"], anime: /fate/i, rarity: "SP" },
+      { names: ["morgan", "oberon", "arjuna alter", "scathach", "ozymandias"], anime: /fate/i, rarity: "UR" },
+      { names: ["ishtar", "ereshkigal", "achilles"], anime: /fate/i, rarity: "SSR" },
+      { names: ["evangelist"], anime: /fire force|enen no shouboutai/i, rarity: "SP" },
+      { names: ["dragon", "leonard burns", "haumea"], anime: /fire force|enen no shouboutai/i, rarity: "UR" },
+      { names: ["charon", "yuichiro kurono"], anime: /fire force|enen no shouboutai/i, rarity: "SSR" },
+      { names: ["hitogami", "laplace"], anime: /mushoku/i, rarity: "SP" },
+      { names: ["perugius dola", "badigadi", "gal farion", "atoferatofe rybak"], anime: /mushoku/i, rarity: "UR" }
+    ];
+
+    const MEGA_MAP = new Map();
+    MEGA_RULES.forEach((rule) => {
+      rule.names.forEach((n) => {
+        const k = normKey(n);
+        if (!MEGA_MAP.has(k)) MEGA_MAP.set(k, []);
+        MEGA_MAP.get(k).push(rule);
+      });
+    });
+
+    function matchMegaRule(name, anime) {
+      const norm = normKey(name);
+      if (!norm) return null;
+      const parts = norm.split(" ");
+      const tries = parts.length === 2 ? [norm, `${parts[1]} ${parts[0]}`] : [norm];
+      const cleanAnime = String(anime || "").trim().toLowerCase();
+      const hasAnime = cleanAnime && cleanAnime !== "anime legend";
+      const isSingle = parts.length === 1;
+
+      for (let tIdx = 0; tIdx < tries.length; tIdx++) {
+        const rules = MEGA_MAP.get(tries[tIdx]);
+        if (!rules) continue;
+        for (let i = 0; i < rules.length; i++) {
+          const r = rules[i];
+          const ok = !r.anime || (!hasAnime && !isSingle) || (hasAnime && r.anime.test(cleanAnime));
+          if (ok) return r;
+        }
+      }
+      return null;
+    }
+
+    const prevClassify = classifyStrictRarity;
+    classifyStrictRarity = function (ch) {
+      if (!ch) return "N";
+      const m = matchMegaRule(ch.name, ch.anime);
+      if (m) return m.rarity;
+      return prevClassify.apply(this, arguments);
+    };
+
+    const prevAllowed = isAllowedAnimeCharacter;
+    isAllowedAnimeCharacter = function (ch) {
+      if (ch && matchMegaRule(ch.name, ch.anime)) return true;
+      return prevAllowed.apply(this, arguments);
+    };
+
+    // قائمة البحث المباشر في AniList لجلب الأساطير الناقصة فعلياً
+    const DIRECT_TARGETS = [
+      // Dragon Ball
+      { q: "Zen-Oh", anime: /dragon ball/i }, { q: "Daishinkan", anime: /dragon ball/i },
+      { q: "Champa", anime: /dragon ball/i }, { q: "Vados", anime: /dragon ball/i },
+      { q: "Zamasu", anime: /dragon ball/i }, { q: "Moro", anime: /dragon ball/i },
+      { q: "Granolah", anime: /dragon ball/i }, { q: "Gas", anime: /dragon ball/i },
+      { q: "Toppo", anime: /dragon ball/i }, { q: "Kefla", anime: /dragon ball/i },
+      { q: "Janemba", anime: /dragon ball/i }, { q: "Cooler", anime: /dragon ball/i },
+      { q: "Dabura", anime: /dragon ball/i }, { q: "Vermoud", anime: /dragon ball/i },
+      { q: "Quitela", anime: /dragon ball/i }, { q: "Heles", anime: /dragon ball/i },
+      { q: "Towa", anime: /dragon ball/i }, { q: "Mira", anime: /dragon ball/i },
+      { q: "Gomah", anime: /dragon ball/i }, { q: "Glorio", anime: /dragon ball/i },
+      { q: "Bardock", anime: /dragon ball/i }, { q: "Caulifla", anime: /dragon ball/i },
+      { q: "Kale", anime: /dragon ball/i }, { q: "Gamma 1", anime: /dragon ball/i },
+      { q: "Gamma 2", anime: /dragon ball/i }, { q: "Dyspo", anime: /dragon ball/i },
+      // One Piece
+      { q: "Im", anime: /one piece/i }, { q: "Jaygarcia Saturn", anime: /one piece/i },
+      { q: "Marcus Mars", anime: /one piece/i }, { q: "Topman Warcury", anime: /one piece/i },
+      { q: "Ethanbaron V. Nusjuro", anime: /one piece/i }, { q: "Shepherd Ju Peter", anime: /one piece/i },
+      { q: "Figarland Garling", anime: /one piece/i }, { q: "Rocks D. Xebec", anime: /one piece/i },
+      { q: "Monkey D. Dragon", anime: /one piece/i }, { q: "Loki", anime: /one piece/i },
+      { q: "Dorry", anime: /one piece/i }, { q: "Brogy", anime: /one piece/i },
+      { q: "Hajrudin", anime: /one piece/i }, { q: "Oars", anime: /one piece/i },
+      { q: "Jaguar D. Saul", anime: /one piece/i }, { q: "Morley", anime: /one piece/i },
+      { q: "Ryuma", anime: /one piece/i }, { q: "Scopper Gaban", anime: /one piece/i },
+      { q: "Sengoku", anime: /one piece/i }, { q: "Shiki", anime: /one piece/i },
+      { q: "Magellan", anime: /one piece/i }, { q: "Shiryu", anime: /one piece/i },
+      { q: "Queen", anime: /one piece/i }, { q: "Jack", anime: /one piece/i },
+      { q: "Charlotte Cracker", anime: /one piece/i }, { q: "Uta", anime: /one piece/i },
+      // Naruto & Boruto
+      { q: "Kurama", anime: /naruto|boruto/i }, { q: "Shukaku", anime: /naruto|boruto/i },
+      { q: "Matatabi", anime: /naruto|boruto/i }, { q: "Isobu", anime: /naruto|boruto/i },
+      { q: "Kokuo", anime: /naruto|boruto/i }, { q: "Saiken", anime: /naruto|boruto/i },
+      { q: "Chomei", anime: /naruto|boruto/i }, { q: "Gyuki", anime: /naruto|boruto/i },
+      { q: "Isshiki Ootsutsuki", anime: /naruto|boruto/i }, { q: "Jigen", anime: /naruto|boruto/i },
+      { q: "Hagoromo Ootsutsuki", anime: /naruto|boruto/i }, { q: "Hamura Ootsutsuki", anime: /naruto|boruto/i },
+      { q: "Indra Ootsutsuki", anime: /naruto|boruto/i }, { q: "Asura Ootsutsuki", anime: /naruto|boruto/i },
+      { q: "Momoshiki Ootsutsuki", anime: /naruto|boruto/i }, { q: "Toneri Ootsutsuki", anime: /naruto|boruto/i },
+      { q: "Kinshiki Ootsutsuki", anime: /naruto|boruto/i }, { q: "Code", anime: /naruto|boruto/i },
+      { q: "Daemon", anime: /naruto|boruto/i }, { q: "Eida", anime: /naruto|boruto/i },
+      { q: "Kawaki", anime: /naruto|boruto/i }, { q: "Boruto Uzumaki", anime: /naruto|boruto/i },
+      { q: "Kashin Koji", anime: /naruto|boruto/i }, { q: "Delta", anime: /naruto|boruto/i },
+      { q: "Boro", anime: /naruto|boruto/i }, { q: "Shibai Ootsutsuki", anime: /naruto|boruto/i },
+      // Black Clover
+      { q: "Lucifero", anime: /black clover/i }, { q: "Megicula", anime: /black clover/i },
+      { q: "Liebe", anime: /black clover/i }, { q: "Zagred", anime: /black clover/i },
+      { q: "Adrammelech", anime: /black clover/i }, { q: "Lilith", anime: /black clover/i },
+      { q: "Naamah", anime: /black clover/i }, { q: "Lucius Zogratis", anime: /black clover/i },
+      { q: "Lumiere Silvamillion Clover", anime: /black clover/i }, { q: "Patolli", anime: /black clover/i },
+      { q: "Acier Silva", anime: /black clover/i }, { q: "Gadjah", anime: /black clover/i },
+      { q: "Lolopechka", anime: /black clover/i }, { q: "Dorothy Unsworth", anime: /black clover/i },
+      { q: "Charlotte Roselei", anime: /black clover/i }, { q: "Luck Voltia", anime: /black clover/i },
+      { q: "Vetto", anime: /black clover/i }, { q: "Rhya", anime: /black clover/i },
+      // Other Major Missing Legends
+      { q: "Lille Barro", anime: /bleach/i }, { q: "Gerard Valkyrie", anime: /bleach/i },
+      { q: "Askin Nakk Le Vaar", anime: /bleach/i }, { q: "Gremmy Thoumeaux", anime: /bleach/i },
+      { q: "Oetsu Nimaiya", anime: /bleach/i }, { q: "Senjumaru Shutara", anime: /bleach/i },
+      { q: "Mahoraga", anime: /jujutsu/i }, { q: "Uraume", anime: /jujutsu/i },
+      { q: "Hiromi Higuruma", anime: /jujutsu/i }, { q: "Yorozu", anime: /jujutsu/i },
+      { q: "Antares", anime: /solo leveling|ore dake/i }, { q: "Ashborn", anime: /solo leveling|ore dake/i },
+      { q: "Bellion", anime: /solo leveling|ore dake/i }, { q: "Beru", anime: /solo leveling|ore dake/i },
+      { q: "Igris", anime: /solo leveling|ore dake/i }, { q: "Velzard", anime: /slime/i },
+      { q: "Velgrynd", anime: /slime/i }, { q: "Chloe Aubert", anime: /slime/i },
+      { q: "Testarossa", anime: /slime/i }, { q: "Orochi", anime: /one[- ]?punch/i },
+      { q: "Psykos", anime: /one[- ]?punch/i }, { q: "Black Sperm", anime: /one[- ]?punch/i },
+      { q: "Darkness Devil", anime: /chainsaw/i }, { q: "Pochita", anime: /chainsaw/i },
+      { q: "Yoru", anime: /chainsaw/i }, { q: "Satella", anime: /re:zero|rezero/i },
+      { q: "Regulus Corneas", anime: /re:zero|rezero/i }, { q: "Pandora", anime: /re:zero|rezero/i },
+      { q: "Echidna", anime: /re:zero|rezero/i }, { q: "Odin", anime: /shuumatsu|ragnarok|walk/i },
+      { q: "Loki", anime: /shuumatsu|ragnarok|walk/i }, { q: "Apollo", anime: /shuumatsu|ragnarok|walk/i },
+      { q: "Hantengu", anime: /kimetsu|demon slayer/i }, { q: "Gyokko", anime: /kimetsu|demon slayer/i },
+      { q: "Ignia", anime: /fairy tail/i }, { q: "Irene Belserion", anime: /fairy tail/i },
+      { q: "August", anime: /fairy tail/i }, { q: "King Hassan", anime: /fate/i },
+      { q: "Merlin", anime: /fate/i }, { q: "Scathach", anime: /fate/i },
+      { q: "Ozymandias", anime: /fate/i }, { q: "Leonard Burns", anime: /fire force|enen/i },
+      { q: "Perugius Dola", anime: /mushoku/i }, { q: "Badigadi", anime: /mushoku/i }
+    ];
+
+    let isMegaFetching = false;
+    let megaCooldown = 0;
+
+    function getDoneSet() {
+      try { return new Set(JSON.parse(localStorage.getItem(MEGA_DONE_KEY) || "[]")); } catch (_) { return new Set(); }
+    }
+    function saveDoneSet(s) {
+      try { localStorage.setItem(MEGA_DONE_KEY, JSON.stringify(Array.from(s))); } catch (_) {}
+    }
+
+    function pickBestNode(nodes, animeRe) {
+      if (!Array.isArray(nodes)) return null;
+      for (let i = 0; i < nodes.length; i++) {
+        const nd = nodes[i];
+        if (!nd?.id || !nd?.image?.large || nd.image.large.includes("default.jpg")) continue;
+        const medias = nd.media?.nodes || [];
+        const matchedMedia = medias.find((m) => animeRe.test(String(m?.title?.english || m?.title?.romaji || "")));
+        if (matchedMedia) return { node: nd, media: matchedMedia };
+      }
+      return null;
+    }
+
+    async function fetchMegaMissingBatch(manual = false) {
+      if (isMegaFetching || !navigator.onLine) return 0;
+      if (!manual && (document.hidden || isGameplayBusy())) return 0;
+      if (Date.now() < megaCooldown) {
+        if (manual) showToast(`⏳ ${Math.ceil((megaCooldown - Date.now()) / 1000)}s`);
+        return 0;
+      }
+
+      const done = getDoneSet();
+      const existingNorms = new Set();
+      characterCatalog.forEach((c) => { if (c?.name) existingNorms.add(normKey(c.name)); });
+
+      const batch = [];
+      for (let i = 0; i < DIRECT_TARGETS.length && batch.length < 4; i++) {
+        const tItem = DIRECT_TARGETS[i];
+        const key = normKey(tItem.q);
+        if (done.has(key)) continue;
+        if (existingNorms.has(key)) { done.add(key); continue; }
+        batch.push(tItem);
+      }
+
+      if (!batch.length) {
+        saveDoneSet(done);
+        if (manual) showToast(state.lang === "ar" ? "✅ تم جلب جميع الأساطير المضافة بنجاح!" : "✅ All missing legends imported!");
+        updateMegaBtnUi();
+        return 0;
+      }
+
+      isMegaFetching = true;
+      updateMegaBtnUi();
+      try {
+        const varDefs = batch.map((_, i) => `$q${i}: String`).join(", ");
+        const fields = `id name { full native } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 6) { nodes { title { romaji english } genres } }`;
+        const aliases = batch.map((_, i) => `p${i}: Page(page: 1, perPage: 6) { characters(search: $q${i}) { ${fields} } }`).join("\n");
+        const vars = {};
+        batch.forEach((b, i) => { vars[`q${i}`] = b.q; });
+
+        const res = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query: `query (${varDefs}) { ${aliases} }`, variables: vars })
+        });
+        if (res.status === 429) {
+          const wait = Math.max(15, Number(res.headers.get("Retry-After") || 25));
+          megaCooldown = Date.now() + wait * 1000;
+          if (manual) showToast(`⏳ AniList: ${wait}s`);
+          return 0;
+        }
+        if (!res.ok) return 0;
+
+        const json = await res.json();
+        const found = [];
+        batch.forEach((b, i) => {
+          done.add(normKey(b.q));
+          const chars = json?.data?.[`p${i}`]?.characters || [];
+          const hit = pickBestNode(chars, b.anime);
+          if (!hit) return;
+          const nd = hit.node;
+          const animeTitle = hit.media?.title?.english || hit.media?.title?.romaji || "Anime Legend";
+          const obj = {
+            id: Number(nd.id),
+            name: nd.name.full.trim(),
+            nativeName: nd.name.native || "",
+            anime: animeTitle,
+            image: nd.image.large,
+            favorites: Number(nd.favourites || 0),
+            genres: Array.isArray(hit.media?.genres) ? hit.media.genres : ["Action"],
+            bioEn: cleanDescription(nd.description) || `${nd.name.full.trim()} from ${animeTitle}.`
+          };
+          obj.rarity = classifyStrictRarity(obj);
+          if (RARE_TIERS.has(obj.rarity) && !characterCatalog.has(obj.id)) {
+            characterCatalog.set(obj.id, obj);
+            found.push(obj);
+          }
+        });
+
+        saveDoneSet(done);
+        if (found.length > 0) {
+          let extras = [];
+          try { extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch (_) {}
+          const m = new Map((Array.isArray(extras) ? extras : []).map((x) => [Number(x.id), x]));
+          found.forEach((c) => m.set(c.id, c));
+          try { localStorage.setItem(EXTRA_KEY, JSON.stringify(Array.from(m.values()))); } catch (_) {}
+          cachedRarityPools = null;
+          saveCharCache();
+          if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+          if (manual) {
+            const names = found.map((c) => `${c.name} (${c.rarity})`).join(" • ");
+            showToast(`👑 +${found.length}: ${names}`);
+          }
+        } else if (manual) {
+          showToast(state.lang === "ar" ? "🔎 تم فحص الدفعة — اضغط مجدداً للدفعة التالية" : "🔎 Batch scanned — tap again for next batch");
+        }
+        return found.length;
+      } catch (_) {
+        return 0;
+      } finally {
+        isMegaFetching = false;
+        updateMegaBtnUi();
+      }
+    }
+
+    function updateMegaBtnUi() {
+      const btn = document.getElementById("btnFetchMegaLegends");
+      if (!btn) return;
+      const doneCount = getDoneSet().size;
+      const total = DIRECT_TARGETS.length;
+      const isAr = state.lang === "ar";
+      btn.disabled = isMegaFetching;
+      btn.textContent = isMegaFetching
+        ? (isAr ? "⏳ جاري جلب الأساطير..." : "⏳ Importing Legends...")
+        : (isAr ? `🌟 جلب الأساطير الناقصة (${Math.min(doneCount, total)}/${total})` : `🌟 Import Missing Legends (${Math.min(doneCount, total)}/${total})`);
+    }
+
+    function injectMegaCodexBtn() {
+      const codexView = document.getElementById("viewCodex");
+      const grid = document.getElementById("codexGrid");
+      if (!codexView || !grid || document.getElementById("btnFetchMegaLegends")) return;
+      const btn = document.createElement("button");
+      btn.id = "btnFetchMegaLegends";
+      btn.type = "button";
+      btn.className = "primary-btn full-w";
+      btn.style.cssText = "margin:0 0 10px 0;background:linear-gradient(135deg,#7c3aed,#ec4899);";
+      grid.parentElement.insertBefore(btn, grid);
+      btn.addEventListener("click", () => fetchMegaMissingBatch(true));
+      updateMegaBtnUi();
+    }
+
+    // إعادة تصنيف البطاقات الموجودة فوراً وفق القواعد الجديدة
+    characterCatalog.forEach((c) => { if (c) c.rarity = classifyStrictRarity(c); });
+    cachedRarityPools = null;
+    injectMegaCodexBtn();
+    setTimeout(() => fetchMegaMissingBatch(false), 3500);
+    setInterval(() => fetchMegaMissingBatch(false), 11000);
+  })();
+  /* === التحديث 7 (الجزء 3): بيع البطاقات بالجواهر للمتجر + سوق اللاعبين الحر (Player Market) === */
+  (function initGemSellingAndPlayerMarket() {
+    const SHOP_GEM_PRICES = { N: 1, C: 2, R: 5, S: 12, SR: 25, SSR: 250, UR: 750, SP: 2000 };
+    let marketListings = [];
+    let marketFilter = "ALL";
+    let marketSearch = "";
+    let marketListenersBound = false;
+
+    const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    const getSvTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now());
+
+    function getOwnedSlots(card) {
+      const cap = LIMITED_CAPS[card?.rarity];
+      if (!cap) return [];
+      let arr = Array.isArray(card.serials) ? card.serials.map(Number).filter((n) => n >= 1 && n <= cap) : [];
+      arr = Array.from(new Set(arr));
+      if (!arr.length) arr.push(Math.min(cap, Math.max(1, Number(card.serial) || 1)));
+      return arr.sort((a, b) => a - b);
+    }
+
+    function removeOneCardFromInventory(card, targetSerial = null) {
+      const idx = state.inventory.findIndex((c) => c.uidCard === card.uidCard || Number(c.charId) === Number(card.charId));
+      if (idx === -1) return null;
+      const item = state.inventory[idx];
+      const cap = LIMITED_CAPS[item.rarity];
+
+      if (cap) {
+        const slots = getOwnedSlots(item);
+        const chosenSlot = targetSerial && slots.includes(Number(targetSerial)) ? Number(targetSerial) : slots[slots.length - 1];
+        const remaining = slots.filter((s) => s !== chosenSlot);
+        if (!remaining.length) state.inventory.splice(idx, 1);
+        else {
+          item.serials = remaining; item.serial = remaining[0];
+          item.copies = remaining.length; item.count = remaining.length;
+        }
+        return { ...item, serial: chosenSlot, serials: [chosenSlot], copies: 1, count: 1, maxCopies: cap };
+      }
+
+      const copies = Math.max(1, Number(item.copies || item.count || 1));
+      if (copies > 1) { item.copies = copies - 1; item.count = copies - 1; }
+      else state.inventory.splice(idx, 1);
+      return { ...item, serial: null, maxCopies: null, copies: 1, count: 1 };
+    }
+
+    function addPurchasedCardToInventory(listing) {
+      const cid = Number(listing.charId);
+      const rarity = listing.rarity || "R";
+      const cap = LIMITED_CAPS[rarity] || null;
+      const existing = state.inventory.find((c) => Number(c.charId) === cid);
+
+      if (cap) {
+        const slot = Math.min(cap, Math.max(1, Number(listing.serial) || 1));
+        if (existing) {
+          const slots = getOwnedSlots(existing);
+          if (!slots.includes(slot)) slots.push(slot);
+          slots.sort((a, b) => a - b);
+          existing.serials = slots; existing.serial = slots[0];
+          existing.copies = slots.length; existing.count = slots.length; existing.maxCopies = cap;
+        } else {
+          state.inventory.push({
+            uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            charId: cid, name: listing.name, nativeName: listing.nativeName || "",
+            anime: listing.anime || "Anime Legend", image: listing.image || "",
+            bioEn: listing.bioEn || "", favorites: Number(listing.favorites || 0),
+            rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1, acquiredAt: Date.now()
+          });
+        }
+        const database = getRtDb();
+        if (database && navigator.onLine) {
+          database.ref(`limitedCards/${cid}/owners/${slot}`).set({
+            uid: state.uid, name: state.name, claimedAt: getSvTs(), lastActiveAt: getSvTs()
+          }).catch(() => {});
+        }
+        return;
+      }
+
+      if (existing) {
+        existing.copies = Math.max(1, Number(existing.copies || 1)) + 1;
+        existing.count = existing.copies;
+      } else {
+        state.inventory.push({
+          uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          charId: cid, name: listing.name, nativeName: listing.nativeName || "",
+          anime: listing.anime || "Anime Legend", image: listing.image || "",
+          bioEn: listing.bioEn || "", favorites: Number(listing.favorites || 0),
+          rarity, serial: null, maxCopies: null, copies: 1, count: 1, acquiredAt: Date.now()
+        });
+      }
+    }
+
+    // 1) نافذة بيع البطاقة بالجواهر (للمتجر أو للاعبين بسعر مخصص)
+    function openSellForGemsModal(card) {
+      document.getElementById("sellGemsModal")?.remove();
+      const isAr = state.lang === "ar";
+      const rarity = card.rarity || "N";
+      const isLimited = Boolean(LIMITED_CAPS[rarity]);
+      const shopPrice = SHOP_GEM_PRICES[rarity] || 1;
+      const defaultPlayerPrice = Math.max(10, shopPrice * 2);
+
+      const overlay = document.createElement("div");
+      overlay.id = "sellGemsModal";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "10085";
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:370px;border-color:#38bdf8;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#38bdf8;">💎 ${isAr ? "بيع البطاقة بالجواهر" : "Sell Card for Gems"}</h3>
+            <button type="button" class="mpro-close" id="btnCloseSellGems">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
+            <img src="${card.image}" alt="" style="width:46px;height:60px;object-fit:cover;border-radius:8px;" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:900;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.name}</div>
+              <div style="font-size:0.74rem;color:#94a3b8;">
+                <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
+                ${card.serial ? ` #${card.serial}/${card.maxCopies}` : ` ×${Math.max(1, Number(card.copies || 1))}`}
+              </div>
+            </div>
+          </div>
+
+          <!-- الخيار 1: بيع فوري للمتجر -->
+          <div class="mpro-card" style="border-color:rgba(34,197,94,0.45);">
+            <div style="font-weight:800;font-size:0.84rem;color:#4ade80;margin-bottom:4px;">🏪 ${isAr ? "بيع فوري للمتجر" : "Instant Sell to Shop"}</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
+              ${isAr ? `تحصل فوراً على <b style="color:#fde047;">+${shopPrice} 💎</b>${isLimited ? " وتعود البطاقة للمتجر." : "."}` : `Get <b style="color:#fde047;">+${shopPrice} 💎</b> instantly${isLimited ? " & return card to shop." : "."}`}
+            </div>
+            <button type="button" id="btnInstantSellShop" class="mpro-btn" style="width:100%;padding:9px;">
+              💎 ${isAr ? `بيع للمتجر مقابل +${shopPrice} 💎` : `Sell to Shop (+${shopPrice} 💎)`}
+            </button>
+          </div>
+
+          <!-- الخيار 2: عرض للبيع في سوق اللاعبين بسعر مخصص -->
+          <div class="mpro-card" style="border-color:rgba(251,191,36,0.45);margin-bottom:0;">
+            <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:4px;">🤝 ${isAr ? "بيع للاعبين (سوق اللاعبين)" : "List on Player Market"}</div>
+            <div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:8px;">
+              ${isAr ? "حدّد الثمن الذي تريده بالجواهر؛ عند الشراء تصلك الجواهر تلقائياً." : "Set your custom Gem price; Gems are sent automatically when bought."}
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input id="inpMarketGemPrice" type="number" min="5" max="100000" value="${defaultPlayerPrice}"
+                style="flex:1;padding:9px;border-radius:10px;border:1px solid #38bdf8;background:#020617;color:#fde047;font-weight:900;font-size:0.95rem;text-align:center;" />
+              <button type="button" id="btnListPlayerMarket" class="primary-btn" style="padding:9px 14px;font-size:0.82rem;white-space:nowrap;">
+                🏪 ${isAr ? "عرض في السوق" : "List Now"}
+              </button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+              ${[50, 250, 1000, 3000].map((v) => `<button type="button" data-mp="${v}" style="padding:5px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.72rem;font-weight:800;cursor:pointer;">${v} 💎</button>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseSellGems").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelectorAll("[data-mp]").forEach((b) => {
+        b.onclick = () => { overlay.querySelector("#inpMarketGemPrice").value = b.dataset.mp; };
+      });
+
+      // بيع فوري للمتجر
+      overlay.querySelector("#btnInstantSellShop").onclick = async () => {
+        const removed = removeOneCardFromInventory(card, card.serial);
+        if (!removed) return overlay.remove();
+
+        if (LIMITED_CAPS[removed.rarity] && removed.serial) {
+          const database = getRtDb();
+          if (database && navigator.onLine) {
+            const ref = database.ref(`limitedCards/${removed.charId}/owners/${removed.serial}`);
+            const snap = await ref.get().catch(() => null);
+            if (snap && snap.exists() && snap.val()?.uid === state.uid) await ref.remove().catch(() => {});
+          }
+          if (limitedRegistry[removed.charId]?.owners?.[removed.serial]?.uid === state.uid) {
+            delete limitedRegistry[removed.charId].owners[removed.serial];
+          }
+        }
+
+        state.gems = Number(state.gems || 0) + shopPrice;
+        pushInboxLog(`🏪 ${removed.name}: +${shopPrice} 💎`);
+        flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+        document.getElementById("cardModal")?.classList.add("hidden");
+        overlay.remove();
+        if (typeof playSfx === "function") playSfx("win");
+        showToast(isAr ? `💎 تم البيع للمتجر بنجاح! (+${shopPrice} 💎)` : `💎 Sold to Shop! (+${shopPrice} 💎)`);
+      };
+
+      // عرض في سوق اللاعبين
+      overlay.querySelector("#btnListPlayerMarket").onclick = async () => {
+        const database = getRtDb();
+        if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+        const price = Math.floor(Number(overlay.querySelector("#inpMarketGemPrice").value || 0));
+        if (!Number.isFinite(price) || price < 5 || price > 100000) {
+          return showToast(isAr ? "⚠️ حدّد سعراً بين 5 و 100,000 جوهرة" : "⚠️ Set a price between 5 and 100,000 Gems");
+        }
+
+        const removed = removeOneCardFromInventory(card, card.serial);
+        if (!removed) return overlay.remove();
+
+        const listingId = "mkt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        try {
+          await database.ref(`playerMarket/listings/${listingId}`).set({
+            id: listingId, sellerUid: state.uid, sellerName: state.name || "Player",
+            priceGems: price, charId: Number(removed.charId || removed.id),
+            name: removed.name, nativeName: removed.nativeName || "",
+            anime: removed.anime || "Anime Legend", image: removed.image || "",
+            bioEn: removed.bioEn || "", favorites: Number(removed.favorites || 0),
+            rarity: removed.rarity, serial: removed.serial || null, maxCopies: removed.maxCopies || null,
+            status: "active", createdAt: getSvTs()
+          });
+          pushInboxLog(`🏪 ${removed.name} → ${price} 💎`);
+          flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+          document.getElementById("cardModal")?.classList.add("hidden");
+          overlay.remove();
+          if (typeof playSfx === "function") playSfx("win");
+          showToast(isAr ? `✅ تم عرض ${removed.name} في سوق اللاعبين بـ ${price} 💎` : `✅ Listed ${removed.name} for ${price} 💎`);
+        } catch (_) {
+          addPurchasedCardToInventory(removed);
+          flushSaveNow();
+          showToast("⚠️ Error listing card");
+        }
+      };
+    }
+
+    // 2) نافذة سوق اللاعبين (Player Market)
+    function openPlayerMarketModal() {
+      document.getElementById("playerMarketModal")?.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "playerMarketModal";
+      overlay.className = "mpro-overlay";
+      document.body.appendChild(overlay);
+      renderMarketModalBody();
+    }
+
+    function renderMarketModalBody() {
+      const overlay = document.getElementById("playerMarketModal");
+      if (!overlay) return;
+      const isAr = state.lang === "ar";
+      const q = marketSearch.trim().toLowerCase();
+
+      const filtered = marketListings
+        .filter((l) => l && l.status === "active")
+        .filter((l) => {
+          if (marketFilter === "MINE") return l.sellerUid === state.uid;
+          if (marketFilter !== "ALL" && l.rarity !== marketFilter) return false;
+          if (q && !String(l.name || "").toLowerCase().includes(q) && !String(l.anime || "").toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+      const filters = ["ALL", "MINE", "SP", "UR", "SSR", "SR", "S", "R", "C", "N"];
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:450px;border-color:#fbbf24;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">🏪 ${isAr ? "سوق اللاعبين (بيع وشراء بالجواهر)" : "Player Market (Gems)"}</h3>
+            <button type="button" class="mpro-close" id="btnCloseMkt">✕</button>
+          </div>
+          <input id="inpMktSearch" type="search" value="${marketSearch}" placeholder="${isAr ? "🔍 ابحث عن بطاقة..." : "🔍 Search cards..."}"
+            style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;margin-bottom:8px;" />
+          <div class="mpro-tabs">
+            ${filters.map((f) => `
+              <button type="button" class="mpro-tab${marketFilter === f ? " active" : ""}" data-mf="${f}">
+                ${f === "ALL" ? (isAr ? "الكل" : "All") : f === "MINE" ? (isAr ? "عروضي" : "Mine") : f}
+              </button>
+            `).join("")}
+          </div>
+          <div class="mpro-scroll" id="mktListContainer">
+            ${
+              !navigator.onLine
+                ? `<p class="muted-text" style="text-align:center;padding:24px;">📡 Offline</p>`
+                : !filtered.length
+                ? `<p class="muted-text" style="text-align:center;padding:24px;">${isAr ? "لا توجد عروض حالياً — اعرض بطاقاتك من (بطاقاتي) لتظهر هنا!" : "No listings yet — sell cards from My Cards!"}</p>`
+                : filtered.map((l) => {
+                    const isMine = l.sellerUid === state.uid;
+                    const fb = makeFallbackSvg(l.name, l.rarity);
+                    return `
+                      <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
+                        <img src="${l.image}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
+                        <div style="flex:1;min-width:0;">
+                          <div style="display:flex;align-items:center;gap:5px;">
+                            <span class="card-rarity-pill r-${l.rarity}" style="margin:0;font-size:0.65rem;">${l.rarity}</span>
+                            <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
+                          </div>
+                          <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
+                            👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
+                          </div>
+                          <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
+                        </div>
+                        ${
+                          isMine
+                            ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${l.id}">${isAr ? "سحب" : "Cancel"}</button>`
+                            : `<button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${isAr ? "شراء" : "Buy"}</button>`
+                        }
+                      </div>
+                    `;
+                  }).join("")
+            }
+          </div>
+        </div>
+      `;
+
+      overlay.querySelector("#btnCloseMkt").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelector("#inpMktSearch").addEventListener("input", (e) => {
+        marketSearch = e.target.value;
+        renderMarketModalBody();
+      });
+      overlay.querySelectorAll("[data-mf]").forEach((b) => {
+        b.onclick = () => { marketFilter = b.dataset.mf; renderMarketModalBody(); };
+      });
+
+      // شراء بطاقة من السوق (معاملة ذرية في Firebase)
+      overlay.querySelectorAll("[data-mkt-buy]").forEach((b) => {
+        b.onclick = () => {
+          const item = marketListings.find((x) => x.id === b.dataset.mktBuy);
+          const database = getRtDb();
+          if (!item || !database || !navigator.onLine) return;
+          const cost = Number(item.priceGems || 0);
+          if (state.gems < cost) return showToast(t("msg_no_gems"));
+
+          b.disabled = true;
+          database.ref(`playerMarket/listings/${item.id}`).transaction(
+            (cur) => {
+              if (!cur || cur.status !== "active") return;
+              return { ...cur, status: "sold", buyerUid: state.uid, buyerName: state.name || "Player", soldAt: getSvTs() };
+            },
+            async (err, committed) => {
+              if (err || !committed) {
+                showToast(isAr ? "⚠️ تم شراء هذه البطاقة بالفعل!" : "⚠️ Already sold!");
+                return;
+              }
+              state.gems -= cost;
+              addPurchasedCardToInventory(item);
+              await database.ref(`playerMarket/payouts/${item.sellerUid}/${item.id}`).set({
+                gems: cost, buyerName: state.name || "Player", cardName: item.name, rarity: item.rarity, claimed: false, at: getSvTs()
+              }).catch(() => {});
+              pushInboxLog(`🛒 ${item.name} (-${cost} 💎)`);
+              flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+              if (typeof playSfx === "function") playSfx("summon");
+              showToast(isAr ? `🎉 اشتريت ${item.name} بنجاح!` : `🎉 Bought ${item.name}!`);
+            }
+          );
+        };
+      });
+
+      // سحب عرضي من السوق
+      overlay.querySelectorAll("[data-mkt-cancel]").forEach((b) => {
+        b.onclick = () => {
+          const item = marketListings.find((x) => x.id === b.dataset.mktCancel);
+          const database = getRtDb();
+          if (!item || !database || !navigator.onLine) return;
+          b.disabled = true;
+          database.ref(`playerMarket/listings/${item.id}`).transaction(
+            (cur) => {
+              if (!cur || cur.status !== "active" || cur.sellerUid !== state.uid) return;
+              return { ...cur, status: "cancelled" };
+            },
+            (err, committed) => {
+              if (err || !committed) return;
+              addPurchasedCardToInventory(item);
+              flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+              showToast(isAr ? "↩️ تم سحب البطاقة وإرجاعها لمخزونك" : "↩️ Listing cancelled & card returned");
+            }
+          );
+        };
+      });
+    }
+
+    // 3) إضافة زر "بيع بالجواهر / سوق اللاعبين" داخل تفاصيل أي بطاقة مملوكة
+    const prevDossierMkt = openCardDossierModal;
+    openCardDossierModal = async function (cardOrChar, isOwnedCard = false) {
+      const p = prevDossierMkt.apply(this, arguments);
+      const cid = Number(cardOrChar?.charId || cardOrChar?.id);
+      const owned = isOwnedCard ? cardOrChar : state.inventory.find((c) => Number(c.charId || c.id) === cid);
+      const body = document.getElementById("cardModalBody");
+      if (body && owned && !document.getElementById("btnOpenSellGems")) {
+        const btn = document.createElement("button");
+        btn.id = "btnOpenSellGems";
+        btn.type = "button";
+        btn.className = "primary-btn full-w";
+        btn.style.cssText = "margin-top:8px;background:linear-gradient(135deg,#0284c7,#2563eb);";
+        btn.textContent = state.lang === "ar" ? "💎 بيع بالجواهر / عرض في سوق اللاعبين" : "💎 Sell for Gems / Player Market";
+        btn.onclick = () => openSellForGemsModal(owned);
+        body.appendChild(btn);
+      }
+      return p;
+    };
+
+    // 4) إضافة زر دخول سريع لـ "سوق اللاعبين" داخل المتجر
+    function injectMarketBtnInShop() {
+      const grid = document.getElementById("shopPacksGrid");
+      if (!grid || !grid.parentElement || document.getElementById("btnOpenPlayerMarketShop")) return;
+      const btn = document.createElement("button");
+      btn.id = "btnOpenPlayerMarketShop";
+      btn.type = "button";
+      btn.className = "primary-btn full-w";
+      btn.style.cssText = "margin:0 0 12px 0;background:linear-gradient(135deg,#f59e0b,#d97706);";
+      btn.textContent = state.lang === "ar" ? "🏪 سوق اللاعبين (شراء وبيع البطاقات بالجواهر)" : "🏪 Player Market (Buy & Sell Cards with Gems)";
+      btn.onclick = openPlayerMarketModal;
+      grid.parentElement.insertBefore(btn, grid);
+    }
+
+    const prevShopMkt = renderShop;
+    renderShop = function () {
+      prevShopMkt.apply(this, arguments);
+      injectMarketBtnInShop();
+    };
+
+    // 5) ميزة إضافية للألبومات: الضغط على أي ألبوم يعرض الشخصيات المملوكة والناقصة فيه
+    const prevHubAlbums = renderHubAlbums;
+    renderHubAlbums = function (body, redraw) {
+      prevHubAlbums.apply(this, arguments);
+      if (!body) return;
+      body.querySelectorAll(".mpro-card").forEach((cardEl) => {
+        const claimBtn = cardEl.querySelector("[data-alclaim]");
+        if (!claimBtn) return;
+        const animeName = decodeURIComponent(claimBtn.dataset.alclaim);
+        cardEl.style.cursor = "pointer";
+        cardEl.addEventListener("click", (ev) => {
+          if (ev.target.closest("button")) return;
+          const ownedSet = new Set(state.inventory.map((c) => Number(c.charId || c.id)));
+          const chars = Array.from(characterCatalog.values()).filter((c) => String(c.anime || "").trim() === animeName);
+          const pop = document.createElement("div");
+          pop.className = "mpro-overlay";
+          pop.style.zIndex = "10088";
+          pop.innerHTML = `
+            <div class="mpro-box" style="max-width:390px;">
+              <div class="mpro-head">
+                <h3 style="margin:0;font-size:0.95rem;color:#fbbf24;">📚 ${animeName}</h3>
+                <button type="button" class="mpro-close" id="btnCloseAlPrev">✕</button>
+              </div>
+              <div class="mpro-scroll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+                ${chars.map((c) => {
+                  const has = ownedSet.has(Number(c.id));
+                  return `<div style="text-align:center;opacity:${has ? "1" : "0.4"};border:1px solid ${has ? "#22c55e" : "#334155"};border-radius:10px;overflow:hidden;background:#1e293b;">
+                    <img src="${c.image}" alt="" style="width:100%;height:82px;object-fit:cover;display:block;" />
+                    <div style="font-size:0.68rem;padding:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${has ? "✅ " : "🔒 "}${c.name}</div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+          document.body.appendChild(pop);
+          pop.querySelector("#btnCloseAlPrev").onclick = () => pop.remove();
+          pop.onclick = (e) => { if (e.target === pop) pop.remove(); };
+        });
+      });
+    };
+
+    // 6) تشغيل مستمعي سوق اللاعبين + استلام أرباح الجواهر تلقائياً
+    function bindMarketFirebase() {
+      if (marketListenersBound) return;
+      const database = getRtDb();
+      if (!database || !navigator.onLine) return;
+      marketListenersBound = true;
+
+      database.ref("playerMarket/listings").on("value", (snap) => {
+        marketListings = Object.values(snap.val() || {}).filter((x) => x && x.status === "active");
+        if (document.getElementById("playerMarketModal")) renderMarketModalBody();
+      });
+
+      database.ref(`playerMarket/payouts/${state.uid}`).on("value", (snap) => {
+        if (!snap.exists()) return;
+        Object.entries(snap.val() || {}).forEach(([pid, pay]) => {
+          if (!pay || pay.claimed === true) return;
+          database.ref(`playerMarket/payouts/${state.uid}/${pid}/claimed`).transaction(
+            (cur) => { if (cur === true) return; return true; },
+            (err, committed) => {
+              if (err || !committed) return;
+              const g = Number(pay.gems || 0);
+              state.gems = Number(state.gems || 0) + g;
+              pushInboxLog(`💰 ${pay.buyerName} → ${pay.cardName}: +${g} 💎`);
+              flushSaveNow(); updateHud();
+              if (typeof playSfx === "function") playSfx("win");
+              showToast(
+                state.lang === "ar"
+                  ? `💰 اشترى ${pay.buyerName} بطاقتك ${pay.cardName} مقابل +${g} 💎!`
+                  : `💰 ${pay.buyerName} bought your ${pay.cardName} for +${g} 💎!`
+              );
+            }
+          );
+        });
+      });
+    }
+
+    injectMarketBtnInShop();
+    bindMarketFirebase();
+    window.addEventListener("online", bindMarketFirebase);
+  })();
 
 })();
 
