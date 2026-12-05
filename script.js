@@ -10958,6 +10958,852 @@ function classifyStrictRarity(ch) {
     bindMarketFirebase();
     window.addEventListener("online", bindMarketFirebase);
   })();
+  /* === التحديث 8 (الجزء 1): فتح البيع المتعدد لـ SSR/UR بالجواهر + إنصاف الشخصيات المظلومة === */
+  (function initBulkSellRaresAndFairUpgrades() {
+    const BULK_GEM_PRICES = { SSR: 250, UR: 750 };
+    const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+
+    let bulkModeV2 = false;
+    const selSetV2 = new Set();
+
+    const BL = {
+      ar: {
+        favChip: "⭐ المفضلة", bulkBtn: "💰 بيع متعدد", bulkExit: "✕ إنهاء التحديد",
+        selected: "المحدد", cards: "بطاقة", copies: "نسخة", selVisible: "☑️ تحديد الظاهر",
+        clearSel: "مسح التحديد", sellNow: "💰 بيع المحدد",
+        protectedSp: "👑 بطاقات SP محمية في البيع المتعدد (يمكن بيعها من ملفها)",
+        protectedFav: "⭐ أزل البطاقة من المفضلة أولاً لبيعها",
+        pickFirst: "⚠️ حدّد بطاقة واحدة على الأقل للبيع",
+        confirmTitle: "💰 تأكيد البيع المتعدد",
+        confirmDesc: "هل تريد بيع البطاقات المحددة نهائياً (مع إرجاع بطاقات SSR/UR للمتجر) مقابل:",
+        confirmBtn: "✅ تأكيد البيع", cancelBtn: "إلغاء",
+        soldDone: "✅ تم البيع بنجاح:", noFavs: "لا توجد بطاقات في المفضلة بعد!",
+        noSellable: "لا توجد بطاقات قابلة للبيع في العرض الحالي."
+      },
+      en: {
+        favChip: "⭐ Favorites", bulkBtn: "💰 Bulk Sell", bulkExit: "✕ Done",
+        selected: "Selected", cards: "cards", copies: "copies", selVisible: "☑️ Select Visible",
+        clearSel: "Clear", sellNow: "💰 Sell Selected",
+        protectedSp: "👑 SP cards are protected in Bulk Sell",
+        protectedFav: "⭐ Unfavorite this card first to sell it",
+        pickFirst: "⚠️ Select at least one card to sell",
+        confirmTitle: "💰 Confirm Bulk Sale",
+        confirmDesc: "Permanently sell selected cards (SSR/UR slots return to shop) for:",
+        confirmBtn: "✅ Confirm Sale", cancelBtn: "Cancel",
+        soldDone: "✅ Sold successfully:", noFavs: "No favorite cards yet!",
+        noSellable: "No sellable cards in current view."
+      },
+      fr: {
+        favChip: "⭐ Favoris", bulkBtn: "💰 Vente multiple", bulkExit: "✕ Fermer",
+        selected: "Sélection", cards: "cartes", copies: "copies", selVisible: "☑️ Tout sélectionner",
+        clearSel: "Effacer", sellNow: "💰 Vendre",
+        protectedSp: "👑 Les cartes SP sont protégées",
+        protectedFav: "⭐ Retire d'abord des favoris",
+        pickFirst: "⚠️ Sélectionne au moins une carte",
+        confirmTitle: "💰 Confirmer la vente",
+        confirmDesc: "Vendre définitivement les cartes sélectionnées pour :",
+        confirmBtn: "✅ Confirmer", cancelBtn: "Annuler",
+        soldDone: "✅ Vendues :", noFavs: "Aucun favori !",
+        noSellable: "Aucune carte vendable affichée."
+      },
+      ja: {
+        favChip: "⭐ お気に入り", bulkBtn: "💰 一括売却", bulkExit: "✕ 終了",
+        selected: "選択中", cards: "種", copies: "枚", selVisible: "☑️ 表示分を選択",
+        clearSel: "解除", sellNow: "💰 選択を売却",
+        protectedSp: "👑 SPカードは保護されています",
+        protectedFav: "⭐ 先にお気に入りを解除してください",
+        pickFirst: "⚠️ カードを選択してください",
+        confirmTitle: "💰 一括売却の確認",
+        confirmDesc: "選択したカードを売却して以下を獲得します：",
+        confirmBtn: "✅ 売却する", cancelBtn: "キャンセル",
+        soldDone: "✅ 売却完了：", noFavs: "お気に入りはまだありません！",
+        noSellable: "売却可能なカードがありません。"
+      }
+    };
+    const btx = (k) => (BL[state?.lang] || BL.ar)[k] || BL.ar[k] || k;
+
+    function getFavMap() {
+      if (!state.favorites || typeof state.favorites !== "object" || Array.isArray(state.favorites)) state.favorites = {};
+      return state.favorites;
+    }
+    const favKeyOf = (c) => String(c?.charId || c?.id || c?.name || "");
+    const selKeyOf = (c) => String(c?.uidCard || c?.charId || c?.id || "");
+    const isFavCard = (c) => Boolean(favKeyOf(c) && getFavMap()[favKeyOf(c)]);
+
+    function getSlotsOfCard(card) {
+      const cap = LIMITED_CAPS[card?.rarity];
+      if (!cap) return [];
+      let arr = Array.isArray(card.serials) ? card.serials.map(Number).filter((n) => n >= 1 && n <= cap) : [];
+      arr = Array.from(new Set(arr));
+      if (!arr.length && card.serial) arr.push(Math.min(cap, Math.max(1, Number(card.serial) || 1)));
+      const exp = Math.min(cap, Math.max(1, Number(card.copies || card.count || arr.length || 1)));
+      for (let s = 1; s <= cap && arr.length < exp; s++) if (!arr.includes(s)) arr.push(s);
+      return arr.sort((a, b) => a - b);
+    }
+
+    function calcBulkTotalsV2() {
+      let cardsCount = 0, totalCopies = 0, totalGold = 0, totalDust = 0, totalGems = 0;
+      for (let i = 0; i < state.inventory.length; i++) {
+        const c = state.inventory[i];
+        const sk = selKeyOf(c);
+        if (!selSetV2.has(sk)) continue;
+        if (c.rarity === "SP" || isFavCard(c)) { selSetV2.delete(sk); continue; }
+
+        if (c.rarity === "SSR" || c.rarity === "UR") {
+          const slots = getSlotsOfCard(c);
+          const cnt = Math.max(1, slots.length);
+          cardsCount++;
+          totalCopies += cnt;
+          totalGems += cnt * (BULK_GEM_PRICES[c.rarity] || 250);
+        } else {
+          const cnt = Math.max(1, Number(c.copies || c.count || 1));
+          cardsCount++;
+          totalCopies += cnt;
+          totalGold += cnt * (RANK_POWER[c.rarity] || 1) * 18;
+          totalDust += cnt * (RECYCLE_DUST_VALUE[c.rarity] || 5);
+        }
+      }
+      return { cardsCount, totalCopies, totalGold, totalDust, totalGems };
+    }
+
+    async function executeBulkSellV2() {
+      const totals = calcBulkTotalsV2();
+      if (totals.cardsCount === 0) return;
+      const database = getRtDb();
+      const slotsToRelease = [];
+
+      state.inventory = state.inventory.filter((c) => {
+        const sk = selKeyOf(c);
+        if (!selSetV2.has(sk)) return true;
+        if (c.rarity === "SP" || isFavCard(c)) return true;
+        if (c.rarity === "SSR" || c.rarity === "UR") {
+          getSlotsOfCard(c).forEach((s) => slotsToRelease.push({ charId: Number(c.charId || c.id), slot: s }));
+        }
+        return false;
+      });
+
+      // تحرير خانات SSR و UR المباعة من السيرفر ومن السجل المحلي
+      for (let i = 0; i < slotsToRelease.length; i++) {
+        const { charId, slot } = slotsToRelease[i];
+        if (limitedRegistry[charId]?.owners?.[slot]?.uid === state.uid) {
+          delete limitedRegistry[charId].owners[slot];
+        }
+        if (database && navigator.onLine && charId && slot) {
+          const ref = database.ref(`limitedCards/${charId}/owners/${slot}`);
+          ref.get().then((snap) => {
+            if (snap.exists() && snap.val()?.uid === state.uid) ref.remove().catch(() => {});
+          }).catch(() => {});
+        }
+      }
+
+      state.gold = Number(state.gold || 0) + totals.totalGold;
+      state.dust = Number(state.dust || 0) + totals.totalDust;
+      state.gems = Number(state.gems || 0) + totals.totalGems;
+      selSetV2.clear();
+      bulkModeV2 = false;
+
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      renderCodex();
+      renderShop();
+      if (typeof playSfx === "function") playSfx("win");
+
+      const parts = [];
+      if (totals.totalGems > 0) parts.push(`+${fmtCompact(totals.totalGems)} 💎`);
+      if (totals.totalGold > 0) parts.push(`+${fmtCompact(totals.totalGold)} 🪙`);
+      if (totals.totalDust > 0) parts.push(`+${fmtCompact(totals.totalDust)} ✨`);
+      showToast(`${btx("soldDone")} ${parts.join(" | ")}`);
+    }
+
+    function openBulkConfirmV2() {
+      const totals = calcBulkTotalsV2();
+      if (totals.cardsCount === 0) return showToast(btx("pickFirst"));
+      document.getElementById("bulkSellConfirmModal")?.remove();
+
+      const overlay = document.createElement("div");
+      overlay.id = "bulkSellConfirmModal";
+      overlay.className = "mpro-overlay";
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:360px;border-color:#f59e0b;text-align:center;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">${btx("confirmTitle")}</h3>
+            <button type="button" class="mpro-close" id="btnCloseBulkV2">✕</button>
+          </div>
+          <p style="font-size:0.82rem;color:#cbd5e1;margin:6px 0 10px;line-height:1.5;">
+            ${btx("confirmDesc")}<br/>
+            <b style="color:#fff;">${totals.cardsCount} ${btx("cards")} (${totals.totalCopies} ${btx("copies")})</b>
+          </p>
+          <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:10px;border-radius:12px;background:#1e293b;margin-bottom:14px;font-size:0.98rem;font-weight:900;">
+            ${totals.totalGems > 0 ? `<span style="color:#38bdf8;">+${fmtCompact(totals.totalGems)} 💎</span>` : ""}
+            ${totals.totalGold > 0 ? `<span style="color:#fbbf24;">+${fmtCompact(totals.totalGold)} 🪙</span>` : ""}
+            ${totals.totalDust > 0 ? `<span style="color:#a5f3fc;">+${fmtCompact(totals.totalDust)} ✨</span>` : ""}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+            <button type="button" id="btnCancelBulkV2" class="secondary-btn">${btx("cancelBtn")}</button>
+            <button type="button" id="btnGoBulkV2" class="mpro-btn" style="padding:10px;">${btx("confirmBtn")}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseBulkV2").onclick = () => overlay.remove();
+      overlay.querySelector("#btnCancelBulkV2").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelector("#btnGoBulkV2").onclick = () => { overlay.remove(); executeBulkSellV2(); };
+    }
+
+    function renderBulkControlsV2(visibleCards) {
+      const toolsBar = document.getElementById("invProToolsBar");
+      const grid = document.getElementById("invGrid");
+      if (!toolsBar || !grid) return;
+
+      const oldBtn = document.getElementById("btnToggleBulkSell");
+      if (oldBtn && !oldBtn.dataset.v2) oldBtn.remove();
+
+      let toggleBtn = document.getElementById("btnToggleBulkSell");
+      if (!toggleBtn) {
+        toggleBtn = document.createElement("button");
+        toggleBtn.id = "btnToggleBulkSell";
+        toggleBtn.dataset.v2 = "1";
+        toggleBtn.type = "button";
+        toolsBar.appendChild(toggleBtn);
+        toggleBtn.addEventListener("click", () => {
+          bulkModeV2 = !bulkModeV2;
+          if (!bulkModeV2) selSetV2.clear();
+          if (typeof playSfx === "function") playSfx("click");
+          renderInventory(false);
+        });
+      }
+      toggleBtn.className = "inv-bulk-btn" + (bulkModeV2 ? " active" : "");
+      toggleBtn.textContent = bulkModeV2 ? btx("bulkExit") : btx("bulkBtn");
+
+      let bar = document.getElementById("bulkSellBar");
+      if (!bulkModeV2) { bar?.remove(); return; }
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "bulkSellBar";
+        bar.className = "bulk-sell-bar";
+        grid.parentElement.insertBefore(bar, grid);
+      }
+
+      const totals = calcBulkTotalsV2();
+      bar.innerHTML = `
+        <div class="bulk-sell-top">
+          <span>${btx("selected")}: <b style="color:#4ade80;">${totals.cardsCount}</b> ${btx("cards")} (${totals.totalCopies} ${btx("copies")})</span>
+          <span style="font-weight:900;direction:ltr;">
+            ${totals.totalGems > 0 ? `<span style="color:#38bdf8;">+${fmtCompact(totals.totalGems)} 💎</span> • ` : ""}
+            <span style="color:#fbbf24;">+${fmtCompact(totals.totalGold)} 🪙</span> •
+            <span style="color:#7dd3fc;">+${fmtCompact(totals.totalDust)} ✨</span>
+          </span>
+        </div>
+        <div class="bulk-sell-actions">
+          <button type="button" id="btnBulkSelVisV2">${btx("selVisible")}</button>
+          <button type="button" id="btnBulkClrV2">${btx("clearSel")}</button>
+          <button type="button" id="btnBulkExecV2" class="btn-bulk-go" ${totals.cardsCount === 0 ? "disabled" : ""}>${btx("sellNow")}</button>
+        </div>
+      `;
+
+      bar.querySelector("#btnBulkSelVisV2").onclick = () => {
+        let added = 0;
+        visibleCards.forEach((c) => {
+          if (c.rarity !== "SP" && !isFavCard(c)) { selSetV2.add(selKeyOf(c)); added++; }
+        });
+        if (added === 0) showToast(btx("noSellable"));
+        if (typeof playSfx === "function") playSfx("click");
+        renderInventory(false);
+      };
+      bar.querySelector("#btnBulkClrV2").onclick = () => {
+        selSetV2.clear();
+        if (typeof playSfx === "function") playSfx("click");
+        renderInventory(false);
+      };
+      bar.querySelector("#btnBulkExecV2").onclick = openBulkConfirmV2;
+    }
+
+    function updateFavChipCount() {
+      const chip = document.getElementById("chipInvFav");
+      if (!chip) return;
+      const favs = getFavMap();
+      let n = 0;
+      for (let i = 0; i < state.inventory.length; i++) if (favs[favKeyOf(state.inventory[i])]) n++;
+      chip.textContent = `${btx("favChip")} (${n})`;
+      chip.classList.toggle("active", invFilterRarity === "FAV");
+    }
+
+    // ترقية renderInventory لدعم البيع المتعدد لـ SSR و UR معاً
+    renderInventory = function (resetLimit = false) {
+      if (resetLimit) invRenderLimit = 30;
+      const grid = document.getElementById("invGrid");
+      const loadMoreBox = document.getElementById("invLoadMoreBox");
+      if (!grid) return;
+
+      ensureInvToolsUi();
+      updateFavChipCount();
+
+      const sorted = [...state.inventory].sort((a, b) => {
+        if (invSortMode === "newest") return Number(b.acquiredAt || 0) - Number(a.acquiredAt || 0);
+        if (invSortMode === "copies") return Number(b.copies || 1) - Number(a.copies || 1);
+        if (invSortMode === "pop") return Number(b.favorites || 0) - Number(a.favorites || 0);
+        if (invSortMode === "anime") return String(a.anime || "").localeCompare(String(b.anime || ""));
+        return (RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0) || (Number(b.favorites || 0) - Number(a.favorites || 0));
+      });
+
+      const q = invSearchQuery.trim().toLowerCase();
+      const filtered = sorted.filter((c) => {
+        const matchR = invFilterRarity === "ALL" ? true : invFilterRarity === "FAV" ? isFavCard(c) : c.rarity === invFilterRarity;
+        return matchR && (!q || String(c.name || "").toLowerCase().includes(q) || String(c.anime || "").toLowerCase().includes(q));
+      });
+
+      const slice = filtered.slice(0, invRenderLimit);
+      renderBulkControlsV2(slice);
+
+      grid.innerHTML = "";
+      if (!slice.length) {
+        grid.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">${invFilterRarity === "FAV" ? btx("noFavs") : t("msg_no_cards")}</p>`;
+        loadMoreBox?.classList.add("hidden");
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      slice.forEach((card) => {
+        const fav = isFavCard(card);
+        const isSp = card.rarity === "SP";
+        const sk = selKeyOf(card);
+        const isLocked = bulkModeV2 && (isSp || fav);
+        const isSelected = bulkModeV2 && !isLocked && selSetV2.has(sk);
+
+        const cap = LIMITED_CAPS[card.rarity];
+        const slots = cap ? getSlotsOfCard(card) : [];
+        const copies = cap ? Math.max(1, slots.length) : Math.max(1, Number(card.copies || card.count || 1));
+        const serialHtml = cap
+          ? `<span class="serial-tag">${copies > 1 ? `${copies}/${cap}` : `#${card.serial || 1}/${cap}`}</span>`
+          : "";
+        const copyHtml = copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
+        const fb = makeFallbackSvg(card.name, card.rarity);
+        const selBadgeHtml = bulkModeV2
+          ? `<span class="inv-sel-badge">${isLocked ? (fav ? "⭐" : "🔒") : isSelected ? "✓" : ""}</span>`
+          : "";
+
+        const div = document.createElement("div");
+        div.className = "inv-card" + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
+        div.innerHTML = `
+          <img src="${card.image}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
+          <div class="inv-card-top">
+            <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
+            ${serialHtml}
+          </div>
+          ${selBadgeHtml}
+          <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
+          ${copyHtml}
+          <div class="inv-card-name">${card.name}</div>
+        `;
+
+        div.querySelector(".inv-fav-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const map = getFavMap();
+          const fk = favKeyOf(card);
+          if (map[fk]) delete map[fk];
+          else { map[fk] = true; selSetV2.delete(sk); }
+          if (typeof playSfx === "function") playSfx("click");
+          flushSaveNow();
+          renderInventory(false);
+        });
+
+        div.addEventListener("click", () => {
+          if (!bulkModeV2) return openCardDossierModal(card, true);
+          if (isSp) return showToast(btx("protectedSp"));
+          if (fav) return showToast(btx("protectedFav"));
+          if (selSetV2.has(sk)) selSetV2.delete(sk);
+          else selSetV2.add(sk);
+          if (typeof playSfx === "function") playSfx("click");
+          renderInventory(false);
+        });
+
+        frag.appendChild(div);
+      });
+
+      grid.appendChild(frag);
+      loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
+    };
+
+    /* -------------------------------------------------------
+       إنصاف الشخصيات المظلومة التي ظهرت في الصور وتصحيح أسماء AniList
+    ------------------------------------------------------- */
+    function normF(s) {
+      return String(s || "").trim().toLowerCase()
+        .replace(/ou/g, "o").replace(/uu/g, "u").replace(/[-'’.,]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    const FAIR_PATCH_V8 = [
+      // === SP ===
+      { names: ["zeno", "zen oh", "zenou", "zen ou", "zeno sama", "omni king"], anime: /dragon ball/i, rarity: "SP" },
+      { names: ["dragon", "monkey d dragon"], anime: /one piece/i, rarity: "SP" },
+
+      // === UR ===
+      { names: ["boros", "boros sama", "lord boros"], anime: /one[- ]?punch/i, rarity: "UR" },
+      { names: ["tatsuya shiba", "shiba tatsuya"], anime: /mahouka|irregular/i, rarity: "UR" },
+      { names: ["dae wi han", "han dae wi", "daewi han", "han daewi"], anime: /god of high/i, rarity: "UR" },
+      { names: ["gong ja kim", "kim gong ja", "gongja kim"], anime: /suicide|revival|hunter/i, rarity: "UR" },
+      { names: ["jung hyeok yu", "yu jung hyeok", "yoo joonghyuk", "joonghyuk yoo"], anime: /omniscient/i, rarity: "UR" },
+      { names: ["mu won jin", "jin mu won", "muwon jin"], anime: /northern blade|bukgeom/i, rarity: "UR" },
+      { names: ["li nie", "nie li"], anime: /demons and gods|yaoshenji/i, rarity: "UR" },
+      { names: ["kenshin himura", "himura kenshin"], anime: /kenshin/i, rarity: "UR" },
+      { names: ["ragna"], anime: /ragna crimson/i, rarity: "UR" },
+      { names: ["shiki granbell", "granbell shiki"], anime: /edens zero/i, rarity: "UR" },
+      { names: ["sonic the hedgehog", "sonic"], anime: /sonic/i, rarity: "UR" },
+
+      // === SSR ===
+      { names: ["jinzouningen 18 gou", "jinzouningen 18", "android 18", "18 gou", "no 18"], anime: /dragon ball/i, rarity: "SSR" },
+      { names: ["jinzouningen 17 gou", "jinzouningen 17", "android 17", "17 gou", "no 17"], anime: /dragon ball/i, rarity: "SSR" },
+      { names: ["elizabeth liones", "liones elizabeth"], anime: /nanatsu|seven deadly/i, rarity: "SSR" },
+      { names: ["lloyd frontera", "frontera lloyd"], anime: /estate developer|yeongji/i, rarity: "SSR" },
+      { names: ["jong in choi", "choi jong in", "choi jongin"], anime: /solo leveling|ore dake/i, rarity: "SSR" },
+      { names: ["yun ho baek", "baek yun ho", "baek yoonho", "yoonho baek"], anime: /solo leveling|ore dake/i, rarity: "SSR" },
+      { names: ["hee won jung", "jung hee won", "heewon jung"], anime: /omniscient/i, rarity: "SSR" },
+      { names: ["ju heon seo", "seo ju heon", "joo heon seo"], anime: /tomb raider|dogul/i, rarity: "SSR" },
+      { names: ["makarov dreyar", "dreyar makarov"], anime: /fairy tail/i, rarity: "SSR" },
+      { names: ["monte cristo hakushaku", "edmond dantes", "count of monte cristo"], anime: /gankutsuou|monte cristo|fate/i, rarity: "SSR" },
+      { names: ["rokuro enmadou", "enmadou rokuro"], anime: /sousei|twin star/i, rarity: "SSR" },
+      { names: ["shimada death"], anime: /dai dark/i, rarity: "SSR" },
+      { names: ["allen walker", "walker allen"], anime: /d\.?gray/i, rarity: "SSR" },
+      { names: ["leon kennedy", "leon s kennedy"], anime: /resident evil|biohazard/i, rarity: "SSR" },
+
+      // === SR ===
+      { names: ["hakurou", "hakuro"], anime: /slime/i, rarity: "SR" },
+      { names: ["tenshinhan", "tien shinhan"], anime: /dragon ball/i, rarity: "SR" },
+      { names: ["knov"], anime: /hunter/i, rarity: "SR" },
+      { names: ["bartolomeo"], anime: /one piece/i, rarity: "SR" },
+      { names: ["donquixote rosinante", "rosinante donquixote", "corazon"], anime: /one piece/i, rarity: "SR" },
+      { names: ["reo mikage", "mikage reo"], anime: /blue lock/i, rarity: "SR" },
+      { names: ["tabito karasu", "karasu tabito"], anime: /blue lock/i, rarity: "SR" },
+      { names: ["yamato"], anime: /naruto|boruto/i, rarity: "SR" },
+      { names: ["vermouth"], anime: /conan/i, rarity: "SR" },
+      { names: ["yuuto kidou", "kidou yuuto"], anime: /inazuma/i, rarity: "SR" },
+      { names: ["ho bin yu", "yu ho bin", "hobin yoo"], anime: /viral hit|ssaeum|how to fight/i, rarity: "SR" },
+      { names: ["ikkaku madarame", "madarame ikkaku"], anime: /bleach/i, rarity: "SR" }
+    ];
+
+    const FAIR_V8_MAP = new Map();
+    FAIR_PATCH_V8.forEach((rule) => {
+      rule.names.forEach((n) => {
+        const k = normF(n);
+        if (!FAIR_V8_MAP.has(k)) FAIR_V8_MAP.set(k, []);
+        FAIR_V8_MAP.get(k).push(rule);
+      });
+    });
+
+    function matchFairV8(ch) {
+      if (!ch) return null;
+      const native = String(ch.nativeName || "");
+      const anime = String(ch.anime || "").trim().toLowerCase();
+      if (/全王/.test(native) && /dragon ball/i.test(anime)) return { rarity: "SP" };
+
+      const norm = normF(ch.name);
+      if (!norm) return null;
+      const parts = norm.split(" ");
+      const tries = parts.length === 2 ? [norm, `${parts[1]} ${parts[0]}`] : [norm];
+      const hasAnime = anime && anime !== "anime legend";
+      const isSingle = parts.length === 1;
+
+      for (let tIdx = 0; tIdx < tries.length; tIdx++) {
+        const rules = FAIR_V8_MAP.get(tries[tIdx]);
+        if (!rules) continue;
+        for (let i = 0; i < rules.length; i++) {
+          const r = rules[i];
+          if (!r.anime || (!hasAnime && !isSingle) || (hasAnime && r.anime.test(anime))) return r;
+        }
+      }
+      return null;
+    }
+
+    const prevClassifyV8 = classifyStrictRarity;
+    classifyStrictRarity = function (ch) {
+      const hit = matchFairV8(ch);
+      if (hit) return hit.rarity;
+      return prevClassifyV8.apply(this, arguments);
+    };
+
+    const prevAllowedV8 = isAllowedAnimeCharacter;
+    isAllowedAnimeCharacter = function (ch) {
+      if (matchFairV8(ch)) return true;
+      return prevAllowedV8.apply(this, arguments);
+    };
+
+    function upgradeExistingCatalogAndInvV8() {
+      const catByNorm = new Map();
+      characterCatalog.forEach((c) => {
+        if (!c) return;
+        c.rarity = classifyStrictRarity(c);
+        if (c.name) catByNorm.set(normF(c.name), c);
+      });
+      cachedRarityPools = null;
+
+      let changed = false;
+      for (let i = 0; i < state.inventory.length; i++) {
+        const item = state.inventory[i];
+        if (!item) continue;
+        const cat = characterCatalog.get(Number(item.charId || item.id)) || catByNorm.get(normF(item.name));
+        const newR = classifyStrictRarity({
+          name: cat?.name || item.name,
+          nativeName: cat?.nativeName || item.nativeName || "",
+          anime: cat?.anime || item.anime || "",
+          bioEn: cat?.bioEn || item.bioEn || "",
+          favorites: Number(cat?.favorites || item.favorites || 0),
+          genres: cat?.genres || []
+        });
+
+        if ((RANK_POWER[newR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+          item.rarity = newR;
+          if (LIMITED_CAPS[newR]) {
+            const cap = LIMITED_CAPS[newR];
+            item.maxCopies = cap;
+            item.serial = Math.min(cap, Math.max(1, Number(item.serial) || 1));
+            item.serials = [item.serial];
+            item.copies = 1;
+            item.count = 1;
+          }
+          changed = true;
+        }
+      }
+
+      saveCharCache();
+      if (changed) flushSaveNow();
+      renderInventory(false);
+      renderCodex();
+    }
+
+    upgradeExistingCatalogAndInvV8();
+    setTimeout(upgradeExistingCatalogAndInvV8, 1600);
+  })();
+  /* === التحديث 8 (الجزء 2): زر جلب الأساطير الداكن بلا حدود (∞) + جلب زينو المضمون === */
+  (function initUnlimitedDarkCodexAndZeno() {
+    const EXTRA_KEY = "monarch_extra_legends_v1";
+    const INF_META_KEY = "monarch_infinite_hunter_v1";
+    const RARE_TIERS = new Set(["SP", "UR", "SSR"]);
+
+    let busy = false;
+    let cooldownUntil = 0;
+    let totalSessionNew = 0;
+
+    if (!document.getElementById("monarchDarkHunterCss")) {
+      const st = document.createElement("style");
+      st.id = "monarchDarkHunterCss";
+      st.textContent = `
+        #btnFetchMegaLegends {
+          width: 100% !important;
+          margin: 0 0 12px 0 !important;
+          padding: 12px 14px !important;
+          border-radius: 13px !important;
+          border: 1px solid rgba(245, 197, 66, 0.34) !important;
+          background: linear-gradient(135deg, #060913 0%, #101728 55%, #070b16 100%) !important;
+          color: #f1f5f9 !important;
+          font-weight: 800 !important;
+          font-size: 0.86rem !important;
+          letter-spacing: 0.2px;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+          cursor: pointer !important;
+          transition: transform 0.15s ease, border-color 0.2s ease !important;
+        }
+        #btnFetchMegaLegends:active { transform: scale(0.985); }
+        #btnFetchMegaLegends:hover { border-color: rgba(245, 197, 66, 0.65) !important; }
+        .dark-hunt-pill {
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: rgba(245, 197, 66, 0.12);
+          border: 1px solid rgba(245, 197, 66, 0.35);
+          color: #fbbf24;
+          font-size: 0.74rem;
+          font-weight: 900;
+          white-space: nowrap;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function readInfMeta() {
+      try {
+        const d = JSON.parse(localStorage.getItem(INF_META_KEY) || "{}");
+        return {
+          zenoDone: Boolean(d.zenoDone),
+          animePage: Math.max(1, Number(d.animePage) || 1),
+          charPage: Math.max(1, Number(d.charPage) || 1),
+          mode: Number(d.mode || 0)
+        };
+      } catch (_) {
+        return { zenoDone: false, animePage: 1, charPage: 1, mode: 0 };
+      }
+    }
+    function saveInfMeta(m) {
+      try { localStorage.setItem(INF_META_KEY, JSON.stringify(m)); } catch (_) {}
+    }
+
+    function saveLegendsToExtras(foundList) {
+      if (!foundList.length) return;
+      let existing = [];
+      try { existing = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch (_) {}
+      const map = new Map((Array.isArray(existing) ? existing : []).map((x) => [Number(x.id), x]));
+      foundList.forEach((c) => map.set(Number(c.id), c));
+      try { localStorage.setItem(EXTRA_KEY, JSON.stringify(Array.from(map.values()))); } catch (_) {}
+      cachedRarityPools = null;
+      saveCharCache();
+      totalSessionNew += foundList.length;
+      const cntEl = document.getElementById("settingsCatalogCount");
+      if (cntEl) cntEl.textContent = String(characterCatalog.size);
+      if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+    }
+
+    async function aniQuery(query, variables) {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (res.status === 429) {
+        const wait = Math.max(15, Number(res.headers.get("Retry-After") || 25));
+        cooldownUntil = Date.now() + wait * 1000;
+        const err = new Error("RATE_LIMIT");
+        err.wait = wait;
+        throw err;
+      }
+      if (!res.ok) throw new Error("HTTP_" + res.status);
+      return res.json();
+    }
+
+    function acceptRareNode(nd, animeTitle, genres, foundArr) {
+      if (!nd?.id || !nd?.name?.full || !nd?.image?.large || nd.image.large.includes("default.jpg")) return false;
+      const obj = {
+        id: Number(nd.id),
+        name: nd.name.full.trim(),
+        nativeName: nd.name.native || "",
+        anime: animeTitle || "Anime Legend",
+        image: nd.image.large,
+        favorites: Number(nd.favourites || 0),
+        genres: Array.isArray(genres) ? genres : ["Action"],
+        bioEn: cleanDescription(nd.description) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
+      };
+      obj.rarity = classifyStrictRarity(obj);
+      if (!RARE_TIERS.has(obj.rarity) || characterCatalog.has(obj.id)) return false;
+      characterCatalog.set(obj.id, obj);
+      foundArr.push(obj);
+      return true;
+    }
+
+    // 1) جلب مضمون لزينو (全王 / Zen-Oh) وحكام الدمار من صفحة Dragon Ball Super مباشرة
+    async function ensureZenoFromDragonBallSuper() {
+      let hasZeno = false;
+      characterCatalog.forEach((c) => {
+        if (!c) return;
+        const nm = String(c.name || "").toLowerCase();
+        const nt = String(c.nativeName || "");
+        if ((/zen['’ -]?o|omni[- ]?king/i.test(nm) || /全王/.test(nt)) && /dragon ball/i.test(String(c.anime || ""))) {
+          c.rarity = "SP";
+          hasZeno = true;
+        }
+      });
+      if (hasZeno || !navigator.onLine) return 0;
+
+      const found = [];
+      try {
+        const q = `
+          query {
+            dbs1: Media(search: "Dragon Ball Super", type: ANIME) {
+              title { english romaji }
+              genres
+              characters(page: 1, perPage: 50, sort: FAVOURITES_DESC) {
+                nodes { id name { full native } image { large } description(asHtml: false) favourites }
+              }
+            }
+            dbs2: Media(search: "Dragon Ball Super", type: ANIME) {
+              title { english romaji }
+              genres
+              characters(page: 2, perPage: 50, sort: FAVOURITES_DESC) {
+                nodes { id name { full native } image { large } description(asHtml: false) favourites }
+              }
+            }
+            zenSearch: Page(page: 1, perPage: 15) {
+              characters(search: "Zen") {
+                id name { full native } image { large } description(asHtml: false) favourites
+                media(perPage: 5) { nodes { title { english romaji } genres } }
+              }
+            }
+          }
+        `;
+        const json = await aniQuery(q, {});
+        const d = json?.data || {};
+        [d.dbs1, d.dbs2].forEach((m) => {
+          const title = m?.title?.english || m?.title?.romaji || "Dragon Ball Super";
+          const genres = m?.genres || ["Action", "Adventure"];
+          (m?.characters?.nodes || []).forEach((nd) => acceptRareNode(nd, title, genres, found));
+        });
+        (d.zenSearch?.characters || []).forEach((nd) => {
+          const dbMedia = (nd.media?.nodes || []).find((m) => /dragon ball/i.test(String(m?.title?.english || m?.title?.romaji || "")));
+          if (dbMedia) {
+            const title = dbMedia.title?.english || dbMedia.title?.romaji || "Dragon Ball Super";
+            acceptRareNode(nd, title, dbMedia.genres || ["Action"], found);
+          }
+        });
+
+        if (found.length > 0) saveLegendsToExtras(found);
+        const meta = readInfMeta();
+        meta.zenoDone = true;
+        saveInfMeta(meta);
+      } catch (_) {}
+      return found.length;
+    }
+
+    // 2) المسح اللانهائي العميق (بدون أي حدود، يبدّل بين مسح الأنميات القتالية ومسح الشخصيات)
+    async function runInfiniteLegendsHunt(manual = false) {
+      const isAr = state.lang === "ar";
+      if (!navigator.onLine) {
+        if (manual) showToast(isAr ? "📡 تحتاج للاتصال بالإنترنت لجلب أساطير جديدة" : "📡 Internet required");
+        return;
+      }
+      if (busy) return;
+      if (!manual && (document.hidden || isGameplayBusy())) return;
+      if (Date.now() < cooldownUntil) {
+        if (manual) showToast(`⏳ ${Math.ceil((cooldownUntil - Date.now()) / 1000)}s`);
+        return;
+      }
+
+      busy = true;
+      updateDarkBtn();
+      try {
+        const meta = readInfMeta();
+        const found = [];
+
+        // أولاً: ضمان وجود زينو وحكام الدمار قبل أي شيء
+        if (!meta.zenoDone) {
+          const zAdded = await ensureZenoFromDragonBallSuper();
+          if (zAdded > 0 && manual) {
+            showToast(isAr ? `👑 تمت إضافة زينو و +${zAdded} أساطير من Dragon Ball Super!` : `👑 Added Zen-Oh & +${zAdded} DB Super legends!`);
+            return;
+          }
+        }
+
+        if (meta.mode % 2 === 0) {
+          // مسح صفحات أنميات الأكشن والفانتازيا بلا حدود (أقوى شخصيات كل أنمي)
+          const animeQ = `
+            query ($page: Int) {
+              Page(page: $page, perPage: 6) {
+                pageInfo { hasNextPage }
+                media(type: ANIME, genre_in: ["Action", "Fantasy", "Supernatural"], sort: POPULARITY_DESC) {
+                  title { english romaji }
+                  genres
+                  characters(page: 1, perPage: 15, sort: FAVOURITES_DESC) {
+                    nodes { id name { full native } image { large } description(asHtml: false) favourites }
+                  }
+                }
+              }
+            }
+          `;
+          const json = await aniQuery(animeQ, { page: meta.animePage });
+          const pg = json?.data?.Page;
+          (pg?.media || []).forEach((m) => {
+            const title = m?.title?.english || m?.title?.romaji || "Anime Legend";
+            const genres = m?.genres || ["Action"];
+            (m?.characters?.nodes || []).forEach((nd) => acceptRareNode(nd, title, genres, found));
+          });
+          meta.animePage = pg?.pageInfo?.hasNextPage ? meta.animePage + 1 : 1;
+        } else {
+          // مسح صفحات شخصيات AniList مباشرة بلا حدود
+          const charQ = `
+            query ($page: Int) {
+              Page(page: $page, perPage: 50) {
+                pageInfo { hasNextPage }
+                characters(sort: FAVOURITES_DESC) {
+                  id name { full native } image { large } description(asHtml: false) favourites
+                  media(sort: POPULARITY_DESC, perPage: 1) {
+                    nodes { title { english romaji } genres }
+                  }
+                }
+              }
+            }
+          `;
+          const json = await aniQuery(charQ, { page: meta.charPage });
+          const pg = json?.data?.Page;
+          (pg?.characters || []).forEach((nd) => {
+            const m = nd?.media?.nodes?.[0];
+            const title = m?.title?.english || m?.title?.romaji || "Anime Legend";
+            acceptRareNode(nd, title, m?.genres || ["Action"], found);
+          });
+          meta.charPage = pg?.pageInfo?.hasNextPage ? meta.charPage + 1 : 1;
+        }
+
+        meta.mode++;
+        saveInfMeta(meta);
+
+        if (found.length > 0) {
+          saveLegendsToExtras(found);
+          if (manual) {
+            const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
+            showToast(isAr ? `🌑 تم استدعاء +${found.length} أساطير (${preview})` : `🌑 Discovered +${found.length} Legends (${preview})`);
+          }
+        } else if (manual) {
+          showToast(
+            isAr
+              ? `🌑 تم المسح العميق (#${meta.animePage}) — اضغط مجدداً للاستمرار بلا حدود`
+              : `🌑 Deep scan (#${meta.animePage}) done — tap again to continue`
+          );
+        }
+      } catch (err) {
+        if (manual) {
+          showToast(
+            err?.message === "RATE_LIMIT"
+              ? `⏳ AniList (${err.wait}s)`
+              : (isAr ? "⚠️ ضغط مؤقت على السيرفر، حاول بعد لحظات" : "⚠️ Temporary server error")
+          );
+        }
+      } finally {
+        busy = false;
+        updateDarkBtn();
+      }
+    }
+
+    function updateDarkBtn() {
+      const codexView = document.getElementById("viewCodex");
+      const grid = document.getElementById("codexGrid");
+      if (!codexView || !grid) return;
+
+      let btn = document.getElementById("btnFetchMegaLegends");
+      if (btn && !btn.dataset.darkInf) {
+        btn.remove();
+        btn = null;
+      }
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.id = "btnFetchMegaLegends";
+        btn.dataset.darkInf = "1";
+        btn.type = "button";
+        grid.parentElement.insertBefore(btn, grid);
+        btn.addEventListener("click", () => {
+          if (typeof playSfx === "function") playSfx("click");
+          runInfiniteLegendsHunt(true);
+        });
+      }
+
+      const isAr = state.lang === "ar";
+      btn.disabled = busy;
+      const leftTxt = busy
+        ? (isAr ? "⏳ جاري استدعاء الأساطير من السيرفر..." : "⏳ Summoning Legends...")
+        : (isAr ? "🌑 استدعاء أساطير جديدة (بلا حدود)" : "🌑 Summon New Legends (Unlimited)");
+      const rightTxt = totalSessionNew > 0 ? `+${totalSessionNew} 👑 • ∞` : "∞";
+      btn.innerHTML = `<span>${leftTxt}</span><span class="dark-hunt-pill">${rightTxt}</span>`;
+    }
+
+    const prevRenderCodexV8 = renderCodex;
+    renderCodex = function () {
+      prevRenderCodexV8.apply(this, arguments);
+      updateDarkBtn();
+    };
+
+    updateDarkBtn();
+    setTimeout(() => ensureZenoFromDragonBallSuper(), 2200);
+    setInterval(() => runInfiniteLegendsHunt(false), 20000);
+  })();
 
 })();
 
