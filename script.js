@@ -11804,6 +11804,387 @@ function classifyStrictRarity(ch) {
     setTimeout(() => ensureZenoFromDragonBallSuper(), 2200);
     setInterval(() => runInfiniteLegendsHunt(false), 20000);
   })();
+  /* === الإصلاح 9: تأمين الحسابات السحابية + منع مسح المخزون + استرجاع النوادر من السيرفر === */
+  (function initAccountSecurityAndRecoveryPatch() {
+    const getAuthSafe = () => (typeof firebase !== "undefined" && typeof firebase.auth === "function" ? firebase.auth() : null);
+    const getDbSafe = () => (typeof db !== "undefined" && db) || (typeof firebase !== "undefined" && typeof firebase.database === "function" ? firebase.database() : null);
+
+    // تحويل آمن لأي مصفوفة راجعة من Firebase (يمنع مسح inventory نهائياً)
+    function toSafeArray(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+      return [];
+    }
+
+    function sanitizeCloudState(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const copy = JSON.parse(JSON.stringify(raw));
+      copy.inventory = toSafeArray(copy.inventory).map((c) => {
+        if (c && c.serials) c.serials = toSafeArray(c.serials).map(Number).filter((n) => n > 0);
+        return c;
+      });
+      copy.unlockedTitles = toSafeArray(copy.unlockedTitles);
+      copy.inboxHistory = toSafeArray(copy.inboxHistory);
+      return copy;
+    }
+
+    function calcStateScore(st) {
+      if (!st || typeof st !== "object") return 0;
+      const inv = toSafeArray(st.inventory);
+      return inv.length * 100 + Number(st.trophies || 0) * 2 + Math.min(500, Math.floor(Number(st.gems || 0) / 50));
+    }
+
+    // 1) إصلاح استرجاع كود المزامنة MNR-XXXX-XXXX ضد تحويل المصفوفات
+    restoreAccountFromCloud = async function (codeRaw) {
+      const code = String(codeRaw || "").trim().toUpperCase();
+      if (!/^MNR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return showToast("⚠️ MNR-XXXX-XXXX");
+      const database = getDbSafe();
+      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      try {
+        const snap = await database.ref(`cloudBackups/${code}`).get();
+        if (!snap.exists()) return showToast("❌ الكود غير موجود!");
+        const clean = sanitizeCloudState(snap.val());
+        if (!clean) return showToast("❌ نسخة غير صالحة!");
+
+        state = { ...state, ...clean, syncCode: code };
+        ensureStateIntegrity();
+        flushSaveNow();
+        showToast("✅ تم استرجاع الحساب! جارٍ إعادة التشغيل...");
+        setTimeout(() => location.reload(), 600);
+      } catch (_) {
+        showToast("⚠️ تعذر الاسترجاع، تحقق من الإنترنت.");
+      }
+    };
+
+    // 2) استرجاع جميع البطاقات النادرة المسجلة باسم state.uid في limitedCards (حل مباشر لمشكلة بطاقاتي 0)
+    async function fetchCharByIdFromAniList(charId) {
+      try {
+        const res = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            query: `query ($id: Int) { Character(id: $id) { id name { full native } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { english romaji } genres } } } }`,
+            variables: { id: Number(charId) }
+          })
+        });
+        if (!res.ok) return null;
+        const nd = (await res.json())?.data?.Character;
+        if (!nd?.id || !nd?.image?.large) return null;
+        const m = nd.media?.nodes?.[0];
+        const anime = m?.title?.english || m?.title?.romaji || "Anime Legend";
+        const obj = {
+          id: Number(nd.id), name: nd.name.full.trim(), nativeName: nd.name.native || "",
+          anime, image: nd.image.large, favorites: Number(nd.favourites || 0),
+          genres: Array.isArray(m?.genres) ? m.genres : ["Action"],
+          bioEn: cleanDescription(nd.description) || `${nd.name.full} from ${anime}.`
+        };
+        obj.rarity = classifyStrictRarity(obj);
+        characterCatalog.set(obj.id, obj);
+        return obj;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function recoverOwnedLimitedCardsFromServer(showNotice = false) {
+      const database = getDbSafe();
+      if (!database || !navigator.onLine) {
+        if (showNotice) showToast("⚠️ تحتاج للاتصال بالإنترنت!");
+        return 0;
+      }
+
+      let reg = limitedRegistry;
+      try {
+        const snap = await database.ref("limitedCards").once("value");
+        if (snap.exists()) {
+          reg = snap.val() || {};
+          limitedRegistry = reg;
+        }
+      } catch (_) {}
+
+      const ownedByChar = new Map();
+      let recoveredName = "";
+
+      Object.entries(reg || {}).forEach(([cidStr, entry]) => {
+        const cid = Number(cidStr);
+        if (!cid || !entry?.owners) return;
+        Object.entries(entry.owners).forEach(([slotStr, ow]) => {
+          if (ow && ow.uid === state.uid) {
+            const s = Number(slotStr);
+            if (!ownedByChar.has(cid)) ownedByChar.set(cid, []);
+            if (s > 0 && !ownedByChar.get(cid).includes(s)) ownedByChar.get(cid).push(s);
+            if (ow.name && !recoveredName) recoveredName = ow.name;
+          }
+        });
+      });
+
+      let restoredCount = 0;
+      for (const [cid, slots] of ownedByChar.entries()) {
+        slots.sort((a, b) => a - b);
+        const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
+        if (existing) {
+          const curSlots = Array.isArray(existing.serials) ? existing.serials.map(Number) : [Number(existing.serial) || slots[0]];
+          const merged = Array.from(new Set([...curSlots, ...slots])).sort((a, b) => a - b);
+          if (merged.length > curSlots.length) {
+            existing.serials = merged;
+            existing.serial = merged[0];
+            existing.copies = merged.length;
+            existing.count = merged.length;
+            restoredCount += merged.length - curSlots.length;
+          }
+          continue;
+        }
+
+        let ch = characterCatalog.get(cid);
+        if (!ch) ch = await fetchCharByIdFromAniList(cid);
+        if (!ch) continue;
+
+        const rarity = LIMITED_CAPS[ch.rarity] ? ch.rarity : (slots.length === 1 ? "SP" : "SSR");
+        const cap = LIMITED_CAPS[rarity] || 1;
+        state.inventory.push({
+          uidCard: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          charId: cid, name: ch.name, nativeName: ch.nativeName || "",
+          anime: ch.anime || "Anime Legend", image: ch.image, bioEn: ch.bioEn || "",
+          favorites: Number(ch.favorites || 0), rarity,
+          serial: slots[0], serials: slots, maxCopies: cap,
+          copies: slots.length, count: slots.length, acquiredAt: Date.now()
+        });
+        restoredCount += slots.length;
+      }
+
+      if (restoredCount > 0) {
+        flushSaveNow();
+        updateHud();
+        renderInventory(true);
+        renderCodex();
+        showToast(`✅ تم استرجاع ${restoredCount} بطاقة نادرة من السيرفر!`);
+      } else if (showNotice) {
+        showToast("ℹ️ جميع بطاقاتك النادرة المسجلة في السيرفر موجودة بالفعل في مخزونك.");
+      }
+      return restoredCount;
+    }
+
+    // 3) حفظ سحابي محمي ضد الكتابة بحساب فارغ (Anti-Wipe)
+    async function secureUploadProgress(user, force = false) {
+      const database = getDbSafe();
+      if (!user || !database || !navigator.onLine) return false;
+
+      const localSnap = sanitizeCloudState(state);
+      const localCards = localSnap.inventory.length;
+
+      try {
+        const userRef = database.ref("users/" + user.uid);
+        const existingSnap = await userRef.once("value");
+        const remoteVal = existingSnap.exists() ? existingSnap.val() : {};
+        const remoteBest = sanitizeCloudState(remoteVal.secureSave || remoteVal.saveData || remoteVal.saveDataBackup);
+        const remoteCards = remoteBest ? remoteBest.inventory.length : 0;
+
+        // حماية قصوى: منع مسح حساب سحابي مليء بالبطاقات بنسخة محلية فارغة
+        if (remoteCards > 0 && localCards === 0 && !force) {
+          return false;
+        }
+
+        const updates = {
+          email: user.email || "",
+          lastSeen: Date.now(),
+          secureSave: localSnap,
+          saveData: localSnap
+        };
+        if (remoteBest && remoteCards > 0) {
+          updates.saveDataBackup = remoteBest;
+        } else if (localCards > 0) {
+          updates.saveDataBackup = localSnap;
+        }
+
+        await userRef.update(updates);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function pullBestCloudSave(uid) {
+      const database = getDbSafe();
+      if (!database) return null;
+      const snap = await database.ref("users/" + uid).once("value");
+      if (!snap.exists()) return null;
+      const v = snap.val() || {};
+      const candidates = [v.secureSave, v.saveData, v.saveDataBackup]
+        .map(sanitizeCloudState)
+        .filter(Boolean);
+      if (!candidates.length) return null;
+      candidates.sort((a, b) => calcStateScore(b) - calcStateScore(a));
+      return candidates[0];
+    }
+
+    function applyRestoredStateAndReload(cloudData, authUid) {
+      const clean = sanitizeCloudState(cloudData);
+      if (!clean) return;
+      state = { ...state, ...clean, authUid };
+      ensureStateIntegrity();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem("monarch_auth_uid", authUid);
+      } catch (_) {}
+      setTimeout(() => location.reload(), 450);
+    }
+
+    // 4) استبدال صندوق الحساب داخل الإعدادات بنسخة آمنة لا تخلط الحسابات عند الخروج/الدخول
+    function upgradeSecureAuthUi() {
+      const box = document.getElementById("cloudAuthBox");
+      if (!box) return;
+      const auth = getAuthSafe();
+      const user = auth?.currentUser || null;
+      const btnStyle = "flex:1;padding:9px 8px;border-radius:8px;font-weight:800;font-size:0.78rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
+
+      if (user) {
+        box.innerHTML = `
+          <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:4px;">🛡️ الحساب محمي ومؤمّن سحابياً</div>
+          <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${user.email}</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <button id="btnSecSyncNow" type="button" style="${btnStyle}">☁️ حفظ آمن</button>
+            <button id="btnSecPullBest" type="button" style="${btnStyle}background:rgba(245,158,11,0.22);border-color:rgba(245,158,11,0.5);">📥 استرجاع من السحابة</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnSecRecoverRares" type="button" style="${btnStyle}background:rgba(168,85,247,0.25);border-color:rgba(168,85,247,0.55);">👑 استرجاع نوادري</button>
+            <button id="btnSecLogout" type="button" style="${btnStyle}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">🚪 خروج نظيف</button>
+          </div>
+          <div id="secAuthStatus" style="margin-top:6px;font-size:0.75rem;min-height:16px;color:#94a3b8;"></div>
+        `;
+
+        const setSt = (m, c) => { const el = box.querySelector("#secAuthStatus"); if (el) { el.textContent = m; el.style.color = c || "#94a3b8"; } };
+
+        box.querySelector("#btnSecSyncNow").onclick = async () => {
+          setSt("⏳ جارٍ الحفظ الآمن...", "#94a3b8");
+          const ok = await secureUploadProgress(user, false);
+          setSt(ok ? "✅ تم الحفظ الآمن + نسخة احتياطية!" : "⚠️ تم إيقاف الحفظ لحماية نسختك السحابية من المسح (اضغط استرجاع).", ok ? "#4ade80" : "#fbbf24");
+        };
+
+        box.querySelector("#btnSecPullBest").onclick = async () => {
+          setSt("⏳ جارٍ البحث عن أفضل نسخة سحابية...", "#94a3b8");
+          const best = await pullBestCloudSave(user.uid);
+          if (best && calcStateScore(best) > 0) {
+            setSt("✅ تم العثور على النسخة! جارٍ الاسترجاع...", "#4ade80");
+            applyRestoredStateAndReload(best, user.uid);
+          } else {
+            setSt("❌ لا توجد نسخة سحابية محفوظة لهذا البريد.", "#f87171");
+          }
+        };
+
+        box.querySelector("#btnSecRecoverRares").onclick = async () => {
+          setSt("⏳ جارٍ فحص سجل النوادر في السيرفر...", "#94a3b8");
+          const n = await recoverOwnedLimitedCardsFromServer(true);
+          setSt(n > 0 ? `✅ تم استرجاع ${n} بطاقة نادرة!` : "ℹ️ لم يتم العثور على نوادر مفقودة.", n > 0 ? "#4ade80" : "#94a3b8");
+        };
+
+        box.querySelector("#btnSecLogout").onclick = async () => {
+          setSt("⏳ جارٍ الحفظ وتسجيل الخروج النظيف...", "#94a3b8");
+          if (state.inventory.length > 0) await secureUploadProgress(user, false);
+          await auth.signOut().catch(() => {});
+          // مسح البيانات المحلية تماماً لمنع اختلاط الحسابات
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem("monarch_auth_uid");
+          localStorage.removeItem("monarch_ref_claimed_v1");
+          location.reload();
+        };
+        return;
+      }
+
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">🛡️ تسجيل الدخول والحفظ الآمن</div>
+        <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;">اربط حسابك لحمايته ومنع ضياع البطاقات عند تغيير الهاتف أو التحديث.</div>
+        <input id="secEmailInp" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
+          style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
+        <input id="secPassInp" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password"
+          style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <button id="btnSecLogin" type="button" style="${btnStyle}background:rgba(34,197,94,0.25);border-color:rgba(34,197,94,0.55);">دخول</button>
+          <button id="btnSecReg" type="button" style="${btnStyle}">إنشاء حساب</button>
+        </div>
+        <button id="btnSecRecoverGuest" type="button" style="${btnStyle}width:100%;background:rgba(168,85,247,0.22);border-color:rgba(168,85,247,0.5);">👑 استرجاع بطاقاتي النادرة من السيرفر</button>
+        <div id="secAuthStatus" style="margin-top:6px;font-size:0.75rem;min-height:16px;color:#94a3b8;"></div>
+      `;
+
+      const setSt = (m, c) => { const el = box.querySelector("#secAuthStatus"); if (el) { el.textContent = m; el.style.color = c || "#94a3b8"; } };
+
+      box.querySelector("#btnSecRecoverGuest").onclick = () => recoverOwnedLimitedCardsFromServer(true);
+
+      box.querySelector("#btnSecLogin").onclick = async () => {
+        if (!auth) return setSt("⚠️ خدمة الحسابات غير متوفرة أوفلاين.", "#fbbf24");
+        const email = box.querySelector("#secEmailInp").value.trim();
+        const pass = box.querySelector("#secPassInp").value;
+        if (!email || !pass) return setSt("⚠️ أدخل البريد وكلمة المرور.", "#fbbf24");
+
+        setSt("⏳ جارٍ الدخول واسترجاع بياناتك...", "#94a3b8");
+        try {
+          const cred = await auth.signInWithEmailAndPassword(email, pass);
+          const best = await pullBestCloudSave(cred.user.uid);
+          if (best) {
+            setSt("✅ تم استرجاع حسابك! جارٍ التحديث...", "#4ade80");
+            applyRestoredStateAndReload(best, cred.user.uid);
+          } else {
+            await secureUploadProgress(cred.user, true);
+            localStorage.setItem("monarch_auth_uid", cred.user.uid);
+            upgradeSecureAuthUi();
+            setSt("✅ تم تسجيل الدخول وحفظ التقدم الحالي.", "#4ade80");
+          }
+        } catch (_) {
+          setSt("❌ البريد أو كلمة المرور غير صحيحة.", "#f87171");
+        }
+      };
+
+      box.querySelector("#btnSecReg").onclick = async () => {
+        if (!auth) return setSt("⚠️ خدمة الحسابات غير متوفرة أوفلاين.", "#fbbf24");
+        const email = box.querySelector("#secEmailInp").value.trim();
+        const pass = box.querySelector("#secPassInp").value;
+        if (!email || pass.length < 6) return setSt("⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.", "#fbbf24");
+
+        setSt("⏳ جارٍ إنشاء الحساب...", "#94a3b8");
+        try {
+          const cred = await auth.createUserWithEmailAndPassword(email, pass);
+          localStorage.setItem("monarch_auth_uid", cred.user.uid);
+          await secureUploadProgress(cred.user, true);
+          upgradeSecureAuthUi();
+          setSt("✅ تم إنشاء الحساب وحفظ بطاقاتك بأمان!", "#4ade80");
+        } catch (err) {
+          setSt(err?.code?.includes("already-in-use") ? "❌ هذا البريد مسجّل مسبقاً، اضغط دخول." : "❌ تعذر إنشاء الحساب.", "#f87171");
+        }
+      };
+    }
+
+    // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي + استرجاع النوادر المفقودة من limitedCards
+    const auth = getAuthSafe();
+    if (auth && typeof auth.onAuthStateChanged === "function") {
+      auth.onAuthStateChanged(async (user) => {
+        setTimeout(upgradeSecureAuthUi, 250);
+        if (!user || !navigator.onLine) return;
+
+        // إذا كان المخزون المحلي فارغاً بينما الحساب السحابي فيه بطاقات -> استرجاع تلقائي فوري!
+        if (state.inventory.length === 0) {
+          const best = await pullBestCloudSave(user.uid);
+          if (best && best.inventory.length > 0) {
+            applyRestoredStateAndReload(best, user.uid);
+            return;
+          }
+        }
+        secureUploadProgress(user, false);
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.("#btnSettings, #btnProfileHud")) {
+        setTimeout(upgradeSecureAuthUi, 150);
+      }
+    });
+
+    setInterval(() => {
+      const u = getAuthSafe()?.currentUser;
+      if (u && state.inventory.length > 0) secureUploadProgress(u, false);
+    }, 65000);
+
+    // استرجاع فوري لأي بطاقات نادرة مسجلة باسم هذا الحساب في السيرفر (مثل Gojou #1/1)
+    setTimeout(() => recoverOwnedLimitedCardsFromServer(false), 3200);
+  })();
 
 })();
 
