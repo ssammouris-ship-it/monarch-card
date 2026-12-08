@@ -12744,6 +12744,207 @@ function classifyStrictRarity(ch) {
     setTimeout(() => runWorldLegendsStep(false), 2000);
     setInterval(() => runWorldLegendsStep(false), 14000);
   })();
+  /* === الإصلاح 10: منع هبوط أساطير AniList (Romaji) إلى N + ترقية المخزون وحفظ altNames === */
+  (function fixRomajiLegendsDowngradeV10() {
+    const EXTRA_KEY = "monarch_extra_legends_v1";
+    const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+
+    function normV10(s) {
+      return String(s || "").trim().toLowerCase()
+        .replace(/ou/g, "o").replace(/uu/g, "u").replace(/['’`.,\-_:()]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    // قواعد الأسماء اليابانية (Romaji) وأسماء AniList المباشرة
+    const ROMAJI_RULES_V10 = [
+      // Chainsaw Man (الشياطين الأساسية)
+      { names: ["Yami no Akuma", "Rakka no Akuma", "Shi no Akuma", "Shihai no Akuma"], anime: /chainsaw/i, rarity: "SP" },
+      { names: ["Kiga no Akuma", "Juu no Akuma", "Sensou no Akuma"], anime: /chainsaw/i, rarity: "UR" },
+      { names: ["Tenshi no Akuma", "Mirai no Akuma", "Jigoku no Akuma", "Chi no Akuma", "Bakuha no Akuma"], anime: /chainsaw/i, rarity: "SSR" },
+
+      // Dragon Ball (سوبر شينرون، حكام الدمار، دايما، السايان)
+      { names: ["Super Shen Long", "Chou Shen Long", "Super Shenron", "Helles", "Heles", "Gomah", "Vermoud", "Vermoudh", "Belmod", "Quitela", "Kiterra", "Iwne", "Iwan", "Mosco", "Mule", "Arak", "Arack", "Liquiir", "Liquir", "Sidra", "Shidora", "Rumsshi", "Ramushi", "Geene", "Giin", "Zenou", "Zen-Oh", "Daishinkan"], anime: /dragon ball/i, rarity: "SP" },
+      { names: ["Kyabe", "Cabba"], anime: /dragon ball/i, rarity: "SSR" },
+
+      // Seven Deadly Sins (ملك الشياطين والإلهة العليا)
+      { names: ["Majin Ou", "Majin-ou", "Saikoushin", "Konton"], anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SP" },
+
+      // Fire Force (المبشر)
+      { names: ["Dendou-sha", "Dendousha"], anime: /fire force|enen/i, rarity: "SP" },
+
+      // One Piece (غارلينغ، الغوروسي، إيمو، بيكا)
+      { names: ["Figarland Garling Sei", "Garling Figarland", "Imu-sama", "Im-sama", "Imu Sei"], anime: /one piece/i, rarity: "SP" },
+      { names: ["Jaygarcia Saturn Sei", "Marcus Mars Sei", "Topman Warcury Sei", "Ethanbaron V. Nusjuro Sei", "Shepherd Ju Peter Sei"], anime: /one piece/i, rarity: "UR" },
+      { names: ["Pica"], anime: /one piece/i, rarity: "SR" },
+
+      // Bleach / Naruto / Manhwa
+      { names: ["Reiou", "Reio"], anime: /bleach/i, rarity: "SP" },
+      { names: ["Juubi", "Jubi", "Kyuubi", "Kyubi"], anime: /naruto|boruto/i, rarity: "SP" },
+      { names: ["Hachibi"], anime: /naruto|boruto/i, rarity: "UR" },
+      { names: ["Ichibi", "Nibi", "Sanbi", "Yonbi", "Gobi", "Rokubi", "Nanabi"], anime: /naruto|boruto/i, rarity: "SSR" },
+      { names: ["Jun-Ho Seo", "Seo Jun-Ho"], anime: /frozen player|gwihwan/i, rarity: "SSR" }
+    ];
+
+    const ROMAJI_MAP = new Map();
+    ROMAJI_RULES_V10.forEach((rule) => {
+      rule.names.forEach((n) => {
+        const k = normV10(n);
+        if (!ROMAJI_MAP.has(k)) ROMAJI_MAP.set(k, []);
+        ROMAJI_MAP.get(k).push(rule);
+      });
+    });
+
+    function matchRomajiV10(ch) {
+      if (!ch) return null;
+      const anime = String(ch.anime || "").trim().toLowerCase();
+      const hasAnime = anime && anime !== "anime legend";
+      const candidates = [ch.name, ...(Array.isArray(ch.altNames) ? ch.altNames : [])].filter(Boolean);
+
+      for (let c = 0; c < candidates.length; c++) {
+        const k = normV10(candidates[c]);
+        const rules = ROMAJI_MAP.get(k);
+        if (!rules) continue;
+        for (let i = 0; i < rules.length; i++) {
+          const r = rules[i];
+          if (!r.anime || !hasAnime || r.anime.test(anime)) return r;
+        }
+      }
+      return null;
+    }
+
+    // 1) حفظ altNames دائماً في registerCharacter وعدم حذفها عند إعادة التشغيل
+    const prevReg = registerCharacter;
+    registerCharacter = function (raw, shouldSave = true) {
+      const obj = prevReg.call(this, raw, false);
+      if (!obj) return null;
+      if (Array.isArray(raw?.altNames) && raw.altNames.length) {
+        obj.altNames = raw.altNames.filter(Boolean).slice(0, 6);
+      }
+      obj.rarity = classifyStrictRarity(obj);
+      characterCatalog.set(obj.id, obj);
+      if (shouldSave) saveCharCache();
+      return obj;
+    };
+
+    // 2) جعل classifyStrictRarity يسترجع altNames و nativeName تلقائياً من الكتالوج
+    const prevClassifyV10 = classifyStrictRarity;
+    classifyStrictRarity = function (ch) {
+      if (!ch) return "N";
+      let enriched = ch;
+      if ((!Array.isArray(ch.altNames) || !ch.altNames.length || !ch.nativeName) && characterCatalog.size > 0) {
+        const cid = Number(ch.charId || ch.id);
+        let cat = cid ? characterCatalog.get(cid) : null;
+        if (!cat && ch.name) {
+          const nk = normV10(ch.name);
+          for (const entry of characterCatalog.values()) {
+            if (entry && normV10(entry.name) === nk) { cat = entry; break; }
+          }
+        }
+        if (cat) {
+          enriched = {
+            ...ch,
+            nativeName: ch.nativeName || cat.nativeName || "",
+            altNames: (Array.isArray(ch.altNames) && ch.altNames.length) ? ch.altNames : (cat.altNames || [])
+          };
+        }
+      }
+
+      const romajiHit = matchRomajiV10(enriched);
+      if (romajiHit) return romajiHit.rarity;
+      return prevClassifyV10.call(this, enriched);
+    };
+
+    const prevAllowV10 = isAllowedAnimeCharacter;
+    isAllowedAnimeCharacter = function (ch) {
+      if (matchRomajiV10(ch)) return true;
+      return prevAllowV10.apply(this, arguments);
+    };
+
+    // 3) استرجاع altNames من الكاش الإضافي وترقية البطاقات المظلومة في الكتالوج والمخزون
+    function repairCatalogAndInventoryV10() {
+      try {
+        const extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]");
+        if (Array.isArray(extras)) {
+          extras.forEach((ex) => {
+            if (!ex?.id) return;
+            const cur = characterCatalog.get(Number(ex.id));
+            if (cur) {
+              if (Array.isArray(ex.altNames) && ex.altNames.length) cur.altNames = ex.altNames;
+              if (ex.nativeName && !cur.nativeName) cur.nativeName = ex.nativeName;
+            } else if (ex.image && !ex.image.includes("default.jpg")) {
+              characterCatalog.set(Number(ex.id), ex);
+            }
+          });
+        }
+      } catch (_) {}
+
+      const byNorm = new Map();
+      characterCatalog.forEach((c) => {
+        if (!c) return;
+        c.rarity = classifyStrictRarity(c);
+        if (c.name) byNorm.set(normV10(c.name), c);
+      });
+      cachedRarityPools = null;
+
+      let invChanged = false;
+      const database = getRtDb();
+      const svTs = window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now();
+
+      for (let i = 0; i < state.inventory.length; i++) {
+        const item = state.inventory[i];
+        if (!item) continue;
+        const cid = Number(item.charId || item.id);
+        const cat = (cid && characterCatalog.get(cid)) || byNorm.get(normV10(item.name));
+        if (cat?.altNames?.length && !item.altNames) item.altNames = cat.altNames;
+        if (cat?.nativeName && !item.nativeName) item.nativeName = cat.nativeName;
+
+        const realR = classifyStrictRarity({
+          ...item,
+          id: cat?.id || cid,
+          anime: cat?.anime || item.anime || "",
+          nativeName: cat?.nativeName || item.nativeName || "",
+          altNames: cat?.altNames || item.altNames || [],
+          favorites: Number(cat?.favorites || item.favorites || 0),
+          genres: cat?.genres || []
+        });
+
+        if ((RANK_POWER[realR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+          item.rarity = realR;
+          if (LIMITED_CAPS[realR]) {
+            const cap = LIMITED_CAPS[realR];
+            const owners = getCleanOwnersForChar(cat?.id || cid, cap);
+            let slot = null;
+            owners.forEach((ow, s) => { if (ow.uid === state.uid && !slot) slot = Number(s); });
+            if (!slot) {
+              for (let s = 1; s <= cap; s++) if (!owners.has(String(s))) { slot = s; break; }
+            }
+            item.maxCopies = cap;
+            item.serial = slot || 1;
+            item.serials = [item.serial];
+            item.copies = 1;
+            item.count = 1;
+
+            // حجز الخانة في Firebase إذا كانت متاحة
+            if (slot && database && navigator.onLine && (cat?.id || cid)) {
+              const targetId = cat?.id || cid;
+              database.ref(`limitedCards/${targetId}/owners/${slot}`).transaction((cur) => {
+                if (cur && isValidOwner(cur) && cur.uid !== state.uid) return;
+                return { uid: state.uid, name: state.name, claimedAt: svTs, lastActiveAt: svTs };
+              }).catch(() => {});
+            }
+          }
+          invChanged = true;
+        }
+      }
+
+      saveCharCache();
+      if (invChanged) flushSaveNow();
+      renderInventory(false);
+      renderCodex();
+    }
+
+    repairCatalogAndInventoryV10();
+    setTimeout(repairCatalogAndInventoryV10, 2300);
+  })();
 
 })();
 
