@@ -68,15 +68,36 @@ jobs:
             done
           fi
 
-      - name: Sync & Build APK
+      -       - name: Increment Version Code & Build Release APK
         run: |
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          cd android && ./gradlew assembleRelease
 
-      - name: Upload APK Artifact
+      - name: Sign Release APK with Fixed Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > release-key.jks
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release-key.jks \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASSWORD \
+            --out AnimeCardLegends-release.apk \
+            app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify AnimeCardLegends-release.apk
+          rm -f release-key.jks app-aligned.apk
+
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Anime-Card-Legends-Offline-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Anime-Card-Legends-Signed-APK
+          path: AnimeCardLegends-release.apk
