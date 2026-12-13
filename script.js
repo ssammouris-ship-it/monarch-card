@@ -161,9 +161,9 @@
     { id: "pack_N", rarity: "N", gold: 60, gem: 0, rates: { N: 74, C: 21, R: 5 } },
     { id: "pack_C", rarity: "C", gold: 120, gem: 0, rates: { N: 16, C: 62, R: 19, SR: 3 } },
     { id: "pack_R", rarity: "R", gold: 250, gem: 0, rates: { C: 18, R: 62, SR: 19.9, SSR: 0.1 } },
-    { id: "pack_SR", rarity: "SR", gold: 500, gem: 3, rates: { R: 22, SR: 77.75, SSR: 0.15, UR: 0.08, SP: 0.02 } },
-    { id: "pack_SSR", rarity: "SSR", gold: 950, gem: 7, rates: { R: 10, SR: 89.65, SSR: 0.2, UR: 0.1, SP: 0.05 } },
-    { id: "pack_UR", rarity: "UR", gold: 0, gem: 14, rates: { SR: 99.65, SSR: 0.15, UR: 0.14, SP: 0.06 } },
+    { id: "pack_SR", rarity: "SR", gold: 500, gem: 3, rates: { R: 22, SR: 77.75, SSR: 0.25 } },
+    { id: "pack_SSR", rarity: "SSR", gold: 950, gem: 7, rates: { R: 10, SR: 89.7, SSR: 0.2, UR: 0.1 } },
+    { id: "pack_UR", rarity: "UR", gold: 0, gem: 14, rates: { SR: 99.71, SSR: 0.15, UR: 0.14 } },
     { id: "pack_SP", rarity: "SP", gold: 0, gem: 25, rates: { SR: 99.6, SSR: 0.15, UR: 0.15, SP: 0.1 } }
   ];
 
@@ -863,18 +863,20 @@ function classifyStrictRarity(ch) {
 
         const normName = String(item.name || "").trim().toLowerCase();
         const cat = characterCatalog.get(Number(item.charId || item.id)) || catByName.get(normName) || null;
-        const uniqueKey = normName || String(cat?.id || item.charId || item.id || "");
+        const uniqueKey = String(cat?.id || item.charId || item.id || normName || "");
         if (!uniqueKey) continue;
 
         const strictR = classifyStrictRarity({
+          id: cat?.id || item.charId || item.id,
           name: cat?.name || item.name,
+          nativeName: cat?.nativeName || item.nativeName || "",
+          altNames: cat?.altNames || item.altNames || [],
           anime: cat?.anime || item.anime || "",
           bioEn: cat?.bioEn || item.bioEn || "",
           favorites: cat?.favorites || item.favorites || 0,
-          genres: cat?.genres || []
+          genres: cat?.genres || item.genres || []
         });
-        const oldR = item.rarity || "N";
-        const bestR = (RANK_POWER[strictR] || 0) >= (RANK_POWER[oldR] || 0) ? strictR : oldR;
+        const bestR = strictR || item.rarity || "N";
         const cnt = Math.max(1, Number(item.copies || item.count || 1));
 
         if (!merged.has(uniqueKey)) {
@@ -883,7 +885,9 @@ function classifyStrictRarity(ch) {
             charId: cat?.id || item.charId || item.id,
             name: cat?.name || item.name,
             nativeName: cat?.nativeName || item.nativeName || "",
+            altNames: (Array.isArray(cat?.altNames) && cat.altNames.length) ? cat.altNames : (item.altNames || []),
             anime: cat?.anime || item.anime || "Anime Legend",
+            genres: (Array.isArray(cat?.genres) && cat.genres.length) ? cat.genres : (Array.isArray(item.genres) ? item.genres : []),
             image: cat?.image || item.image || "",
             bioEn: cat?.bioEn || item.bioEn || "",
             favorites: Number(cat?.favorites || item.favorites || 0),
@@ -893,16 +897,22 @@ function classifyStrictRarity(ch) {
             acquiredAt: item.acquiredAt || Date.now()
           };
           if (LIMITED_CAPS[bestR]) {
-            obj.maxCopies = LIMITED_CAPS[bestR];
-            obj.serial = obj.serial || 1;
+            const cap = LIMITED_CAPS[bestR];
+            obj.maxCopies = cap;
+            obj.serial = Math.min(cap, Math.max(1, Number(obj.serial) || 1));
+            if (Array.isArray(obj.serials)) {
+              obj.serials = Array.from(new Set(obj.serials.map(Number).filter((s) => s >= 1 && s <= cap)));
+              if (!obj.serials.length) obj.serials = [obj.serial];
+            }
           } else {
             obj.maxCopies = null;
             obj.serial = null;
+            obj.serials = null;
           }
           merged.set(uniqueKey, obj);
         } else {
           const ex = merged.get(uniqueKey);
-          if ((RANK_POWER[bestR] || 0) > (RANK_POWER[ex.rarity] || 0)) ex.rarity = bestR;
+          ex.rarity = bestR;
           ex.copies = Math.max(1, Number(ex.copies || 1)) + cnt;
           ex.count = ex.copies;
         }
@@ -911,28 +921,21 @@ function classifyStrictRarity(ch) {
       const cleaned = [];
       merged.forEach((card) => {
         const cap = LIMITED_CAPS[card.rarity];
-        if (cap && card.copies > cap) {
-          gainedCh[card.rarity] += card.copies - cap;
-          card.copies = cap;
-          card.count = cap;
+        if (cap) {
+          card.maxCopies = cap;
+          if (card.copies > cap) {
+            card.copies = cap;
+            card.count = cap;
+          }
+        } else {
+          card.maxCopies = null;
+          card.serial = null;
+          card.serials = null;
         }
         cleaned.push(card);
       });
 
       state.inventory = cleaned;
-      const totalNewCh = gainedCh.SP + gainedCh.UR + gainedCh.SSR;
-      if (totalNewCh > 0) {
-        state.challengeCards.SP += gainedCh.SP;
-        state.challengeCards.UR += gainedCh.UR;
-        state.challengeCards.SSR += gainedCh.SSR;
-        if (notifyConversion && typeof showToast === "function") {
-          const parts = [];
-          if (gainedCh.SP) parts.push(`+${gainedCh.SP} SP`);
-          if (gainedCh.UR) parts.push(`+${gainedCh.UR} UR`);
-          if (gainedCh.SSR) parts.push(`+${gainedCh.SSR} SSR`);
-          showToast(`${t("ch_cards_converted")} (${parts.join(" | ")})`);
-        }
-      }
     } finally {
       isNormalizingInv = false;
     }
@@ -1241,15 +1244,32 @@ function classifyStrictRarity(ch) {
     return textEn;
   }
 
+  function hashBioText(str) {
+    let h = 0;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    }
+    return (h >>> 0).toString(36);
+  }
+
   function getTranslatedBio(charObj) {
     const lang = state.lang || "ar";
     const keyName = String(charObj?.name || "").toLowerCase().trim();
+    const animeLow = String(charObj?.anime || "").toLowerCase().trim();
+    if (keyName === "x" && /to be hero/i.test(animeLow)) {
+      if (lang === "ar") {
+        return Promise.resolve("البطل الغامض المصنّف رقم 1 في عالم To Be Hero X؛ يمتلك قدرة أسطورية على التلاعب بالأبعاد والواقع بفرقعة أصابعه ولم يُهزم قط.");
+      }
+      return Promise.resolve("The mysterious undefeated #1 hero of To Be Hero X, capable of bending dimensions and reality with a snap of his fingers.");
+    }
     if (lang !== "en" && INSTANT_BIO_DICT[keyName]?.[lang]) {
       return Promise.resolve(INSTANT_BIO_DICT[keyName][lang]);
     }
+    const rawBio = charObj?.bioEn || `${charObj?.name || "Hero"} from ${charObj?.anime || "Anime"}.`;
     return Promise.race([
-      getTranslatedText(`bio_${charObj.id}`, charObj.bioEn || `${charObj.name} from ${charObj.anime}.`),
-      new Promise((resolve) => setTimeout(() => resolve(charObj.bioEn || `${charObj.name} — ${charObj.anime}`), 2500))
+      getTranslatedText(`bio_${charObj?.id || 0}_${hashBioText(rawBio)}`, rawBio),
+      new Promise((resolve) => setTimeout(() => resolve(rawBio), 2500))
     ]);
   }
 
@@ -1991,22 +2011,46 @@ function classifyStrictRarity(ch) {
     loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
   }
 
+  let dossierOpenSeq = 0;
   async function openCardDossierModal(cardOrChar, isOwnedCard = false) {
     const modal = document.getElementById("cardModal");
     const body = document.getElementById("cardModalBody");
     if (!modal || !body) return;
 
+    const mySeq = ++dossierOpenSeq;
     const cid = Number(cardOrChar.charId || cardOrChar.id);
     const catalogChar = characterCatalog.get(cid) || cardOrChar;
-    const rarity = catalogChar.rarity || cardOrChar.rarity || "R";
+    const rarity = classifyStrictRarity(catalogChar) || catalogChar.rarity || cardOrChar.rarity || "R";
+    if (catalogChar && catalogChar.rarity !== rarity) catalogChar.rarity = rarity;
     const isLimited = Boolean(LIMITED_CAPS[rarity]);
     const maxCopies = LIMITED_CAPS[rarity] || null;
+
+    if (isOwnedCard && cardOrChar) {
+      if (cardOrChar.rarity !== rarity) {
+        cardOrChar.rarity = rarity;
+        if (isLimited) {
+          cardOrChar.maxCopies = maxCopies;
+          cardOrChar.serial = Math.min(maxCopies, Math.max(1, Number(cardOrChar.serial) || 1));
+        } else {
+          cardOrChar.maxCopies = null;
+          cardOrChar.serial = null;
+          cardOrChar.serials = null;
+        }
+        flushSaveNow();
+      } else if (!isLimited && (cardOrChar.serial != null || cardOrChar.maxCopies != null)) {
+        cardOrChar.serial = null;
+        cardOrChar.serials = null;
+        cardOrChar.maxCopies = null;
+        flushSaveNow();
+      }
+    }
+
     const fallback = makeFallbackSvg(catalogChar.name, rarity);
 
     document.getElementById("cardModalTitle").textContent = catalogChar.name;
-    const serialDisplay = cardOrChar.serial
-      ? `#${cardOrChar.serial}/${maxCopies}`
-      : isLimited ? `${maxCopies}/${maxCopies}` : t("lbl_unlimited_copy");
+    const serialDisplay = isLimited
+      ? (cardOrChar.serial ? `#${Math.min(maxCopies, Math.max(1, Number(cardOrChar.serial)))}/${maxCopies}` : `${maxCopies}/${maxCopies}`)
+      : t("lbl_unlimited_copy");
 
     let ownersSectionHtml = "";
     if (isLimited) {
@@ -2116,6 +2160,7 @@ function classifyStrictRarity(ch) {
 
     modal.classList.remove("hidden");
     const translatedBio = await getTranslatedBio(catalogChar);
+    if (mySeq !== dossierOpenSeq) return;
     const bioEl = document.getElementById("dossierBioText");
     if (bioEl) bioEl.textContent = translatedBio;
   }
@@ -2342,12 +2387,14 @@ function classifyStrictRarity(ch) {
     let pool = pools[targetRarity];
     if (pool && pool.length) return pool[Math.floor(Math.random() * pool.length)];
 
-    const fallbackOrder = ["SR", "R", "C", "N", "SSR", "UR", "SP"];
+    const fallbackOrder = targetRarity === "SP"
+      ? ["SP", "UR", "SSR", "SR", "R", "C", "N"]
+      : ["SR", "R", "C", "N", "SSR", "UR"];
     for (let i = 0; i < fallbackOrder.length; i++) {
       const p = pools[fallbackOrder[i]];
       if (p && p.length) return p[Math.floor(Math.random() * p.length)];
     }
-    const all = Array.from(characterCatalog.values());
+    const all = Array.from(characterCatalog.values()).filter((c) => targetRarity === "SP" || c.rarity !== "SP");
     return all.length ? all[Math.floor(Math.random() * all.length)] : null;
   }
 
@@ -2392,7 +2439,9 @@ function classifyStrictRarity(ch) {
         charId: chosen.id,
         name: chosen.name,
         nativeName: chosen.nativeName || "",
+        altNames: Array.isArray(chosen.altNames) ? chosen.altNames : [],
         anime: chosen.anime || "Anime Legend",
+        genres: Array.isArray(chosen.genres) ? chosen.genres : [],
         image: chosen.image,
         bioEn: chosen.bioEn || "",
         favorites: Number(chosen.favorites || 0),
@@ -2427,7 +2476,9 @@ function classifyStrictRarity(ch) {
       charId: chosen.id,
       name: chosen.name,
       nativeName: chosen.nativeName || "",
+      altNames: Array.isArray(chosen.altNames) ? chosen.altNames : [],
       anime: chosen.anime || "Anime Legend",
+      genres: Array.isArray(chosen.genres) ? chosen.genres : [],
       image: chosen.image,
       bioEn: chosen.bioEn || "",
       favorites: Number(chosen.favorites || 0),
@@ -2442,18 +2493,11 @@ function classifyStrictRarity(ch) {
     return { card: newRegular, rarity, status: "new" };
   }
 
-  // سحب بطاقة واحدة مع تفعيل عدّاد الضمان (Pity System)
+  // سحب بطاقة واحدة بنسب الحزمة المباشرة (بدون عدّاد ضمان وبدون SP خارج حزمة 25 جوهرة / 5000 جوهرة)
   function rollAndGrantFromPack(pack) {
-    state.pity = Number(state.pity || 0) + 1;
     let rolledRarity = rollRarity(pack.rates);
-
-    // عند بلوغ حد الضمان (30 سحبة): بطاقة نادرة مضمونة (SSR / UR / SP)
-    if (state.pity >= PITY_THRESHOLD) {
-      const r = Math.random();
-      rolledRarity = r < 0.12 ? "SP" : r < 0.38 ? "UR" : "SSR";
-      state.pity = 0;
-    } else if (LIMITED_CAPS[rolledRarity]) {
-      state.pity = 0;
+    if (pack.id !== "pack_SP" && rolledRarity === "SP") {
+      rolledRarity = "UR";
     }
 
     const chosen = pickCharForRarity(rolledRarity);
@@ -2642,14 +2686,14 @@ function classifyStrictRarity(ch) {
     modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
   }
 
-  // حزمة غبار البطاقات (100 ✨ -> سحب فوري عالي الندرة SR / SSR / UR / SP)
+  // حزمة غبار البطاقات (بدون SP نهائياً)
   async function openDustPack() {
     ensureStateIntegrity();
     if (state.dust < 100) return showToast(t("dust_no"));
     if (characterCatalog.size < 25) await ensureRichCatalog();
 
     state.dust -= 100;
-    const rolled = rollRarity({ SR: 68, SSR: 20, UR: 9, SP: 3 });
+    const rolled = rollRarity({ SR: 71, SSR: 20, UR: 9 });
     const chosen = pickCharForRarity(rolled);
     if (!chosen) return;
 
@@ -2721,23 +2765,12 @@ function classifyStrictRarity(ch) {
     ensureStateIntegrity();
     grid.innerHTML = "";
 
-    // 1) شريط عدّاد الضمان (Pity System) + حزمة غبار البطاقات
-    const pityCur = Math.min(PITY_THRESHOLD, Number(state.pity || 0));
-    const pityLeft = Math.max(0, PITY_THRESHOLD - pityCur);
-    const pityPct = Math.round((pityCur / PITY_THRESHOLD) * 100);
-
+    // 1) حزمة غبار البطاقات (بدون إظهار عدّاد السحب)
     const pityBox = document.createElement("div");
     pityBox.className = "pity-shop-box";
     pityBox.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;">
-        <span style="color:#e0f2fe;font-weight:800;">
-          ${pityLeft <= 1 ? t("pity_ready") : `${t("pity_lbl")} <b style="color:#fbbf24;">${pityLeft}</b> ${t("pity_pulls")}`}
-        </span>
-        <span style="color:#94a3b8;font-weight:800;direction:ltr;">${pityCur}/${PITY_THRESHOLD}</span>
-      </div>
-      <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pityPct}%;"></div></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;">
-        <span style="font-size:0.8rem;color:#7dd3fc;font-weight:800;">${t("dust_lbl")}: <b>${fmtCompact(state.dust)} ✨</b></span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span style="font-size:0.82rem;color:#7dd3fc;font-weight:800;">${t("dust_lbl")}: <b>${fmtCompact(state.dust)} ✨</b></span>
         <button type="button" id="btnBuyDustPack" class="mpro-btn" ${state.dust < 100 ? "disabled" : ""}>${t("dust_pack")}</button>
       </div>
     `;
@@ -4268,7 +4301,7 @@ function classifyStrictRarity(ch) {
     { day: 4, gold: 900, gems: 18, dust: 35 },
     { day: 5, gold: 1300, gems: 25, dust: 45 },
     { day: 6, gold: 1800, gems: 35, dust: 60 },
-    { day: 7, gold: 3500, gems: 75, dust: 120, chCard: "SSR" }
+    { day: 7, gold: 5000, gems: 150, dust: 250 }
   ];
 
   const DAILY_MISSIONS = [
@@ -5587,18 +5620,26 @@ function classifyStrictRarity(ch) {
         if (!item) continue;
         const cat = characterCatalog.get(Number(item.charId || item.id)) || catByNorm.get(normLegendName(item.name));
         const newR = classifyStrictRarity({
+          id: cat?.id || item.charId || item.id,
           name: cat?.name || item.name,
+          nativeName: cat?.nativeName || item.nativeName || "",
+          altNames: cat?.altNames || item.altNames || [],
           anime: cat?.anime || item.anime || "",
           bioEn: cat?.bioEn || item.bioEn || "",
           favorites: Number(cat?.favorites || item.favorites || 0),
-          genres: cat?.genres || []
+          genres: cat?.genres || item.genres || []
         });
 
-        if ((RANK_POWER[newR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+        if (item.rarity !== newR) {
           item.rarity = newR;
           if (LIMITED_CAPS[newR]) {
-            item.maxCopies = LIMITED_CAPS[newR];
-            item.serial = Math.min(Number(item.serial) || 1, LIMITED_CAPS[newR]);
+            const cap = LIMITED_CAPS[newR];
+            item.maxCopies = cap;
+            item.serial = Math.min(cap, Math.max(1, Number(item.serial) || 1));
+          } else {
+            item.maxCopies = null;
+            item.serial = null;
+            item.serials = null;
           }
           invChanged = true;
         }
@@ -6933,17 +6974,10 @@ function classifyStrictRarity(ch) {
       if (idx === -1) return false;
       state.inventory.splice(idx, 1);
       ensureStateIntegrity();
-      state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
       flushSaveNow();
       updateHud();
       renderInventory(false);
       renderCodex();
-      const isAr = state.lang === "ar";
-      showToast(
-        isAr
-          ? `⚔️ ${cardName} محجوزة للاعب آخر — تحوّلت لبطاقة تحدي (+1 ${rarity})`
-          : `⚔️ ${cardName} is already owned — converted to Challenge Card (+1 ${rarity})`
-      );
       return true;
     }
 
@@ -7046,7 +7080,9 @@ function classifyStrictRarity(ch) {
         charId: chosen.id,
         name: chosen.name,
         nativeName: chosen.nativeName || "",
+        altNames: Array.isArray(chosen.altNames) ? chosen.altNames : [],
         anime: chosen.anime || "Anime Legend",
+        genres: Array.isArray(chosen.genres) ? chosen.genres : [],
         image: chosen.image,
         bioEn: chosen.bioEn || "",
         favorites: Number(chosen.favorites || 0),
@@ -7107,10 +7143,9 @@ function classifyStrictRarity(ch) {
       }
     };
 
-    // 5) مطابقة وتنظيف النسخ المكررة تلقائياً بمجرد تحميل سجل السيرفر
+    // 5) مطابقة وتنظيف النسخ المكررة تلقائياً بمجرد تحميل سجل السيرفر (بدون منح بطاقات تحدي تلقائياً)
     function reconcileOwnedLimitedCards() {
       if (!registrySynced || !navigator.onLine) return;
-      let convertedCount = 0;
       const toRemoveIdx = [];
 
       for (let i = 0; i < state.inventory.length; i++) {
@@ -7141,11 +7176,9 @@ function classifyStrictRarity(ch) {
         if (freeSlot) {
           card.serial = freeSlot;
           card.maxCopies = max;
-          claimSlotWithTransaction(cid, freeSlot, card.rarity, card.name, true);
+          claimSlotWithTransaction(cid, freeSlot, card.rarity, card.name, false);
         } else {
           toRemoveIdx.push(i);
-          state.challengeCards[card.rarity] = Number(state.challengeCards[card.rarity] || 0) + 1;
-          convertedCount++;
         }
       }
 
@@ -7157,12 +7190,6 @@ function classifyStrictRarity(ch) {
         updateHud();
         renderInventory(false);
         renderCodex();
-        const isAr = state.lang === "ar";
-        showToast(
-          isAr
-            ? `⚔️ تم تحويل ${convertedCount} بطاقة مكررة إلى بطاقات تحدي!`
-            : `⚔️ Converted ${convertedCount} duplicate rare(s) into Challenge Cards!`
-        );
       }
     }
 
@@ -7221,9 +7248,9 @@ function classifyStrictRarity(ch) {
     const NEW_PACK_RATES = {
       pack_C: { N: 16, C: 60, R: 19, S: 4, SR: 1 },
       pack_R: { C: 18, R: 54, S: 20, SR: 7.9, SSR: 0.1 },
-      pack_SR: { R: 16, S: 42, SR: 41.75, SSR: 0.15, UR: 0.08, SP: 0.02 },
-      pack_SSR: { R: 8, S: 38, SR: 53.65, SSR: 0.2, UR: 0.1, SP: 0.05 },
-      pack_UR: { S: 35, SR: 64.65, SSR: 0.15, UR: 0.14, SP: 0.06 },
+      pack_SR: { R: 16, S: 42, SR: 41.75, SSR: 0.15, UR: 0.1 },
+      pack_SSR: { R: 8, S: 38, SR: 53.7, SSR: 0.2, UR: 0.1 },
+      pack_UR: { S: 35, SR: 64.71, SSR: 0.15, UR: 0.14 },
       pack_SP: { S: 30, SR: 69.6, SSR: 0.15, UR: 0.15, SP: 0.1 }
     };
     SHOP_PACKS.forEach((p) => {
@@ -7348,12 +7375,14 @@ function classifyStrictRarity(ch) {
       let pool = pools[targetRarity];
       if (pool && pool.length) return pool[Math.floor(Math.random() * pool.length)];
 
-      const fallbackOrder = ["SR", "S", "R", "C", "N", "SSR", "UR", "SP"];
+      const fallbackOrder = targetRarity === "SP"
+        ? ["SP", "UR", "SSR", "SR", "S", "R", "C", "N"]
+        : ["SR", "S", "R", "C", "N", "SSR", "UR"];
       for (let i = 0; i < fallbackOrder.length; i++) {
         const p = pools[fallbackOrder[i]];
         if (p && p.length) return p[Math.floor(Math.random() * p.length)];
       }
-      const all = Array.from(characterCatalog.values());
+      const all = Array.from(characterCatalog.values()).filter((c) => targetRarity === "SP" || c.rarity !== "SP");
       return all.length ? all[Math.floor(Math.random() * all.length)] : null;
     };
 
@@ -7416,31 +7445,44 @@ function classifyStrictRarity(ch) {
         const item = state.inventory[i];
         if (!item) continue;
         const cat = characterCatalog.get(Number(item.charId || item.id)) || catByNorm.get(normCharKey(item.name));
+        if (cat?.genres?.length && !item.genres?.length) item.genres = cat.genres;
+        if (cat?.altNames?.length && !item.altNames?.length) item.altNames = cat.altNames;
+        if (cat?.nativeName && !item.nativeName) item.nativeName = cat.nativeName;
         const newR = classifyStrictRarity({
+          id: cat?.id || Number(item.charId || item.id),
           name: cat?.name || item.name,
+          nativeName: cat?.nativeName || item.nativeName || "",
+          altNames: cat?.altNames || item.altNames || [],
           anime: cat?.anime || item.anime || "",
           bioEn: cat?.bioEn || item.bioEn || "",
           favorites: Number(cat?.favorites || item.favorites || 0),
-          genres: cat?.genres || []
+          genres: cat?.genres || item.genres || []
         });
 
-        const wasLimited = Boolean(LIMITED_CAPS[item.rarity]);
-        if (wasLimited) {
-          if ((RANK_POWER[newR] || 0) > (RANK_POWER[item.rarity] || 0)) {
-            item.rarity = newR;
-            item.maxCopies = LIMITED_CAPS[newR];
-            item.serial = Math.min(Number(item.serial) || 1, LIMITED_CAPS[newR]);
-            invChanged = true;
-          }
-        } else if (item.rarity !== newR) {
+        if (item.rarity !== newR) {
           item.rarity = newR;
           if (LIMITED_CAPS[newR]) {
-            item.maxCopies = LIMITED_CAPS[newR];
-            item.serial = item.serial || 1;
+            const cap = LIMITED_CAPS[newR];
+            item.maxCopies = cap;
+            item.serial = Math.min(cap, Math.max(1, Number(item.serial) || 1));
+            item.serials = Array.isArray(item.serials) && item.serials.length
+              ? item.serials.map(Number).filter((s) => s >= 1 && s <= cap)
+              : [item.serial];
+            if (!item.serials.length) item.serials = [item.serial];
+            item.copies = item.serials.length;
+            item.count = item.serials.length;
           } else {
             item.maxCopies = null;
             item.serial = null;
+            item.serials = null;
+            item.copies = Math.max(1, Number(item.copies || item.count || 1));
+            item.count = item.copies;
           }
+          invChanged = true;
+        } else if (!LIMITED_CAPS[newR] && (item.serial != null || item.serials != null || item.maxCopies != null)) {
+          item.maxCopies = null;
+          item.serial = null;
+          item.serials = null;
           invChanged = true;
         }
       }
@@ -7467,7 +7509,7 @@ function classifyStrictRarity(ch) {
       if (characterCatalog.size < 25) await ensureRichCatalog();
 
       state.dust -= DUST_PACK_COST;
-      const rolled = rollRarity({ S: 15, SR: 53, SSR: 20, UR: 9, SP: 3 });
+      const rolled = rollRarity({ S: 15, SR: 56, SSR: 20, UR: 9 });
       const chosen = pickCharForRarity(rolled);
       if (!chosen) return;
 
@@ -9074,7 +9116,7 @@ function classifyStrictRarity(ch) {
       return map;
     };
 
-    function convertSlotToChallengeCard(charId, slot, rarity, cardName) {
+    function convertSlotToChallengeCard(charId, slot, rarity, cardName, grantChallenge = false) {
       const numCid = Number(charId);
       const idx = state.inventory.findIndex(
         (c) => Number(c.charId) === numCid && LIMITED_CAPS[c.rarity]
@@ -9096,22 +9138,30 @@ function classifyStrictRarity(ch) {
       }
 
       ensureStateIntegrity();
-      state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+      if (grantChallenge) {
+        if (typeof window._monarchAddChallengeShard === "function") {
+          window._monarchAddChallengeShard(rarity, 1);
+        } else {
+          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        }
+      }
       flushSaveNow();
       updateHud();
       renderInventory(false);
       renderCodex();
 
-      const isAr = state.lang === "ar";
-      showToast(
-        isAr
-          ? `⚔️ ${cardName} #${slot} محجوزة للاعب آخر — تحوّلت لبطاقة تحدي (+1 ${rarity})`
-          : `⚔️ ${cardName} #${slot} is owned by another player — converted to Challenge Card (+1 ${rarity})`
-      );
+      if (grantChallenge) {
+        const isAr = state.lang === "ar";
+        showToast(
+          isAr
+            ? `⚔️ ${cardName} #${slot} محجوزة للاعب آخر — أُضيفت لشظايا التحدي (+1 ${rarity})`
+            : `⚔️ ${cardName} #${slot} is owned by another player — added to Challenge Shards (+1 ${rarity})`
+        );
+      }
       return true;
     }
 
-    function claimSlotAtomic(charId, slot, rarity, cardName, onFailConvert) {
+    function claimSlotAtomic(charId, slot, rarity, cardName, onFailConvert, grantChallenge = false) {
       const database = getRealtimeDb();
       const numCid = Number(charId);
       const numSlot = Number(slot);
@@ -9172,9 +9222,9 @@ function classifyStrictRarity(ch) {
                 card.count = slots.length;
                 flushSaveNow();
               }
-              claimSlotAtomic(numCid, altSlot, rarity, cardName, true);
+              claimSlotAtomic(numCid, altSlot, rarity, cardName, true, grantChallenge);
             } else {
-              convertSlotToChallengeCard(numCid, numSlot, rarity, cardName);
+              convertSlotToChallengeCard(numCid, numSlot, rarity, cardName, grantChallenge);
             }
           }
         }
@@ -9204,9 +9254,8 @@ function classifyStrictRarity(ch) {
         }
       }
 
-      // تتحول إلى بطاقة تحدي فقط عندما تمتلئ جميع الخانات المتاحة فعلاً
+      // تتحول إلى شظية تحدي فقط عند السحب الفعلي عندما تمتلئ جميع الخانات المتاحة
       if (!freeSlot) {
-        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
         return { card: chosen, rarity, status: "challenge_card", serial: null, maxCopies };
       }
 
@@ -9237,7 +9286,9 @@ function classifyStrictRarity(ch) {
           charId: numCid,
           name: chosen.name,
           nativeName: chosen.nativeName || "",
+          altNames: Array.isArray(chosen.altNames) ? chosen.altNames : [],
           anime: chosen.anime || "Anime Legend",
+          genres: Array.isArray(chosen.genres) ? chosen.genres : [],
           image: chosen.image,
           bioEn: chosen.bioEn || "",
           favorites: Number(chosen.favorites || 0),
@@ -9253,7 +9304,7 @@ function classifyStrictRarity(ch) {
       }
 
       if (navigator.onLine && registrySynced && getRealtimeDb()) {
-        claimSlotAtomic(numCid, freeSlot, rarity, chosen.name, true);
+        claimSlotAtomic(numCid, freeSlot, rarity, chosen.name, true, true);
       } else {
         queueOfflineClaim({ charId: numCid, slot: freeSlot, rarity, name: chosen.name, at: Date.now() });
       }
@@ -9315,24 +9366,23 @@ function classifyStrictRarity(ch) {
       }
     };
 
-    // مطابقة النسخ المتعددة والنسخ التي تم ربحها أوفلاين فور عودة الإنترنت
+    // مطابقة النسخ المتعددة مع السيرفر بدون أي منح تلقائي لبطاقات التحدي أو الشظايا
     function reconcileMultiSlotRares() {
       if (!registrySynced || !navigator.onLine) return;
 
-      // 1) تأكيد حجز البطاقات التي ربحها اللاعب أثناء اللعب أوفلاين
+      // 1) تأكيد حجز البطاقات التي ربحها اللاعب أثناء اللعب أوفلاين (بدون تحويل تلقائي لبطاقات تحدي)
       const pendingOffline = readOfflineClaims();
       if (pendingOffline.length > 0) {
         pendingOffline.forEach((item) => {
           const key = `${item.charId}_${item.slot}`;
           if (!pendingSlotKeys.has(key)) {
-            claimSlotAtomic(item.charId, item.slot, item.rarity, item.name, true);
+            claimSlotAtomic(item.charId, item.slot, item.rarity, item.name, true, false);
           }
         });
       }
 
       // 2) مطابقة جميع البطاقات النادرة في المخزون مع السيرفر
       const offlineMap = new Set(readOfflineClaims().map((x) => `${x.charId}_${x.slot}`));
-      let convertedTotal = 0;
       let changed = false;
 
       for (let i = state.inventory.length - 1; i >= 0; i--) {
@@ -9361,7 +9411,7 @@ function classifyStrictRarity(ch) {
 
           if (!owners.has(String(s))) {
             finalSlots.add(s);
-            claimSlotAtomic(cid, s, card.rarity, card.name, true);
+            claimSlotAtomic(cid, s, card.rarity, card.name, true, false);
           } else {
             let alt = null;
             for (let m = 1; m <= max; m++) {
@@ -9369,10 +9419,8 @@ function classifyStrictRarity(ch) {
             }
             if (alt) {
               finalSlots.add(alt);
-              claimSlotAtomic(cid, alt, card.rarity, card.name, true);
+              claimSlotAtomic(cid, alt, card.rarity, card.name, true, false);
             } else {
-              state.challengeCards[card.rarity] = Number(state.challengeCards[card.rarity] || 0) + 1;
-              convertedTotal++;
               changed = true;
             }
           }
@@ -9401,14 +9449,6 @@ function classifyStrictRarity(ch) {
         updateHud();
         renderInventory(false);
         renderCodex();
-        if (convertedTotal > 0) {
-          const isAr = state.lang === "ar";
-          showToast(
-            isAr
-              ? `⚔️ تم تحويل ${convertedTotal} نسخة مكررة إلى بطاقات تحدي`
-              : `⚔️ Converted ${convertedTotal} duplicate copy(s) into Challenge Cards`
-          );
-        }
       }
     }
 
@@ -9654,9 +9694,9 @@ function classifyStrictRarity(ch) {
       if (registrySynced) reconcileMultiSlotRares();
     });
   })();
-  /* === التحديث 7 (الجزء 1): سقف الحزم SSR + شظايا التحدي 10/10 + التحدي الاختياري +1000 جوهرة === */
+  /* === التحديث 7 (الجزء 1): سقف الحزم SSR + ندرة شظايا التحدي (1/150) + التحدي الاختياري +1000 جوهرة === */
   (function initPackCapShardsAndOptionalChallenge() {
-    const SHARDS_PER_CARD = 10;
+    const SHARDS_PER_CARD = 150;
     const DEFENDER_WIN_GEMS = 1000;
     const SSR_CAPPED_PACKS = new Set(["pack_N", "pack_C", "pack_R", "pack_S", "pack_SR"]);
     const ONLINE_WINDOW_MS = 120000;
@@ -9678,33 +9718,29 @@ function classifyStrictRarity(ch) {
       document.head.appendChild(st);
     }
 
-    // 2) سقف الحزم N و C و R و S و SR هو SSR فقط (بما فيها عدّاد الضمان Pity)
+    // 2) حظر ظهور SP في المتجر إلا في حزمة 5000 جوهرة أو بنسبة 1/1000 في حزمة 25 جوهرة (بدون عدّاد)
     const srPack = SHOP_PACKS.find((p) => p.id === "pack_SR");
     if (srPack) srPack.rates = { R: 16, S: 42, SR: 41.75, SSR: 0.25 };
+    const ssrPack = SHOP_PACKS.find((p) => p.id === "pack_SSR");
+    if (ssrPack) ssrPack.rates = { R: 8, S: 38, SR: 53.7, SSR: 0.2, UR: 0.1 };
+    const urPack = SHOP_PACKS.find((p) => p.id === "pack_UR");
+    if (urPack) urPack.rates = { S: 35, SR: 64.71, SSR: 0.15, UR: 0.14 };
+    const spPack = SHOP_PACKS.find((p) => p.id === "pack_SP");
+    if (spPack) spPack.rates = { S: 30, SR: 69.6, SSR: 0.15, UR: 0.15, SP: 0.1 };
     const rPack = SHOP_PACKS.find((p) => p.id === "pack_R");
     if (rPack) rPack.rates = { C: 18, R: 54, S: 20, SR: 7.9, SSR: 0.1 };
     const cPack = SHOP_PACKS.find((p) => p.id === "pack_C");
     if (cPack) cPack.rates = { N: 16, C: 60, R: 19, S: 4, SR: 1 };
 
     rollAndGrantFromPack = function (pack) {
-      state.pity = Number(state.pity || 0) + 1;
       let rolledRarity = rollRarity(pack.rates);
       const isCapped = SSR_CAPPED_PACKS.has(pack.id);
 
-      if (state.pity >= PITY_THRESHOLD) {
-        if (isCapped) {
-          rolledRarity = "SSR";
-        } else {
-          const r = Math.random();
-          rolledRarity = r < 0.12 ? "SP" : r < 0.38 ? "UR" : "SSR";
-        }
-        state.pity = 0;
-      } else if (LIMITED_CAPS[rolledRarity]) {
-        state.pity = 0;
-      }
-
       if (isCapped && (rolledRarity === "UR" || rolledRarity === "SP")) {
         rolledRarity = "SSR";
+      }
+      if (pack.id !== "pack_SP" && rolledRarity === "SP") {
+        rolledRarity = "UR";
       }
 
       const chosen = pickCharForRarity(rolledRarity);
@@ -9712,7 +9748,7 @@ function classifyStrictRarity(ch) {
       return grantPulledCharacter(chosen, rolledRarity);
     };
 
-    // 3) نظام شظايا بطاقات التحدي (10 بطاقات مكررة/مكتملة = 1 بطاقة تحدي)
+    // 3) نظام شظايا بطاقات التحدي (أندر من 1/100: كل 150 شظية = 1 بطاقة تحدي)
     function ensureShardsState() {
       ensureStateIntegrity();
       if (!state.challengeShards || typeof state.challengeShards !== "object") {
@@ -9757,20 +9793,20 @@ function classifyStrictRarity(ch) {
         if (prog.crafted > 0) {
           showToast(
             state.lang === "ar"
-              ? `🎉 اكتمل 10/10! حصلت على بطاقة تحدي ${r} كاملة ⚔️`
-              : `🎉 10/10 Complete! Earned +1 ${r} Challenge Card ⚔️`
+              ? `🎉 اكتمل ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}! حصلت على بطاقة تحدي ${r} كاملة ⚔️`
+              : `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} Complete! Earned +1 ${r} Challenge Card ⚔️`
           );
         }
       }
       return res;
     };
 
-    if (I18N.ar) { I18N.ar.ch_cards_converted = "⚔️ تقدم بطاقة التحدي (+1/10):"; I18N.ar.bulk_ch_gained = "⚔️ شظايا التحدي المكتسبة (كل 10 = 1 بطاقة):"; }
-    if (I18N.en) { I18N.en.ch_cards_converted = "⚔️ Challenge Progress (+1/10):"; I18N.en.bulk_ch_gained = "⚔️ Challenge Shards Gained (10 = 1 Card):"; }
-    if (I18N.fr) { I18N.fr.ch_cards_converted = "⚔️ Progression Défi (+1/10) :"; I18N.fr.bulk_ch_gained = "⚔️ Fragments Défi (10 = 1 Carte) :"; }
-    if (I18N.ja) { I18N.ja.ch_cards_converted = "⚔️ 挑戦ゲージ (+1/10):"; I18N.ja.bulk_ch_gained = "⚔️ 挑戦かけら獲得 (10個で1枚):"; }
+    if (I18N.ar) { I18N.ar.ch_cards_converted = `⚔️ تقدم بطاقة التحدي (+1/${SHARDS_PER_CARD}):`; I18N.ar.bulk_ch_gained = `⚔️ شظايا التحدي المكتسبة (كل ${SHARDS_PER_CARD} = 1 بطاقة):`; }
+    if (I18N.en) { I18N.en.ch_cards_converted = `⚔️ Challenge Progress (+1/${SHARDS_PER_CARD}):`; I18N.en.bulk_ch_gained = `⚔️ Challenge Shards Gained (${SHARDS_PER_CARD} = 1 Card):`; }
+    if (I18N.fr) { I18N.fr.ch_cards_converted = `⚔️ Progression Défi (+1/${SHARDS_PER_CARD}) :`; I18N.fr.bulk_ch_gained = `⚔️ Fragments Défi (${SHARDS_PER_CARD} = 1 Carte) :`; }
+    if (I18N.ja) { I18N.ja.ch_cards_converted = `⚔️ 挑戦ゲージ (+1/${SHARDS_PER_CARD}):`; I18N.ja.bulk_ch_gained = `⚔️ 挑戦かけら獲得 (${SHARDS_PER_CARD}個で1枚):`; }
 
-    // نافذة بطاقات التحدي مع عدّاد 0/10 لكل مستوى ومعلومة جائزة 1000 جوهرة
+    // نافذة بطاقات التحدي مع عدّاد 0/150 لكل مستوى ومعلومة جائزة 1000 جوهرة
     openChallengeCardsModal = function () {
       ensureShardsState();
       document.getElementById("chCardsModal")?.remove();
@@ -9794,8 +9830,8 @@ function classifyStrictRarity(ch) {
           <div style="font-size:0.75rem;color:#cbd5e1;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">
             ${
               isAr
-                ? `🔹 كل <b>10</b> بطاقات مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`
-                : `🔹 Collect <b>10/10</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`
+                ? `🔹 كل <b>${SHARDS_PER_CARD}</b> بطاقة مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`
+                : `🔹 Collect <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`
             }
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
@@ -11240,6 +11276,37 @@ function classifyStrictRarity(ch) {
       ensureInvToolsUi();
       updateFavChipCount();
 
+      // توحيد الرتبة بين العرض الخارجي والملف الداخلي وتنظيف الأرقام المتسلسلة للبطاقات غير المحدودة
+      let invSynced = false;
+      state.inventory.forEach((card) => {
+        if (!card) return;
+        const cat = characterCatalog.get(Number(card.charId || card.id));
+        const strictR = classifyStrictRarity(cat || card);
+        if (strictR && card.rarity !== strictR) {
+          card.rarity = strictR;
+          if (LIMITED_CAPS[strictR]) {
+            const cap = LIMITED_CAPS[strictR];
+            card.maxCopies = cap;
+            card.serial = Math.min(cap, Math.max(1, Number(card.serial) || 1));
+            const sList = Array.isArray(card.serials) ? card.serials.map(Number).filter((s) => s >= 1 && s <= cap) : [];
+            card.serials = sList.length ? sList : [card.serial];
+            card.copies = card.serials.length;
+            card.count = card.serials.length;
+          } else {
+            card.maxCopies = null;
+            card.serial = null;
+            card.serials = null;
+          }
+          invSynced = true;
+        } else if (!LIMITED_CAPS[card.rarity] && (card.serial != null || card.serials != null || card.maxCopies != null)) {
+          card.maxCopies = null;
+          card.serial = null;
+          card.serials = null;
+          invSynced = true;
+        }
+      });
+      if (invSynced) flushSaveNow();
+
       const sorted = [...state.inventory].sort((a, b) => {
         if (invSortMode === "newest") return Number(b.acquiredAt || 0) - Number(a.acquiredAt || 0);
         if (invSortMode === "copies") return Number(b.copies || 1) - Number(a.copies || 1);
@@ -11276,7 +11343,7 @@ function classifyStrictRarity(ch) {
         const slots = cap ? getSlotsOfCard(card) : [];
         const copies = cap ? Math.max(1, slots.length) : Math.max(1, Number(card.copies || card.count || 1));
         const serialHtml = cap
-          ? `<span class="serial-tag">${copies > 1 ? `${copies}/${cap}` : `#${card.serial || 1}/${cap}`}</span>`
+          ? `<span class="serial-tag">${copies > 1 ? `${copies}/${cap}` : `#${Math.min(cap, Math.max(1, Number(card.serial) || 1))}/${cap}`}</span>`
           : "";
         const copyHtml = copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
         const fb = makeFallbackSvg(card.name, card.rarity);
@@ -11443,25 +11510,42 @@ function classifyStrictRarity(ch) {
         const item = state.inventory[i];
         if (!item) continue;
         const cat = characterCatalog.get(Number(item.charId || item.id)) || catByNorm.get(normF(item.name));
+        if (cat?.genres?.length && !item.genres?.length) item.genres = cat.genres;
+        if (cat?.altNames?.length && !item.altNames?.length) item.altNames = cat.altNames;
+        if (cat?.nativeName && !item.nativeName) item.nativeName = cat.nativeName;
         const newR = classifyStrictRarity({
+          id: cat?.id || Number(item.charId || item.id),
           name: cat?.name || item.name,
           nativeName: cat?.nativeName || item.nativeName || "",
+          altNames: cat?.altNames || item.altNames || [],
           anime: cat?.anime || item.anime || "",
           bioEn: cat?.bioEn || item.bioEn || "",
           favorites: Number(cat?.favorites || item.favorites || 0),
-          genres: cat?.genres || []
+          genres: cat?.genres || item.genres || []
         });
 
-        if ((RANK_POWER[newR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+        if (item.rarity !== newR) {
           item.rarity = newR;
           if (LIMITED_CAPS[newR]) {
             const cap = LIMITED_CAPS[newR];
             item.maxCopies = cap;
             item.serial = Math.min(cap, Math.max(1, Number(item.serial) || 1));
-            item.serials = [item.serial];
-            item.copies = 1;
-            item.count = 1;
+            const sList = Array.isArray(item.serials) ? item.serials.map(Number).filter((s) => s >= 1 && s <= cap) : [];
+            item.serials = sList.length ? sList : [item.serial];
+            item.copies = item.serials.length;
+            item.count = item.serials.length;
+          } else {
+            item.maxCopies = null;
+            item.serial = null;
+            item.serials = null;
+            item.copies = Math.max(1, Number(item.copies || item.count || 1));
+            item.count = item.copies;
           }
+          changed = true;
+        } else if (!LIMITED_CAPS[newR] && (item.serial != null || item.serials != null || item.maxCopies != null)) {
+          item.maxCopies = null;
+          item.serial = null;
+          item.serials = null;
           changed = true;
         }
       }
@@ -11939,17 +12023,23 @@ function classifyStrictRarity(ch) {
         if (!ch) ch = await fetchCharByIdFromAniList(cid);
         if (!ch) continue;
 
-        const rarity = LIMITED_CAPS[ch.rarity] ? ch.rarity : (slots.length === 1 ? "SP" : "SSR");
+        const rarity = classifyStrictRarity(ch);
+        if (!LIMITED_CAPS[rarity]) continue;
         const cap = LIMITED_CAPS[rarity] || 1;
+        const validSlots = slots.filter((s) => s >= 1 && s <= cap);
+        if (!validSlots.length) continue;
         state.inventory.push({
           uidCard: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           charId: cid, name: ch.name, nativeName: ch.nativeName || "",
-          anime: ch.anime || "Anime Legend", image: ch.image, bioEn: ch.bioEn || "",
+          altNames: Array.isArray(ch.altNames) ? ch.altNames : [],
+          anime: ch.anime || "Anime Legend",
+          genres: Array.isArray(ch.genres) ? ch.genres : [],
+          image: ch.image, bioEn: ch.bioEn || "",
           favorites: Number(ch.favorites || 0), rarity,
-          serial: slots[0], serials: slots, maxCopies: cap,
-          copies: slots.length, count: slots.length, acquiredAt: Date.now()
+          serial: validSlots[0], serials: validSlots, maxCopies: cap,
+          copies: validSlots.length, count: validSlots.length, acquiredAt: Date.now()
         });
-        restoredCount += slots.length;
+        restoredCount += validSlots.length;
       }
 
       if (restoredCount > 0) {
@@ -12299,7 +12389,13 @@ function classifyStrictRarity(ch) {
       { anime: /berserk/i, rarity: "SP", exact: ["guts", "griffith", "femto", "void", "skull knight"] },
       { anime: /berserk/i, rarity: "UR", exact: ["nosferatu zodd", "zodd", "slann", "slan", "ubik", "conrad", "grunbeld", "ganishka"] },
       { anime: /kagurabachi/i, rarity: "UR", exact: ["chihiro rokuhira", "sojo", "shiba", "samura"] },
-      { anime: /dandadan/i, rarity: "UR", exact: ["ken takakura", "okarun", "momo ayase", "turbo granny", "seiko ayase", "evil eye"] }
+      { anime: /dandadan/i, rarity: "UR", exact: ["ken takakura", "okarun", "momo ayase", "turbo granny", "seiko ayase", "evil eye"] },
+      { anime: /to be hero/i, rarity: "SP", exact: ["x", "hero x"], strictAnime: true },
+      { anime: /to be hero/i, rarity: "UR", exact: ["queen", "dragon boy", "zero"], strictAnime: true },
+      { anime: /to be hero/i, rarity: "SSR", exact: ["nice", "lin ling", "e soul", "lucky cyan", "ghostblade", "the johnnies", "little johnny", "loli", "ahu"], strictAnime: true },
+      { anime: /vagabond/i, rarity: "SP", exact: ["musashi miyamoto", "miyamoto musashi"] },
+      { anime: /vagabond/i, rarity: "UR", exact: ["kojirou sasaki", "kojiro sasaki", "sasaki kojirou", "sasaki kojiro"] },
+      { anime: /vagabond/i, rarity: "SSR", exact: ["inshun hozoin", "hozoin inshun", "seijuro yoshioka", "yoshioka seijuro", "ito ittosai", "ittosai ito"] }
     ];
 
     function collectCandidateNames(ch) {
@@ -12321,17 +12417,19 @@ function classifyStrictRarity(ch) {
     function matchWorldRuleV9(ch) {
       if (!ch) return null;
       const anime = String(ch.anime || "").trim().toLowerCase();
+      const hasRealAnime = Boolean(anime && anime !== "anime legend");
       const native = String(ch.nativeName || "");
       const names = collectCandidateNames(ch);
 
       for (let i = 0; i < WORLD_RULES_V9.length; i++) {
         const r = WORLD_RULES_V9[i];
-        if (r.anime && anime && anime !== "anime legend" && !r.anime.test(anime)) continue;
-        if (r.anime && (!anime || anime === "anime legend") && !r.nativeRe) continue;
+        if (r.anime && hasRealAnime && !r.anime.test(anime)) continue;
+        if (r.anime && !hasRealAnime && (r.strictAnime || !r.nativeRe)) continue;
 
         if (r.nativeRe && native && r.nativeRe.test(native)) return r;
         if (r.exact) {
           for (let j = 0; j < names.length; j++) {
+            if (!hasRealAnime && names[j].split(" ").length === 1) continue;
             if (r.exact.includes(names[j])) return r;
           }
         }
@@ -12430,7 +12528,9 @@ function classifyStrictRarity(ch) {
       { search: "Sakamoto Days", type: "MANGA", maxPages: 3 },
       { search: "Kaijuu 8-gou", type: "MANGA", maxPages: 3 },
       { search: "Dandadan", type: "MANGA", maxPages: 3 },
-      { search: "Kagurabachi", type: "MANGA", maxPages: 2 }
+      { search: "Kagurabachi", type: "MANGA", maxPages: 2 },
+      { search: "To Be Hero X", type: "ANIME", maxPages: 2 },
+      { search: "Vagabond", type: "MANGA", maxPages: 3 }
     ];
 
     function readMetaV9() {
@@ -12801,11 +12901,12 @@ function classifyStrictRarity(ch) {
 
       for (let c = 0; c < candidates.length; c++) {
         const k = normV10(candidates[c]);
+        const isSingleWord = k.split(" ").length === 1;
         const rules = ROMAJI_MAP.get(k);
         if (!rules) continue;
         for (let i = 0; i < rules.length; i++) {
           const r = rules[i];
-          if (!r.anime || !hasAnime || r.anime.test(anime)) return r;
+          if (!r.anime || (!hasAnime && !isSingleWord) || (hasAnime && r.anime.test(anime))) return r;
         }
       }
       return null;
@@ -12825,12 +12926,12 @@ function classifyStrictRarity(ch) {
       return obj;
     };
 
-    // 2) جعل classifyStrictRarity يسترجع altNames و nativeName تلقائياً من الكتالوج
+    // 2) جعل classifyStrictRarity يسترجع altNames و nativeName و genres تلقائياً من الكتالوج
     const prevClassifyV10 = classifyStrictRarity;
     classifyStrictRarity = function (ch) {
       if (!ch) return "N";
       let enriched = ch;
-      if ((!Array.isArray(ch.altNames) || !ch.altNames.length || !ch.nativeName) && characterCatalog.size > 0) {
+      if ((!Array.isArray(ch.altNames) || !ch.altNames.length || !ch.nativeName || !Array.isArray(ch.genres) || !ch.genres.length) && characterCatalog.size > 0) {
         const cid = Number(ch.charId || ch.id);
         let cat = cid ? characterCatalog.get(cid) : null;
         if (!cat && ch.name) {
@@ -12843,7 +12944,8 @@ function classifyStrictRarity(ch) {
           enriched = {
             ...ch,
             nativeName: ch.nativeName || cat.nativeName || "",
-            altNames: (Array.isArray(ch.altNames) && ch.altNames.length) ? ch.altNames : (cat.altNames || [])
+            altNames: (Array.isArray(ch.altNames) && ch.altNames.length) ? ch.altNames : (cat.altNames || []),
+            genres: (Array.isArray(ch.genres) && ch.genres.length) ? ch.genres : (cat.genres || [])
           };
         }
       }
@@ -12859,7 +12961,7 @@ function classifyStrictRarity(ch) {
       return prevAllowV10.apply(this, arguments);
     };
 
-    // 3) استرجاع altNames من الكاش الإضافي وترقية البطاقات المظلومة في الكتالوج والمخزون
+    // 3) استرجاع altNames من الكاش الإضافي ومطابقة التصنيف في الكتالوج والمخزون بالاتجاهين
     function repairCatalogAndInventoryV10() {
       try {
         const extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]");
@@ -12870,6 +12972,7 @@ function classifyStrictRarity(ch) {
             if (cur) {
               if (Array.isArray(ex.altNames) && ex.altNames.length) cur.altNames = ex.altNames;
               if (ex.nativeName && !cur.nativeName) cur.nativeName = ex.nativeName;
+              if (Array.isArray(ex.genres) && ex.genres.length && !cur.genres?.length) cur.genres = ex.genres;
             } else if (ex.image && !ex.image.includes("default.jpg")) {
               characterCatalog.set(Number(ex.id), ex);
             }
@@ -12894,8 +12997,13 @@ function classifyStrictRarity(ch) {
         if (!item) continue;
         const cid = Number(item.charId || item.id);
         const cat = (cid && characterCatalog.get(cid)) || byNorm.get(normV10(item.name));
-        if (cat?.altNames?.length && !item.altNames) item.altNames = cat.altNames;
+        if (cat?.altNames?.length && !item.altNames?.length) item.altNames = cat.altNames;
         if (cat?.nativeName && !item.nativeName) item.nativeName = cat.nativeName;
+        if (cat?.genres?.length && !item.genres?.length) item.genres = cat.genres;
+        if (normV10(item.name) === "x" && /to be hero/i.test(cat?.anime || item.anime || "") && /diablo|sakamoto/i.test(String(item.bioEn || ""))) {
+          item.bioEn = (cat?.bioEn && !/diablo|sakamoto/i.test(cat.bioEn)) ? cat.bioEn : "The mysterious undefeated #1 hero of To Be Hero X.";
+          invChanged = true;
+        }
 
         const realR = classifyStrictRarity({
           ...item,
@@ -12904,14 +13012,16 @@ function classifyStrictRarity(ch) {
           nativeName: cat?.nativeName || item.nativeName || "",
           altNames: cat?.altNames || item.altNames || [],
           favorites: Number(cat?.favorites || item.favorites || 0),
-          genres: cat?.genres || []
+          genres: cat?.genres || item.genres || []
         });
 
-        if ((RANK_POWER[realR] || 0) > (RANK_POWER[item.rarity] || 0)) {
+        const wasLimited = Boolean(LIMITED_CAPS[item.rarity]);
+        if (item.rarity !== realR) {
           item.rarity = realR;
           if (LIMITED_CAPS[realR]) {
             const cap = LIMITED_CAPS[realR];
-            const owners = getCleanOwnersForChar(cat?.id || cid, cap);
+            const targetId = cat?.id || cid;
+            const owners = getCleanOwnersForChar(targetId, cap);
             let slot = null;
             owners.forEach((ow, s) => { if (ow.uid === state.uid && !slot) slot = Number(s); });
             if (!slot) {
@@ -12923,15 +13033,35 @@ function classifyStrictRarity(ch) {
             item.copies = 1;
             item.count = 1;
 
-            // حجز الخانة في Firebase إذا كانت متاحة
-            if (slot && database && navigator.onLine && (cat?.id || cid)) {
-              const targetId = cat?.id || cid;
+            if (slot && database && navigator.onLine && targetId) {
               database.ref(`limitedCards/${targetId}/owners/${slot}`).transaction((cur) => {
                 if (cur && isValidOwner(cur) && cur.uid !== state.uid) return;
                 return { uid: state.uid, name: state.name, claimedAt: svTs, lastActiveAt: svTs };
               }).catch(() => {});
             }
+          } else {
+            // إذا تراجعت البطاقة من نادرة محدودة إلى غير محدودة، نظّف الخانات المحجوزة محلياً وعلى السيرفر
+            const targetId = cat?.id || cid;
+            if (wasLimited && database && navigator.onLine && targetId) {
+              database.ref(`limitedCards/${targetId}/owners`).once("value").then((snap) => {
+                if (!snap.exists()) return;
+                snap.forEach((child) => {
+                  const v = child.val();
+                  if (v && v.uid === state.uid) child.ref.remove().catch(() => {});
+                });
+              }).catch(() => {});
+            }
+            item.maxCopies = null;
+            item.serial = null;
+            item.serials = null;
+            item.copies = Math.max(1, Number(item.copies || item.count || 1));
+            item.count = item.copies;
           }
+          invChanged = true;
+        } else if (!LIMITED_CAPS[realR] && (item.serial != null || item.serials != null || item.maxCopies != null)) {
+          item.maxCopies = null;
+          item.serial = null;
+          item.serials = null;
           invChanged = true;
         }
       }
@@ -12945,7 +13075,7 @@ function classifyStrictRarity(ch) {
     repairCatalogAndInventoryV10();
     setTimeout(repairCatalogAndInventoryV10, 2300);
   })();
- 
+
 })();
 
 function forceOfflineEnterApp() {
