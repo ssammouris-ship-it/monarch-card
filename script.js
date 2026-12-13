@@ -12945,6 +12945,415 @@ function classifyStrictRarity(ch) {
     repairCatalogAndInventoryV10();
     setTimeout(repairCatalogAndInventoryV10, 2300);
   })();
+timeout" }).catch(() => {});
+      }
+      pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      renderCodex();
+      if (reasonToast) showToast(reasonToast);
+    }
+
+    function stopMandatoryChallengeTimer() {
+      if (mandatoryTimer) {
+        clearTimeout(mandatoryTimer);
+        mandatoryTimer = null;
+      }
+      activeMandatoryId = null;
+    }
+
+    function openMandatoryChallengeModal(ch) {
+      if (!ch || ch.kind !== "challenge_card" || activeMandatoryId === ch.id) return;
+      stopMandatoryChallengeTimer();
+      activeMandatoryId = ch.id;
+
+      document.getElementById("mandatoryChallengeModal")?.remove();
+      const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
+      const isAr = state.lang === "ar";
+      const startAt = Number(ch.createdAt || chSrvNow());
+      const deadline = startAt + CHALLENGE_TIMEOUT_MS;
+
+      const overlay = document.createElement("div");
+      overlay.id = "mandatoryChallengeModal";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "10090";
+
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:360px;border-color:#ef4444;text-align:center;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:1rem;color:#f87171;">${isAr ? "⚔️ تحدي إجباري على بطاقة نادرة!" : "⚔️ Mandatory Rare Card Challenge!"}</h3>
+            <span id="mandChTimer" class="status-badge" style="color:#fbbf24;">60s</span>
+          </div>
+          <p style="font-size:0.85rem;color:#e2e8f0;margin:6px 0;">
+            ${isAr ? "تحدّاك اللاعب" : "Challenged by"} <b>${ch.fromName || "Player"}</b>
+          </p>
+          <div class="mpro-card" style="margin:8px 0 12px;border-color:rgba(245,158,11,0.45);">
+            <div style="font-weight:900;color:#fbbf24;font-size:0.95rem;">${ch.charName} (${ch.rarity} #${ch.slot})</div>
+            <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">
+              ${isAr
+                ? `إما قبول النزال المباشر، أو رفضه ودفع <b>${penalty} 💎</b>. انتهاء 60 ثانية بدون رد يفقدك البطاقة!`
+                : `Accept the duel, or decline and pay <b>${penalty} 💎</b>. Waiting 60s forfeits the card!`}
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="btnMandAccept" class="mpro-btn" style="padding:10px;">⚔️ ${t("btn_accept")}</button>
+            <button type="button" id="btnMandRefuse" class="danger-btn-sm" style="padding:10px;">💎 ${t("ch_cards_refuse_pay")} (${penalty})</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+
+      const timerEl = overlay.querySelector("#mandChTimer");
+      const interval = setInterval(async () => {
+        if (!document.body.contains(overlay)) {
+          clearInterval(interval);
+          return;
+        }
+        const remSec = Math.max(0, Math.ceil((deadline - chSrvNow()) / 1000));
+        if (timerEl) timerEl.textContent = `${remSec}s`;
+        if (remSec <= 0) {
+          clearInterval(interval);
+          stopMandatoryChallengeTimer();
+          overlay.remove();
+          await forfeitDefendedCardToShop(
+            ch,
+            isAr
+              ? `⏰ انتهت 60 ثانية دون رد! خسرت ${ch.charName} وعادت للمتجر.`
+              : `⏰ 60s expired! ${ch.charName} was forfeited back to the shop.`
+          );
+        }
+      }, 250);
+
+      mandatoryTimer = setTimeout(() => {
+        if (document.body.contains(overlay)) {
+          clearInterval(interval);
+          stopMandatoryChallengeTimer();
+          overlay.remove();
+          forfeitDefendedCardToShop(
+            ch,
+            isAr
+              ? `⏰ انتهت 60 ثانية دون رد! خسرت ${ch.charName} وعادت للمتجر.`
+              : `⏰ 60s expired! ${ch.charName} was forfeited back to the shop.`
+          );
+        }
+      }, Math.max(500, deadline - chSrvNow()));
+
+      overlay.querySelector("#btnMandAccept").addEventListener("click", async () => {
+        clearInterval(interval);
+        stopMandatoryChallengeTimer();
+        overlay.remove();
+        const database = getChDb();
+        if (database) {
+          await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
+        }
+        const inp = document.getElementById("inputRoomCode");
+        if (inp) inp.value = ch.roomCode;
+        switchMainTab("viewOnline");
+        switchOnlineSubTab("lobby");
+        joinOnlineRoom(ch.roomCode);
+      });
+
+      overlay.querySelector("#btnMandRefuse").addEventListener("click", async () => {
+        clearInterval(interval);
+        stopMandatoryChallengeTimer();
+        overlay.remove();
+        await handleChallengeDecline(ch);
+      });
+    }
+
+    sendChallengeCardAttack = async function (rarity, specificTarget = null) {
+      ensureStateIntegrity();
+      const database = getChDb();
+      const isAr = state.lang === "ar";
+      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
+
+      let target = specificTarget;
+      if (target) {
+        const online = await isTargetCurrentlyOnline(target.uid);
+        if (!online) {
+          return showToast(
+            isAr
+              ? "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي."
+              : "⚠️ Target owner is offline right now! Challenge card was not spent."
+          );
+        }
+      } else {
+        const candidates = [];
+        for (const [cid, entry] of Object.entries(limitedRegistry)) {
+          const ch = characterCatalog.get(Number(cid));
+          if (!ch || ch.rarity !== rarity) continue;
+          const owners = entry?.owners || {};
+          for (const [slot, ow] of Object.entries(owners)) {
+            if (!isValidOwner(ow) || ow.uid === state.uid) continue;
+            if (await isTargetCurrentlyOnline(ow.uid)) {
+              candidates.push({
+                charId: Number(cid),
+                charName: ch.name,
+                rarity,
+                slot: Number(slot),
+                uid: ow.uid,
+                name: ow.name
+              });
+            }
+          }
+        }
+        if (!candidates.length) {
+          return showToast(
+            isAr
+              ? "⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم بطاقة التحدي."
+              : "⚠️ No online owner found for this tier right now! Challenge card was not spent."
+          );
+        }
+        target = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      if (characterCatalog.size < 6) await ensureRichCatalog();
+      const roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      const boardCards = pickSixUniqueRarityCards().map((c) => ({
+        id: c.id, name: c.name, image: c.image, rarity: c.rarity
+      }));
+
+      const challengeId = "chc_" + Date.now();
+      await database.ref(`duels/${roomCode}`).set({
+        code: roomCode,
+        duelType: "challenge_card",
+        challengeTier: rarity,
+        targetCharId: target.charId,
+        targetSlot: target.slot,
+        goldStake: 0,
+        gemsStake: 0,
+        status: "waiting",
+        turn: "p1",
+        cards: boardCards,
+        picked: ["", "", "", "", "", ""],
+        p1: { uid: state.uid, name: state.name, consent: true, stakeCard: null },
+        p2: null,
+        createdAt: chSrvTs()
+      });
+
+      await database.ref(`challenges/${target.uid}/${challengeId}`).set({
+        id: challengeId,
+        kind: "challenge_card",
+        fromUid: state.uid,
+        fromName: state.name,
+        charId: target.charId,
+        charName: target.charName,
+        rarity,
+        slot: target.slot,
+        penaltyGems: REFUSE_PENALTY[rarity] || 100,
+        roomCode,
+        status: "pending",
+        createdAt: chSrvTs()
+      });
+
+      state.challengeCards[rarity] = Math.max(0, Number(state.challengeCards[rarity] || 0) - 1);
+      pushInboxLog(`⚔️ ${target.charName} (${rarity}) → ${target.name}`);
+      flushSaveNow();
+      updateHud();
+
+      switchMainTab("viewOnline");
+      switchOnlineSubTab("lobby");
+      attachToRoom(roomCode, "p1");
+      showToast(`${t("ch_cards_sent")} (${roomCode})`);
+
+      let refunded = false;
+      const refundCard = async (reasonMsg) => {
+        if (refunded) return;
+        refunded = true;
+        clearInterval(watchInterval);
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        flushSaveNow();
+        updateHud();
+        await database.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
+        await database.ref(`duels/${roomCode}`).remove().catch(() => {});
+        if (currentRoomCode === roomCode) leaveCurrentRoom(false);
+        showToast(reasonMsg);
+      };
+
+      const startedAt = chSrvNow();
+      const watchInterval = setInterval(async () => {
+        if (refunded) return clearInterval(watchInterval);
+        try {
+          const roomSnap = await database.ref(`duels/${roomCode}`).get();
+          if (!roomSnap.exists()) {
+            await refundCard(isAr ? "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي." : "↩️ Challenge cancelled, card refunded.");
+            return;
+          }
+          const roomVal = roomSnap.val();
+          if (roomVal.status && roomVal.status !== "waiting") {
+            clearInterval(watchInterval);
+            return;
+          }
+          if (chSrvNow() - startedAt >= CHALLENGE_TIMEOUT_MS) {
+            await refundCard(
+              isAr
+                ? "⏳ انتهت المهلة (60ث) ولم يدخل الخصم — تم استرجاع بطاقة التحدي!"
+                : "⏳ 60s expired without opponent joining — Challenge card refunded!"
+            );
+          }
+        } catch (_) {}
+      }, 3000);
+    };
+
+    const chDb = getChDb();
+    if (chDb) {
+      chDb.ref(".info/serverTimeOffset").on("value", (s) => {
+        chSrvOffset = Number(s.val() || 0);
+      });
+
+      chDb.ref(`challenges/${state.uid}`).on("child_added", (snap) => {
+        const ch = snap.val();
+        if (!ch || ch.status !== "pending" || ch.kind !== "challenge_card") return;
+        const age = chSrvNow() - Number(ch.createdAt || chSrvNow());
+        if (age >= CHALLENGE_TIMEOUT_MS) {
+          forfeitDefendedCardToShop(ch, null);
+          return;
+        }
+        openMandatoryChallengeModal(ch);
+      });
+    }
+
+    /* -------------------------------------------------------
+       4) إصلاح زر "تحميل المزيد من الأساطير" ليحضر نوادر حقيقية دائماً
+    ------------------------------------------------------- */
+    const EXTRA_CODEX_POOL = [
+      { id: 910001, name: "Vegito", anime: "Dragon Ball Z", rarity: "UR", favorites: 65000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b4553-7nY8w8R7q0x5.png" },
+      { id: 910002, name: "Gogeta", anime: "Dragon Ball Super", rarity: "UR", favorites: 62000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b134857-2q4k9s8l1m3n.png" },
+      { id: 910003, name: "Ichibei Hyousube", anime: "Bleach", rarity: "UR", favorites: 24000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b127512-9x8c7v6b5n4m.png" },
+      { id: 910004, name: "Shanks", anime: "One Piece", rarity: "SP", favorites: 88000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b3040-5g6h7j8k9l0z.png" },
+      { id: 910005, name: "Gol D. Roger", anime: "One Piece", rarity: "SP", favorites: 82000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b13224-1q2w3e4r5t6y.png" },
+      { id: 910006, name: "Hashirama Senju", anime: "Naruto Shippuden", rarity: "SP", favorites: 79000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b25566-a1s2d3f4g5h6.png" },
+      { id: 910007, name: "Yhwach", anime: "Bleach", rarity: "SP", favorites: 74000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b83389-z9x8c7v6b5n4.png" },
+      { id: 910008, name: "Ryomen Sukuna", anime: "Jujutsu Kaisen", rarity: "SP", favorites: 120000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b146868-p0o9i8u7y6t5.png" },
+      { id: 910009, name: "Satoru Gojo", anime: "Jujutsu Kaisen", rarity: "SP", favorites: 155000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b127691-1m2n3b4v5c6x.png" },
+      { id: 910010, name: "Sung Jin-Woo", anime: "Solo Leveling", rarity: "SP", favorites: 135000, image: "https://s4.anilist.co/file/anilistcdn/character/large/b130763-9l8k7j6h5g4f.png" }
+    ];
+
+    let codexExtraScanPage = 1;
+    let codexExtraBusy = false;
+
+    async function fetchMoreLegendsForCodex() {
+      if (codexExtraBusy) return;
+      codexExtraBusy = true;
+      const isAr = state.lang === "ar";
+      let addedCount = 0;
+
+      try {
+        // أولاً: إضافة أي أسطورة من القائمة الاحتياطية غير موجودة في الكتالوج
+        for (let i = 0; i < EXTRA_CODEX_POOL.length; i++) {
+          const item = EXTRA_CODEX_POOL[i];
+          const exists = Array.from(characterCatalog.values()).some(
+            (c) => normCharKey(c.name) === normCharKey(item.name)
+          );
+          if (!exists && !characterCatalog.has(item.id)) {
+            characterCatalog.set(item.id, {
+              ...item,
+              bioEn: `${item.name} — ${item.anime}`
+            });
+            addedCount++;
+          }
+        }
+
+        // ثانياً: سحب صفحات إضافية من AniList (عشوائياً أو بالصفحة التالية) واستخراج أي شخصية تصنف SSR / UR / SP
+        if (navigator.onLine) {
+          const pagesToTry = [codexExtraScanPage, codexExtraScanPage + 1, Math.floor(Math.random() * 45) + 8];
+          codexExtraScanPage += 2;
+
+          const query = `
+            query ($page: Int) {
+              Page(page: $page, perPage: 50) {
+                characters(sort: FAVOURITES_DESC) {
+                  id
+                  name { full native }
+                  image { large }
+                  description(asHtml: false)
+                  favourites
+                  media(sort: POPULARITY_DESC, perPage: 1) {
+                    nodes { title { romaji english } genres }
+                  }
+                }
+              }
+            }
+          `;
+
+          for (const pg of pagesToTry) {
+            const res = await fetch("https://graphql.anilist.co", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ query, variables: { page: pg } })
+            });
+            if (!res.ok) continue;
+            const json = await res.json();
+            const list = json?.data?.Page?.characters || [];
+            for (const ch of list) {
+              if (!ch?.id || !ch?.name?.full || !ch?.image?.large || ch.image.large.includes("default.jpg")) continue;
+              if (characterCatalog.has(Number(ch.id))) continue;
+              const m = ch.media?.nodes?.[0];
+              const anime = m?.title?.english || m?.title?.romaji || "Anime Legend";
+              const cand = {
+                id: Number(ch.id),
+                name: ch.name.full,
+                nativeName: ch.name.native || "",
+                anime,
+                genres: m?.genres || [],
+                favorites: Number(ch.favourites || 0),
+                image: ch.image.large,
+                bioEn: cleanDescription(ch.description) || `${ch.name.full} from ${anime}.`
+              };
+              const r = classifyStrictRarity(cand);
+              if (LIMITED_CAPS[r]) {
+                cand.rarity = r;
+                characterCatalog.set(cand.id, cand);
+                addedCount++;
+              }
+            }
+            if (addedCount >= 6) break;
+          }
+        }
+
+        if (addedCount > 0) {
+          cachedRarityPools = null;
+          saveCharCache();
+          renderCodex();
+          showToast(isAr ? `👑 تمت إضافة +${addedCount} أساطير جديدة للسجل!` : `👑 Added +${addedCount} new legends!`);
+        } else {
+          renderCodex();
+          showToast(isAr ? "🔄 تم تحديث سجل الأساطير بالكامل" : "🔄 Codex is up to date");
+        }
+      } catch (_) {
+        renderCodex();
+      } finally {
+        codexExtraBusy = false;
+      }
+    }
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const btn = e.target?.closest?.("#btnCodexMoreLive, #viewCodex button");
+        if (!btn || !btn.closest("#viewCodex")) return;
+        const txt = (btn.textContent || "").trim();
+        if (btn.id === "btnCodexMoreLive" || /load more|legends|تحميل المزيد|الأساطير/i.test(txt)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          btn.disabled = true;
+          btn.textContent = t("codex_searching");
+          fetchMoreLegendsForCodex().finally(() => {
+            btn.disabled = false;
+            btn.textContent = t("codex_more");
+          });
+        }
+      },
+      true
+    );
+
+    applyTierSReclassification();
+    setTimeout(applyTierSReclassification, 1400);
+  })();
+})();
 
 })();
 
