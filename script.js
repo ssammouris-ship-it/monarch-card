@@ -12945,6 +12945,23 @@ function classifyStrictRarity(ch) {
     repairCatalogAndInventoryV10();
     setTimeout(repairCatalogAndInventoryV10, 2300);
   })();
+ 
+})();
+
+function forceOfflineEnterApp() {
+  const btnStart = document.getElementById("btnStartGame");
+  const startScreen = document.getElementById("startScreen");
+  const appShell = document.getElementById("appShell");
+  if (!btnStart || btnStart.dataset.offlineBound === "1") return;
+  btnStart.dataset.offlineBound = "1";
+  btnStart.addEventListener("click", () => {
+    if (startScreen) { startScreen.classList.add("hidden"); startScreen.style.display = "none"; }
+    if (appShell) { appShell.classList.remove("hidden"); appShell.style.display = ""; }
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", forceOfflineEnterApp);
+else forceOfflineEnterApp();
+window.addEventListener("load", forceOfflineEnterApp);
 timeout" }).catch(() => {});
       }
       pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
@@ -13355,19 +13372,3 @@ timeout" }).catch(() => {});
   })();
 })();
 
-})();
-
-function forceOfflineEnterApp() {
-  const btnStart = document.getElementById("btnStartGame");
-  const startScreen = document.getElementById("startScreen");
-  const appShell = document.getElementById("appShell");
-  if (!btnStart || btnStart.dataset.offlineBound === "1") return;
-  btnStart.dataset.offlineBound = "1";
-  btnStart.addEventListener("click", () => {
-    if (startScreen) { startScreen.classList.add("hidden"); startScreen.style.display = "none"; }
-    if (appShell) { appShell.classList.remove("hidden"); appShell.style.display = ""; }
-  });
-}
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", forceOfflineEnterApp);
-else forceOfflineEnterApp();
-window.addEventListener("load", forceOfflineEnterApp);
