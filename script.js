@@ -85,9 +85,9 @@
       .clue-emblem { width: 64px; height: 64px; border-radius: 18px; background: rgba(245,197,66,0.14); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
       .clue-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
       .clue-tag { background: rgba(255,255,255,0.07); border: 1px solid rgba(245,197,66,0.35); color: var(--gold); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
-      .shadow-stage { position: relative; width: 190px; height: 220px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.55); background: #020617; }
+      .shadow-stage { position: relative; width: 190px; height: 220px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 42%, #475569 0%, #1e293b 62%, #0f172a 100%); box-shadow: inset 0 0 24px rgba(168,85,247,0.22); }
       .shadow-img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.35s ease, transform 0.35s ease; }
-      .shadow-img.masked { filter: brightness(0) contrast(1.4) drop-shadow(0 0 8px rgba(168,85,247,0.75)); }
+      .shadow-img.masked { filter: grayscale(1) contrast(2.85) brightness(0.38) blur(1.3px); }
       .shadow-img.zoomed { transform: scale(2.35); object-position: 50% 25%; }
       .codex-load-more { grid-column: 1 / -1; text-align: center; padding: 8px 0; }
 
@@ -108,19 +108,19 @@
 
       /* أدوات المركز الملكي، الفرز، عدّاد الضمان، والرتب */
       .mpro-overlay { position: fixed; inset: 0; z-index: 10020; background: rgba(2,6,23,0.92); display: flex; align-items: center; justify-content: center; padding: 14px; }
-      .mpro-box { width: 100%; max-width: 440px; max-height: 86vh; display: flex; flex-direction: column; background: #0f172a; border: 1px solid rgba(56,189,248,0.42); border-radius: 18px; padding: 16px; color: #f8fafc; overflow: hidden; }
-      .mpro-scroll { overflow-y: auto; flex: 1; padding-inline-end: 2px; }
-      .mpro-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+      .mpro-box { width: 100%; max-width: 440px; max-height: 84vh; display: flex; flex-direction: column; background: #0f172a; border: 1px solid rgba(56,189,248,0.42); border-radius: 18px; padding: 16px; color: #f8fafc; overflow: hidden; }
+      .mpro-head { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; background: #0f172a; position: relative; z-index: 3; }
       .mpro-close { background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
-      .mpro-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
-      .mpro-tab { padding: 7px 11px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; white-space: nowrap; cursor: pointer; }
+      .mpro-tabs { flex-shrink: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; background: #0f172a; position: relative; z-index: 3; }
+      .mpro-scroll { min-height: 0; overflow-y: auto; flex: 1; padding-inline-end: 2px; position: relative; z-index: 1; }
+      .mpro-tab { padding: 7px 11px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
       .mpro-tab.active { border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fde047; }
       .mpro-card { background: #1e293b; border: 1px solid rgba(148,163,184,0.22); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
       .mpro-bar-track { width: 100%; height: 7px; background: #020617; border-radius: 999px; overflow: hidden; margin-top: 6px; }
       .mpro-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #f59e0b); border-radius: 999px; }
       .mpro-btn { padding: 7px 12px; border-radius: 9px; border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
       .mpro-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      .mpro-fab { position: fixed; bottom: 72px; inset-inline-end: 12px; z-index: 9980; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #f59e0b; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fde047; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer; }
+      .mpro-fab { position: fixed; bottom: 78px; inset-inline-end: 10px; z-index: 9980; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #f59e0b; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fde047; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer; opacity: 0.94; }
       .mpro-fab-dot { position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.65rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
       .inv-tools-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
       .inv-sort-select { flex: 1; min-width: 135px; padding: 7px 10px; border-radius: 10px; background: #0f172a; border: 1px solid rgba(148,163,184,0.35); color: #f8fafc; font-size: 0.78rem; font-weight: 700; }
@@ -129,6 +129,23 @@
       .pity-shop-box { grid-column: 1 / -1; background: linear-gradient(145deg, #0f172a, #172554); border: 1px solid rgba(56,189,248,0.38); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 6px; }
       .hud-avatar-mini { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f59e0b; vertical-align: middle; margin-inline-end: 4px; }
       .hud-rank-badge { font-size: 0.72rem; margin-inline-end: 3px; }
+
+      /* تحسينات التباعد، اتجاه النصوص، المتجر، والإشعارات */
+      .tab-view { padding-bottom: 96px !important; }
+      #toastBanner { top: 68px !important; z-index: 10095 !important; max-width: calc(100vw - 24px); direction: rtl; unicode-bidi: plaintext; }
+      .inv-card-name, .codex-card-body h4, .codex-card-body .anime-sub, .card-bottom-label, .album-title-ltr, #hudPlayerName {
+        direction: ltr; unicode-bidi: isolate;
+      }
+      .ltr-num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+      .monarch-hud-fixed { max-width: 100% !important; box-sizing: border-box !important; padding-inline: 8px !important; gap: 5px !important; }
+      @media (max-width: 420px) {
+        .monarch-hud-fixed { gap: 4px !important; padding-inline: 6px !important; }
+        .monarch-hud-fixed > * { font-size: 0.72rem !important; min-width: 0; }
+      }
+      .shop-subtabs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px 0; }
+      .shop-subtab-btn { padding: 9px 6px; border-radius: 11px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; cursor: pointer; text-align: center; transition: all 0.18s ease; }
+      .shop-subtab-btn.active { border-color: #f59e0b; background: rgba(245,158,11,0.2); color: #fde047; }
+      .empty-state-card { text-align: center; padding: 20px 14px; border-radius: 12px; border: 1px dashed rgba(148,163,184,0.3); background: rgba(15,23,42,0.55); color: #94a3b8; font-size: 0.82rem; line-height: 1.55; }
     `;
     document.head.appendChild(st);
   })();
@@ -423,12 +440,12 @@ function classifyStrictRarity(ch) {
       start_play: "ابدأ اللعب", nav_arena: "الساحة", nav_online: "أونلاين", nav_shop: "المتجر", nav_cards: "بطاقاتي", nav_codex: "النوادر",
       solo_shuffle: "🎴 نزال الـ 6 بطاقات", solo_trivia: "🧠 ألغاز الأنمي", solo_pop: "🔥 تحدي الشعبية", solo_shadow: "👁️ تخمين الظل",
       shuffle_title: "نزال الذاكرة (6 بطاقات)", shuffle_ready: "اختر الصعوبة وابدأ",
-      diff_normal: "عادي (+2 💎)", diff_hard: "صعب (+3 💎)", diff_legend: "أسطوري (+4 💎)",
+      diff_normal: "عادي (\u200E+2 💎)", diff_hard: "صعب (\u200E+3 💎)", diff_legend: "أسطوري (\u200E+4 💎)",
       lbl_you: "أنت", lbl_opp: "الخصم", shuffle_hint: "احفظ مواقع البطاقات!", btn_start_duel: "⚡ ابدأ النزال",
       trivia_title: "ألغاز الشخصيات والقدرات", lbl_streak: "السلسلة",
       tmode_img: "🖼️ صورة", tmode_sil: "🗡️ سلاح / قدرة", tmode_lore: "📜 قصة / وصف",
       trivia_who: "من هي هذه الشخصية؟", trivia_clue: "تعرّف على الشخصية من سلاحها أو قدرتها!", trivia_lore: "من صاحب هذه القصة؟",
-      btn_5050: "✂️ حذف إجابة (50 🪙)", btn_skip: "⏭️ سؤال جديد", pop_title: "أي شخصية أكثر شعبية؟",
+      btn_5050: "✂️ حذف إجابة • 50 🪙", btn_skip: "⏭️ سؤال جديد", pop_title: "أي شخصية أكثر شعبية؟",
       shadow_title: "👁️ تحدي الظل واللقطة المقربة", shadow_mode_sil: "🌑 ظل غامض", shadow_mode_zoom: "🔍 لقطة مقربة",
       shadow_q: "من صاحب هذا الظل قبل انتهاء الوقت؟", shadow_q_zoom: "من صاحب هذه اللقطة المقربة؟", shadow_timeout: "⏰ انتهى الوقت!",
       online_tab_arena: "⚔️ ساحة 1 ضد 1", online_tab_challenges: "📩 التحديات", online_tab_leaders: "🏆 المتصدرون",
@@ -437,11 +454,11 @@ function classifyStrictRarity(ch) {
       mode_gems_title: "رهان الجواهر", mode_gems_desc: "30 / 100 / 1000 💎 بموافقة الطرفين",
       mode_card_title: "رهان بطاقة نادرة", mode_card_desc: "مواجهة مصيرية على بطاقات النوادر",
       lbl_pick_stake: "اضغط على بطاقتك النادرة للرهان:", btn_create_room: "➕ إنشاء غرفة نزال جديدة",
-      btn_quick_match: "⚡ بحث تلقائي عن خصم (Quick Match)", btn_cancel_qm: "✖️ إلغاء البحث التلقائي...",
+      btn_quick_match: "⚡ بحث تلقائي عن خصم", btn_cancel_qm: "✖️ إلغاء البحث التلقائي...",
       ph_room_code: "كود من 4 أرقام", btn_join_room: "دخول", lbl_room_code: "الكود", btn_leave: "خروج",
       consent_warn: "⚠️ نزال رهان: يتطلب موافقة الطرفين قبل البدء", btn_agree: "✅ أوافق على الرهان", btn_cancel: "❌ إلغاء",
       ch_title: "📩 تحديات البطاقات النادرة", ch_desc: "تظهر هنا تحديات اللاعبين على بطاقاتك النادرة.",
-      lead_title: "🏆 أبطال السيرفر (Top 50)", shop_title: "🛒 متجر الحزم الأسطورية",
+      lead_title: "🏆 أبطال السيرفر (أفضل 50)", shop_title: "🛒 متجر الحزم الأسطورية",
       shop_sub: "استدعِ أعظم شخصيات الأنمي — النوادر الحقيقية لا تظهر إلا للمحظوظين!",
       inv_title: "بطاقاتي", inv_unlimited: "∞ مخزون مفتوح", ph_search_cards: "🔍 ابحث بالاسم أو الأنمي...",
       filter_all: "الكل", btn_load_more: "عرض المزيد ⬇️",
@@ -449,7 +466,7 @@ function classifyStrictRarity(ch) {
       ph_search_rare: "🔍 ابحث عن أي أسطورة أنمي...", btn_claim: "رائع! استلام",
       set_title: "⚙️ الإعدادات والملف الشخصي", set_name: "اسم اللاعب في السيرفر:", btn_save: "حفظ",
       set_lang: "اللغة / Language:", set_bgm: "🎵 موسيقى الخلفية", set_sfx: "🔔 المؤثرات الصوتية",
-      set_uid: "معرّف الحساب", set_shield: "درع الحماية", set_pool: "الشخصيات المحمّلة",
+      set_uid: "معرّف الحساب", set_shield: "درع حماية النوادر (PvP)", set_pool: "الشخصيات المحمّلة",
       pack_N: "حزمة البداية", pack_N_desc: "استدعاء أساسي لأبطال الأنمي",
       pack_C: "حزمة المغامر", pack_C_desc: "فرصة أكبر لأبطال مشهورين",
       pack_R: "حزمة النخبة", pack_R_desc: "مقاتلون مميزون من أشهر الأعمال",
@@ -1273,30 +1290,75 @@ function classifyStrictRarity(ch) {
     ]);
   }
 
+  const TITLE_AR_MAP = {
+    Hunter: "صياد",
+    Collector: "جامع",
+    Grandmaster: "أستاذ عظيم",
+    Legend: "أسطورة",
+    Monarch: "ملك",
+    Bronze: "برونزي",
+    Silver: "فضي",
+    Gold: "ذهبي",
+    Platinum: "بلاتيني"
+  };
+
+  function localizeTitle(title) {
+    const raw = String(title || "").trim();
+    if (!raw) return "";
+    if ((state.lang || "ar") !== "ar") return raw;
+    if (TITLE_AR_MAP[raw]) return TITLE_AR_MAP[raw];
+    if (raw.endsWith(" Fan")) return `عاشق ${raw.slice(0, -4)}`;
+    return raw;
+  }
+
   const ICONIC_CLUES = [
-    { re: /gojo/i, icon: "🤞", clueEn: "Blindfold, Six Eyes, Limitless & Unlimited Void" },
-    { re: /sukuna/i, icon: "🔥", clueEn: "King of Curses, 20 Cursed Fingers & Malevolent Shrine" },
-    { re: /luffy/i, icon: "👒", clueEn: "Straw Hat, Gum-Gum Fruit & Gear 5" },
-    { re: /zoro/i, icon: "⚔️", clueEn: "Three-Sword Style (Santoryu), Enma & Green Hair" },
-    { re: /goku/i, icon: "🟠", clueEn: "Power Pole, Kamehameha & Ultra Instinct" },
-    { re: /naruto/i, icon: "🍥", clueEn: "Nine-Tails Fox (Kurama), Rasengan & Shadow Clones" },
-    { re: /levi/i, icon: "🗡️", clueEn: "ODM Gear, Dual Blades & Humanity's Strongest Soldier" },
-    { re: /jin-?woo|jin-u/i, icon: "🌑", clueEn: "Twin Daggers, 'Arise' Command & Shadow Monarch Army" },
-    { re: /saitama/i, icon: "🥊", clueEn: "Yellow Suit, Red Gloves & One Punch" },
-    { re: /light yagami/i, icon: "📓", clueEn: "Black Notebook that kills anyone whose name is written in it" }
+    { re: /gojo/i, icon: "🤞", clueEn: "Blindfold, Six Eyes, Limitless & Unlimited Void", clueAr: "عصابة العينين، العيون الست، اللانهاية والمجال اللانهائي." },
+    { re: /sukuna/i, icon: "🔥", clueEn: "King of Curses, 20 Cursed Fingers & Malevolent Shrine", clueAr: "ملك اللعنات، 20 إصبعاً ملعوناً والضريح الشرير." },
+    { re: /luffy/i, icon: "👒", clueEn: "Straw Hat, Gum-Gum Fruit & Gear 5", clueAr: "قبعة القش، فاكهة المطاط والتحول الخامس (Gear 5)." },
+    { re: /zoro/i, icon: "⚔️", clueEn: "Three-Sword Style (Santoryu), Enma & Green Hair", clueAr: "أسلوب الثلاث سيوف (سانتوريو)، سيف إنما والشعر الأخضر." },
+    { re: /goku/i, icon: "🟠", clueEn: "Power Pole, Kamehameha & Ultra Instinct", clueAr: "العصا السحرية، كاميهاميها والغريزة الفائقة." },
+    { re: /vegeta/i, icon: "💥", clueEn: "Saiyan Prince, Final Flash & Ultra Ego", clueAr: "أمير السايان، الوميض النهائي والغرور الفائق." },
+    { re: /naruto/i, icon: "🍥", clueEn: "Nine-Tails Fox (Kurama), Rasengan & Shadow Clones", clueAr: "ثعلب الذيول التسعة (كوراما)، الراسينغان ونسخ الظل." },
+    { re: /sasuke/i, icon: "⚡", clueEn: "Sharingan, Rinnegan, Chidori & Uchiha Avenger", clueAr: "الشارينغان، الرينيغان، تشيدوري ومنتقم عشيرة الأوتشيها." },
+    { re: /itachi/i, icon: "🐦‍⬛", clueEn: "Crows, Tsukuyomi, Amaterasu & Susanoo", clueAr: "الغربان، التسوكويومي، الأماتيراس والـسوسانو." },
+    { re: /kakashi/i, icon: "📖", clueEn: "Copy Ninja, Masked Face, Raikiri & Kamui", clueAr: "النينجا الناسخ، القناع، رايكيري وتقنية الكاموي." },
+    { re: /levi/i, icon: "🗡️", clueEn: "ODM Gear, Dual Blades & Humanity's Strongest Soldier", clueAr: "عدة المناورة، النصلان المزدوجان وأقوى جندي للبشرية." },
+    { re: /eren/i, icon: "⚡", clueEn: "Attack Titan, Founding Titan & Rumbling", clueAr: "العملاق المهاجم، العملاق المؤسس ودكّ الأرض." },
+    { re: /jin-?woo|jin-u/i, icon: "🌑", clueEn: "Twin Daggers, 'Arise' Command & Shadow Monarch Army", clueAr: "الخنجران التوأم، أمر «انهض» وجيش ملك الظلال." },
+    { re: /saitama/i, icon: "🥊", clueEn: "Yellow Suit, Red Gloves & One Punch", clueAr: "البدلة الصفراء، القفازات الحمراء واللكمة الواحدة القاضية." },
+    { re: /light yagami/i, icon: "📓", clueEn: "Black Notebook that kills anyone whose name is written in it", clueAr: "مفكرة سوداء تقتل كل من يُكتب اسمه فيها." },
+    { re: /ichigo/i, icon: "🗡️", clueEn: "Zangetsu, Bankai, Getsuga Tenshou & Soul Reaper", clueAr: "زانغيتسو، البانكاي، غيتسوغا تينشو وحاصد الأرواح." },
+    { re: /ulquiorra/i, icon: "🦇", clueEn: "4th Espada, Lanza del Relámpago & Segunda Etapa", clueAr: "الإسبادا الرابع، رمح البرق والتحول الثاني (Segunda Etapa)." },
+    { re: /tanjiro/i, icon: "🌊", clueEn: "Hanafuda Earrings, Water Breathing & Sun Breathing", clueAr: "أقراط الهانافودا، تنفس الماء وتنفس الشمس." },
+    { re: /killua/i, icon: "⚡", clueEn: "Godspeed Lightning, Yo-Yos & Zoldyck Assassin", clueAr: "سرعة الإله الكهربائية، اليويو وقاتل عائلة زولديك." },
+    { re: /hisoka/i, icon: "🃏", clueEn: "Bungee Gum & Deadly Playing Cards", clueAr: "علكة بانجي القابلة للتمدد وأوراق اللعب القاتلة." },
+    { re: /maki oze/i, icon: "🔥", clueEn: "Second-generation pyrokinetic, Iron Owls & military prowess", clueAr: "مقاتلة نارية من الجيل الثاني تتحكم باللهب مع بومتيها الحديديتين." },
+    { re: /shinra/i, icon: "🔥", clueEn: "Devil's Footprints & Third-Generation Fire Ignition from feet", clueAr: "آثار قدم الشيطان وإطلاق اللهب من قدميه بسرعة فائقة." },
+    { re: /edward elric/i, icon: "🦾", clueEn: "Automail Arm & Leg, Alchemy without transmutation circle", clueAr: "ذراع وساق آليتان والخيمياء دون دائرة تحويل." },
+    { re: /rimuru/i, icon: "💧", clueEn: "Blue Slime, Predator skill & Ruler of Tempest", clueAr: "سلايم أزرق، مهارة المفترس وحاكم مملكة تيمبست." },
+    { re: /denji/i, icon: "🪚", clueEn: "Chainsaw Devil Heart & ripcord on the chest", clueAr: "قلب شيطان المنشار وحبل التشغيل في صدره." },
+    { re: /lelouch/i, icon: "👁️", clueEn: "Geass of Absolute Obedience & Zero Mask", clueAr: "قوة الجياس للطاعة المطلقة وقناع زيرو." }
   ];
 
   function buildDynamicClueEn(ch) {
     const iconic = ICONIC_CLUES.find((x) => x.re.test(ch.name || ""));
-    if (iconic) return { icon: iconic.icon, textEn: iconic.clueEn };
-    const bio = ch.bioEn || "";
+    if (iconic) return { icon: iconic.icon, textEn: iconic.clueEn, textAr: iconic.clueAr };
+    const bio = (ch.bioEn || "").trim();
     const firstWord = (ch.name || "").split(" ")[0];
-    const sentences = bio.split(/(?<=[.!?])\s+/).filter((s) => s.length > 20);
-    const chosen = sentences[0] || `A notable character from ${ch.anime}.`;
+    const sentences = bio.split(/(?<=[.!?])\s+/).filter((s) => s.length > 18);
+    const chosen = sentences[0] || "";
+    if (!chosen) {
+      return {
+        icon: "✨",
+        textEn: `Notable ${ch.rarity || ""} character from ${ch.anime || "Anime"}.`,
+        textAr: `شخصية بارزة بتصنيف ${ch.rarity || ""} من أنمي ${ch.anime || "الأنمي"}.`,
+        isTemplate: true
+      };
+    }
     const masked = firstWord.length > 2
       ? chosen.replace(new RegExp(firstWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
       : chosen;
-    return { icon: "✨", textEn: masked.slice(0, 170) };
+    return { icon: "✨", textEn: masked.slice(0, 170), textAr: null };
   }
   /* === نهاية الجزء 2 من 8 (الصق الجزء 3 مباشرة هنا) === */
   /* =========================================================
@@ -1306,10 +1368,15 @@ function classifyStrictRarity(ch) {
   let incomingChallengesCache = [];
   let leaderboardPlayersCache = [];
 
+  function escapeToastHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
   function showToast(msg) {
     const el = document.getElementById("toastBanner");
     if (!el) return;
-    el.textContent = msg;
+    const safe = escapeToastHtml(msg).replace(/([+-]\d[\d.,KMB]*)/g, '<span class="ltr-num">$1</span>');
+    el.innerHTML = safe;
     el.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
@@ -1802,7 +1869,11 @@ function classifyStrictRarity(ch) {
       const avHtml = state.avatar
         ? `<img class="hud-avatar-mini" src="${state.avatar}" alt="" />`
         : "";
-      hudNameEl.innerHTML = `${avHtml}<span class="hud-rank-badge">${rankObj.icon}</span>${state.name}`;
+      hudNameEl.innerHTML = `${avHtml}<span class="hud-rank-badge">${rankObj.icon}</span><span class="ltr-num">${state.name}</span>`;
+      const hudRow = hudNameEl.closest("header, .top-hud, .hud-bar, .hud-row")?.parentElement || hudNameEl.parentElement?.parentElement;
+      if (hudRow && !hudRow.classList.contains("monarch-hud-fixed")) {
+        hudRow.classList.add("monarch-hud-fixed");
+      }
     }
 
     setTxt("startPlayerName", `${rankObj.icon} ${state.name}`);
@@ -2180,7 +2251,23 @@ function classifyStrictRarity(ch) {
       .filter((ch) => ch && LIMITED_CAPS[ch.rarity])
       .sort((a, b) => (RANK_POWER[b.rarity] - RANK_POWER[a.rarity]) || ((b.favorites || 0) - (a.favorites || 0)));
 
-    if (counterEl) counterEl.textContent = allLegends.length;
+    if (counterEl) {
+      counterEl.textContent = allLegends.length;
+      const pill = counterEl.parentElement;
+      if (pill) {
+        const ownedLegendIds = new Set(
+          state.inventory.filter((c) => c && LIMITED_CAPS[c.rarity]).map((c) => Number(c.charId || c.id))
+        );
+        Array.from(pill.childNodes).forEach((node) => {
+          if (node === counterEl) return;
+          if (node.nodeType === 3 && node.textContent.includes("???")) {
+            node.textContent = node.textContent.replace("???", String(ownedLegendIds.size));
+          } else if (node.nodeType === 1 && (node.textContent || "").trim() === "???") {
+            node.textContent = String(ownedLegendIds.size);
+          }
+        });
+      }
+    }
     const q = (codexSearch || "").trim().toLowerCase();
     const filtered = allLegends.filter(
       (c) => (codexFilter === "ALL" || c.rarity === codexFilter) &&
@@ -2284,7 +2371,12 @@ function classifyStrictRarity(ch) {
     const box = document.getElementById("challengesList");
     if (!box) return;
     if (!list.length) {
-      box.innerHTML = `<p class="muted-text" style="text-align:center;padding:16px;">---</p>`;
+      const isAr = (state.lang || "ar") === "ar";
+      box.innerHTML = `<div class="empty-state-card">${
+        isAr
+          ? "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>."
+          : "📭 No incoming challenges yet.<br/>Challenge owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>."
+      }</div>`;
       return;
     }
     box.innerHTML = "";
@@ -2292,11 +2384,11 @@ function classifyStrictRarity(ch) {
       const div = document.createElement("div");
       div.className = "codex-item";
       const isChCard = ch.kind === "challenge_card";
-      const penTxt = isChCard ? ` (${t("ch_cards_refuse_pay")}: ${ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100} 💎)` : "";
+      const penTxt = isChCard ? ` (${t("ch_cards_refuse_pay")}: <span class="ltr-num">${ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100}</span> 💎)` : "";
       div.innerHTML = `
         <div class="codex-meta">
           <h4>⚔️ ${ch.fromName}</h4>
-          <p class="muted-text"><b>${ch.charName} (${ch.rarity} #${ch.slot})</b>${penTxt}</p>
+          <p class="muted-text"><b>${ch.charName} (<span class="ltr-num">${ch.rarity} #${ch.slot}</span>)</b>${penTxt}</p>
         </div>
         <div class="row-gap">
           <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
@@ -2318,13 +2410,24 @@ function classifyStrictRarity(ch) {
   function renderLeaderboard(players) {
     const box = document.getElementById("leaderboardList");
     if (!box) return;
-    const list = [...(players || leaderboardPlayersCache || [])];
+    const isAr = (state.lang || "ar") === "ar";
+    const rawList = [...(players || leaderboardPlayersCache || [])];
+    const list = rawList.filter((p) => {
+      if (!p || !p.name) return false;
+      if (p.uid === state.uid) return true;
+      const trophies = Number(p.trophies || 0);
+      const totalCards = Number(p.totalCards || 0);
+      const rareCount = Number(p.rareCount || 0);
+      // إخفاء الحسابات التجريبية/الفارغة ذات 0 كؤوس و0 بطاقات
+      if (trophies <= 0 && totalCards <= 0 && rareCount <= 0) return false;
+      return true;
+    });
 
     const sortTabsHtml = `
       <div class="mpro-tabs" style="margin-bottom:10px;">
-        <button type="button" class="mpro-tab${leaderboardSortMode === "trophies" ? " active" : ""}" data-lsort="trophies">🏆 Top 50</button>
-        <button type="button" class="mpro-tab${leaderboardSortMode === "sp" ? " active" : ""}" data-lsort="sp">👑 SP</button>
-        <button type="button" class="mpro-tab${leaderboardSortMode === "cards" ? " active" : ""}" data-lsort="cards">🎴 Codex</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "trophies" ? " active" : ""}" data-lsort="trophies">${isAr ? "🏆 أفضل 50" : "🏆 Top 50"}</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "sp" ? " active" : ""}" data-lsort="sp">${isAr ? "👑 النوادر (SP)" : "👑 SP"}</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "cards" ? " active" : ""}" data-lsort="cards">${isAr ? "🎴 إجمالي البطاقات" : "🎴 Codex"}</button>
       </div>
     `;
 
@@ -2335,25 +2438,26 @@ function classifyStrictRarity(ch) {
     });
 
     if (!list.length) {
-      box.innerHTML = sortTabsHtml + `<p class="muted-text" style="text-align:center;padding:16px;">---</p>`;
+      box.innerHTML = sortTabsHtml + `<div class="empty-state-card">${isAr ? "🏆 لا يوجد لاعبون نشطون في التصنيف بعد." : "🏆 No active ranked players yet."}</div>`;
     } else {
       box.innerHTML =
         sortTabsHtml +
         list.slice(0, 50).map((p, idx) => {
           const rk = p.rankIcon || getRankByTrophies(p.trophies || 0).icon;
           const av = p.avatar ? `<img class="hud-avatar-mini" src="${p.avatar}" alt="" />` : "";
+          const locTitle = p.title ? localizeTitle(p.title) : "";
           const badgeVal =
             leaderboardSortMode === "sp"
-              ? `👑 ${p.spCount || p.rareCount || 0} SP`
+              ? `👑 <span class="ltr-num">${p.spCount || p.rareCount || 0}</span> SP`
               : leaderboardSortMode === "cards"
-              ? `🎴 ${p.totalCards || 0}`
-              : `🏆 ${fmtCompact(p.trophies || 0)}`;
+              ? `🎴 <span class="ltr-num">${p.totalCards || 0}</span>`
+              : `🏆 <span class="ltr-num">${fmtCompact(p.trophies || 0)}</span>`;
           return `
             <div class="codex-item">
-              <b style="font-size:1rem;color:var(--gold);width:32px;">#${idx + 1}</b>
+              <b class="ltr-num" style="font-size:1rem;color:var(--gold);width:32px;text-align:center;">#${idx + 1}</b>
               <div class="codex-meta">
                 <h4>${av}${rk} ${p.uid === state.uid ? "★ " + p.name : p.name}</h4>
-                <p class="muted-text">${p.title ? `🏷️ ${p.title} • ` : ""}👑 ${p.rareCount || 0}</p>
+                <p class="muted-text">${locTitle ? `🏷️ ${locTitle} • ` : ""}👑 <span class="ltr-num">${p.rareCount || 0}</span></p>
               </div>
               <span class="status-badge">${badgeVal}</span>
             </div>
@@ -3073,7 +3177,8 @@ function classifyStrictRarity(ch) {
       btn.textContent = "✂️ 0";
     } else {
       btn.disabled = false;
-      btn.textContent = `✂️ (${HINT_COSTS[triviaHintCount]} 🪙)`;
+      const cost = HINT_COSTS[triviaHintCount];
+      btn.textContent = (state.lang || "ar") === "ar" ? `✂️ حذف إجابة • ${cost} 🪙` : `✂️ (${cost} 🪙)`;
     }
   }
 
@@ -3107,6 +3212,7 @@ function classifyStrictRarity(ch) {
 
     const target = currentTriviaAnswer;
     const fb = makeFallbackSvg(target.name, target.rarity);
+    const isAr = (state.lang || "ar") === "ar";
 
     if (triviaMode === "image") {
       promptEl.textContent = "⏳ ...";
@@ -3125,30 +3231,60 @@ function classifyStrictRarity(ch) {
     } else if (triviaMode === "silhouette") {
       promptEl.textContent = t("trivia_clue");
       const clue = buildDynamicClueEn(target);
+      if (isAr && clue.textAr) {
+        mediaBox.innerHTML = `
+          <div class="clue-card-box">
+            <div class="clue-emblem">${clue.icon}</div>
+            <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${target.anime}</span></span><span class="clue-tag">⭐ ${target.rarity}</span></div>
+            <p id="clueTranslatedText" class="trivia-lore">« ${clue.textAr} »</p>
+          </div>`;
+        return;
+      }
       mediaBox.innerHTML = `
         <div class="clue-card-box">
           <div class="clue-emblem">${clue.icon}</div>
-          <div class="clue-tags"><span class="clue-tag">🎬 ${target.anime}</span><span class="clue-tag">⭐ ${target.rarity}</span></div>
+          <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${target.anime}</span></span><span class="clue-tag">⭐ ${target.rarity}</span></div>
           <p id="clueTranslatedText" class="trivia-lore">${t("msg_loading_bio")}</p>
         </div>`;
-      const trClue = await Promise.race([
-        getTranslatedText(`clue_${target.id}`, clue.textEn),
-        new Promise((resolve) => setTimeout(() => resolve(clue.textEn), 2500))
-      ]);
+      let trClue = clue.textEn;
+      try {
+        trClue = await Promise.race([
+          getTranslatedText(`clue_${target.id}`, clue.textEn),
+          new Promise((resolve) => setTimeout(() => resolve(clue.textEn), 1200))
+        ]);
+      } catch (_) {}
       if (runId !== triviaRunId) return;
       const clueEl = document.getElementById("clueTranslatedText");
-      if (clueEl) clueEl.textContent = `« ${trClue} »`;
+      if (clueEl) {
+        const finalTxt = (trClue && trClue.trim()) ? trClue.trim() : clue.textEn;
+        const looksEnglish = /[a-zA-Z]{4,}/.test(finalTxt) && !/[\u0600-\u06FF]/.test(finalTxt);
+        if (looksEnglish) clueEl.setAttribute("dir", "ltr");
+        else clueEl.removeAttribute("dir");
+        clueEl.textContent = `« ${finalTxt} »`;
+      }
     } else {
       promptEl.textContent = t("trivia_lore");
       mediaBox.innerHTML = `<p id="triviaLoreText" class="trivia-lore">${t("msg_loading_bio")}</p>`;
-      const bio = await getTranslatedBio(target);
+      let bio = target.bioEn || `${target.name || "Hero"} from ${target.anime || "Anime"}.`;
+      try {
+        bio = await Promise.race([
+          getTranslatedBio(target),
+          new Promise((resolve) => setTimeout(() => resolve(bio), 1500))
+        ]);
+      } catch (_) {}
       if (runId !== triviaRunId) return;
       const first = (target.name || "").split(" ")[0];
+      const safeBio = (bio && bio.trim()) ? bio.trim() : `${target.anime || "Anime"} (${target.rarity || ""})`;
       const masked = first.length > 2
-        ? bio.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
-        : bio;
+        ? safeBio.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
+        : safeBio;
       const loreEl = document.getElementById("triviaLoreText");
-      if (loreEl) loreEl.textContent = `« ${masked} »`;
+      if (loreEl) {
+        const looksEnglish = /[a-zA-Z]{4,}/.test(masked) && !/[\u0600-\u06FF]/.test(masked);
+        if (looksEnglish) loreEl.setAttribute("dir", "ltr");
+        else loreEl.removeAttribute("dir");
+        loreEl.textContent = `« ${masked} »`;
+      }
     }
   }
 
@@ -4482,7 +4618,7 @@ function classifyStrictRarity(ch) {
             <div>
               <div style="font-weight:800;font-size:0.84rem;">${t(m.id)}</div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
-                +${m.gold} 🪙 | +${m.gems} 💎 | +${m.dust} ✨ (${cur}/${m.target})
+                <span class="ltr-num">+${m.gold}</span> 🪙 | <span class="ltr-num">+${m.gems}</span> 💎 | <span class="ltr-num">+${m.dust}</span> ✨ <span class="ltr-num">(${cur}/${m.target})</span>
               </div>
             </div>
             <button type="button" class="mpro-btn" data-mclaim="${m.id}" ${ready ? "" : "disabled"}>
@@ -4549,8 +4685,8 @@ function classifyStrictRarity(ch) {
         <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
           <img class="mpro-img" src="${al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:46px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:0.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.anime}</div>
-            <div style="font-size:0.72rem;color:#94a3b8;">${al.owned}/${al.total} (${pct}%) • 💎 +${rewardGems}</div>
+            <div class="album-title-ltr" style="font-weight:800;font-size:0.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.anime}</div>
+            <div style="font-size:0.72rem;color:#94a3b8;"><span class="ltr-num">${al.owned}/${al.total} (${pct}%)</span> • 💎 <span class="ltr-num">+${rewardGems}</span></div>
             <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pct}%;"></div></div>
           </div>
           <button type="button" class="mpro-btn" data-alclaim="${encodeURIComponent(al.anime)}" data-algems="${rewardGems}" ${ready ? "" : "disabled"}>
@@ -4578,6 +4714,7 @@ function classifyStrictRarity(ch) {
   }
 
   function renderHubRanks(body, redraw) {
+    const isAr = (state.lang || "ar") === "ar";
     const curRank = getRankByTrophies(state.trophies);
     const rankCards = TROPHY_RANKS.map((rk) => {
       const unlocked = state.trophies >= rk.min;
@@ -4587,7 +4724,7 @@ function classifyStrictRarity(ch) {
         <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:${curRank.id === rk.id ? "#fbbf24" : "rgba(148,163,184,0.22)"};">
           <div>
             <div style="font-weight:900;font-size:0.88rem;">${rk.icon} ${t("rank_" + rk.id)}</div>
-            <div style="font-size:0.73rem;color:#94a3b8;">🏆 ${rk.min}+ ${rk.rewardGems ? `• 💎 +${rk.rewardGems}` : ""}</div>
+            <div style="font-size:0.73rem;color:#94a3b8;">🏆 <span class="ltr-num">+${rk.min}</span> ${rk.rewardGems ? `• 💎 <span class="ltr-num">+${rk.rewardGems}</span>` : ""}</div>
           </div>
           ${
             rk.rewardGems > 0
@@ -4603,12 +4740,13 @@ function classifyStrictRarity(ch) {
       const pct = Math.round((cur / cm.target) * 100);
       const claimed = Boolean(state.achClaimed[cm.id]);
       const ready = state.inventory.length >= cm.target && !claimed;
+      const locTitle = localizeTitle(cm.title);
       return `
         <div class="mpro-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:0.84rem;">🎴 ${cm.target} Cards — 🏷️ ${cm.title}</div>
-              <div style="font-size:0.72rem;color:#94a3b8;">+${cm.gems} 💎 | +${fmtCompact(cm.gold)} 🪙 (${cur}/${cm.target})</div>
+              <div style="font-weight:800;font-size:0.84rem;">🎴 ${isAr ? `جمع ${cm.target} بطاقة — 🏷️ ${locTitle}` : `${cm.target} Cards — 🏷️ ${locTitle}`}</div>
+              <div style="font-size:0.72rem;color:#94a3b8;"><span class="ltr-num">+${cm.gems}</span> 💎 | <span class="ltr-num">+${fmtCompact(cm.gold)}</span> 🪙 <span class="ltr-num">(${cur}/${cm.target})</span></div>
             </div>
             <button type="button" class="mpro-btn" data-achclaim="${cm.id}" ${ready ? "" : "disabled"}>
               ${claimed ? t("daily_claimed") : t("daily_claim")}
@@ -4739,7 +4877,7 @@ function classifyStrictRarity(ch) {
       <div class="mpro-card" style="margin:0;">
         <div style="font-weight:800;font-size:0.86rem;color:#fbbf24;margin-bottom:6px;">${t("profile_avatar")}</div>
         <select id="selProfileTitle" class="inv-sort-select" style="width:100%;margin-bottom:8px;">
-          ${titles.map((tl) => `<option value="${tl}" ${state.title === tl ? "selected" : ""}>${tl ? "🏷️ " + tl : "---"}</option>`).join("")}
+          ${titles.map((tl) => `<option value="${tl}" ${state.title === tl ? "selected" : ""}>${tl ? "🏷️ " + localizeTitle(tl) : "---"}</option>`).join("")}
         </select>
         ${
           ownedSample.length
@@ -10102,8 +10240,15 @@ function classifyStrictRarity(ch) {
     renderIncomingChallenges = function (list) {
       const box = document.getElementById("challengesList");
       if (!box) return;
-      if (!list.length) { box.innerHTML = `<p class="muted-text" style="text-align:center;padding:16px;">---</p>`; return; }
-      const isAr = state.lang === "ar";
+      const isAr = (state.lang || "ar") === "ar";
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state-card">${
+          isAr
+            ? "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>."
+            : "📭 No incoming challenges yet.<br/>Challenge owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>."
+        }</div>`;
+        return;
+      }
       box.innerHTML = "";
       list.forEach((ch) => {
         const div = document.createElement("div");
@@ -10908,11 +11053,79 @@ function classifyStrictRarity(ch) {
       grid.parentElement.insertBefore(btn, grid);
     }
 
+    let activeShopSubTab = "packs";
+
+    function applyShopSubTabs() {
+      const grid = document.getElementById("shopPacksGrid");
+      if (!grid || !grid.parentElement) return;
+      const parent = grid.parentElement;
+      const isAr = (state.lang || "ar") === "ar";
+
+      let bar = document.getElementById("shopSubTabsBar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "shopSubTabsBar";
+        bar.className = "shop-subtabs-bar";
+        parent.insertBefore(bar, parent.firstElementChild === grid ? grid : grid);
+        const firstExtra = document.getElementById("btnOpenPlayerMarketShop") || document.getElementById("promoCodeBox") || document.getElementById("inviteFriendBox") || grid;
+        parent.insertBefore(bar, firstExtra);
+      }
+
+      bar.innerHTML = `
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "packs" ? " active" : ""}" data-shoptab="packs">${isAr ? "🎴 الحزم" : "🎴 Packs"}</button>
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "market" ? " active" : ""}" data-shoptab="market">${isAr ? "🏪 السوق" : "🏪 Market"}</button>
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "codes" ? " active" : ""}" data-shoptab="codes">${isAr ? "🎟️ الأكواد" : "🎟️ Codes"}</button>
+      `;
+
+      bar.querySelectorAll("[data-shoptab]").forEach((b) => {
+        b.onclick = () => {
+          activeShopSubTab = b.dataset.shoptab;
+          if (typeof playSfx === "function") playSfx("click");
+          applyShopSubTabs();
+        };
+      });
+
+      const marketBtn = document.getElementById("btnOpenPlayerMarketShop");
+      const promoBox = document.getElementById("promoCodeBox");
+      const inviteBox = document.getElementById("inviteFriendBox");
+
+      let marketCard = document.getElementById("shopMarketTabCard");
+      if (!marketCard) {
+        marketCard = document.createElement("div");
+        marketCard.id = "shopMarketTabCard";
+        marketCard.className = "mpro-card";
+        marketCard.style.cssText = "margin:0 0 12px 0;padding:14px;border-color:rgba(245,158,11,0.45);background:linear-gradient(145deg,#0f172a,#1e293b);";
+        parent.insertBefore(marketCard, grid);
+      }
+      const activeCount = (marketListings || []).filter((l) => l && l.status === "active").length;
+      marketCard.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <b style="color:#fbbf24;font-size:0.95rem;">🏪 ${isAr ? "سوق اللاعبين المباشر" : "Live Player Market"}</b>
+          <span class="status-badge ltr-num">${activeCount} ${isAr ? "عرض" : "Active"}</span>
+        </div>
+        <p class="muted-text" style="margin:0 0 10px 0;font-size:0.8rem;line-height:1.5;">
+          ${isAr ? "تصفّح بطاقات اللاعبين المعروضة للبيع بالجواهر، أو اعرض بطاقاتك من تبويب (بطاقاتي)." : "Browse player cards listed for Gems, or list your own cards from My Cards."}
+        </p>
+      `;
+      if (marketBtn) {
+        marketBtn.style.margin = "0";
+        marketCard.appendChild(marketBtn);
+      }
+
+      grid.style.display = activeShopSubTab === "packs" ? "" : "none";
+      marketCard.style.display = activeShopSubTab === "market" ? "" : "none";
+      if (marketBtn) marketBtn.style.display = activeShopSubTab === "market" ? "" : "none";
+      if (promoBox) promoBox.style.display = activeShopSubTab === "codes" ? "" : "none";
+      if (inviteBox) inviteBox.style.display = activeShopSubTab === "codes" ? "" : "none";
+    }
+
     const prevShopMkt = renderShop;
     renderShop = function () {
       prevShopMkt.apply(this, arguments);
       injectMarketBtnInShop();
+      applyShopSubTabs();
     };
+    setTimeout(applyShopSubTabs, 800);
 
     // 5) ميزة إضافية للألبومات: الضغط على أي ألبوم يعرض الشخصيات المملوكة والناقصة فيه
     const prevHubAlbums = renderHubAlbums;
