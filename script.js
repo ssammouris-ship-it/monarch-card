@@ -88,8 +88,27 @@
       .shadow-stage { position: relative; width: 200px; height: 230px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #e2e8f0 56%, #94a3b8 100%) !important; box-shadow: inset 0 0 24px rgba(15,23,42,0.22), 0 0 18px rgba(168,85,247,0.22); display: flex; align-items: center; justify-content: center; }
       .shadow-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: filter 0.3s ease, transform 0.3s ease, opacity 0.2s ease; }
       .shadow-img.masked { background: transparent !important; animation: none !important; object-fit: contain !important; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.42)) !important; }
-      .shadow-img.masked-fallback { background: transparent !important; animation: none !important; object-fit: cover !important; object-position: top center !important; filter: grayscale(1) contrast(1400%) brightness(0.82) drop-shadow(0 2px 6px rgba(0,0,0,0.45)) !important; mix-blend-mode: multiply !important; }
+      .shadow-img.masked-fallback { background: transparent !important; animation: none !important; object-fit: cover !important; object-position: top center !important; filter: brightness(0) contrast(1200%) drop-shadow(0 2px 6px rgba(0,0,0,0.45)) !important; }
       .shadow-img.zoomed { transform: scale(2.35); object-position: 50% 25%; }
+      #outgoingChallengeBanner {
+        position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+        z-index: 9992; max-width: calc(100vw - 24px); width: max-content; min-width: 250px;
+        background: linear-gradient(135deg, rgba(15,23,42,0.97), rgba(30,41,59,0.97));
+        border: 1.5px solid rgba(245,197,66,0.75); border-radius: 14px;
+        padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        color: #f8fafc; font-size: 0.78rem; font-weight: 800;
+        box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+      }
+      #outgoingChallengeBanner.hidden { display: none !important; }
+      #outgoingChallengeBanner .och-cancel-btn {
+        border: none; border-radius: 8px; padding: 5px 10px; font-weight: 800; font-size: 0.73rem;
+        background: rgba(239,68,68,0.22); border: 1px solid rgba(239,68,68,0.55); color: #fca5a5; cursor: pointer; flex-shrink: 0;
+      }
+      .monarch-notif-row {
+        margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+        background: rgba(245,197,66,0.08); border: 1px solid rgba(245,197,66,0.3);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
       .codex-load-more { grid-column: 1 / -1; text-align: center; padding: 8px 0; }
 
       /* الحزم الخرافية وكشفها الاحترافي الخفيف */
@@ -592,7 +611,18 @@ function classifyStrictRarity(ch) {
       tut_next: "التالي ←", tut_done: "انطلق للعب! 🚀",
       tut_1_t: "👑 بطاقات بنسخ عالمية محدودة", tut_1_d: "كل شخصية SP توجد منها نسخة واحدة فقط في السيرفر (#1/1)، و3 نسخ لـ UR، و10 نسخ لـ SSR!",
       tut_2_t: "⚔️ بطاقات التحدي والرهان", tut_2_d: "عند اكتمال حد السيرفر تحصل على بطاقة تحدي تتيح لك تحدي المالك: إما يقبل النزال أو يدفع الغرامة أو يخسر بطاقته!",
-      tut_3_t: "🎁 المركز الملكي والأطوار", tut_3_d: "اضغط زر التاج 👑 لجمع مكافآت الدخول اليومي والمهام والألبومات، ونافس في الذاكرة والألغاز والظل وأونلاين 1v1."
+      tut_3_t: "🎁 المركز الملكي والأطوار", tut_3_d: "اضغط زر التاج 👑 لجمع مكافآت الدخول اليومي والمهام والألبومات، ونافس في الذاكرة والألغاز والظل وأونلاين 1v1.",
+      ch_wait_accept: "⏳ بانتظار قبول الخصم:",
+      ch_offline_queued: "📩 تم إرسال التحدي! سيصل الإشعار للخصم فور اتصاله باللعبة.",
+      ch_accepted_enter: "⚔️ قبل التحدي! جاري دخول المباراة...",
+      ch_declined_opp: "❌ رفض الخصم التحدي.",
+      ch_cancelled_by_you: "↩️ تم إلغاء التحدي المرسل.",
+      notif_ch_title: "⚔️ لديك تحدٍ جديد!",
+      notif_ch_body: "يتحداك على",
+      set_notif: "🔔 إشعارات التحديات على الهاتف",
+      notif_on: "مفعّلة ✓",
+      notif_enable: "تفعيل الآن",
+      notif_denied: "محظورة من المتصفح"
     },
     en: {
       app_title: "Anime Card Legends", app_subtitle: "Collect Rares • Duel Online • Claim the Throne",
@@ -678,7 +708,18 @@ function classifyStrictRarity(ch) {
       tut_next: "Next →", tut_done: "Let's Play! 🚀",
       tut_1_t: "👑 Globally Limited Rares", tut_1_d: "Only 1 SP copy exists server-wide (#1/1), 3 copies for UR, and 10 copies for SSR!",
       tut_2_t: "⚔️ Challenge Cards & Stakes", tut_2_d: "Pulling a capped rare grants a Challenge Card: challenge the owner to duel, pay gems, or forfeit the card!",
-      tut_3_t: "🎁 Royal Hub & Modes", tut_3_d: "Tap the Crown 👑 for Daily Streaks, Missions, Albums & Inbox, and battle in Arena & Online 1v1."
+      tut_3_t: "🎁 Royal Hub & Modes", tut_3_d: "Tap the Crown 👑 for Daily Streaks, Missions, Albums & Inbox, and battle in Arena & Online 1v1.",
+      ch_wait_accept: "⏳ Waiting for acceptance:",
+      ch_offline_queued: "📩 Challenge sent! Opponent will be notified as soon as they connect.",
+      ch_accepted_enter: "⚔️ accepted! Entering duel...",
+      ch_declined_opp: "❌ Opponent declined the challenge.",
+      ch_cancelled_by_you: "↩️ Challenge cancelled.",
+      notif_ch_title: "⚔️ New Challenge Incoming!",
+      notif_ch_body: "challenges you for",
+      set_notif: "🔔 Phone Challenge Notifications",
+      notif_on: "Enabled ✓",
+      notif_enable: "Enable Now",
+      notif_denied: "Blocked by browser"
     },
     fr: {
       app_title: "Légendes des Cartes Anime", app_subtitle: "Collectionne les Rares • Duel en Ligne",
@@ -756,7 +797,18 @@ function classifyStrictRarity(ch) {
       tut_next: "Suivant →", tut_done: "C'est parti ! 🚀",
       tut_1_t: "👑 Cartes Rares Limitées", tut_1_d: "1 seule copie SP par serveur (#1/1), 3 copies UR et 10 copies SSR !",
       tut_2_t: "⚔️ Cartes de Défi", tut_2_d: "Les doublons au-delà de la limite deviennent des Cartes de Défi pour affronter les propriétaires !",
-      tut_3_t: "🎁 Centre Royal & Modes", tut_3_d: "Clique sur la Couronne 👑 pour les missions quotidiennes, albums et défis."
+      tut_3_t: "🎁 Centre Royal & Modes", tut_3_d: "Clique sur la Couronne 👑 pour les missions quotidiennes, albums et défis.",
+      ch_wait_accept: "⏳ En attente d'acceptation :",
+      ch_offline_queued: "📩 Défi envoyé ! L'adversaire sera notifié dès sa connexion.",
+      ch_accepted_enter: "⚔️ a accepté ! Entrée dans le duel...",
+      ch_declined_opp: "❌ L'adversaire a refusé le défi.",
+      ch_cancelled_by_you: "↩️ Défi annulé.",
+      notif_ch_title: "⚔️ Nouveau Défi Reçu !",
+      notif_ch_body: "te défie pour",
+      set_notif: "🔔 Notifications Mobile des Défis",
+      notif_on: "Activées ✓",
+      notif_enable: "Activer",
+      notif_denied: "Bloquées"
     },
     ja: {
       app_title: "アニメカード・レジェンド", app_subtitle: "限定レア収集 • オンライン対戦",
@@ -834,7 +886,18 @@ function classifyStrictRarity(ch) {
       tut_next: "次へ →", tut_done: "プレイ開始！🚀",
       tut_1_t: "👑 サーバー限定レア", tut_1_d: "SPはサーバー全体で1枚(#1/1)、URは3枚、SSRは10枚限定！",
       tut_2_t: "⚔️ チャレンジカード", tut_2_d: "上限超えはチャレンジカードに変換。所有者に決闘を挑めます！",
-      tut_3_t: "🎁 ロイヤルハブ＆対戦", tut_3_d: "王冠👑ボタンでデイリー報酬・アルバム・受信箱を確認できます。"
+      tut_3_t: "🎁 ロイヤルハブ＆対戦", tut_3_d: "王冠👑ボタンでデイリー報酬・アルバム・受信箱を確認できます。",
+      ch_wait_accept: "⏳ 相手の承諾待ち:",
+      ch_offline_queued: "📩 挑戦を送信しました！接続時に相手へ通知が届きます。",
+      ch_accepted_enter: "⚔️ 挑戦が承諾されました！対戦を開始します...",
+      ch_declined_opp: "❌ 相手が挑戦を辞退しました。",
+      ch_cancelled_by_you: "↩️ 挑戦をキャンセルしました。",
+      notif_ch_title: "⚔️ 新しい挑戦状が届きました！",
+      notif_ch_body: "からの挑戦:",
+      set_notif: "🔔 スマホ挑戦通知",
+      notif_on: "有効 ✓",
+      notif_enable: "有効にする",
+      notif_denied: "拒否済み"
     }
   };
 
@@ -1401,6 +1464,224 @@ function classifyStrictRarity(ch) {
     return (h >>> 0).toString(36);
   }
 
+  const TRIVIA_STOP_WORDS = new Set([
+    "the", "of", "and", "from", "san", "kun", "chan", "sama", "dono", "von", "van", "del", "der", "den", "la", "le", "el", "al",
+    "no", "ni", "wa", "wo", "de", "son", "portgas", "monkey", "donquixote", "charlotte", "vinsmoke", "trafalgar"
+  ]);
+
+  function escapeRegExpSafe(str) {
+    return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function enrichCharAliases(charObj) {
+    if (!charObj) return charObj;
+    const cid = Number(charObj.charId || charObj.id || 0);
+    const cat = cid && typeof characterCatalog !== "undefined" ? characterCatalog.get(cid) : null;
+    if (!cat || cat === charObj) return charObj;
+    return {
+      ...cat,
+      ...charObj,
+      nativeName: charObj.nativeName || cat.nativeName || "",
+      altNames: Array.from(new Set([...(Array.isArray(charObj.altNames) ? charObj.altNames : []), ...(Array.isArray(cat.altNames) ? cat.altNames : [])]))
+    };
+  }
+
+  function expandRomanizedVariants(token) {
+    const low = String(token || "").trim().toLowerCase();
+    if (low.length < 3) return [];
+    const set = new Set([low]);
+    set.add(low.replace(/ou/g, "o").replace(/uu/g, "u"));
+    set.add(low.replace(/oo/g, "u").replace(/oh/g, "o"));
+    set.add(low.replace(/shi/g, "si").replace(/chi/g, "ti").replace(/tsu/g, "tu"));
+    set.add(low.replace(/l/g, "r"));
+    set.add(low.replace(/r/g, "l"));
+    set.add(low.replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, "$1"));
+    // التعامل مع تكرار مقطع مثل Jagasaki / Jagasasaki
+    if (low.length >= 6) {
+      for (let i = 2; i < low.length - 3; i++) {
+        const pair = low.slice(i, i + 2);
+        if (/^[a-z]{2}$/.test(pair)) {
+          set.add(low.slice(0, i + 2) + pair + low.slice(i + 2));
+        }
+      }
+    }
+    return Array.from(set).filter((v) => v.length >= 3);
+  }
+
+  function collectCharacterNameTargets(charObj) {
+    const c = enrichCharAliases(charObj) || {};
+    const rawNames = [c.name, ...(Array.isArray(c.altNames) ? c.altNames : [])]
+      .map((s) => String(s || "").trim())
+      .filter(Boolean);
+    const nativeParts = String(c.nativeName || "")
+      .split(/[・\s()（）「」]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2);
+
+    const phrases = new Set();
+    const tokens = new Set();
+    const firstLastPairs = [];
+
+    rawNames.forEach((full) => {
+      if (full.length >= 2) phrases.add(full);
+      const cleaned = full.replace(/[()[\]"'«»]/g, " ");
+      const words = cleaned.split(/[\s,./\-]+/).map((w) => w.trim()).filter(Boolean);
+      const sigWords = words.filter((w) => w.length >= 3 && !TRIVIA_STOP_WORDS.has(w.toLowerCase()));
+      if (words.length >= 2) {
+        const f = words[0];
+        const l = words[words.length - 1];
+        if (f.length >= 3 && l.length >= 3) {
+          firstLastPairs.push([f, l]);
+        }
+      }
+      sigWords.forEach((w) => {
+        expandRomanizedVariants(w).forEach((v) => tokens.add(v));
+      });
+    });
+
+    return {
+      phrases: Array.from(phrases).sort((a, b) => b.length - a.length),
+      tokens: Array.from(tokens).sort((a, b) => b.length - a.length),
+      firstLastPairs,
+      nativeParts: Array.from(new Set(nativeParts)).sort((a, b) => b.length - a.length)
+    };
+  }
+
+  function buildArabicPhoneticRegex(latinToken) {
+    const clean = String(latinToken || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (clean.length < 3) return null;
+    const consonants = clean.replace(/[aeiouyw]/g, "");
+    if (consonants.length < 2 || (clean.length < 4 && consonants.length < 3)) return null;
+
+    let pat = "";
+    for (let i = 0; i < clean.length; i++) {
+      const two = clean.slice(i, i + 2);
+      const three = clean.slice(i, i + 3);
+      if (three === "sch") { pat += "(?:ش|سك)"; i += 2; continue; }
+      if (two === "ch") { pat += "(?:تش|ش|ك|خ)"; i += 1; continue; }
+      if (two === "sh") { pat += "[شس]"; i += 1; continue; }
+      if (two === "th") { pat += "[ثذت]"; i += 1; continue; }
+      if (two === "ph") { pat += "ف"; i += 1; continue; }
+      if (two === "kh") { pat += "خ"; i += 1; continue; }
+      if (two === "gh") { pat += "[غجق]"; i += 1; continue; }
+      if (two === "zh") { pat += "ج"; i += 1; continue; }
+      if (two === "ou" || two === "oo" || two === "uu") { pat += "[واؤ]?"; i += 1; continue; }
+      if (two === "ei" || two === "ai" || two === "ay") { pat += "[ايئى]?"; i += 1; continue; }
+
+      const ch = clean[i];
+      if (ch === clean[i + 1]) continue;
+      if (ch === "a") pat += "[اأإآى]?";
+      else if (ch === "e" || ch === "i" || ch === "y") pat += "[يئىاأإ]?";
+      else if (ch === "o" || ch === "u" || ch === "w") pat += "[واؤ]?";
+      else if (ch === "b") pat += "ب";
+      else if (ch === "c") pat += "[كسك]";
+      else if (ch === "d") pat += "[دض]";
+      else if (ch === "f") pat += "ف";
+      else if (ch === "g") pat += "[جغق]";
+      else if (ch === "h") pat += "[هح]?";
+      else if (ch === "j") pat += "ج";
+      else if (ch === "k" || ch === "q") pat += "[كق]";
+      else if (ch === "l") pat += "ل";
+      else if (ch === "m") pat += "م";
+      else if (ch === "n") pat += "ن";
+      else if (ch === "p") pat += "[بف]";
+      else if (ch === "r") pat += "ر";
+      else if (ch === "s") pat += "[سص](?:[اأإي]?(?:[سص]))?";
+      else if (ch === "t") pat += "[تطث]";
+      else if (ch === "v") pat += "[فو]";
+      else if (ch === "x") pat += "(?:كس|إكس|اكس)";
+      else if (ch === "z") pat += "[زظذ]";
+    }
+    if (!pat) return null;
+    try {
+      return new RegExp(`(^|[\\s«"'(\\[،.:؛\\-])(?:و|ف|ب|ل|ك|ال|وال|بال|لل)?${pat}(?:اً|ا|ون|ين|ات)?(?=$|[\\s»"')\\]،.:؛!؟\\-])`, "gi");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function maskCharacterNamePreTranslation(rawEn, charObj, placeholder = "this character") {
+    let txt = String(rawEn || "").trim();
+    if (!txt) return "";
+    const targets = collectCharacterNameTargets(charObj);
+    const poss = placeholder === "???" ? "???" : (placeholder === "this character" ? "their" : `${placeholder}'s`);
+
+    targets.firstLastPairs.forEach(([f, l]) => {
+      const fEsc = escapeRegExpSafe(f);
+      const lEsc = escapeRegExpSafe(l);
+      const midRx = "(?:\\s+[A-Z][\\w'’\\-]+){0,3}\\s+";
+      const reFL = new RegExp(`\\b${fEsc}${midRx}${lEsc}(?:'s|’s)?\\b`, "gi");
+      const reLF = new RegExp(`\\b${lEsc}${midRx}${fEsc}(?:'s|’s)?\\b`, "gi");
+      txt = txt.replace(reFL, (m) => (m.endsWith("'s") || m.endsWith("’s") ? poss : placeholder));
+      txt = txt.replace(reLF, (m) => (m.endsWith("'s") || m.endsWith("’s") ? poss : placeholder));
+    });
+
+    targets.phrases.forEach((ph) => {
+      const esc = escapeRegExpSafe(ph);
+      const re = new RegExp(`\\b${esc}(?:'s|’s)?\\b`, "gi");
+      txt = txt.replace(re, (m) => (m.endsWith("'s") || m.endsWith("’s") ? poss : placeholder));
+    });
+
+    targets.tokens.forEach((tok) => {
+      const esc = escapeRegExpSafe(tok);
+      const re = new RegExp(`\\b${esc}(?:'s|’s)?\\b`, "gi");
+      txt = txt.replace(re, (m) => (m.endsWith("'s") || m.endsWith("’s") ? poss : placeholder));
+    });
+
+    targets.nativeParts.forEach((np) => {
+      txt = txt.split(np).join(placeholder);
+    });
+
+    const phEsc = escapeRegExpSafe(placeholder);
+    txt = txt.replace(new RegExp(`(${phEsc})(?:,?\\s*(?:also\\s+)?(?:known\\s+as|nicknamed|called|aliased)\\s+${phEsc})+`, "gi"), placeholder);
+    txt = txt.replace(new RegExp(`(?:${phEsc}\\s*){2,}`, "gi"), `${placeholder} `).replace(/\s+/g, " ").trim();
+    return txt;
+  }
+
+  function maskCharacterNameInText(text, charObj) {
+    let out = String(text || "").trim();
+    if (!out) return "";
+    const targets = collectCharacterNameTargets(charObj);
+
+    targets.firstLastPairs.forEach(([f, l]) => {
+      const fEsc = escapeRegExpSafe(f);
+      const lEsc = escapeRegExpSafe(l);
+      out = out.replace(new RegExp(`\\b${fEsc}(?:\\s+[\\w'’\\-]+){0,3}\\s+${lEsc}(?:'s|’s)?\\b`, "gi"), "???");
+      out = out.replace(new RegExp(`\\b${lEsc}(?:\\s+[\\w'’\\-]+){0,3}\\s+${fEsc}(?:'s|’s)?\\b`, "gi"), "???");
+    });
+
+    targets.phrases.forEach((ph) => {
+      out = out.replace(new RegExp(`\\b${escapeRegExpSafe(ph)}(?:'s|’s)?\\b`, "gi"), "???");
+    });
+
+    targets.tokens.forEach((tok) => {
+      out = out.replace(new RegExp(`\\b${escapeRegExpSafe(tok)}(?:'s|’s)?\\b`, "gi"), "???");
+    });
+
+    targets.nativeParts.forEach((np) => {
+      out = out.split(np).join("???");
+    });
+
+    // إخفاء التعريب الصوتي للأسماء في النصوص المترجمة (مثل ليشت / تودوروكي / جاغاساكي)
+    targets.tokens.forEach((tok) => {
+      const arRx = buildArabicPhoneticRegex(tok);
+      if (arRx) {
+        out = out.replace(arRx, (_, lead) => `${lead || ""}???`);
+      }
+    });
+
+    // إخفاء أي كلمة بين توكنين تم إخفاؤهما سابقاً مثل "??? جيكلاند ???"
+    out = out.replace(/\?\?\?\s+[\u0600-\u06FFA-Za-z'’\-]{2,18}\s+\?\?\?/g, "???");
+    out = out.replace(/(?:\?\?\?[\s،,]*){2,}/g, "??? ").replace(/\s+/g, " ").trim();
+    return out;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchMaskBioPre = maskCharacterNamePreTranslation;
+    globalThis.__monarchMaskBioName = maskCharacterNameInText;
+    globalThis.__monarchCollectNameTargets = collectCharacterNameTargets;
+  }
+
   function getTranslatedBio(charObj) {
     const lang = state.lang || "ar";
     const keyName = String(charObj?.name || "").toLowerCase().trim();
@@ -1419,6 +1700,32 @@ function classifyStrictRarity(ch) {
       getTranslatedText(`bio_${charObj?.id || 0}_${hashBioText(rawBio)}`, rawBio),
       new Promise((resolve) => setTimeout(() => resolve(rawBio), 2500))
     ]);
+  }
+
+  async function getTranslatedBioForTrivia(charObj) {
+    const lang = state.lang || "ar";
+    const rich = enrichCharAliases(charObj);
+    const keyName = String(rich?.name || "").toLowerCase().trim();
+    const animeLow = String(rich?.anime || "").toLowerCase().trim();
+    if (keyName === "x" && /to be hero/i.test(animeLow)) {
+      const xTxt = lang === "ar"
+        ? "بطل غامض مصنّف رقم 1 في عالم To Be Hero X؛ يمتلك قدرة أسطورية على التلاعب بالأبعاد والواقع بفرقعة أصابعه ولم يُهزم قط."
+        : "The mysterious undefeated #1 hero of To Be Hero X, capable of bending dimensions and reality with a snap of his fingers.";
+      return maskCharacterNameInText(xTxt, rich);
+    }
+    if (lang !== "en" && INSTANT_BIO_DICT[keyName]?.[lang]) {
+      return maskCharacterNameInText(INSTANT_BIO_DICT[keyName][lang], rich);
+    }
+    const rawBio = rich?.bioEn || `Character from ${rich?.anime || "Anime"}.`;
+    const preMasked = maskCharacterNamePreTranslation(rawBio, rich, lang === "en" ? "???" : "this character");
+    let tr = preMasked;
+    try {
+      tr = await Promise.race([
+        getTranslatedText(`tbio2_${rich?.id || 0}_${hashBioText(preMasked)}`, preMasked),
+        new Promise((resolve) => setTimeout(() => resolve(preMasked), 2500))
+      ]);
+    } catch (_) {}
+    return maskCharacterNameInText(tr, rich);
   }
 
   const EPIC_TITLES_CATALOG = [
@@ -1617,9 +1924,14 @@ function classifyStrictRarity(ch) {
 
   function buildDynamicClueEn(ch) {
     const iconic = ICONIC_CLUES.find((x) => x.re.test(ch.name || ""));
-    if (iconic) return { icon: iconic.icon, textEn: iconic.clueEn, textAr: iconic.clueAr };
+    if (iconic) {
+      return {
+        icon: iconic.icon,
+        textEn: maskCharacterNamePreTranslation(iconic.clueEn, ch, "this character"),
+        textAr: maskCharacterNameInText(iconic.clueAr, ch)
+      };
+    }
     const bio = (ch.bioEn || "").trim();
-    const firstWord = (ch.name || "").split(" ")[0];
     const sentences = bio.split(/(?<=[.!?])\s+/).filter((s) => s.length > 18);
     const chosen = sentences[0] || "";
     if (!chosen) {
@@ -1630,10 +1942,8 @@ function classifyStrictRarity(ch) {
         isTemplate: true
       };
     }
-    const masked = firstWord.length > 2
-      ? chosen.replace(new RegExp(firstWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
-      : chosen;
-    return { icon: "✨", textEn: masked.slice(0, 170), textAr: null };
+    const maskedPre = maskCharacterNamePreTranslation(chosen, ch, "this character");
+    return { icon: "✨", textEn: maskedPre.slice(0, 170), textAr: null };
   }
   /* === نهاية الجزء 2 من 8 (الصق الجزء 3 مباشرة هنا) === */
   /* =========================================================
@@ -2190,9 +2500,254 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
     }, 3000);
   }
-  // رفض التحدي: دفع غرامة الجواهر لحماية البطاقة أو خسارتها وعودتها للمتجر
+  /* --- نظام الإشعارات الفورية على الهاتف وانتظار قبول التحدي --- */
+  const NOTIFIED_CH_KEY = "monarch_notified_ch_v1";
+  const OUTGOING_CH_KEY = "monarch_outgoing_ch_v1";
+  let notifiedChallengeIds = new Set();
+  try {
+    const savedN = JSON.parse(localStorage.getItem(NOTIFIED_CH_KEY) || "[]");
+    if (Array.isArray(savedN)) notifiedChallengeIds = new Set(savedN.slice(-60));
+  } catch (_) {}
+
+  function persistNotifiedIds() {
+    try {
+      localStorage.setItem(NOTIFIED_CH_KEY, JSON.stringify(Array.from(notifiedChallengeIds).slice(-60)));
+    } catch (_) {}
+  }
+
+  function getNotifPermissionState() {
+    if (typeof Notification === "undefined") return "unsupported";
+    return Notification.permission || "default";
+  }
+
+  async function requestPhoneNotificationPermission(silent = true) {
+    try {
+      if (typeof Notification === "undefined") return "unsupported";
+      if (Notification.permission === "default") {
+        const res = await Notification.requestPermission();
+        refreshNotificationSettingUi();
+        return res;
+      }
+      refreshNotificationSettingUi();
+      return Notification.permission;
+    } catch (_) {
+      return silent ? "default" : "denied";
+    }
+  }
+
+  function dispatchSystemPhoneNotification(title, body, ch) {
+    try {
+      const payloadJson = JSON.stringify({
+        type: "challenge",
+        id: ch?.id || "",
+        roomCode: ch?.roomCode || "",
+        fromName: ch?.fromName || "",
+        charName: ch?.charName || ""
+      });
+      if (window.Android && typeof window.Android.showNotification === "function") {
+        window.Android.showNotification(title, body, payloadJson);
+      } else if (window.AndroidInterface && typeof window.AndroidInterface.showNotification === "function") {
+        window.AndroidInterface.showNotification(title, body, payloadJson);
+      } else if (window.NativeBridge && typeof window.NativeBridge.showNotification === "function") {
+        window.NativeBridge.showNotification(title, body, payloadJson);
+      } else if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === "function") {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: "LOCAL_NOTIFICATION", title, body, data: ch || {} }));
+      }
+    } catch (_) {}
+
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const iconUrl = (ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || undefined;
+        const opts = {
+          body,
+          tag: `monarch_ch_${ch?.id || Date.now()}`,
+          renotify: true,
+          ...(iconUrl ? { icon: iconUrl } : {})
+        };
+        if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === "function") {
+          navigator.serviceWorker.getRegistration().then((reg) => {
+            if (reg && typeof reg.showNotification === "function") {
+              return reg.showNotification(title, opts);
+            }
+            const n = new Notification(title, opts);
+            n.onclick = () => {
+              try { window.focus(); } catch (_) {}
+              switchMainTab("viewOnline");
+              switchOnlineSubTab("challenges");
+            };
+          }).catch(() => {
+            try { new Notification(title, opts); } catch (_) {}
+          });
+        } else {
+          const n = new Notification(title, opts);
+          n.onclick = () => {
+            try { window.focus(); } catch (_) {}
+            switchMainTab("viewOnline");
+            switchOnlineSubTab("challenges");
+          };
+        }
+      }
+    } catch (_) {}
+  }
+
+  function notifyIncomingChallenges(pendingList) {
+    if (!Array.isArray(pendingList) || !pendingList.length) return;
+    let newlyArrived = 0;
+    pendingList.forEach((ch) => {
+      if (!ch || !ch.id || notifiedChallengeIds.has(ch.id)) return;
+      notifiedChallengeIds.add(ch.id);
+      newlyArrived++;
+      const title = t("notif_ch_title");
+      const body = `${ch.fromName || "Player"} ${t("notif_ch_body")} ${ch.charName || ""} (${ch.rarity || ""} #${ch.slot || 1})`;
+      pushInboxLog(`⚔️ ${ch.fromName || "Player"} → ${ch.charName || ""}`);
+      dispatchSystemPhoneNotification(title, body, ch);
+      showToast(`${title} ${ch.fromName || ""} — ${ch.charName || ""}`);
+    });
+    if (newlyArrived > 0) {
+      persistNotifiedIds();
+      if (typeof playSfx === "function") playSfx("summon");
+      vibrate([120, 60, 120]);
+    }
+  }
+
+  function refreshNotificationSettingUi() {
+    const btn = document.getElementById("btnTogglePhoneNotif");
+    if (!btn) return;
+    const perm = getNotifPermissionState();
+    btn.textContent = perm === "granted" ? t("notif_on") : perm === "denied" ? t("notif_denied") : t("notif_enable");
+    btn.disabled = perm === "denied";
+  }
+
+  function processIncomingChallengesList(rawObj) {
+    const list = Object.values(rawObj || {}).filter((c) => c && c.status === "pending");
+    incomingChallengesCache = list;
+    const badge = document.getElementById("incomingBadge");
+    const dot = document.getElementById("navOnlineDot");
+    if (badge) {
+      badge.textContent = list.length;
+      badge.classList.toggle("hidden", list.length === 0);
+    }
+    if (dot) dot.classList.toggle("hidden", list.length === 0);
+    renderIncomingChallenges(list);
+    if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
+    notifyIncomingChallenges(list);
+    return list;
+  }
+
+  let activeOutgoingRefRoom = null;
+  let activeOutgoingRefCh = null;
+  let activeOutgoingCode = null;
+  let activeOutgoingCleanup = null;
+
+  function clearOutgoingChallengeUiAndListeners() {
+    if (activeOutgoingRefRoom) { activeOutgoingRefRoom.off(); activeOutgoingRefRoom = null; }
+    if (activeOutgoingRefCh) { activeOutgoingRefCh.off(); activeOutgoingRefCh = null; }
+    activeOutgoingCode = null;
+    activeOutgoingCleanup = null;
+    try { localStorage.removeItem(OUTGOING_CH_KEY); } catch (_) {}
+    document.getElementById("outgoingChallengeBanner")?.remove();
+  }
+
+  function shouldAutoEnterDuelFromChallenge(chStatus, roomVal) {
+    if (chStatus === "accepted") return true;
+    if (roomVal && roomVal.p2 && roomVal.p2.uid) return true;
+    if (roomVal && roomVal.status && roomVal.status !== "waiting") return true;
+    return false;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchShouldAutoEnterDuel = shouldAutoEnterDuelFromChallenge;
+    globalThis.__monarchNotifyChallengeHelper = dispatchSystemPhoneNotification;
+  }
+
+  function renderOutgoingChallengeBanner(info, onCancel) {
+    document.getElementById("outgoingChallengeBanner")?.remove();
+    const banner = document.createElement("div");
+    banner.id = "outgoingChallengeBanner";
+    banner.innerHTML = `
+      <span>${t("ch_wait_accept")} <b>${escapeToastHtml(info.targetName || "")}</b> <span class="ltr-num">(#${info.roomCode})</span></span>
+      <button type="button" class="och-cancel-btn">${t("btn_cancel")}</button>
+    `;
+    banner.querySelector(".och-cancel-btn").onclick = () => {
+      if (typeof onCancel === "function") onCancel();
+    };
+    document.body.appendChild(banner);
+  }
+
+  function startOutgoingChallengeWatcher(opts) {
+    const { database, roomCode, targetUid, targetName, challengeId, kind, onDeclineOrCancel } = opts;
+    if (!database || !roomCode) return;
+    clearOutgoingChallengeUiAndListeners();
+    activeOutgoingCode = roomCode;
+    try {
+      localStorage.setItem(OUTGOING_CH_KEY, JSON.stringify({ roomCode, targetUid, targetName, challengeId, kind }));
+    } catch (_) {}
+
+    let settled = false;
+    const cancelSelf = async (reasonMsg) => {
+      if (settled) return;
+      settled = true;
+      clearOutgoingChallengeUiAndListeners();
+      if (challengeId && targetUid) {
+        await database.ref(`challenges/${targetUid}/${challengeId}`).remove().catch(() => {});
+      }
+      await database.ref(`duels/${roomCode}`).remove().catch(() => {});
+      if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel("cancelled");
+      if (reasonMsg) showToast(reasonMsg);
+    };
+    activeOutgoingCleanup = cancelSelf;
+
+    renderOutgoingChallengeBanner({ targetName, roomCode }, () => cancelSelf(t("ch_cancelled_by_you")));
+
+    const enterMatchNow = () => {
+      if (settled) return;
+      settled = true;
+      clearOutgoingChallengeUiAndListeners();
+      showToast(`⚔️ ${targetName} ${t("ch_accepted_enter")}`);
+      switchMainTab("viewOnline");
+      switchOnlineSubTab("lobby");
+      attachToRoom(roomCode, "p1");
+    };
+
+    const roomRef = database.ref(`duels/${roomCode}`);
+    activeOutgoingRefRoom = roomRef;
+    roomRef.on("value", (snap) => {
+      if (settled) return;
+      if (!snap.exists()) {
+        settled = true;
+        clearOutgoingChallengeUiAndListeners();
+        return;
+      }
+      const rVal = snap.val();
+      if (shouldAutoEnterDuelFromChallenge(null, rVal)) {
+        enterMatchNow();
+      }
+    });
+
+    if (challengeId && targetUid) {
+      const chRef = database.ref(`challenges/${targetUid}/${challengeId}`);
+      activeOutgoingRefCh = chRef;
+      chRef.on("value", async (snap) => {
+        if (settled) return;
+        const val = snap.exists() ? snap.val() : null;
+        if (!val) return;
+        if (shouldAutoEnterDuelFromChallenge(val.status, null)) {
+          enterMatchNow();
+        } else if (val.status === "declined") {
+          settled = true;
+          clearOutgoingChallengeUiAndListeners();
+          await database.ref(`challenges/${targetUid}/${challengeId}`).remove().catch(() => {});
+          await database.ref(`duels/${roomCode}`).remove().catch(() => {});
+          if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel("declined");
+          showToast(t("ch_declined_opp"));
+        }
+      });
+    }
+  }
+
+  // رفض التحدي: دفع غرامة الجواهر لحماية البطاقة أو إرسال إشعار الرفض للمتحدي
   async function handleChallengeDecline(ch) {
-    if (!db) return;
+    if (!db || !ch) return;
     if (ch.kind === "challenge_card") {
       const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
       if (state.gems >= penalty) {
@@ -2200,7 +2755,6 @@ function classifyStrictRarity(ch) {
         pushInboxLog(`💎 -${penalty} | ${ch.charName}`);
         showToast(`${t("ch_cards_paid")} (-${penalty} 💎)`);
       } else {
-        // حذف البطاقة من مخزون اللاعب وإرجاعها حرة في السيرفر
         state.inventory = state.inventory.filter(
           (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
         );
@@ -2213,7 +2767,22 @@ function classifyStrictRarity(ch) {
       renderInventory(true);
       renderCodex();
     }
-    await db.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+    await db.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
+    if (ch.roomCode) await db.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
+    setTimeout(() => {
+      db?.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+    }, 3500);
+  }
+
+  let activeChallengesDbRef = null;
+  function bindIncomingChallengesListener(database = null) {
+    const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    if (!rt || !state?.uid) return;
+    if (activeChallengesDbRef) activeChallengesDbRef.off("value");
+    activeChallengesDbRef = rt.ref(`challenges/${state.uid}`);
+    activeChallengesDbRef.on("value", (snap) => {
+      processIncomingChallengesList(snap.val());
+    });
   }
 
   function initFirebaseListeners() {
@@ -2227,19 +2796,7 @@ function classifyStrictRarity(ch) {
       }
     });
 
-    db.ref(`challenges/${state.uid}`).on("value", (snap) => {
-      const list = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
-      incomingChallengesCache = list;
-      const badge = document.getElementById("incomingBadge");
-      const dot = document.getElementById("navOnlineDot");
-      if (badge) {
-        badge.textContent = list.length;
-        badge.classList.toggle("hidden", list.length === 0);
-      }
-      if (dot) dot.classList.toggle("hidden", list.length === 0);
-      renderIncomingChallenges(list);
-      if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
-    });
+    bindIncomingChallengesListener(db);
 
     // لوحة المتصدرين العالمية Top 50
     db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
@@ -2746,6 +3303,17 @@ function classifyStrictRarity(ch) {
     const myMatchingCard = state.inventory.find((c) => c.rarity === ch.rarity);
     if (!myMatchingCard) return showToast(`⚠️ ${ch.rarity} — ${t("msg_no_rares_stake")}`);
 
+    requestPhoneNotificationPermission(true);
+
+    let targetIsOnline = false;
+    try {
+      const pSnap = await db.ref(`players/${targetUid}/lastActive`).get();
+      if (pSnap.exists()) {
+        const nowTs = typeof getServerNow === "function" ? getServerNow() : Date.now();
+        targetIsOnline = (nowTs - Number(pSnap.val() || 0)) < 120000;
+      }
+    } catch (_) {}
+
     if (characterCatalog.size < 6) await ensureRichCatalog();
     const roomCode = String(Math.floor(1000 + Math.random() * 9000));
     const boardCards = pickSixUniqueRarityCards().map((c) => ({
@@ -2782,10 +3350,15 @@ function classifyStrictRarity(ch) {
     });
 
     pushInboxLog(`⚔️ ${ch.name} → ${targetName} (${roomCode})`);
-    switchMainTab("viewOnline");
-    switchOnlineSubTab("lobby");
-    attachToRoom(roomCode, "p1");
-    showToast(`📩 ${ch.name} → ${targetName} (${roomCode})`);
+    startOutgoingChallengeWatcher({
+      database: db,
+      roomCode,
+      targetUid,
+      targetName,
+      challengeId,
+      kind: "direct_stake"
+    });
+    showToast(targetIsOnline ? `${t("ch_wait_accept")} ${targetName} (#${roomCode})` : t("ch_offline_queued"));
   }
 
   function renderIncomingChallenges(list) {
@@ -3822,33 +4395,36 @@ function classifyStrictRarity(ch) {
       });
     } else if (triviaMode === "silhouette") {
       promptEl.textContent = t("trivia_clue");
-      const clue = buildDynamicClueEn(target);
+      const richTarget = enrichCharAliases(target);
+      const clue = buildDynamicClueEn(richTarget);
       if (isAr && clue.textAr) {
+        const cleanArClue = maskCharacterNameInText(clue.textAr, richTarget);
         mediaBox.innerHTML = `
           <div class="clue-card-box">
             <div class="clue-emblem">${clue.icon}</div>
-            <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${target.anime}</span></span><span class="clue-tag">⭐ ${target.rarity}</span></div>
-            <p id="clueTranslatedText" class="trivia-lore">« ${clue.textAr} »</p>
+            <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${richTarget.anime}</span></span><span class="clue-tag">⭐ ${richTarget.rarity}</span></div>
+            <p id="clueTranslatedText" class="trivia-lore">« ${cleanArClue} »</p>
           </div>`;
         return;
       }
       mediaBox.innerHTML = `
         <div class="clue-card-box">
           <div class="clue-emblem">${clue.icon}</div>
-          <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${target.anime}</span></span><span class="clue-tag">⭐ ${target.rarity}</span></div>
+          <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${richTarget.anime}</span></span><span class="clue-tag">⭐ ${richTarget.rarity}</span></div>
           <p id="clueTranslatedText" class="trivia-lore">${t("msg_loading_bio")}</p>
         </div>`;
       let trClue = clue.textEn;
       try {
         trClue = await Promise.race([
-          getTranslatedText(`clue_${target.id}`, clue.textEn),
+          getTranslatedText(`tclue2_${richTarget.id}_${hashBioText(clue.textEn)}`, clue.textEn),
           new Promise((resolve) => setTimeout(() => resolve(clue.textEn), 1200))
         ]);
       } catch (_) {}
       if (runId !== triviaRunId) return;
       const clueEl = document.getElementById("clueTranslatedText");
       if (clueEl) {
-        const finalTxt = (trClue && trClue.trim()) ? trClue.trim() : clue.textEn;
+        const rawClueTxt = (trClue && trClue.trim()) ? trClue.trim() : clue.textEn;
+        const finalTxt = maskCharacterNameInText(rawClueTxt, richTarget);
         const looksEnglish = /[a-zA-Z]{4,}/.test(finalTxt) && !/[\u0600-\u06FF]/.test(finalTxt);
         if (looksEnglish) clueEl.setAttribute("dir", "ltr");
         else clueEl.removeAttribute("dir");
@@ -3857,19 +4433,13 @@ function classifyStrictRarity(ch) {
     } else {
       promptEl.textContent = t("trivia_lore");
       mediaBox.innerHTML = `<p id="triviaLoreText" class="trivia-lore">${t("msg_loading_bio")}</p>`;
-      let bio = target.bioEn || `${target.name || "Hero"} from ${target.anime || "Anime"}.`;
+      const richTarget = enrichCharAliases(target);
+      let masked = `${richTarget.anime || "Anime"} (${richTarget.rarity || ""})`;
       try {
-        bio = await Promise.race([
-          getTranslatedBio(target),
-          new Promise((resolve) => setTimeout(() => resolve(bio), 1500))
-        ]);
+        const resBio = await getTranslatedBioForTrivia(richTarget);
+        if (resBio && resBio.trim()) masked = resBio.trim();
       } catch (_) {}
       if (runId !== triviaRunId) return;
-      const first = (target.name || "").split(" ")[0];
-      const safeBio = (bio && bio.trim()) ? bio.trim() : `${target.anime || "Anime"} (${target.rarity || ""})`;
-      const masked = first.length > 2
-        ? safeBio.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "???")
-        : safeBio;
       const loreEl = document.getElementById("triviaLoreText");
       if (loreEl) {
         const looksEnglish = /[a-zA-Z]{4,}/.test(masked) && !/[\u0600-\u06FF]/.test(masked);
@@ -4152,13 +4722,13 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  /* --- خوارزمية استخراج الظل الأسود الحقيقي (Pure Black Silhouette Cutout) --- */
+  /* --- خوارزمية استخراج الظل الأسود المصمت 100% (Pure Solid Black Silhouette) --- */
   function buildSilhouetteMaskFromRgba(rgba, width, height) {
     const total = width * height;
     const out = new Uint8ClampedArray(rgba.length);
     if (!total) return { pixels: out, fgRatio: 0, mode: "empty" };
 
-    // 1) إذا كانت الصورة شفافة الخلفية مسبقاً -> تحويل كل البكسلات الظاهرة إلى أسود نقي #000000 مباشرة
+    // 1) الصور ذات الخلفية الشفافة: تعبئة كل البكسلات الظاهرة بالأسود المصمت #000000
     let transparentBorder = 0;
     let borderSampleCount = 0;
     for (let x = 0; x < width; x++) {
@@ -4166,86 +4736,123 @@ function classifyStrictRarity(ch) {
       if (rgba[x * 4 + 3] < 40) transparentBorder++;
       if (rgba[((height - 1) * width + x) * 4 + 3] < 40) transparentBorder++;
     }
-    if (transparentBorder > borderSampleCount * 0.28) {
+    if (transparentBorder > borderSampleCount * 0.22) {
       let fg = 0;
       for (let i = 0; i < total; i++) {
         const idx = i * 4;
         const a = rgba[idx + 3];
-        if (a >= 36) {
-          out[idx] = 0; out[idx + 1] = 0; out[idx + 2] = 0; out[idx + 3] = a;
+        if (a >= 32) {
+          out[idx] = 0; out[idx + 1] = 0; out[idx + 2] = 0; out[idx + 3] = a >= 180 ? 255 : a;
           fg++;
         }
       }
       return { pixels: out, fgRatio: fg / total, mode: "alpha" };
     }
 
-    // 2) استخراج ألوان الخلفية السائدة من الحواف العلوية والجانبية (تجنب الحافة السفلية التي يلامسها الجسد)
-    const buckets = new Map();
-    const pushBorderSample = (x, y) => {
-      const idx = (y * width + x) * 4;
-      if (rgba[idx + 3] < 40) return;
-      const rq = rgba[idx] >> 4;
-      const gq = rgba[idx + 1] >> 4;
-      const bq = rgba[idx + 2] >> 4;
-      const key = (rq << 8) | (gq << 4) | bq;
-      let b = buckets.get(key);
-      if (!b) { b = { r: 0, g: 0, b: 0, count: 0 }; buckets.set(key, b); }
-      b.r += rgba[idx]; b.g += rgba[idx + 1]; b.b += rgba[idx + 2]; b.count += 1;
+    // 2) حساب السطوع وتدرج الحواف (Sobel) لحماية الحدود الخارجية للشخصية ومنع كشف الملامح الداخلية
+    const lum = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+      const idx = i * 4;
+      lum[i] = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
+    }
+    const grad = new Float32Array(total);
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const p = y * width + x;
+        const gx =
+          -lum[p - width - 1] + lum[p - width + 1] -
+          2 * lum[p - 1] + 2 * lum[p + 1] -
+          lum[p + width - 1] + lum[p + width + 1];
+        const gy =
+          -lum[p - width - 1] - 2 * lum[p - width] - lum[p - width + 1] +
+          lum[p + width - 1] + 2 * lum[p + width] + lum[p + width + 1];
+        grad[p] = Math.sqrt(gx * gx + gy * gy) * 0.25;
+      }
+    }
+
+    // 3) تجميع ألوان الخلفية السائدة من الحواف العلوية والجانبية والزوايا السفلية
+    const sampleBuckets = (coords) => {
+      const buckets = new Map();
+      for (let i = 0; i < coords.length; i += 2) {
+        const x = coords[i], y = coords[i + 1];
+        const idx = (y * width + x) * 4;
+        if (rgba[idx + 3] < 40) continue;
+        const key = ((rgba[idx] >> 4) << 8) | ((rgba[idx + 1] >> 4) << 4) | (rgba[idx + 2] >> 4);
+        let b = buckets.get(key);
+        if (!b) { b = { r: 0, g: 0, b: 0, count: 0 }; buckets.set(key, b); }
+        b.r += rgba[idx]; b.g += rgba[idx + 1]; b.b += rgba[idx + 2]; b.count += 1;
+      }
+      return Array.from(buckets.values())
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5)
+        .map((c) => [c.r / c.count, c.g / c.count, c.b / c.count]);
     };
 
-    const sideLimit = Math.floor(height * 0.78);
+    const bgCoords = [];
+    const sideLimit = Math.floor(height * 0.80);
+    const cornerW = Math.max(2, Math.floor(width * 0.14));
     for (let x = 0; x < width; x++) {
-      pushBorderSample(x, 0);
-      if (height > 3) pushBorderSample(x, 1);
+      bgCoords.push(x, 0);
+      if (height > 3) bgCoords.push(x, 1);
+      if (x < cornerW || x >= width - cornerW) {
+        bgCoords.push(x, height - 1);
+      }
     }
     for (let y = 0; y < sideLimit; y++) {
-      pushBorderSample(0, y);
-      pushBorderSample(width - 1, y);
-      if (width > 3) { pushBorderSample(1, y); pushBorderSample(width - 2, y); }
+      bgCoords.push(0, y, width - 1, y);
+      if (width > 3) bgCoords.push(1, y, width - 2, y);
     }
+    const bgClusters = sampleBuckets(bgCoords);
+    if (!bgClusters.length) bgClusters.push([rgba[0], rgba[1], rgba[2]]);
 
-    const clusters = Array.from(buckets.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 4)
-      .map((c) => [c.r / c.count, c.g / c.count, c.b / c.count]);
-    if (!clusters.length) clusters.push([rgba[0], rgba[1], rgba[2]]);
+    const fgCoords = [];
+    const cx0 = Math.floor(width * 0.30), cx1 = Math.ceil(width * 0.70);
+    const cy0 = Math.floor(height * 0.22), cy1 = Math.ceil(height * 0.68);
+    for (let y = cy0; y < cy1; y += 2) {
+      for (let x = cx0; x < cx1; x += 2) fgCoords.push(x, y);
+    }
+    const fgClusters = sampleBuckets(fgCoords);
 
-    const minClusterDist = (idx) => {
+    const minClusterDist = (clusters, idx) => {
       const r = rgba[idx], g = rgba[idx + 1], b = rgba[idx + 2];
       let best = 999;
       for (let k = 0; k < clusters.length; k++) {
-        const dr = r - clusters[k][0];
-        const dg = g - clusters[k][1];
-        const db = b - clusters[k][2];
+        const dr = r - clusters[k][0], dg = g - clusters[k][1], db = b - clusters[k][2];
         const d = Math.sqrt(dr * dr + dg * dg + db * db);
         if (d < best) best = d;
       }
       return best;
     };
 
-    const runFloodPass = (seedDist, gradTol, maxBgDist) => {
-      const bgMask = new Uint8Array(total);
-      const queue = new Int32Array(total);
-      let head = 0, tail = 0;
+    const queue = new Int32Array(total);
+    const seedPerimeter = (bgMask, seedDist) => {
+      let tail = 0;
       const trySeed = (p) => {
         if (bgMask[p]) return;
         const idx = p * 4;
-        if (rgba[idx + 3] < 40 || minClusterDist(idx) <= seedDist) {
+        if (rgba[idx + 3] < 40 || minClusterDist(bgClusters, idx) <= seedDist) {
           bgMask[p] = 1;
           queue[tail++] = p;
         }
       };
-
       for (let x = 0; x < width; x++) {
         trySeed(x);
-        trySeed((height - 1) * width + x);
+        if (x < cornerW || x >= width - cornerW) trySeed((height - 1) * width + x);
       }
-      for (let y = 0; y < height; y++) {
+      const maxSideY = Math.floor(height * 0.88);
+      for (let y = 0; y < maxSideY; y++) {
         trySeed(y * width);
         trySeed(y * width + (width - 1));
       }
+      return tail;
+    };
 
+    const runFloodPass = (seedDist, stepTol, smoothTol, maxBgDist, edgeBarrier) => {
+      const bgMask = new Uint8Array(total);
+      let head = 0;
+      let tail = seedPerimeter(bgMask, seedDist);
       let bgCount = tail;
+
       while (head < tail) {
         const p = queue[head++];
         const px = p % width;
@@ -4268,176 +4875,163 @@ function classifyStrictRarity(ch) {
           }
           const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
           const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
-          const cDist = minClusterDist(qIdx);
-          if ((cDist <= seedDist && stepDiff <= gradTol * 1.45) || (stepDiff <= gradTol && cDist <= maxBgDist)) {
+          const cDist = minClusterDist(bgClusters, qIdx);
+          if ((cDist <= seedDist && stepDiff <= stepTol) || (grad[q] < edgeBarrier && stepDiff <= smoothTol && cDist <= maxBgDist)) {
             bgMask[q] = 1;
             queue[tail++] = q;
             bgCount++;
           }
         }
       }
-      return { bgMask, fgRatio: (total - bgCount) / total };
+
+      let topBg = 0;
+      for (let x = 0; x < width; x++) if (bgMask[x]) topBg++;
+      const upperSideRows = Math.max(1, Math.floor(height * 0.38));
+      let sideBg = 0;
+      for (let y = 0; y < upperSideRows; y++) {
+        if (bgMask[y * width]) sideBg++;
+        if (bgMask[y * width + (width - 1)]) sideBg++;
+      }
+      return {
+        bgMask,
+        fgRatio: (total - bgCount) / total,
+        topBgRatio: topBg / Math.max(1, width),
+        sideBgRatio: sideBg / Math.max(1, upperSideRows * 2)
+      };
     };
 
-    let pass = runFloodPass(46, 17, 78);
-    let usedMode = "flood";
+    const candidates = [
+      { mode: "flood_med", res: runFloodPass(48, 28, 16, 90, 22) },
+      { mode: "flood_tight", res: runFloodPass(30, 20, 12, 58, 18) },
+      { mode: "flood_wide", res: runFloodPass(72, 36, 22, 126, 26) }
+    ];
 
-    if (pass.fgRatio > 0.72) {
-      const wide = runFloodPass(70, 26, 112);
-      if (wide.fgRatio >= 0.14 && wide.fgRatio < pass.fgRatio) {
-        pass = wide;
-        usedMode = "flood_wide";
+    let chosen = null;
+    let chosenMode = "flood_med";
+    let bestScore = -999;
+
+    candidates.forEach(({ mode, res }) => {
+      const ok = res.fgRatio >= 0.14 && res.fgRatio <= 0.84 && res.topBgRatio >= 0.42 && res.sideBgRatio >= 0.34;
+      if (!ok) return;
+      const score = (res.topBgRatio + res.sideBgRatio) - Math.abs(res.fgRatio - 0.50);
+      if (score > bestScore) {
+        bestScore = score;
+        chosen = res;
+        chosenMode = mode;
       }
-    } else if (pass.fgRatio < 0.08) {
-      const tight = runFloodPass(24, 10, 42);
-      if (tight.fgRatio >= pass.fgRatio) {
-        pass = tight;
-        usedMode = "flood_tight";
-      }
-    }
+    });
 
-    // التحقق من أن العزل اللوني أزال الخلفية فعلاً ولم يترك مستطيلاً أسود مغطياً للصورة
-    let topEdgeFg = 0;
-    for (let x = 0; x < width; x++) {
-      if (!pass.bgMask[x]) topEdgeFg++;
-    }
-    const sideUpperRows = Math.max(1, Math.floor(height * 0.35));
-    let sideEdgeFg = 0;
-    for (let y = 0; y < sideUpperRows; y++) {
-      if (!pass.bgMask[y * width]) sideEdgeFg++;
-      if (!pass.bgMask[y * width + (width - 1)]) sideEdgeFg++;
-    }
-    const cleanCutout =
-      pass.fgRatio >= 0.14 &&
-      pass.fgRatio <= 0.66 &&
-      topEdgeFg / Math.max(1, width) < 0.45 &&
-      sideEdgeFg / Math.max(1, sideUpperRows * 2) < 0.45;
+    let workingBg = chosen ? chosen.bgMask : null;
 
-    if (cleanCutout) {
-      const bgMask = pass.bgMask;
-      let finalFg = 0;
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const p = y * width + x;
-          if (bgMask[p]) continue;
-          const idx = p * 4;
-          if (rgba[idx + 3] < 36) continue;
-          const isEdge = (x > 0 && bgMask[p - 1]) || (x + 1 < width && bgMask[p + 1]) || (y > 0 && bgMask[p - width]) || (y + 1 < height && bgMask[p + width]);
-          out[idx] = 0;
-          out[idx + 1] = 0;
-          out[idx + 2] = 0;
-          out[idx + 3] = isEdge ? 215 : 255;
-          finalFg++;
-        }
-      }
-      return { pixels: out, fgRatio: finalFg / total, mode: usedMode };
-    }
+    // 4) البديل الذكي للخلفيات المتدرجة/المعقدة: عزل خارجي فقط + ملء 100% للداخل (لا رسم خطوط وجه نهائياً!)
+    if (!workingBg) {
+      const fbMask = new Uint8Array(total);
+      let head = 0;
+      let tail = seedPerimeter(fbMask, 85);
+      let bgCount = tail;
 
-    // 3) للصور ذات الخلفيات المعقدة أو القريبة: تحويل ملامح الشخصية وحدودها إلى ظل أسود مطابق للشكل (بدون مربع أسود مصمت)
-    const lum = new Float32Array(total);
-    let veryDarkCount = 0;
-    for (let i = 0; i < total; i++) {
-      const idx = i * 4;
-      const v = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
-      lum[i] = v;
-      if (v < 52) veryDarkCount++;
-    }
-    const darkFraction = veryDarkCount / total;
+      while (head < tail) {
+        const p = queue[head++];
+        const px = p % width;
+        const py = (p - px) / width;
+        const pIdx = p * 4;
+        const pr = rgba[pIdx], pg = rgba[pIdx + 1], pb = rgba[pIdx + 2];
 
-    const stride = width + 1;
-    const sat = new Float64Array((height + 1) * stride);
-    for (let y = 1; y <= height; y++) {
-      let rowSum = 0;
-      for (let x = 1; x <= width; x++) {
-        rowSum += lum[(y - 1) * width + (x - 1)];
-        sat[y * stride + x] = sat[(y - 1) * stride + x] + rowSum;
-      }
-    }
+        const neighbors = [];
+        if (px > 0) neighbors.push(p - 1);
+        if (px + 1 < width) neighbors.push(p + 1);
+        if (py > 0) neighbors.push(p - width);
+        if (py + 1 < height) neighbors.push(p + width);
 
-    const grad = new Float32Array(total);
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const p = y * width + x;
-        const gx =
-          -lum[p - width - 1] + lum[p - width + 1] -
-          2 * lum[p - 1] + 2 * lum[p + 1] -
-          lum[p + width - 1] + lum[p + width + 1];
-        const gy =
-          -lum[p - width - 1] - 2 * lum[p - width] - lum[p - width + 1] +
-          lum[p + width - 1] + 2 * lum[p + width] + lum[p + width + 1];
-        grad[p] = Math.sqrt(gx * gx + gy * gy) * 0.25;
-      }
-    }
-
-    const boxR = Math.max(4, Math.round(Math.min(width, height) / 22));
-    const localDiff = new Float32Array(total);
-    for (let y = 0; y < height; y++) {
-      const y0 = Math.max(0, y - boxR);
-      const y1 = Math.min(height - 1, y + boxR);
-      for (let x = 0; x < width; x++) {
-        const x0 = Math.max(0, x - boxR);
-        const x1 = Math.min(width - 1, x + boxR);
-        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
-        const sum =
-          sat[(y1 + 1) * stride + (x1 + 1)] -
-          sat[y0 * stride + (x1 + 1)] -
-          sat[(y1 + 1) * stride + x0] +
-          sat[y0 * stride + x0];
-        localDiff[y * width + x] = (sum / area) - lum[y * width + x];
-      }
-    }
-
-    const runStencilPass = (edgeThr, diffThr, darkCut) => {
-      const mask = new Uint8Array(total);
-      let cnt = 0;
-      for (let i = 0; i < total; i++) {
-        if (rgba[i * 4 + 3] < 36) continue;
-        if (
-          grad[i] >= edgeThr ||
-          localDiff[i] >= diffThr ||
-          (grad[i] >= edgeThr * 0.5 && localDiff[i] >= diffThr * 0.55) ||
-          (darkCut > 0 && lum[i] < darkCut)
-        ) {
-          mask[i] = 1;
-          cnt++;
-        }
-      }
-      // تنقية النقاط المعزولة المفردة
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const p = y * width + x;
-          if (!mask[p]) continue;
-          if (!mask[p - 1] && !mask[p + 1] && !mask[p - width] && !mask[p + width]) {
-            mask[p] = 0;
-            cnt--;
+        for (let n = 0; n < neighbors.length; n++) {
+          const q = neighbors[n];
+          if (fbMask[q]) continue;
+          const qIdx = q * 4;
+          if (rgba[qIdx + 3] < 40) {
+            fbMask[q] = 1; queue[tail++] = q; bgCount++; continue;
+          }
+          if (grad[q] >= 22) continue;
+          const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
+          const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
+          if (stepDiff > 24) continue;
+          const dBg = minClusterDist(bgClusters, qIdx);
+          const dFg = fgClusters.length ? minClusterDist(fgClusters, qIdx) : 999;
+          if (dBg <= dFg + 18 || dBg <= 68) {
+            fbMask[q] = 1; queue[tail++] = q; bgCount++;
           }
         }
       }
-      return { mask, ratio: cnt / total };
-    };
 
-    let stencil = runStencilPass(26, 10, darkFraction < 0.36 ? 48 : 0);
-    if (stencil.ratio > 0.65) {
-      stencil = runStencilPass(42, 18, 0);
-    } else if (stencil.ratio < 0.11) {
-      stencil = runStencilPass(17, 6, darkFraction < 0.48 ? 82 : 24);
+      const fbFgRatio = (total - bgCount) / total;
+      if (fbFgRatio < 0.12 || fbFgRatio > 0.88) {
+        // عزل متمركز يضمن بقاء الشخصية مصمتة من الوسط وحذف الحواف الخلفية
+        const safeMask = new Uint8Array(total);
+        for (let y = 0; y < height; y++) {
+          const ny = (y - height * 0.48) / (height * 0.44);
+          for (let x = 0; x < width; x++) {
+            const nx = (x - width * 0.50) / (width * 0.36);
+            const p = y * width + x;
+            const inCore = (nx * nx + ny * ny) <= 1.0;
+            if (!inCore) {
+              const dBg = minClusterDist(bgClusters, p * 4);
+              const dFg = fgClusters.length ? minClusterDist(fgClusters, p * 4) : 999;
+              if (rgba[p * 4 + 3] < 40 || dBg <= dFg + 10 || dBg <= 64) {
+                safeMask[p] = 1;
+              }
+            }
+          }
+        }
+        workingBg = safeMask;
+        chosenMode = "contour_solid";
+      } else {
+        workingBg = fbMask;
+        chosenMode = "edge_solid";
+      }
+    }
+
+    // 5) خطوة الإغلاق الحاسمة: أي بكسل غير قابل للوصول من حواف الصورة يُعتبر داخل جسم الشخصية ويُلوّن بالأسود المصمت #000000
+    // هذا يمنع نهائياً ظهور العيون أو الفم أو خطوط الوجه داخل الظل!
+    const finalBg = new Uint8Array(total);
+    let hHead = 0, hTail = 0;
+    const pushExt = (p) => {
+      if (!workingBg[p] || finalBg[p]) return;
+      finalBg[p] = 1;
+      queue[hTail++] = p;
+    };
+    for (let x = 0; x < width; x++) {
+      pushExt(x);
+      pushExt((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y++) {
+      pushExt(y * width);
+      pushExt(y * width + (width - 1));
+    }
+    while (hHead < hTail) {
+      const p = queue[hHead++];
+      const px = p % width;
+      const py = (p - px) / width;
+      if (px > 0) pushExt(p - 1);
+      if (px + 1 < width) pushExt(p + 1);
+      if (py > 0) pushExt(p - width);
+      if (py + 1 < height) pushExt(p + width);
     }
 
     let finalFg = 0;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const p = y * width + x;
-        if (!stencil.mask[p]) continue;
+        if (finalBg[p]) continue;
         const idx = p * 4;
-        if (rgba[idx + 3] < 36) continue;
+        if (rgba[idx + 3] < 32) continue;
+        const isEdge = (x > 0 && finalBg[p - 1]) || (x + 1 < width && finalBg[p + 1]) || (y > 0 && finalBg[p - width]) || (y + 1 < height && finalBg[p + width]);
         out[idx] = 0;
         out[idx + 1] = 0;
         out[idx + 2] = 0;
-        out[idx + 3] = 255;
+        out[idx + 3] = isEdge ? 225 : 255;
         finalFg++;
       }
     }
-    return { pixels: out, fgRatio: finalFg / total, mode: "stencil" };
+    return { pixels: out, fgRatio: finalFg / total, mode: chosenMode };
   }
 
   if (typeof globalThis !== "undefined") {
