@@ -85,9 +85,10 @@
       .clue-emblem { width: 64px; height: 64px; border-radius: 18px; background: rgba(245,197,66,0.14); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
       .clue-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
       .clue-tag { background: rgba(255,255,255,0.07); border: 1px solid rgba(245,197,66,0.35); color: var(--gold); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
-      .shadow-stage { position: relative; width: 190px; height: 220px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 42%, #475569 0%, #1e293b 62%, #0f172a 100%); box-shadow: inset 0 0 24px rgba(168,85,247,0.22); }
-      .shadow-img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.35s ease, transform 0.35s ease; }
-      .shadow-img.masked { filter: grayscale(1) contrast(2.85) brightness(0.38) blur(1.3px); }
+      .shadow-stage { position: relative; width: 190px; height: 220px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 42%, #f1f5f9 0%, #cbd5e1 52%, #475569 100%) !important; box-shadow: inset 0 0 24px rgba(15,23,42,0.28), 0 0 18px rgba(168,85,247,0.22); }
+      .shadow-img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.3s ease, transform 0.3s ease, opacity 0.2s ease; }
+      .shadow-img.masked { background: transparent !important; animation: none !important; object-fit: contain !important; filter: drop-shadow(0 0 8px rgba(0,0,0,0.45)) !important; }
+      .shadow-img.masked-fallback { filter: brightness(0) contrast(1.4) drop-shadow(0 0 8px rgba(0,0,0,0.65)) !important; }
       .shadow-img.zoomed { transform: scale(2.35); object-position: 50% 25%; }
       .codex-load-more { grid-column: 1 / -1; text-align: center; padding: 8px 0; }
 
@@ -130,17 +131,48 @@
       .hud-avatar-mini { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f59e0b; vertical-align: middle; margin-inline-end: 4px; }
       .hud-rank-badge { font-size: 0.72rem; margin-inline-end: 3px; }
 
-      /* تحسينات التباعد، اتجاه النصوص، المتجر، والإشعارات */
+      /* تحسينات التباعد، اتجاه النصوص، المتجر، وإشعارات السحب + الشريط العلوي */
       .tab-view { padding-bottom: 96px !important; }
-      #toastBanner { top: 68px !important; z-index: 10095 !important; max-width: calc(100vw - 24px); direction: rtl; unicode-bidi: plaintext; }
+      #toastBanner {
+        top: 68px !important; z-index: 10095 !important; max-width: calc(100vw - 24px);
+        direction: rtl; unicode-bidi: plaintext;
+        touch-action: pan-y !important; user-select: none !important; -webkit-user-select: none !important;
+        cursor: grab !important; transition: translate 0.22s ease, opacity 0.22s ease, transform 0.22s ease !important;
+        will-change: translate, opacity;
+      }
+      #toastBanner:not(.show) { opacity: 0 !important; pointer-events: none !important; }
       .inv-card-name, .codex-card-body h4, .codex-card-body .anime-sub, .card-bottom-label, .album-title-ltr, #hudPlayerName {
         direction: ltr; unicode-bidi: isolate;
       }
       .ltr-num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
-      .monarch-hud-fixed { max-width: 100% !important; box-sizing: border-box !important; padding-inline: 8px !important; gap: 5px !important; }
-      @media (max-width: 420px) {
-        .monarch-hud-fixed { gap: 4px !important; padding-inline: 6px !important; }
-        .monarch-hud-fixed > * { font-size: 0.72rem !important; min-width: 0; }
+      .monarch-hud-fixed {
+        display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+        justify-content: space-between !important; gap: 5px 6px !important;
+        width: 100% !important; max-width: 100vw !important; box-sizing: border-box !important;
+        padding: 6px 8px !important; overflow: visible !important;
+      }
+      .monarch-hud-fixed .monarch-hud-stats {
+        display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+        gap: 4px !important; min-width: 0 !important; max-width: 100% !important;
+      }
+      .monarch-hud-fixed .monarch-hud-actions {
+        display: flex !important; align-items: center !important; gap: 4px !important;
+        flex-shrink: 0 !important; margin-inline-start: auto !important;
+      }
+      .monarch-hud-fixed #btnSettings,
+      .monarch-hud-fixed #btnAudioToggle {
+        flex-shrink: 0 !important; position: relative !important; z-index: 4 !important;
+      }
+      .monarch-hud-fixed #hudPlayerName {
+        max-width: 108px !important; overflow: hidden !important; text-overflow: ellipsis !important;
+        white-space: nowrap !important; display: inline-flex !important; align-items: center !important;
+      }
+      @media (max-width: 440px) {
+        .monarch-hud-fixed { gap: 4px !important; padding: 5px 6px !important; }
+        .monarch-hud-fixed > * { font-size: 0.72rem !important; min-width: 0; max-width: 100%; }
+        .monarch-hud-fixed #hudPlayerName { max-width: 82px !important; }
+        .monarch-hud-fixed #btnSettings,
+        .monarch-hud-fixed #btnAudioToggle { min-width: 32px !important; min-height: 32px !important; padding: 4px 7px !important; }
       }
       .shop-subtabs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px 0; }
       .shop-subtab-btn { padding: 9px 6px; border-radius: 11px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; cursor: pointer; text-align: center; transition: all 0.18s ease; }
@@ -488,6 +520,7 @@ function classifyStrictRarity(ch) {
       msg_waiting_opp: "بانتظار خصم...", msg_your_turn: "🟢 دورك الآن! اختر بطاقة", msg_opp_turn: "⏳ بانتظار اختيار الخصم...",
       msg_memorize: "👀 احفظ مواقع البطاقات!", msg_shuffling: "🔀 جاري الخلط السريع...",
       msg_win: "🏆 فوز رائع!", msg_lose: "خسرت الجولة — حاول مجدداً!", msg_saved: "✅ تم الحفظ بنجاح!",
+      msg_offline: "⚠️ لا يوجد اتصال بالإنترنت!", msg_loading_heroes: "⏳ جاري تحميل الأبطال...",
       dup_converted: "♻️ بطاقة مكررة! تم تحويلها إلى ذهب:", codex_more: "🔄 تحميل المزيد من الأساطير",
       codex_searching: "🔍 جاري البحث...", pop_pick_bet: "اختر رهانك (مؤقت 6 ثوانٍ لكل جولة • مضاعفة ×2):",
       pop_low: "مخاطرة خفيفة", pop_mid: "مخاطرة متوسطة", pop_high: "مخاطرة عالية",
@@ -566,6 +599,7 @@ function classifyStrictRarity(ch) {
       msg_your_turn: "🟢 Your turn! Pick a card", msg_opp_turn: "⏳ Waiting for opponent...",
       msg_memorize: "👀 Memorize the 6 cards!", msg_shuffling: "🔀 Rapid shuffling...",
       msg_win: "🏆 Victory!", msg_lose: "Defeat — try again!", msg_saved: "✅ Saved!",
+      msg_offline: "⚠️ Offline!", msg_loading_heroes: "⏳ Loading heroes...",
       dup_converted: "♻️ Duplicate! Converted to Gold:", codex_more: "🔄 Load More Legends",
       codex_searching: "🔍 Searching...", pop_pick_bet: "Pick your wager (6s timer • Double ×2):",
       pop_low: "Low Risk", pop_mid: "Medium Risk", pop_high: "High Risk",
@@ -637,6 +671,7 @@ function classifyStrictRarity(ch) {
       msg_protected: "👑 Carte Protégée", msg_waiting_opp: "En attente...", msg_your_turn: "🟢 À toi !",
       msg_opp_turn: "⏳ Tour adverse...", msg_memorize: "👀 Mémorise !", msg_shuffling: "🔀 Mélange...",
       msg_win: "🏆 Victoire !", msg_lose: "Défaite !", msg_saved: "✅ Enregistré !",
+      msg_offline: "⚠️ Hors ligne !", msg_loading_heroes: "⏳ Chargement des héros...",
       dup_converted: "♻️ Double ! Or :", codex_more: "🔄 Charger plus", codex_searching: "🔍 Recherche...",
       pop_pick_bet: "Choisis ta mise (6s • ×2) :", pop_low: "Faible", pop_mid: "Moyen", pop_high: "Haut",
       pop_round: "Manche", pop_pot: "Gains", pop_time: "⏱️ Temps",
@@ -706,6 +741,7 @@ function classifyStrictRarity(ch) {
       msg_protected: "👑 保護カード", msg_waiting_opp: "待機中...", msg_your_turn: "🟢 あなたの番！",
       msg_opp_turn: "⏳ 相手の番...", msg_memorize: "👀 記憶せよ！", msg_shuffling: "🔀 シャッフル中...",
       msg_win: "🏆 勝利！", msg_lose: "敗北！", msg_saved: "✅ 保存しました！",
+      msg_offline: "⚠️ オフラインです！", msg_loading_heroes: "⏳ ヒーロー読込中...",
       dup_converted: "♻️ 重複！ゴールド:", codex_more: "🔄 さらに読み込む", codex_searching: "🔍 検索中...",
       pop_pick_bet: "賭け金を選択 (6秒 • 2倍)：", pop_low: "低", pop_mid: "中", pop_high: "高",
       pop_round: "ラウンド", pop_pot: "賞金", pop_time: "⏱️ 時間",
@@ -1290,24 +1326,29 @@ function classifyStrictRarity(ch) {
     ]);
   }
 
-  const TITLE_AR_MAP = {
-    Hunter: "صياد",
-    Collector: "جامع",
-    Grandmaster: "أستاذ عظيم",
-    Legend: "أسطورة",
-    Monarch: "ملك",
-    Bronze: "برونزي",
-    Silver: "فضي",
-    Gold: "ذهبي",
-    Platinum: "بلاتيني"
+  const TITLE_LOC_MAP = {
+    Hunter: { ar: "صياد", en: "Hunter", fr: "Chasseur", ja: "ハンター" },
+    Collector: { ar: "جامع", en: "Collector", fr: "Collectionneur", ja: "コレクター" },
+    Grandmaster: { ar: "أستاذ عظيم", en: "Grandmaster", fr: "Grand Maître", ja: "グランドマスター" },
+    Legend: { ar: "أسطورة", en: "Legend", fr: "Légende", ja: "レジェンド" },
+    Monarch: { ar: "ملك", en: "Monarch", fr: "Monarque", ja: "モナーク" },
+    Bronze: { ar: "برونزي", en: "Bronze", fr: "Bronze", ja: "ブロンズ" },
+    Silver: { ar: "فضي", en: "Silver", fr: "Argent", ja: "シルバー" },
+    Gold: { ar: "ذهبي", en: "Gold", fr: "Or", ja: "ゴールド" },
+    Platinum: { ar: "بلاتيني", en: "Platinum", fr: "Platine", ja: "プラチナ" }
   };
 
   function localizeTitle(title) {
     const raw = String(title || "").trim();
     if (!raw) return "";
-    if ((state.lang || "ar") !== "ar") return raw;
-    if (TITLE_AR_MAP[raw]) return TITLE_AR_MAP[raw];
-    if (raw.endsWith(" Fan")) return `عاشق ${raw.slice(0, -4)}`;
+    const lang = state.lang || "ar";
+    if (TITLE_LOC_MAP[raw]) return TITLE_LOC_MAP[raw][lang] || TITLE_LOC_MAP[raw].en || raw;
+    if (raw.endsWith(" Fan")) {
+      const base = raw.slice(0, -4);
+      if (lang === "ar") return `عاشق ${base}`;
+      if (lang === "fr") return `Fan de ${base}`;
+      if (lang === "ja") return `${base} ファン`;
+    }
     return raw;
   }
 
@@ -1365,6 +1406,8 @@ function classifyStrictRarity(ch) {
      8. الصوت، الاهتزاز، الإشعارات، اللغات، والمزامنة السحابية الكاملة
   ========================================================= */
   let toastTimer = null;
+  let toastAnimTimer = null;
+  let toastSeq = 0;
   let incomingChallengesCache = [];
   let leaderboardPlayersCache = [];
 
@@ -1372,14 +1415,113 @@ function classifyStrictRarity(ch) {
     return String(s || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
 
+  function dismissToastNow(dirX = 0) {
+    const el = document.getElementById("toastBanner");
+    clearTimeout(toastTimer);
+    clearTimeout(toastAnimTimer);
+    if (!el) return;
+    if (dirX !== 0) {
+      el.style.transition = "translate 0.16s ease, opacity 0.16s ease";
+      el.style.translate = `${dirX > 0 ? 280 : -280}px 0px`;
+      el.style.opacity = "0";
+      el.style.pointerEvents = "none";
+      const mySeq = toastSeq;
+      toastAnimTimer = setTimeout(() => {
+        if (toastSeq !== mySeq) return;
+        el.classList.remove("show");
+        el.style.translate = "0px 0px";
+        el.style.opacity = "";
+        el.style.pointerEvents = "";
+      }, 170);
+    } else {
+      el.classList.remove("show");
+      el.style.translate = "0px 0px";
+      el.style.opacity = "";
+      el.style.pointerEvents = "";
+    }
+  }
+
+  function bindToastSwipeDismiss(el) {
+    if (!el || el.dataset.swipeBound === "1") return;
+    el.dataset.swipeBound = "1";
+    let dragging = false;
+    let startX = 0;
+    let lastDx = 0;
+    let startAt = 0;
+
+    const getX = (ev) => (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : ev.clientX);
+
+    const onStart = (ev) => {
+      if (!el.classList.contains("show")) return;
+      dragging = true;
+      startX = getX(ev);
+      lastDx = 0;
+      startAt = Date.now();
+      clearTimeout(toastTimer);
+      el.style.transition = "none";
+      el.style.cursor = "grabbing";
+    };
+
+    const onMove = (ev) => {
+      if (!dragging) return;
+      const x = getX(ev);
+      if (!Number.isFinite(x)) return;
+      lastDx = x - startX;
+      el.style.translate = `${lastDx}px 0px`;
+      el.style.opacity = String(Math.max(0.15, 1 - Math.abs(lastDx) / 140));
+    };
+
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.style.cursor = "grab";
+      const elapsed = Date.now() - startAt;
+      if (Math.abs(lastDx) >= 42) {
+        dismissToastNow(lastDx);
+      } else if (Math.abs(lastDx) < 8 && elapsed < 320) {
+        dismissToastNow(0);
+      } else {
+        el.style.transition = "translate 0.18s ease, opacity 0.18s ease";
+        el.style.translate = "0px 0px";
+        el.style.opacity = "";
+        const mySeq = toastSeq;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { if (toastSeq === mySeq) dismissToastNow(0); }, 1800);
+      }
+    };
+
+    if (window.PointerEvent) {
+      el.addEventListener("pointerdown", onStart);
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+    } else {
+      el.addEventListener("touchstart", onStart, { passive: true });
+      el.addEventListener("touchmove", onMove, { passive: true });
+      el.addEventListener("touchend", onEnd);
+      el.addEventListener("touchcancel", onEnd);
+    }
+  }
+
   function showToast(msg) {
     const el = document.getElementById("toastBanner");
     if (!el) return;
+    bindToastSwipeDismiss(el);
+    toastSeq++;
+    const mySeq = toastSeq;
+    clearTimeout(toastTimer);
+    clearTimeout(toastAnimTimer);
+    el.style.transition = "";
+    el.style.translate = "0px 0px";
+    el.style.opacity = "";
+    el.style.pointerEvents = "";
+    el.style.direction = (state.lang || "ar") === "ar" ? "rtl" : "ltr";
     const safe = escapeToastHtml(msg).replace(/([+-]\d[\d.,KMB]*)/g, '<span class="ltr-num">$1</span>');
     el.innerHTML = safe;
     el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => {
+      if (toastSeq === mySeq) dismissToastNow(0);
+    }, 2100);
   }
 
   function playSfx(type = "click") {
@@ -1504,9 +1646,26 @@ function classifyStrictRarity(ch) {
     renderShop();
     renderInventory(false);
     renderCodex();
+    renderIncomingChallenges(incomingChallengesCache);
+    renderLeaderboard(leaderboardPlayersCache);
     populateMyStakeCardsRow();
     if (typeof updateShadowTabText === "function") updateShadowTabText();
+    if (typeof updateTriviaHintBtn === "function") updateTriviaHintBtn();
     if (typeof currentTriviaAnswer !== "undefined" && currentTriviaAnswer) refreshTriviaView();
+    if (document.getElementById("settingsCloudProfilePanel") || !document.getElementById("settingsModal")?.classList.contains("hidden")) {
+      renderSettingsProPanel();
+    }
+    if (typeof window._monarchRefreshAuthUi === "function") window._monarchRefreshAuthUi();
+    if (typeof window._monarchRefreshPromoUi === "function") window._monarchRefreshPromoUi();
+    if (typeof window._monarchRefreshMarketUi === "function") window._monarchRefreshMarketUi();
+    if (typeof window._monarchRefreshWorldCodexBtn === "function") window._monarchRefreshWorldCodexBtn();
+    if (typeof window._monarchRefreshOpenRooms === "function") window._monarchRefreshOpenRooms();
+    if (typeof window._monarchRefreshDeepFooter === "function") window._monarchRefreshDeepFooter();
+    const hub = document.getElementById("royalHubModal");
+    if (hub) {
+      const activeH = hub.querySelector(".mpro-tab.active")?.dataset?.htab || "daily";
+      openRoyalHubModal(activeH);
+    }
   }
 
   function isValidOwner(ow) {
@@ -1598,7 +1757,7 @@ function classifyStrictRarity(ch) {
   // حفظ واسترجاع كامل الحساب عبر كود المزامنة السحابية (MNR-XXXX-XXXX)
   async function backupAccountToCloud(showMessage = true) {
     if (!db || !navigator.onLine) {
-      if (showMessage) showToast("⚠️ Offline!");
+      if (showMessage) showToast(t("msg_offline"));
       return false;
     }
     ensureStateIntegrity();
@@ -1621,7 +1780,7 @@ function classifyStrictRarity(ch) {
     if (!/^MNR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
       return showToast("⚠️ MNR-XXXX-XXXX");
     }
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     try {
       const snap = await db.ref(`cloudBackups/${code}`).get();
       if (!snap.exists()) return showToast("❌ Code not found!");
@@ -1653,7 +1812,7 @@ function classifyStrictRarity(ch) {
   // إرسال تحدي باستخدام بطاقة التحدي (SP / UR / SSR) مع حماية كاملة من الضياع
   async function sendChallengeCardAttack(rarity, specificTarget = null) {
     ensureStateIntegrity();
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
 
     // 1) جلب قائمة اللاعبين المتصلين حالياً (آخر نشاط أقل من 60 ثانية)
@@ -1863,16 +2022,36 @@ function classifyStrictRarity(ch) {
       Number(state.challengeCards.UR || 0) +
       Number(state.challengeCards.SSR || 0);
 
-    // تحديث اسم اللاعب مع شارة الرتبة وصورة البروفايل إن وُجدت
+    // تحديث اسم اللاعب مع شارة الرتبة وصورة البروفايل إن وُجدت + ضمان عدم خروج زر الإعدادات عن الشاشة
     const hudNameEl = document.getElementById("hudPlayerName");
+    const settingsBtn = document.getElementById("btnSettings");
+    const audioBtn = document.getElementById("btnAudioToggle");
+    const goldEl = document.getElementById("goldCount");
     if (hudNameEl) {
       const avHtml = state.avatar
         ? `<img class="hud-avatar-mini" src="${state.avatar}" alt="" />`
         : "";
       hudNameEl.innerHTML = `${avHtml}<span class="hud-rank-badge">${rankObj.icon}</span><span class="ltr-num">${state.name}</span>`;
-      const hudRow = hudNameEl.closest("header, .top-hud, .hud-bar, .hud-row")?.parentElement || hudNameEl.parentElement?.parentElement;
-      if (hudRow && !hudRow.classList.contains("monarch-hud-fixed")) {
-        hudRow.classList.add("monarch-hud-fixed");
+    }
+    const anchorEl = hudNameEl || goldEl;
+    let hudBar = null;
+    if (anchorEl && settingsBtn) {
+      let cur = anchorEl.parentElement;
+      while (cur && cur !== document.body && cur.id !== "appShell") {
+        if (cur.contains(settingsBtn)) { hudBar = cur; break; }
+        cur = cur.parentElement;
+      }
+    }
+    if (!hudBar) hudBar = anchorEl?.closest("header, .top-hud, .hud-bar, .hud-row");
+    if (hudBar && hudBar.id !== "appShell") {
+      hudBar.classList.add("monarch-hud-fixed");
+      const statsWrap = goldEl?.closest(".hud-stats, .hud-currencies, .hud-resources, .hud-right, .hud-left");
+      if (statsWrap && statsWrap !== hudBar && !statsWrap.contains(settingsBtn)) {
+        statsWrap.classList.add("monarch-hud-stats");
+      }
+      const actWrap = settingsBtn?.parentElement;
+      if (actWrap && actWrap !== hudBar && (!audioBtn || actWrap.contains(audioBtn)) && (!goldEl || !actWrap.contains(goldEl))) {
+        actWrap.classList.add("monarch-hud-actions");
       }
     }
 
@@ -2252,20 +2431,11 @@ function classifyStrictRarity(ch) {
       .sort((a, b) => (RANK_POWER[b.rarity] - RANK_POWER[a.rarity]) || ((b.favorites || 0) - (a.favorites || 0)));
 
     if (counterEl) {
-      counterEl.textContent = allLegends.length;
       const pill = counterEl.parentElement;
-      if (pill) {
-        const ownedLegendIds = new Set(
-          state.inventory.filter((c) => c && LIMITED_CAPS[c.rarity]).map((c) => Number(c.charId || c.id))
-        );
-        Array.from(pill.childNodes).forEach((node) => {
-          if (node === counterEl) return;
-          if (node.nodeType === 3 && node.textContent.includes("???")) {
-            node.textContent = node.textContent.replace("???", String(ownedLegendIds.size));
-          } else if (node.nodeType === 1 && (node.textContent || "").trim() === "???") {
-            node.textContent = String(ownedLegendIds.size);
-          }
-        });
+      if (pill && pill !== document.body && !pill.id?.includes("viewCodex") && !pill.classList?.contains("panel-card") && !pill.querySelector("h1,h2,h3,input,#codexGrid")) {
+        pill.style.display = "none";
+      } else {
+        counterEl.style.display = "none";
       }
     }
     const q = (codexSearch || "").trim().toLowerCase();
@@ -2318,7 +2488,7 @@ function classifyStrictRarity(ch) {
   }
 
   async function sendDirectChallenge(charId, slot, targetUid, targetName) {
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     const ch = characterCatalog.get(charId);
     if (!ch) return;
 
@@ -2410,7 +2580,13 @@ function classifyStrictRarity(ch) {
   function renderLeaderboard(players) {
     const box = document.getElementById("leaderboardList");
     if (!box) return;
-    const isAr = (state.lang || "ar") === "ar";
+    const lang = state.lang || "ar";
+    const LL = {
+      ar: { top: "🏆 أفضل 50", sp: "👑 النوادر (SP)", cards: "🎴 إجمالي البطاقات", empty: "🏆 لا يوجد لاعبون نشطون في التصنيف بعد." },
+      en: { top: "🏆 Top 50", sp: "👑 Rares (SP)", cards: "🎴 Total Cards", empty: "🏆 No active ranked players yet." },
+      fr: { top: "🏆 Top 50", sp: "👑 Rares (SP)", cards: "🎴 Total Cartes", empty: "🏆 Aucun joueur classé actif pour le moment." },
+      ja: { top: "🏆 トップ50", sp: "👑 レア (SP)", cards: "🎴 総カード数", empty: "🏆 ランキングプレイヤーはまだいません。" }
+    }[lang] || { top: "🏆 Top 50", sp: "👑 Rares (SP)", cards: "🎴 Total Cards", empty: "🏆 No active ranked players yet." };
     const rawList = [...(players || leaderboardPlayersCache || [])];
     const list = rawList.filter((p) => {
       if (!p || !p.name) return false;
@@ -2425,9 +2601,9 @@ function classifyStrictRarity(ch) {
 
     const sortTabsHtml = `
       <div class="mpro-tabs" style="margin-bottom:10px;">
-        <button type="button" class="mpro-tab${leaderboardSortMode === "trophies" ? " active" : ""}" data-lsort="trophies">${isAr ? "🏆 أفضل 50" : "🏆 Top 50"}</button>
-        <button type="button" class="mpro-tab${leaderboardSortMode === "sp" ? " active" : ""}" data-lsort="sp">${isAr ? "👑 النوادر (SP)" : "👑 SP"}</button>
-        <button type="button" class="mpro-tab${leaderboardSortMode === "cards" ? " active" : ""}" data-lsort="cards">${isAr ? "🎴 إجمالي البطاقات" : "🎴 Codex"}</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "trophies" ? " active" : ""}" data-lsort="trophies">${LL.top}</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "sp" ? " active" : ""}" data-lsort="sp">${LL.sp}</button>
+        <button type="button" class="mpro-tab${leaderboardSortMode === "cards" ? " active" : ""}" data-lsort="cards">${LL.cards}</button>
       </div>
     `;
 
@@ -2438,7 +2614,7 @@ function classifyStrictRarity(ch) {
     });
 
     if (!list.length) {
-      box.innerHTML = sortTabsHtml + `<div class="empty-state-card">${isAr ? "🏆 لا يوجد لاعبون نشطون في التصنيف بعد." : "🏆 No active ranked players yet."}</div>`;
+      box.innerHTML = sortTabsHtml + `<div class="empty-state-card">${LL.empty}</div>`;
     } else {
       box.innerHTML =
         sortTabsHtml +
@@ -2679,7 +2855,7 @@ function classifyStrictRarity(ch) {
     const pack = SHOP_PACKS.find((p) => p.id === packId);
     if (!pack) return;
     if (characterCatalog.size < 25) await ensureRichCatalog();
-    if (!characterCatalog.size) return showToast("⏳ Loading heroes...");
+    if (!characterCatalog.size) return showToast(t("msg_loading_heroes"));
 
     const unitCost = currency === "gem" ? pack.gem : pack.gold;
     const totalCost = unitCost * qty;
@@ -2819,7 +2995,7 @@ function classifyStrictRarity(ch) {
     if (characterCatalog.size < 25) await ensureRichCatalog();
 
     const chosen = pickCharForRarity(pack.rarity);
-    if (!chosen) return showToast("⏳ Loading heroes...");
+    if (!chosen) return showToast(t("msg_loading_heroes"));
 
     state.gems -= pack.gems;
     state.gold += pack.goldReward;
@@ -3003,7 +3179,7 @@ function classifyStrictRarity(ch) {
     if (sixCards.length < 6) {
       await ensureRichCatalog();
       sixCards = pickSixUniqueRarityCards();
-      if (sixCards.length < 6) return showToast("⏳ Loading heroes...");
+      if (sixCards.length < 6) return showToast(t("msg_loading_heroes"));
     }
     const runId = ++soloRunId;
     soloState = { active: true, phase: "preview", cards: sixCards, picked: Array(6).fill(null), turn: "player" };
@@ -3178,7 +3354,11 @@ function classifyStrictRarity(ch) {
     } else {
       btn.disabled = false;
       const cost = HINT_COSTS[triviaHintCount];
-      btn.textContent = (state.lang || "ar") === "ar" ? `✂️ حذف إجابة • ${cost} 🪙` : `✂️ (${cost} 🪙)`;
+      const lang = state.lang || "ar";
+      btn.textContent = lang === "ar" ? `✂️ حذف إجابة • ${cost} 🪙`
+        : lang === "fr" ? `✂️ Retirer 1 (${cost} 🪙)`
+        : lang === "ja" ? `✂️ 1択削除 (${cost} 🪙)`
+        : `✂️ Remove 1 (${cost} 🪙)`;
     }
   }
 
@@ -3467,7 +3647,7 @@ function classifyStrictRarity(ch) {
           if (state.gold < bet) return showToast(t("msg_no_gold"));
           if (characterCatalog.size < 10) await ensureRichCatalog();
           const pair = pickDifficultyScaledPair(1);
-          if (pair.length < 2) return showToast("⏳ Loading heroes...");
+          if (pair.length < 2) return showToast(t("msg_loading_heroes"));
           state.gold -= bet;
           saveState();
           updateHud();
@@ -3560,7 +3740,277 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  /* --- طور تخمين الظل واللقطة المقربة (انتظار تحميل الصورة قبل بدء العدّاد) --- */
+  /* --- خوارزمية استخراج الظل الأسود الحقيقي (Pure Black Silhouette Cutout) --- */
+  function buildSilhouetteMaskFromRgba(rgba, width, height) {
+    const total = width * height;
+    const out = new Uint8ClampedArray(rgba.length);
+    if (!total) return { pixels: out, fgRatio: 0, mode: "empty" };
+
+    // 1) إذا كانت الصورة شفافة الخلفية مسبقاً -> تحويل كل البكسلات الظاهرة إلى أسود نقي #000000 مباشرة
+    let transparentBorder = 0;
+    let borderSampleCount = 0;
+    for (let x = 0; x < width; x++) {
+      borderSampleCount += 2;
+      if (rgba[x * 4 + 3] < 40) transparentBorder++;
+      if (rgba[((height - 1) * width + x) * 4 + 3] < 40) transparentBorder++;
+    }
+    if (transparentBorder > borderSampleCount * 0.28) {
+      let fg = 0;
+      for (let i = 0; i < total; i++) {
+        const idx = i * 4;
+        const a = rgba[idx + 3];
+        if (a >= 36) {
+          out[idx] = 0; out[idx + 1] = 0; out[idx + 2] = 0; out[idx + 3] = a;
+          fg++;
+        }
+      }
+      return { pixels: out, fgRatio: fg / total, mode: "alpha" };
+    }
+
+    // 2) استخراج ألوان الخلفية السائدة من الحواف العلوية والجانبية (تجنب الحافة السفلية التي يلامسها الجسد)
+    const buckets = new Map();
+    const pushBorderSample = (x, y) => {
+      const idx = (y * width + x) * 4;
+      if (rgba[idx + 3] < 40) return;
+      const rq = rgba[idx] >> 4;
+      const gq = rgba[idx + 1] >> 4;
+      const bq = rgba[idx + 2] >> 4;
+      const key = (rq << 8) | (gq << 4) | bq;
+      let b = buckets.get(key);
+      if (!b) { b = { r: 0, g: 0, b: 0, count: 0 }; buckets.set(key, b); }
+      b.r += rgba[idx]; b.g += rgba[idx + 1]; b.b += rgba[idx + 2]; b.count += 1;
+    };
+
+    const sideLimit = Math.floor(height * 0.78);
+    for (let x = 0; x < width; x++) {
+      pushBorderSample(x, 0);
+      if (height > 3) pushBorderSample(x, 1);
+    }
+    for (let y = 0; y < sideLimit; y++) {
+      pushBorderSample(0, y);
+      pushBorderSample(width - 1, y);
+      if (width > 3) { pushBorderSample(1, y); pushBorderSample(width - 2, y); }
+    }
+
+    const clusters = Array.from(buckets.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4)
+      .map((c) => [c.r / c.count, c.g / c.count, c.b / c.count]);
+    if (!clusters.length) clusters.push([rgba[0], rgba[1], rgba[2]]);
+
+    const minClusterDist = (idx) => {
+      const r = rgba[idx], g = rgba[idx + 1], b = rgba[idx + 2];
+      let best = 999;
+      for (let k = 0; k < clusters.length; k++) {
+        const dr = r - clusters[k][0];
+        const dg = g - clusters[k][1];
+        const db = b - clusters[k][2];
+        const d = Math.sqrt(dr * dr + dg * dg + db * db);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+
+    const runFloodPass = (seedDist, gradTol, maxBgDist) => {
+      const bgMask = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0, tail = 0;
+      const trySeed = (p) => {
+        if (bgMask[p]) return;
+        const idx = p * 4;
+        if (rgba[idx + 3] < 40 || minClusterDist(idx) <= seedDist) {
+          bgMask[p] = 1;
+          queue[tail++] = p;
+        }
+      };
+
+      for (let x = 0; x < width; x++) {
+        trySeed(x);
+        trySeed((height - 1) * width + x);
+      }
+      for (let y = 0; y < height; y++) {
+        trySeed(y * width);
+        trySeed(y * width + (width - 1));
+      }
+
+      let bgCount = tail;
+      while (head < tail) {
+        const p = queue[head++];
+        const px = p % width;
+        const py = (p - px) / width;
+        const pIdx = p * 4;
+        const pr = rgba[pIdx], pg = rgba[pIdx + 1], pb = rgba[pIdx + 2];
+
+        const neighbors = [];
+        if (px > 0) neighbors.push(p - 1);
+        if (px + 1 < width) neighbors.push(p + 1);
+        if (py > 0) neighbors.push(p - width);
+        if (py + 1 < height) neighbors.push(p + width);
+
+        for (let n = 0; n < neighbors.length; n++) {
+          const q = neighbors[n];
+          if (bgMask[q]) continue;
+          const qIdx = q * 4;
+          if (rgba[qIdx + 3] < 40) {
+            bgMask[q] = 1; queue[tail++] = q; bgCount++; continue;
+          }
+          const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
+          const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
+          const cDist = minClusterDist(qIdx);
+          if ((cDist <= seedDist && stepDiff <= gradTol * 1.45) || (stepDiff <= gradTol && cDist <= maxBgDist)) {
+            bgMask[q] = 1;
+            queue[tail++] = q;
+            bgCount++;
+          }
+        }
+      }
+      return { bgMask, fgRatio: (total - bgCount) / total };
+    };
+
+    let pass = runFloodPass(46, 17, 78);
+    let usedMode = "flood";
+
+    if (pass.fgRatio > 0.90) {
+      const wide = runFloodPass(70, 26, 112);
+      if (wide.fgRatio >= 0.14 && wide.fgRatio < pass.fgRatio) {
+        pass = wide;
+        usedMode = "flood_wide";
+      }
+    } else if (pass.fgRatio < 0.08) {
+      const tight = runFloodPass(24, 10, 42);
+      if (tight.fgRatio >= pass.fgRatio) {
+        pass = tight;
+        usedMode = "flood_tight";
+      }
+    }
+
+    // 3) حل بديل للخلفيات المعقدة جداً (إذا ظلت المساحة المتبقية > 90%): عزل الإطار الخارجي + إبراز الكتلة الوسطى كظل واضح
+    if (pass.fgRatio > 0.90) {
+      let cxSum = 0, cCnt = 0;
+      let cr = 0, cg = 0, cb = 0;
+      const x0 = Math.floor(width * 0.32), x1 = Math.floor(width * 0.68);
+      const y0 = Math.floor(height * 0.22), y1 = Math.floor(height * 0.65);
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * width + x) * 4;
+          cr += rgba[i]; cg += rgba[i + 1]; cb += rgba[i + 2];
+          cCnt++; cxSum++;
+        }
+      }
+      const centerRgb = cCnt ? [cr / cCnt, cg / cCnt, cb / cCnt] : clusters[0];
+      const bgMask2 = new Uint8Array(total);
+      let fg2 = 0;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const p = y * width + x;
+          const idx = p * 4;
+          const nx = (x / width - 0.5) / 0.44;
+          const ny = (y / height - 0.56) / 0.52;
+          const ell = nx * nx + ny * ny;
+          const bDist = minClusterDist(idx);
+          const dr = rgba[idx] - centerRgb[0], dg = rgba[idx + 1] - centerRgb[1], db = rgba[idx + 2] - centerRgb[2];
+          const cDist = Math.sqrt(dr * dr + dg * dg + db * db);
+          if (ell > 1.05 || (ell > 0.65 && bDist + 14 < cDist)) {
+            bgMask2[p] = 1;
+          } else {
+            fg2++;
+          }
+        }
+      }
+      if (fg2 / total >= 0.14 && fg2 / total <= 0.85) {
+        pass = { bgMask: bgMask2, fgRatio: fg2 / total };
+        usedMode = "portrait_prior";
+      }
+    }
+
+    const bgMask = pass.bgMask;
+    let finalFg = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = y * width + x;
+        if (bgMask[p]) continue;
+        const idx = p * 4;
+        if (rgba[idx + 3] < 36) continue;
+        const isEdge = (x > 0 && bgMask[p - 1]) || (x + 1 < width && bgMask[p + 1]) || (y > 0 && bgMask[p - width]) || (y + 1 < height && bgMask[p + width]);
+        out[idx] = 0;
+        out[idx + 1] = 0;
+        out[idx + 2] = 0;
+        out[idx + 3] = isEdge ? 210 : 255;
+        finalFg++;
+      }
+    }
+    return { pixels: out, fgRatio: finalFg / total, mode: usedMode };
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchBuildSilhouetteMask = buildSilhouetteMaskFromRgba;
+  }
+
+  const silhouetteUrlCache = new Map();
+  async function generateTrueSilhouetteDataUrl(imageUrl, timeoutMs = 4500) {
+    if (!imageUrl) return null;
+    if (silhouetteUrlCache.has(imageUrl)) return silhouetteUrlCache.get(imageUrl);
+
+    const loadCorsImg = (src) => new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.decoding = "async";
+      im.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(im); } };
+      im.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
+      im.src = src;
+    });
+
+    let loaded = await loadCorsImg(imageUrl);
+    let objUrl = null;
+    if (!loaded && typeof fetch === "function") {
+      try {
+        const res = await Promise.race([
+          fetch(imageUrl, { mode: "cors" }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs))
+        ]);
+        if (res && res.ok) {
+          const blob = await res.blob();
+          objUrl = URL.createObjectURL(blob);
+          loaded = await loadCorsImg(objUrl);
+        }
+      } catch (_) {}
+    }
+    if (!loaded) {
+      if (objUrl) URL.revokeObjectURL(objUrl);
+      return null;
+    }
+
+    try {
+      const maxDim = 220;
+      const iw = loaded.naturalWidth || loaded.width || 190;
+      const ih = loaded.naturalHeight || loaded.height || 220;
+      const scale = Math.min(1, maxDim / Math.max(iw, ih));
+      const w = Math.max(24, Math.round(iw * scale));
+      const h = Math.max(24, Math.round(ih * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(loaded, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const masked = buildSilhouetteMaskFromRgba(imgData.data, w, h);
+      const outData = new ImageData(masked.pixels, w, h);
+      ctx.clearRect(0, 0, w, h);
+      ctx.putImageData(outData, 0, 0);
+      const dataUrl = canvas.toDataURL("image/png");
+      if (silhouetteUrlCache.size > 40) silhouetteUrlCache.clear();
+      silhouetteUrlCache.set(imageUrl, dataUrl);
+      return dataUrl;
+    } catch (_) {
+      return null;
+    } finally {
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  /* --- طور تخمين الظل واللقطة المقربة (انتظار الظل الأسود الحقيقي قبل بدء العدّاد) --- */
   let shadowMode = "silhouette";
   let shadowStreak = 0;
   let currentShadowAnswer = null;
@@ -3591,6 +4041,16 @@ function classifyStrictRarity(ch) {
     if (bZoom) bZoom.textContent = t("shadow_mode_zoom");
     const q = document.getElementById("shadowPromptTxt");
     if (q) q.textContent = shadowMode === "zoom" ? t("shadow_q_zoom") : t("shadow_q");
+  }
+
+  function revealShadowPortrait() {
+    const img = document.getElementById("shadowStageImg");
+    if (!img) return;
+    img.classList.remove("masked", "masked-fallback", "zoomed");
+    const orig = img.dataset.revealSrc || currentShadowAnswer?.image;
+    if (orig && img.src !== orig) {
+      img.src = orig;
+    }
   }
 
   function injectShadowModeUi() {
@@ -3667,8 +4127,7 @@ function classifyStrictRarity(ch) {
         stopShadowTimer();
         shadowLocked = true;
         shadowStreak = 0;
-        const img = document.getElementById("shadowStageImg");
-        if (img) img.classList.remove("masked", "zoomed");
+        revealShadowPortrait();
         document.querySelectorAll("#shadowOptions .opt-btn").forEach((b) => {
           b.disabled = true;
           if (currentShadowAnswer && Number(b.dataset.id) === currentShadowAnswer.id) b.classList.add("correct");
@@ -3712,6 +4171,7 @@ function classifyStrictRarity(ch) {
     if (txt) txt.textContent = "⏳ ...";
 
     img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
+    img.dataset.revealSrc = currentShadowAnswer.image;
     img.src = "";
 
     const options = [...choices].sort(() => Math.random() - 0.5);
@@ -3728,11 +4188,26 @@ function classifyStrictRarity(ch) {
     });
 
     const fb = makeFallbackSvg(currentShadowAnswer.name, currentShadowAnswer.rarity);
-    await preloadImageSafe(currentShadowAnswer.image, 4500);
-    if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+    let displaySrc = currentShadowAnswer.image;
+    if (shadowMode === "silhouette") {
+      const silUrl = await generateTrueSilhouetteDataUrl(currentShadowAnswer.image, 4500);
+      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      if (silUrl) {
+        displaySrc = silUrl;
+        img.className = "shadow-img masked";
+      } else {
+        await preloadImageSafe(currentShadowAnswer.image, 4500);
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        img.className = "shadow-img masked-fallback";
+      }
+    } else {
+      await preloadImageSafe(currentShadowAnswer.image, 4500);
+      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      img.className = "shadow-img zoomed";
+    }
 
     img.onerror = () => { img.onerror = null; img.src = fb; };
-    img.src = currentShadowAnswer.image;
+    img.src = displaySrc;
     optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
     if (txt) txt.textContent = "8.0s";
 
@@ -3745,8 +4220,7 @@ function classifyStrictRarity(ch) {
     shadowLocked = true;
     stopShadowTimer();
 
-    const img = document.getElementById("shadowStageImg");
-    if (img) img.classList.remove("masked", "zoomed");
+    revealShadowPortrait();
 
     document.querySelectorAll("#shadowOptions .opt-btn").forEach((b) => {
       b.disabled = true;
@@ -3874,7 +4348,7 @@ function classifyStrictRarity(ch) {
   }
 
   async function createOnlineRoom() {
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     if (characterCatalog.size < 6) await ensureRichCatalog();
 
     const duelType = selectedDuelMode;
@@ -3916,7 +4390,7 @@ function classifyStrictRarity(ch) {
   async function joinOnlineRoom(codeInput) {
     const code = String(codeInput || document.getElementById("inputRoomCode")?.value || "").trim();
     if (!/^\d{4}$/.test(code)) return showToast("⚠️ 4-digit code!");
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
 
     const snap = await db.ref(`duels/${code}`).get();
     if (!snap.exists()) return showToast("❌ Room not found!");
@@ -4328,10 +4802,10 @@ function classifyStrictRarity(ch) {
       return;
     }
 
-    if (!db || !navigator.onLine) return showToast("⚠️ Offline!");
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     if (characterCatalog.size < 6) {
       await ensureRichCatalog();
-      if (characterCatalog.size < 6) return showToast("⏳ Loading heroes...");
+      if (characterCatalog.size < 6) return showToast(t("msg_loading_heroes"));
     }
 
     const mode = selectedDuelMode || "safe";
@@ -4671,7 +5145,8 @@ function classifyStrictRarity(ch) {
   function renderHubAlbums(body, redraw) {
     const albums = buildAnimeAlbumsList();
     if (!albums.length) {
-      body.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">⏳ Loading...</p>`;
+      const ld = { ar: "⏳ جاري التحميل...", en: "⏳ Loading...", fr: "⏳ Chargement...", ja: "⏳ 読み込み中..." }[state.lang || "ar"] || "⏳ Loading...";
+      body.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ld}</p>`;
       return;
     }
 
@@ -4714,7 +5189,7 @@ function classifyStrictRarity(ch) {
   }
 
   function renderHubRanks(body, redraw) {
-    const isAr = (state.lang || "ar") === "ar";
+    const lang = state.lang || "ar";
     const curRank = getRankByTrophies(state.trophies);
     const rankCards = TROPHY_RANKS.map((rk) => {
       const unlocked = state.trophies >= rk.min;
@@ -4741,11 +5216,15 @@ function classifyStrictRarity(ch) {
       const claimed = Boolean(state.achClaimed[cm.id]);
       const ready = state.inventory.length >= cm.target && !claimed;
       const locTitle = localizeTitle(cm.title);
+      const lbl = lang === "ar" ? `جمع ${cm.target} بطاقة — 🏷️ ${locTitle}`
+        : lang === "fr" ? `${cm.target} Cartes — 🏷️ ${locTitle}`
+        : lang === "ja" ? `${cm.target}枚収集 — 🏷️ ${locTitle}`
+        : `${cm.target} Cards — 🏷️ ${locTitle}`;
       return `
         <div class="mpro-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:0.84rem;">🎴 ${isAr ? `جمع ${cm.target} بطاقة — 🏷️ ${locTitle}` : `${cm.target} Cards — 🏷️ ${locTitle}`}</div>
+              <div style="font-weight:800;font-size:0.84rem;">🎴 ${lbl}</div>
               <div style="font-size:0.72rem;color:#94a3b8;"><span class="ltr-num">+${cm.gems}</span> 💎 | <span class="ltr-num">+${fmtCompact(cm.gold)}</span> 🪙 <span class="ltr-num">(${cur}/${cm.target})</span></div>
             </div>
             <button type="button" class="mpro-btn" data-achclaim="${cm.id}" ${ready ? "" : "disabled"}>
@@ -4862,19 +5341,6 @@ function classifyStrictRarity(ch) {
 
     panel.innerHTML = `
       <div class="mpro-card" style="margin:0;">
-        <div style="font-weight:800;font-size:0.86rem;color:#38bdf8;margin-bottom:6px;">${t("cloud_title")}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#020617;padding:7px 10px;border-radius:8px;margin-bottom:8px;">
-          <span style="font-size:0.74rem;color:#94a3b8;">${t("cloud_code")}</span>
-          <b id="cloudCodeVal" style="color:#fbbf24;font-size:0.82rem;direction:ltr;">${state.syncCode}</b>
-        </div>
-        <button type="button" id="btnCloudBackupNow" class="mpro-btn" style="width:100%;margin-bottom:8px;">${t("cloud_save")}</button>
-        <div style="display:flex;gap:6px;">
-          <input id="inpCloudRestoreCode" type="text" placeholder="${t("cloud_ph")}" style="flex:1;padding:7px 9px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.78rem;direction:ltr;" />
-          <button type="button" id="btnCloudRestoreNow" class="secondary-btn" style="padding:7px 11px;font-size:0.78rem;">${t("cloud_restore")}</button>
-        </div>
-      </div>
-
-      <div class="mpro-card" style="margin:0;">
         <div style="font-weight:800;font-size:0.86rem;color:#fbbf24;margin-bottom:6px;">${t("profile_avatar")}</div>
         <select id="selProfileTitle" class="inv-sort-select" style="width:100%;margin-bottom:8px;">
           ${titles.map((tl) => `<option value="${tl}" ${state.title === tl ? "selected" : ""}>${tl ? "🏷️ " + localizeTitle(tl) : "---"}</option>`).join("")}
@@ -4891,15 +5357,6 @@ function classifyStrictRarity(ch) {
       </div>
     `;
 
-    panel.querySelector("#cloudCodeVal").onclick = () => {
-      try { navigator.clipboard?.writeText(state.syncCode); } catch (_) {}
-      showToast(`📋 ${state.syncCode}`);
-    };
-    panel.querySelector("#btnCloudBackupNow").onclick = () => backupAccountToCloud(true);
-    panel.querySelector("#btnCloudRestoreNow").onclick = () => {
-      const val = panel.querySelector("#inpCloudRestoreCode").value;
-      restoreAccountFromCloud(val);
-    };
     panel.querySelector("#selProfileTitle").onchange = (e) => {
       state.title = e.target.value;
       flushSaveNow();
@@ -5222,16 +5679,147 @@ function classifyStrictRarity(ch) {
     else if (typeof saveState === "function") saveState();
   }
 
+  const CAL = {
+    ar: {
+      errInUse: "❌ هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول.",
+      errEmail: "❌ صيغة البريد الإلكتروني غير صحيحة.",
+      errWeak: "❌ كلمة المرور ضعيفة (6 أحرف على الأقل).",
+      errCreds: "❌ البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      errNet: "⚠️ لا يوجد اتصال بالإنترنت حالياً.",
+      errGeneric: "❌ حدث خطأ، تأكد من البيانات والاتصال بالإنترنت.",
+      protectedTitle: "☁️ الحساب محمي ومحفوظ سحابياً",
+      syncNow: "حفظ الآن",
+      logout: "تسجيل الخروج",
+      savingServer: "⏳ جارٍ الحفظ على السيرفر...",
+      savedOk: "✅ تم حفظ تقدمك وبطاقاتك بنجاح.",
+      savedFail: "❌ تعذر الحفظ، تحقق من الإنترنت.",
+      loggingOut: "⏳ جارٍ الحفظ والخروج...",
+      loggedOutToast: "تم تسجيل الخروج بنجاح",
+      saveTitle: "☁️ حفظ الحساب سحابياً",
+      saveDesc: "اربط حسابك لحماية بطاقاتك وجواهرك واسترجاعها من أي هاتف.",
+      emailPh: "البريد الإلكتروني",
+      passPh: "كلمة المرور (6 أحرف على الأقل)",
+      loginBtn: "تسجيل الدخول",
+      regBtn: "إنشاء حساب",
+      authUnavail: "⚠️ تعذر الاتصال بخدمة الحسابات.",
+      badRegInput: "⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.",
+      creatingAcc: "⏳ جارٍ إنشاء الحساب وحفظ بطاقاتك...",
+      regOkStatus: "✅ تم إنشاء الحساب وحفظ تقدمك بنجاح!",
+      regOkToast: "✅ تم ربط حسابك السحابي بنجاح",
+      badLoginInput: "⚠️ أدخل البريد الإلكتروني وكلمة المرور.",
+      loggingIn: "⏳ جارٍ تسجيل الدخول واسترجاع بياناتك...",
+      restoredReload: "✅ تم استرجاع حسابك! جارٍ تحديث اللعبة...",
+      loginSaved: "✅ تم الدخول وحفظ تقدمك الحالي على السيرفر."
+    },
+    en: {
+      errInUse: "❌ This email is already registered, try signing in.",
+      errEmail: "❌ Invalid email address format.",
+      errWeak: "❌ Password is too weak (at least 6 characters).",
+      errCreds: "❌ Incorrect email or password.",
+      errNet: "⚠️ No internet connection right now.",
+      errGeneric: "❌ An error occurred. Check your info and connection.",
+      protectedTitle: "☁️ Account Protected & Cloud Saved",
+      syncNow: "Save Now",
+      logout: "Sign Out",
+      savingServer: "⏳ Saving to server...",
+      savedOk: "✅ Your progress and cards have been saved.",
+      savedFail: "❌ Could not save. Check your connection.",
+      loggingOut: "⏳ Saving and signing out...",
+      loggedOutToast: "Signed out successfully",
+      saveTitle: "☁️ Cloud Account Save",
+      saveDesc: "Link your account to protect your cards & gems and restore them on any device.",
+      emailPh: "Email Address",
+      passPh: "Password (min 6 characters)",
+      loginBtn: "Sign In",
+      regBtn: "Create Account",
+      authUnavail: "⚠️ Could not reach account service.",
+      badRegInput: "⚠️ Enter a valid email and a password of at least 6 characters.",
+      creatingAcc: "⏳ Creating account & saving your cards...",
+      regOkStatus: "✅ Account created & progress saved!",
+      regOkToast: "✅ Cloud account linked successfully",
+      badLoginInput: "⚠️ Enter your email and password.",
+      loggingIn: "⏳ Signing in & restoring your data...",
+      restoredReload: "✅ Account restored! Reloading game...",
+      loginSaved: "✅ Signed in & saved your current progress."
+    },
+    fr: {
+      errInUse: "❌ Cet e-mail est déjà enregistré, essayez de vous connecter.",
+      errEmail: "❌ Format d'e-mail invalide.",
+      errWeak: "❌ Mot de passe trop faible (6 caractères min).",
+      errCreds: "❌ E-mail ou mot de passe incorrect.",
+      errNet: "⚠️ Aucune connexion Internet.",
+      errGeneric: "❌ Une erreur est survenue. Vérifiez vos informations.",
+      protectedTitle: "☁️ Compte protégé et sauvegardé",
+      syncNow: "Sauvegarder",
+      logout: "Déconnexion",
+      savingServer: "⏳ Sauvegarde sur le serveur...",
+      savedOk: "✅ Progression et cartes sauvegardées.",
+      savedFail: "❌ Échec de sauvegarde. Vérifiez votre connexion.",
+      loggingOut: "⏳ Sauvegarde et déconnexion...",
+      loggedOutToast: "Déconnecté avec succès",
+      saveTitle: "☁️ Sauvegarde Cloud du compte",
+      saveDesc: "Liez votre compte pour protéger vos cartes et gemmes sur tout appareil.",
+      emailPh: "Adresse e-mail",
+      passPh: "Mot de passe (6 car. min)",
+      loginBtn: "Connexion",
+      regBtn: "Créer un compte",
+      authUnavail: "⚠️ Service de compte indisponible.",
+      badRegInput: "⚠️ Entrez un e-mail valide et un mot de passe de 6 caractères min.",
+      creatingAcc: "⏳ Création du compte et sauvegarde...",
+      regOkStatus: "✅ Compte créé et progression sauvegardée !",
+      regOkToast: "✅ Compte cloud lié avec succès",
+      badLoginInput: "⚠️ Entrez votre e-mail et mot de passe.",
+      loggingIn: "⏳ Connexion et restauration...",
+      restoredReload: "✅ Compte restauré ! Rechargement...",
+      loginSaved: "✅ Connecté et progression actuelle sauvegardée."
+    },
+    ja: {
+      errInUse: "❌ このメールは既に登録済みです。ログインしてください。",
+      errEmail: "❌ メールアドレスの形式が正しくありません。",
+      errWeak: "❌ パスワードが短すぎます（6文字以上）。",
+      errCreds: "❌ メールアドレスまたはパスワードが正しくありません。",
+      errNet: "⚠️ インターネット接続がありません。",
+      errGeneric: "❌ エラーが発生しました。入力内容と通信状況を確認してください。",
+      protectedTitle: "☁️ アカウント保護・クラウド保存済み",
+      syncNow: "今すぐ保存",
+      logout: "ログアウト",
+      savingServer: "⏳ サーバーに保存中...",
+      savedOk: "✅ 進行状況とカードを保存しました。",
+      savedFail: "❌ 保存できませんでした。接続を確認してください。",
+      loggingOut: "⏳ 保存してログアウト中...",
+      loggedOutToast: "ログアウトしました",
+      saveTitle: "☁️ クラウドアカウント保存",
+      saveDesc: "アカウントを連携してカードやジェムを保護し、別端末でも復元できます。",
+      emailPh: "メールアドレス",
+      passPh: "パスワード（6文字以上）",
+      loginBtn: "ログイン",
+      regBtn: "アカウント作成",
+      authUnavail: "⚠️ アカウントサービスに接続できません。",
+      badRegInput: "⚠️ 正しいメールアドレスと6文字以上のパスワードを入力してください。",
+      creatingAcc: "⏳ アカウント作成とデータ保存中...",
+      regOkStatus: "✅ アカウントを作成し、データを保存しました！",
+      regOkToast: "✅ クラウドアカウントを連携しました",
+      badLoginInput: "⚠️ メールアドレスとパスワードを入力してください。",
+      loggingIn: "⏳ ログインしてデータを復元中...",
+      restoredReload: "✅ アカウントを復元しました！再読み込み中...",
+      loginSaved: "✅ ログインして現在の進行状況を保存しました。"
+    }
+  };
+  function cal(k) {
+    const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+    return (CAL[lang] && CAL[lang][k]) || CAL.en[k] || k;
+  }
+
   function translateAuthError(err) {
     const code = (err && err.code) ? err.code : "";
-    if (code.includes("email-already-in-use")) return "❌ هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول.";
-    if (code.includes("invalid-email")) return "❌ صيغة البريد الإلكتروني غير صحيحة.";
-    if (code.includes("weak-password")) return "❌ كلمة المرور ضعيفة (6 أحرف على الأقل).";
+    if (code.includes("email-already-in-use")) return cal("errInUse");
+    if (code.includes("invalid-email")) return cal("errEmail");
+    if (code.includes("weak-password")) return cal("errWeak");
     if (code.includes("wrong-password") || code.includes("user-not-found") || code.includes("invalid-credential")) {
-      return "❌ البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+      return cal("errCreds");
     }
-    if (code.includes("network-request-failed")) return "⚠️ لا يوجد اتصال بالإنترنت حالياً.";
-    return "❌ حدث خطأ، تأكد من البيانات والاتصال بالإنترنت.";
+    if (code.includes("network-request-failed")) return cal("errNet");
+    return cal("errGeneric");
   }
 
   async function uploadProgress(force) {
@@ -5278,77 +5866,82 @@ function classifyStrictRarity(ch) {
 
     if (currentUser) {
       box.innerHTML = `
-        <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:6px;">☁️ الحساب محمي ومحفوظ سحابياً</div>
+        <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:6px;">${cal("protectedTitle")}</div>
         <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px;word-break:break-all;">📧 ${currentUser.email}</div>
         <div style="display:flex;gap:8px;">
-          <button id="btnCloudSyncNow" type="button" style="${btnBase}">حفظ الآن</button>
-          <button id="btnCloudLogout" type="button" style="${btnBase}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">تسجيل الخروج</button>
+          <button id="btnCloudSyncNow" type="button" style="${btnBase}">${cal("syncNow")}</button>
+          <button id="btnCloudLogout" type="button" style="${btnBase}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">${cal("logout")}</button>
         </div>
         <div id="cloudAuthStatus" style="margin-top:6px;font-size:0.76rem;min-height:16px;"></div>
       `;
 
       box.querySelector("#btnCloudSyncNow").addEventListener("click", async () => {
-        setStatus("⏳ جارٍ الحفظ على السيرفر...", "#94a3b8");
+        setStatus(cal("savingServer"), "#94a3b8");
         const ok = await uploadProgress(true);
-        setStatus(ok ? "✅ تم حفظ تقدمك وبطاقاتك بنجاح." : "❌ تعذر الحفظ، تحقق من الإنترنت.", ok ? "#4ade80" : "#f87171");
+        setStatus(ok ? cal("savedOk") : cal("savedFail"), ok ? "#4ade80" : "#f87171");
       });
 
       box.querySelector("#btnCloudLogout").addEventListener("click", async () => {
         const auth = getAuth();
         if (!auth) return;
-        setStatus("⏳ جارٍ الحفظ والخروج...", "#94a3b8");
+        setStatus(cal("loggingOut"), "#94a3b8");
         await uploadProgress(true);
         localStorage.removeItem("monarch_auth_uid");
         await auth.signOut();
         currentUser = null;
         lastUploadedJson = "";
         renderAuthBox();
-        if (typeof showToast === "function") showToast("تم تسجيل الخروج بنجاح");
+        if (typeof showToast === "function") showToast(cal("loggedOutToast"));
       });
       return;
     }
 
+    const prevEmail = box.querySelector("#cloudEmailInput")?.value || "";
+    const prevPass = box.querySelector("#cloudPassInput")?.value || "";
+
     box.innerHTML = `
-      <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">☁️ حفظ الحساب سحابياً</div>
-      <div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;">اربط حسابك لحماية بطاقاتك وجواهرك واسترجاعها من أي هاتف.</div>
-      <input id="cloudEmailInput" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
+      <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">${cal("saveTitle")}</div>
+      <div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;">${cal("saveDesc")}</div>
+      <input id="cloudEmailInput" type="email" placeholder="${cal("emailPh")}" autocomplete="email"
         style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
-      <input id="cloudPassInput" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password"
+      <input id="cloudPassInput" type="password" placeholder="${cal("passPh")}" autocomplete="current-password"
         style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
       <div style="display:flex;gap:8px;">
-        <button id="btnCloudLogin" type="button" style="${btnBase}background:rgba(148,163,184,0.22);border-color:rgba(148,163,184,0.45);">تسجيل الدخول</button>
-        <button id="btnCloudRegister" type="button" style="${btnBase}">إنشاء حساب</button>
+        <button id="btnCloudLogin" type="button" style="${btnBase}background:rgba(148,163,184,0.22);border-color:rgba(148,163,184,0.45);">${cal("loginBtn")}</button>
+        <button id="btnCloudRegister" type="button" style="${btnBase}">${cal("regBtn")}</button>
       </div>
       <div id="cloudAuthStatus" style="margin-top:6px;font-size:0.76rem;min-height:16px;"></div>
     `;
 
     const emailEl = box.querySelector("#cloudEmailInput");
     const passEl = box.querySelector("#cloudPassInput");
+    if (prevEmail) emailEl.value = prevEmail;
+    if (prevPass) passEl.value = prevPass;
 
     box.querySelector("#btnCloudRegister").addEventListener("click", async () => {
       if (isBusy) return;
       const auth = getAuth();
       if (!auth || typeof auth.createUserWithEmailAndPassword !== "function") {
-        setStatus("⚠️ تعذر الاتصال بخدمة الحسابات.", "#fbbf24");
+        setStatus(cal("authUnavail"), "#fbbf24");
         return;
       }
       const email = emailEl.value.trim();
       const pass = passEl.value;
       if (!email || pass.length < 6) {
-        setStatus("⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.", "#fbbf24");
+        setStatus(cal("badRegInput"), "#fbbf24");
         return;
       }
 
       isBusy = true;
-      setStatus("⏳ جارٍ إنشاء الحساب وحفظ بطاقاتك...", "#94a3b8");
+      setStatus(cal("creatingAcc"), "#94a3b8");
       try {
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         currentUser = cred.user;
         localStorage.setItem("monarch_auth_uid", currentUser.uid);
         await uploadProgress(true);
         renderAuthBox();
-        setStatus("✅ تم إنشاء الحساب وحفظ تقدمك بنجاح!", "#4ade80");
-        if (typeof showToast === "function") showToast("✅ تم ربط حسابك السحابي بنجاح");
+        setStatus(cal("regOkStatus"), "#4ade80");
+        if (typeof showToast === "function") showToast(cal("regOkToast"));
       } catch (err) {
         setStatus(translateAuthError(err), "#f87171");
       } finally {
@@ -5360,18 +5953,18 @@ function classifyStrictRarity(ch) {
       if (isBusy) return;
       const auth = getAuth();
       if (!auth || typeof auth.signInWithEmailAndPassword !== "function") {
-        setStatus("⚠️ تعذر الاتصال بخدمة الحسابات.", "#fbbf24");
+        setStatus(cal("authUnavail"), "#fbbf24");
         return;
       }
       const email = emailEl.value.trim();
       const pass = passEl.value;
       if (!email || !pass) {
-        setStatus("⚠️ أدخل البريد الإلكتروني وكلمة المرور.", "#fbbf24");
+        setStatus(cal("badLoginInput"), "#fbbf24");
         return;
       }
 
       isBusy = true;
-      setStatus("⏳ جارٍ تسجيل الدخول واسترجاع بياناتك...", "#94a3b8");
+      setStatus(cal("loggingIn"), "#94a3b8");
       try {
         const cred = await auth.signInWithEmailAndPassword(email, pass);
         currentUser = cred.user;
@@ -5382,12 +5975,12 @@ function classifyStrictRarity(ch) {
           Object.assign(state, cloudData);
           saveLocally();
           lastUploadedJson = JSON.stringify(cleanStateForCloud());
-          setStatus("✅ تم استرجاع حسابك! جارٍ تحديث اللعبة...", "#4ade80");
+          setStatus(cal("restoredReload"), "#4ade80");
           setTimeout(() => location.reload(), 900);
         } else {
           await uploadProgress(true);
           renderAuthBox();
-          setStatus("✅ تم الدخول وحفظ تقدمك الحالي على السيرفر.", "#4ade80");
+          setStatus(cal("loginSaved"), "#4ade80");
         }
       } catch (err) {
         setStatus(translateAuthError(err), "#f87171");
@@ -5396,6 +5989,8 @@ function classifyStrictRarity(ch) {
       }
     });
   }
+
+  window._monarchRefreshAuthUi = renderAuthBox;
 
   function injectAuthBox() {
     if (document.getElementById("cloudAuthBox")) return;
@@ -5527,6 +6122,69 @@ function classifyStrictRarity(ch) {
   (function initPromoCodeSystem() {
     let isRedeeming = false;
 
+    const PL = {
+      ar: {
+        offline: "⚠️ لا يوجد اتصال بالإنترنت!",
+        serverErr: "⚠️ تعذر الاتصال بالسيرفر!",
+        invalidInput: "⚠️ أدخل كوداً صحيحاً أولاً!",
+        notFound: "❌ هذا الكود غير صحيح أو غير موجود!",
+        inactive: "❌ هذا الكود متوقف حالياً!",
+        alreadyUsed: "⚠️ لقد استعملت هذا الكود من قبل في حسابك!",
+        maxedOut: "❌ وصل هذا الكود للحد الأقصى من الاستعمال!",
+        success: "🎉 تم تفعيل الكود بنجاح!",
+        errorRetry: "⚠️ حدث خطأ أثناء تفعيل الكود، أعد المحاولة.",
+        title: "🎟️ استبدال كود الجواهر",
+        placeholder: "أدخل الكود (مثلاً: ANIME2026)",
+        btn: "تفعيل"
+      },
+      en: {
+        offline: "⚠️ No internet connection!",
+        serverErr: "⚠️ Could not reach the server!",
+        invalidInput: "⚠️ Enter a valid code first!",
+        notFound: "❌ This code is invalid or does not exist!",
+        inactive: "❌ This code is currently disabled!",
+        alreadyUsed: "⚠️ You have already redeemed this code!",
+        maxedOut: "❌ This code has reached its usage limit!",
+        success: "🎉 Code redeemed successfully!",
+        errorRetry: "⚠️ Error redeeming code. Please try again.",
+        title: "🎟️ Redeem Gem Code",
+        placeholder: "Enter code (e.g. ANIME2026)",
+        btn: "Redeem"
+      },
+      fr: {
+        offline: "⚠️ Aucune connexion Internet !",
+        serverErr: "⚠️ Impossible de joindre le serveur !",
+        invalidInput: "⚠️ Entrez d'abord un code valide !",
+        notFound: "❌ Ce code est invalide ou introuvable !",
+        inactive: "❌ Ce code est actuellement désactivé !",
+        alreadyUsed: "⚠️ Vous avez déjà utilisé ce code !",
+        maxedOut: "❌ Ce code a atteint sa limite d'utilisation !",
+        success: "🎉 Code activé avec succès !",
+        errorRetry: "⚠️ Erreur lors de l'activation, réessayez.",
+        title: "🎟️ Activer un code de gemmes",
+        placeholder: "Entrez le code (ex : ANIME2026)",
+        btn: "Activer"
+      },
+      ja: {
+        offline: "⚠️ インターネット接続がありません！",
+        serverErr: "⚠️ サーバーに接続できません！",
+        invalidInput: "⚠️ 先に正しいコードを入力してください！",
+        notFound: "❌ このコードは無効または存在しません！",
+        inactive: "❌ このコードは現在無効です！",
+        alreadyUsed: "⚠️ このコードは既に使用済みです！",
+        maxedOut: "❌ このコードは使用上限に達しました！",
+        success: "🎉 コードを引き換えました！",
+        errorRetry: "⚠️ 引き換えエラーが発生しました。再試行してください。",
+        title: "🎟️ ジェムコード引き換え",
+        placeholder: "コードを入力（例: ANIME2026）",
+        btn: "引き換え"
+      }
+    };
+    function pt(k) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      return (PL[lang] && PL[lang][k]) || PL.en[k] || k;
+    }
+
     function getPromoDb() {
       if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
         return firebase.database();
@@ -5545,9 +6203,9 @@ function classifyStrictRarity(ch) {
 
     async function redeemPromoCode() {
       if (isRedeeming) return;
-      if (!navigator.onLine) return showToast("⚠️ لا يوجد اتصال بالإنترنت!");
+      if (!navigator.onLine) return showToast(pt("offline"));
       const database = getPromoDb();
-      if (!database) return showToast("⚠️ تعذر الاتصال بالسيرفر!");
+      if (!database) return showToast(pt("serverErr"));
 
       const inp = document.getElementById("promoCodeInput");
       const btn = document.getElementById("btnRedeemPromo");
@@ -5555,7 +6213,7 @@ function classifyStrictRarity(ch) {
       const code = raw.replace(/[^A-Z0-9_-]/g, "");
 
       if (!code || code.length < 3) {
-        return showToast("⚠️ أدخل كوداً صحيحاً أولاً!");
+        return showToast(pt("invalidInput"));
       }
 
       isRedeeming = true;
@@ -5564,13 +6222,13 @@ function classifyStrictRarity(ch) {
       try {
         const snap = await database.ref(`promoCodes/${code}`).once("value");
         if (!snap.exists()) {
-          showToast("❌ هذا الكود غير صحيح أو غير موجود!");
+          showToast(pt("notFound"));
           return;
         }
 
         const data = snap.val() || {};
         if (data.active === false) {
-          showToast("❌ هذا الكود متوقف حالياً!");
+          showToast(pt("inactive"));
           return;
         }
 
@@ -5581,14 +6239,14 @@ function classifyStrictRarity(ch) {
         }
 
         if (usedBy[claimerId] || usedBy[state.uid] || state.redeemedCodes[code]) {
-          showToast("⚠️ لقد استعملت هذا الكود من قبل في حسابك!");
+          showToast(pt("alreadyUsed"));
           return;
         }
 
         const usedCount = Number(data.usedCount || 0);
         const maxUses = Number(data.maxUses || 1);
         if (usedCount >= maxUses) {
-          showToast("❌ وصل هذا الكود للحد الأقصى من الاستعمال!");
+          showToast(pt("maxedOut"));
           return;
         }
 
@@ -5616,14 +6274,36 @@ function classifyStrictRarity(ch) {
         const msgParts = [];
         if (rewardGems > 0) msgParts.push(`+${rewardGems} 💎`);
         if (rewardGold > 0) msgParts.push(`+${rewardGold} 🪙`);
-        showToast(`🎉 تم تفعيل الكود بنجاح! (${msgParts.join(" | ")})`);
+        showToast(`${pt("success")} (${msgParts.join(" | ")})`);
       } catch (err) {
-        showToast("⚠️ حدث خطأ أثناء تفعيل الكود، أعد المحاولة.");
+        showToast(pt("errorRetry"));
       } finally {
         isRedeeming = false;
         if (btn) btn.disabled = false;
       }
     }
+
+    function renderPromoBox() {
+      const box = document.getElementById("promoCodeBox");
+      if (!box) return;
+      const prevVal = box.querySelector("#promoCodeInput")?.value || "";
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:0.86rem;color:#fbbf24;margin-bottom:8px;">${pt("title")}</div>
+        <div style="display:flex;gap:8px;">
+          <input id="promoCodeInput" type="text" placeholder="${pt("placeholder")}"
+            style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.84rem;text-transform:uppercase;direction:ltr;" />
+          <button id="btnRedeemPromo" type="button"
+            style="padding:9px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:800;font-size:0.84rem;cursor:pointer;white-space:nowrap;">
+            ${pt("btn")}
+          </button>
+        </div>
+      `;
+      const inp = box.querySelector("#promoCodeInput");
+      if (inp && prevVal) inp.value = prevVal;
+      box.querySelector("#btnRedeemPromo")?.addEventListener("click", redeemPromoCode);
+    }
+
+    window._monarchRefreshPromoUi = renderPromoBox;
 
     function injectPromoBox() {
       const grid = document.getElementById("shopPacksGrid");
@@ -5633,20 +6313,9 @@ function classifyStrictRarity(ch) {
       box.id = "promoCodeBox";
       box.style.cssText =
         "background:linear-gradient(145deg,#0f172a,#1e293b);border:1px solid rgba(251,191,36,0.45);border-radius:14px;padding:12px;margin:0 0 12px 0;";
-      box.innerHTML = `
-        <div style="font-weight:800;font-size:0.86rem;color:#fbbf24;margin-bottom:8px;">🎟️ استبدال كود الجواهر</div>
-        <div style="display:flex;gap:8px;">
-          <input id="promoCodeInput" type="text" placeholder="أدخل الكود (مثلاً: ANIME2026)"
-            style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.84rem;text-transform:uppercase;direction:ltr;" />
-          <button id="btnRedeemPromo" type="button"
-            style="padding:9px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:800;font-size:0.84rem;cursor:pointer;white-space:nowrap;">
-            تفعيل
-          </button>
-        </div>
-      `;
 
       grid.parentElement.insertBefore(box, grid);
-      box.querySelector("#btnRedeemPromo").addEventListener("click", redeemPromoCode);
+      renderPromoBox();
     }
 
     setTimeout(injectPromoBox, 500);
@@ -5906,10 +6575,44 @@ function classifyStrictRarity(ch) {
       return res.json();
     }
 
+    const HL = {
+      ar: {
+        needNet: "📡 تحتاج للإنترنت للبحث عن أساطير جديدة",
+        hunting: "⏳ جاري البحث عن أساطير SSR / UR / SP...",
+        found: (n, s) => `👑 تم اكتشاف +${n} أساطير (${s})`,
+        none: "🔎 لم تظهر أساطير جديدة في هذه الدفعة — اضغط مرة أخرى للمسح الأعمق!",
+        err: "⚠️ ضغط مؤقت على السيرفر، حاول بعد ثوانٍ"
+      },
+      en: {
+        needNet: "📡 Internet required to search for new legends",
+        hunting: "⏳ Hunting SSR / UR / SP Legends...",
+        found: (n, s) => `👑 Found +${n} Legends (${s})`,
+        none: "🔎 No new legends in this batch — tap again to scan deeper!",
+        err: "⚠️ Rate limited, try again in a few seconds"
+      },
+      fr: {
+        needNet: "📡 Connexion Internet requise pour chercher de nouvelles légendes",
+        hunting: "⏳ Recherche de légendes SSR / UR / SP...",
+        found: (n, s) => `👑 +${n} Légendes trouvées (${s})`,
+        none: "🔎 Aucune nouvelle légende dans ce lot — réessayez !",
+        err: "⚠️ Limite temporaire du serveur, réessayez dans quelques secondes"
+      },
+      ja: {
+        needNet: "📡 新しいレジェンドの検索には通信が必要です",
+        hunting: "⏳ SSR / UR / SP レジェンドを検索中...",
+        found: (n, s) => `👑 +${n}体のレジェンドを発見 (${s})`,
+        none: "🔎 今回は見つかりませんでした — もう一度押して深層スキャン！",
+        err: "⚠️ 一時的な制限です。数秒後に再試行してください"
+      }
+    };
+    const hl = (k, ...a) => {
+      const v = (HL[state.lang] && HL[state.lang][k]) || HL.en[k];
+      return typeof v === "function" ? v(...a) : v;
+    };
+
     async function huntOnlyLegends(btn) {
-      const isAr = state.lang === "ar";
       if (!navigator.onLine) {
-        showToast(isAr ? "📡 تحتاج للإنترنت للبحث عن أساطير جديدة" : "📡 Internet required to search for new legends");
+        showToast(hl("needNet"));
         return;
       }
       if (isHunting) return;
@@ -5918,7 +6621,7 @@ function classifyStrictRarity(ch) {
       const origHtml = btn ? btn.innerHTML : "";
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = isAr ? "⏳ جاري البحث عن أساطير SSR / UR / SP..." : "⏳ Hunting SSR / UR / SP Legends...";
+        btn.innerHTML = hl("hunting");
       }
 
       try {
@@ -6013,21 +6716,13 @@ function classifyStrictRarity(ch) {
           renderCodex();
 
           const summary = newlyFound.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-          showToast(
-            isAr
-              ? `👑 تم اكتشاف +${newlyFound.length} أساطير (${summary})`
-              : `👑 Found +${newlyFound.length} Legends (${summary})`
-          );
+          showToast(hl("found", newlyFound.length, summary));
         } else {
-          showToast(
-            isAr
-              ? "🔎 لم تظهر أساطير جديدة في هذه الدفعة — اضغط مرة أخرى للمسح الأعمق!"
-              : "🔎 No new legends in this batch — tap again to scan deeper!"
-          );
+          showToast(hl("none"));
         }
       } catch (err) {
         console.warn("Legends hunter error:", err);
-        showToast(isAr ? "⚠️ ضغط مؤقت على السيرفر، حاول بعد ثوانٍ" : "⚠️ Rate limited, try again in a few seconds");
+        showToast(hl("err"));
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -6039,11 +6734,12 @@ function classifyStrictRarity(ch) {
 
     function isCodexLoadMoreBtn(btn) {
       if (!btn || !btn.closest("#viewCodex")) return false;
-      if (btn.closest("#codexRarityFilters") || btn.classList.contains("r-chip")) return false;
+      if (btn.closest("#codexRarityFilters") || btn.closest("#autoDeepCodexBox") || btn.classList.contains("r-chip")) return false;
+      if (btn.dataset?.v9World === "1" || btn.id === "btnFetchMegaLegends" || btn.id === "btnDeepLegendsNow") return false;
       const txt = (btn.textContent || "").trim();
       const id = (btn.id || "").toLowerCase();
       return (
-        /load more|legends|تحميل المزيد|الأساطير|charger|もっと/i.test(txt) ||
+        /load more|تحميل المزيد|charger plus|もっと読み込む/i.test(txt) ||
         /loadmore|morelegend|codexmore/i.test(id)
       );
     }
@@ -6500,6 +7196,8 @@ function classifyStrictRarity(ch) {
     window.addEventListener("online", forceFetchRooms);
     window.addEventListener("offline", renderOpenRooms);
     window.addEventListener("beforeunload", cleanupMyPublicRoom);
+
+    window._monarchRefreshOpenRooms = renderOpenRooms;
 
     injectOpenRoomsBox();
     attachFirebaseListeners();
@@ -7842,7 +8540,7 @@ function classifyStrictRarity(ch) {
       ensureStateIntegrity();
       const database = getChDb();
       const isAr = state.lang === "ar";
-      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      if (!database || !navigator.onLine) return showToast(t("msg_offline"));
       if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
 
       const onlineUids = new Set();
@@ -8138,14 +8836,56 @@ function classifyStrictRarity(ch) {
       return res.json();
     }
 
+    const SHL = {
+      ar: {
+        needNet: "📡 تحتاج للإنترنت للبحث عن أساطير جديدة",
+        wait: (s) => `⏳ انتظر ${s} ثوانٍ ثم حاول مجدداً`,
+        hunting: "⏳ جاري البحث عن أساطير SSR / UR / SP...",
+        found: (n, p) => `👑 تم اكتشاف +${n} أساطير (${p})`,
+        scanned: (p) => `🔎 تم مسح الصفحة #${p} — اضغط مجدداً لمتابعة المسح!`,
+        rate: (s) => `⏳ ضغط مؤقت من AniList، انتظر ${s} ثانية`,
+        err: "⚠️ تعذر الاتصال بـ AniList مؤقتاً، أعد المحاولة"
+      },
+      en: {
+        needNet: "📡 Internet required",
+        wait: (s) => `⏳ Wait ${s}s before trying again`,
+        hunting: "⏳ Hunting SSR / UR / SP Legends...",
+        found: (n, p) => `👑 Found +${n} Legends (${p})`,
+        scanned: (p) => `🔎 Scanned page #${p} — tap again to scan deeper!`,
+        rate: (s) => `⏳ AniList busy, wait ${s}s`,
+        err: "⚠️ Temporary AniList error, try again"
+      },
+      fr: {
+        needNet: "📡 Connexion Internet requise",
+        wait: (s) => `⏳ Patientez ${s}s avant de réessayer`,
+        hunting: "⏳ Recherche de légendes SSR / UR / SP...",
+        found: (n, p) => `👑 +${n} Légendes trouvées (${p})`,
+        scanned: (p) => `🔎 Page #${p} analysée — réessayez pour scanner plus !`,
+        rate: (s) => `⏳ AniList occupé, patientez ${s}s`,
+        err: "⚠️ Erreur temporaire AniList, réessayez"
+      },
+      ja: {
+        needNet: "📡 インターネット接続が必要です",
+        wait: (s) => `⏳ ${s}秒後に再試行してください`,
+        hunting: "⏳ SSR / UR / SP レジェンドを検索中...",
+        found: (n, p) => `👑 +${n}体のレジェンドを発見 (${p})`,
+        scanned: (p) => `🔎 ページ #${p} をスキャン — 再タップで続行！`,
+        rate: (s) => `⏳ AniList混雑中、${s}秒お待ちください`,
+        err: "⚠️ AniList一時エラー、再試行してください"
+      }
+    };
+    const shl = (k, ...a) => {
+      const v = (SHL[state.lang] && SHL[state.lang][k]) || SHL.en[k];
+      return typeof v === "function" ? v(...a) : v;
+    };
+
     async function runSafeLegendsHunt(btn) {
-      const isAr = state.lang === "ar";
       if (!navigator.onLine) {
-        return showToast(isAr ? "📡 تحتاج للإنترنت للبحث عن أساطير جديدة" : "📡 Internet required");
+        return showToast(shl("needNet"));
       }
       if (Date.now() < cooldownUntil) {
         const waitS = Math.ceil((cooldownUntil - Date.now()) / 1000);
-        return showToast(isAr ? `⏳ انتظر ${waitS} ثوانٍ ثم حاول مجدداً` : `⏳ Wait ${waitS}s before trying again`);
+        return showToast(shl("wait", waitS));
       }
       if (hunterBusy) return;
       hunterBusy = true;
@@ -8153,7 +8893,7 @@ function classifyStrictRarity(ch) {
       const oldHtml = btn ? btn.innerHTML : "";
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = isAr ? "⏳ جاري البحث عن أساطير SSR / UR / SP..." : "⏳ Hunting SSR / UR / SP Legends...";
+        btn.innerHTML = shl("hunting");
       }
 
       try {
@@ -8244,19 +8984,15 @@ function classifyStrictRarity(ch) {
           renderCodex();
 
           const namesPreview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-          showToast(isAr ? `👑 تم اكتشاف +${found.length} أساطير (${namesPreview})` : `👑 Found +${found.length} Legends (${namesPreview})`);
+          showToast(shl("found", found.length, namesPreview));
         } else {
-          showToast(
-            isAr
-              ? `🔎 تم مسح الصفحة #${meta.scanPage - 1} — اضغط مجدداً لمتابعة المسح!`
-              : `🔎 Scanned page #${meta.scanPage - 1} — tap again to scan deeper!`
-          );
+          showToast(shl("scanned", meta.scanPage - 1));
         }
       } catch (err) {
         if (err && err.message === "RATE_LIMIT") {
-          showToast(isAr ? `⏳ ضغط مؤقت من AniList، انتظر ${err.retrySec} ثانية` : `⏳ AniList busy, wait ${err.retrySec}s`);
+          showToast(shl("rate", err.retrySec));
         } else {
-          showToast(isAr ? "⚠️ تعذر الاتصال بـ AniList مؤقتاً، أعد المحاولة" : "⚠️ Temporary AniList error, try again");
+          showToast(shl("err"));
         }
       } finally {
         if (btn) {
@@ -8273,9 +9009,10 @@ function classifyStrictRarity(ch) {
       (e) => {
         const btn = e.target?.closest?.("#viewCodex button");
         if (!btn) return;
-        if (btn.closest("#codexRarityFilters") || btn.classList.contains("r-chip")) return;
+        if (btn.closest("#codexRarityFilters") || btn.closest("#autoDeepCodexBox") || btn.classList.contains("r-chip")) return;
+        if (btn.dataset?.v9World === "1" || btn.id === "btnFetchMegaLegends" || btn.id === "btnDeepLegendsNow") return;
         const txt = (btn.textContent || "").trim();
-        const isMoreBtn = btn.id === "btnCodexMoreLive" || /load more|legends|تحميل المزيد|الأساطير|charger|もっと/i.test(txt);
+        const isMoreBtn = btn.id === "btnCodexMoreLive" || /load more|تحميل المزيد|charger plus|もっと読み込む/i.test(txt);
         if (!isMoreBtn) return;
 
         if (characterCatalog.size >= 2500 || localStorage.getItem("monarch_hit_3000_cap_v1") === "1") {
@@ -8473,38 +9210,94 @@ function classifyStrictRarity(ch) {
       return null;
     }
 
+    const DL = {
+      ar: {
+        offlineStatus: "📡 أوفلاين — سيعود التحديث التلقائي عند توفر الإنترنت",
+        activeStatus: (p, n) => `⚡ التحديث التلقائي العميق مفعّل (صفحة الأنمي #${p} • +${n} مكتشفة)`,
+        btnRunning: "⏳ جاري البحث العميق عن الأساطير...",
+        btnIdle: "⚡ بحث عميق فوري عن الأساطير (SSR / UR / SP)",
+        needNet: "📡 تحتاج للإنترنت للبحث عن أساطير جديدة",
+        waitSec: (s) => `⏳ انتظر ${s} ثانية ثم أعد المحاولة`,
+        scanning: "🔎 جاري البحث العميق تلقائياً عن أساطير جديدة...",
+        foundStatus: (c, p) => `👑 تم اكتشاف +${c} أساطير: ${p}`,
+        scannedNone: "🔎 تم المسح — التحديث التلقائي يواصل البحث أعمق...",
+        rateLimit: (s) => `⏳ هدّئ قليلاً (${s}ث)، التحديث التلقائي سيتابع وحده`,
+        retrying: "⏳ جاري إعادة المحاولة تلقائياً بعد قليل..."
+      },
+      en: {
+        offlineStatus: "📡 Offline — auto-update resumes online",
+        activeStatus: (p, n) => `⚡ Deep Auto-Update Active (Anime Page #${p} • +${n} found)`,
+        btnRunning: "⏳ Deep scanning legends...",
+        btnIdle: "⚡ Deep Scan Legends Now (SSR / UR / SP)",
+        needNet: "📡 Internet required to search for new legends",
+        waitSec: (s) => `⏳ Please wait ${s}s`,
+        scanning: "🔎 Auto-scanning deeply for new legends...",
+        foundStatus: (c, p) => `👑 Found +${c} legends: ${p}`,
+        scannedNone: "🔎 Scanned — auto-update keeps scanning deeper...",
+        rateLimit: (s) => `⏳ Cooling down (${s}s), auto-update will resume`,
+        retrying: "⏳ Retrying automatically shortly..."
+      },
+      fr: {
+        offlineStatus: "📡 Hors ligne — mise à jour auto au retour",
+        activeStatus: (p, n) => `⚡ Recherche auto active (Page #${p} • +${n} trouvées)`,
+        btnRunning: "⏳ Recherche des légendes en cours...",
+        btnIdle: "⚡ Scan profond des légendes (SSR / UR / SP)",
+        needNet: "📡 Connexion requise pour chercher de nouvelles légendes",
+        waitSec: (s) => `⏳ Veuillez patienter ${s}s`,
+        scanning: "🔎 Recherche automatique de nouvelles légendes...",
+        foundStatus: (c, p) => `👑 +${c} légendes trouvées : ${p}`,
+        scannedNone: "🔎 Analyse terminée — recherche continue...",
+        rateLimit: (s) => `⏳ Pause (${s}s), la mise à jour va reprendre`,
+        retrying: "⏳ Nouvelle tentative automatique..."
+      },
+      ja: {
+        offlineStatus: "📡 オフライン — オンライン復帰後に自動更新再開",
+        activeStatus: (p, n) => `⚡ 自動深層スキャン有効 (アニメページ #${p} • +${n}発見)`,
+        btnRunning: "⏳ レジェンドを深層スキャン中...",
+        btnIdle: "⚡ レジェンド即時深層スキャン (SSR / UR / SP)",
+        needNet: "📡 新しいレジェンドの検索にはインターネット接続が必要です",
+        waitSec: (s) => `⏳ ${s}秒お待ちください`,
+        scanning: "🔎 新しいレジェンドを自動深層スキャン中...",
+        foundStatus: (c, p) => `👑 +${c}体のレジェンド発見: ${p}`,
+        scannedNone: "🔎 スキャン完了 — 自動検索を継続中...",
+        rateLimit: (s) => `⏳ 待機中 (${s}秒) — 自動更新が再開します`,
+        retrying: "⏳ まもなく自動的に再試行します..."
+      }
+    };
+    function dl(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (DL[lang] && DL[lang][k]) || DL.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     function updateFooterStatusUi() {
       const box = document.getElementById("autoDeepCodexBox");
       if (!box) return;
-      const isAr = state.lang === "ar";
       const stEl = box.querySelector("#autoDeepCodexStatus");
       const btnEl = box.querySelector("#btnDeepLegendsNow");
 
       if (stEl) {
         if (!navigator.onLine) {
-          stEl.textContent = isAr ? "📡 أوفلاين — سيعود التحديث التلقائي عند توفر الإنترنت" : "📡 Offline — auto-update resumes online";
+          stEl.textContent = dl("offlineStatus");
         } else if (statusText) {
           stEl.textContent = statusText;
         } else {
           const m = readMeta();
-          stEl.textContent = isAr
-            ? `⚡ التحديث التلقائي العميق مفعّل (صفحة الأنمي #${m.animePage} • +${sessionFound} مكتشفة)`
-            : `⚡ Deep Auto-Update Active (Anime Page #${m.animePage} • +${sessionFound} found)`;
+          stEl.textContent = dl("activeStatus", m.animePage, sessionFound);
         }
       }
 
       if (btnEl) {
         btnEl.style.opacity = isRunning ? "0.65" : "1";
-        btnEl.textContent = isRunning
-          ? (isAr ? "⏳ جاري البحث العميق عن الأساطير..." : "⏳ Deep scanning legends...")
-          : (isAr ? "⚡ بحث عميق فوري عن الأساطير (SSR / UR / SP)" : "⚡ Deep Scan Legends Now (SSR / UR / SP)");
+        btnEl.textContent = isRunning ? dl("btnRunning") : dl("btnIdle");
       }
     }
 
+    window._monarchRefreshDeepFooter = updateFooterStatusUi;
+
     async function runOneDeepStep(manualTrigger = false) {
-      const isAr = state.lang === "ar";
       if (!navigator.onLine) {
-        if (manualTrigger) showToast(isAr ? "📡 تحتاج للإنترنت للبحث عن أساطير جديدة" : "📡 Internet required");
+        if (manualTrigger) showToast(dl("needNet"));
         updateFooterStatusUi();
         return;
       }
@@ -8514,14 +9307,14 @@ function classifyStrictRarity(ch) {
       if (Date.now() < cooldownUntil) {
         if (manualTrigger) {
           const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
-          showToast(isAr ? `⏳ انتظر ${left} ثانية ثم أعد المحاولة` : `⏳ Please wait ${left}s`);
+          showToast(dl("waitSec", left));
         }
         updateFooterStatusUi();
         return;
       }
 
       isRunning = true;
-      statusText = isAr ? "🔎 جاري البحث العميق تلقائياً عن أساطير جديدة..." : "🔎 Auto-scanning deeply for new legends...";
+      statusText = dl("scanning");
       updateFooterStatusUi();
 
       try {
@@ -8610,23 +9403,23 @@ function classifyStrictRarity(ch) {
         if (found.length > 0) {
           persistFoundLegends(found);
           const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-          statusText = isAr ? `👑 تم اكتشاف +${found.length} أساطير: ${preview}` : `👑 Found +${found.length}: ${preview}`;
+          statusText = dl("foundStatus", found.length, preview);
           if (manualTrigger || document.getElementById("viewCodex")?.classList.contains("active")) {
             showToast(statusText);
           }
         } else {
           statusText = "";
           if (manualTrigger) {
-            showToast(isAr ? "🔎 تم المسح — التحديث التلقائي يواصل البحث أعمق..." : "🔎 Scanned — auto-update keeps scanning deeper...");
+            showToast(dl("scannedNone"));
           }
         }
       } catch (err) {
         statusText = "";
         if (manualTrigger) {
           if (err && err.message === "RATE_LIMIT") {
-            showToast(isAr ? `⏳ هدّئ قليلاً (${err.waitSec}ث)، التحديث التلقائي سيتابع وحده` : `⏳ Cooling down (${err.waitSec}s), auto-update will resume`);
+            showToast(dl("rateLimit", err.waitSec));
           } else {
-            showToast(isAr ? "⏳ جاري إعادة المحاولة تلقائياً بعد قليل..." : "⏳ Retrying automatically shortly...");
+            showToast(dl("retrying"));
           }
         }
       } finally {
@@ -9289,12 +10082,13 @@ function classifyStrictRarity(ch) {
       renderCodex();
 
       if (grantChallenge) {
-        const isAr = state.lang === "ar";
-        showToast(
-          isAr
-            ? `⚔️ ${cardName} #${slot} محجوزة للاعب آخر — أُضيفت لشظايا التحدي (+1 ${rarity})`
-            : `⚔️ ${cardName} #${slot} is owned by another player — added to Challenge Shards (+1 ${rarity})`
-        );
+        const msgs = {
+          ar: `⚔️ ${cardName} #${slot} محجوزة للاعب آخر — أُضيفت لشظايا التحدي (+1 ${rarity})`,
+          en: `⚔️ ${cardName} #${slot} is owned by another player — added to Challenge Shards (+1 ${rarity})`,
+          fr: `⚔️ ${cardName} #${slot} appartient à un autre joueur — ajouté aux Éclats Défi (+1 ${rarity})`,
+          ja: `⚔️ ${cardName} #${slot} は他プレイヤーが所有中 — 挑戦シャードに追加 (+1 ${rarity})`
+        };
+        showToast(msgs[state.lang] || msgs.en);
       }
       return true;
     }
@@ -9724,15 +10518,17 @@ function classifyStrictRarity(ch) {
       if (!target) {
         img.className = "shadow-img";
         img.alt = "?";
+        img.dataset.revealSrc = "";
         img.src = makeMysteryFallbackSvg("?");
         optBox.innerHTML = "";
         if (txt) txt.textContent = "📡";
-        const isAr = state.lang === "ar";
-        showToast(
-          isAr
-            ? "📡 افتح بطاقاتك بالإنترنت مرة واحدة لحفظ صور الشخصيات للعب الظل أوفلاين"
-            : "📡 Browse your cards online once to cache images for offline Shadow mode"
-        );
+        const offlineMsgs = {
+          ar: "📡 افتح بطاقاتك بالإنترنت مرة واحدة لحفظ صور الشخصيات للعب الظل أوفلاين",
+          en: "📡 Browse your cards online once to cache images for offline Shadow mode",
+          fr: "📡 Parcourez vos cartes en ligne une fois pour jouer en mode Ombre hors ligne",
+          ja: "📡 オフラインでシルエットモードを遊ぶには、一度オンラインでカードを開いて画像を保存してください"
+        };
+        showToast(offlineMsgs[state.lang] || offlineMsgs.en);
         return;
       }
 
@@ -9751,6 +10547,11 @@ function classifyStrictRarity(ch) {
       }
       if (distractors.length < 3) return;
 
+      img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
+      img.dataset.revealSrc = target.image;
+      img.alt = "?";
+      img.src = "";
+
       const options = [target, ...distractors].sort(() => Math.random() - 0.5);
       optBox.innerHTML = "";
       options.forEach((opt) => {
@@ -9759,15 +10560,33 @@ function classifyStrictRarity(ch) {
         b.className = "opt-btn";
         b.textContent = opt.name;
         b.dataset.id = opt.id;
+        b.disabled = true;
         b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
         optBox.appendChild(b);
       });
 
       const mysteryFb = makeMysteryFallbackSvg(target.rarity);
-      img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
-      img.alt = "?";
+      let displaySrc = target.image;
+      if (shadowMode === "silhouette") {
+        const silUrl = await generateTrueSilhouetteDataUrl(target.image, 4500);
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        if (silUrl) {
+          displaySrc = silUrl;
+          img.className = "shadow-img masked";
+        } else {
+          await preloadImageSafe(target.image, 4500);
+          if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+          img.className = "shadow-img masked-fallback";
+        }
+      } else {
+        await preloadImageSafe(target.image, 4500);
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        img.className = "shadow-img zoomed";
+      }
+
       img.onerror = () => { img.onerror = null; img.src = mysteryFb; };
-      img.src = target.image;
+      img.src = displaySrc;
+      optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
 
       if (txt) txt.textContent = "8.0s";
       shadowLocked = false;
@@ -9911,6 +10730,98 @@ function classifyStrictRarity(ch) {
     }
     window._monarchAddChallengeShard = addChallengeShard;
 
+    const CL = {
+      ar: {
+        shardCrafted: (r) => `🎉 اكتمل ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}! حصلت على بطاقة تحدي ${r} كاملة ⚔️`,
+        chInfo: `🔹 كل <b>${SHARDS_PER_CARD}</b> بطاقة مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`,
+        nextCard: "تقدم البطاقة القادمة:",
+        declineSafe: "✅ رفضت التحدي بدون أي عقاب — بطاقتك بأمان.",
+        optTitle: "تحدي على بطاقتك النادرة!",
+        optChallengesYou: "يتحداك على",
+        optWinRule: "إذا قبلت وفزت: تحتفظ ببطاقتك وتربح <b style='color:#fde047;'>+1000 جوهرة 💎</b>!",
+        optLoseRule: "إذا قبلت وخسرت: تفقد البطاقة للخصم.",
+        optFreeDecline: "يمكنك الرفض بحرية بدون أي عقاب أو ضريبة.",
+        optAcceptBtn: "قبول النزال (اربح 1000 💎)",
+        optDeclineBtn: "رفض التحدي (بدون عقاب)",
+        playerOffline: "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي.",
+        noOnlineOwner: "⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم البطاقة.",
+        oppDeclined: "❌ رفض الخصم التحدي — تم استرجاع بطاقة التحدي لحسابك.",
+        chCancelled: "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي.",
+        chTimeout: "⏳ لم يرد الخصم — تم استرجاع بطاقة التحدي لحسابك.",
+        defenderWin: "🏆 مبروك! دافعت عن بطاقتك وربحت +1000 💎!",
+        noIncoming: "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>.",
+        incomingNote: " • 🏆 فوز: +1000 💎 | رفض بدون عقاب"
+      },
+      en: {
+        shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} Complete! Earned +1 ${r} Challenge Card ⚔️`,
+        chInfo: `🔹 Collect <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`,
+        nextCard: "Next Card:",
+        declineSafe: "✅ Challenge declined with zero penalty — your card is safe.",
+        optTitle: "Rare Card Duel Challenge!",
+        optChallengesYou: "challenges you for",
+        optWinRule: "If you accept & WIN: keep your card + win <b style='color:#fde047;'>+1000 Gems 💎</b>!",
+        optLoseRule: "If you accept & LOSE: you lose the card to the challenger.",
+        optFreeDecline: "You may decline freely with zero penalty.",
+        optAcceptBtn: "Accept Duel (Win 1000 💎)",
+        optDeclineBtn: "Decline (No Penalty)",
+        playerOffline: "⚠️ Player is offline! Challenge card not used.",
+        noOnlineOwner: "⚠️ No online owner for this tier! Card not used.",
+        oppDeclined: "❌ Opponent declined — Challenge Card refunded.",
+        chCancelled: "↩️ Challenge cancelled — Card refunded.",
+        chTimeout: "⏳ No response — Challenge Card refunded.",
+        defenderWin: "🏆 Victory! Defended your card & won +1000 💎!",
+        noIncoming: "📭 No incoming challenges yet.<br/>Challenge owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>.",
+        incomingNote: " • 🏆 Win: +1000 💎 | Free Decline"
+      },
+      fr: {
+        shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} terminé ! +1 Carte Défi ${r} obtenue ⚔️`,
+        chInfo: `🔹 Cumulez <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> tirages complets pour forger <b>1</b> Carte Défi.<br/>🏆 Duel optionnel (sans pénalité) : le défenseur gagne <b>+1000 💎</b> ou perd la carte.`,
+        nextCard: "Prochaine carte :",
+        declineSafe: "✅ Défi refusé sans pénalité — votre carte est en sécurité.",
+        optTitle: "Défi sur votre carte rare !",
+        optChallengesYou: "vous défie pour",
+        optWinRule: "Si vous gagnez : gardez votre carte + gagnez <b style='color:#fde047;'>+1000 Gemmes 💎</b> !",
+        optLoseRule: "Si vous perdez : vous perdez la carte au profit du challenger.",
+        optFreeDecline: "Vous pouvez refuser librement sans aucune pénalité.",
+        optAcceptBtn: "Accepter le duel (Gagner 1000 💎)",
+        optDeclineBtn: "Refuser (Sans pénalité)",
+        playerOffline: "⚠️ Ce joueur est hors ligne ! Carte Défi non utilisée.",
+        noOnlineOwner: "⚠️ Aucun propriétaire en ligne pour ce rang ! Carte conservée.",
+        oppDeclined: "❌ L'adversaire a refusé — Carte Défi remboursée.",
+        chCancelled: "↩️ Défi annulé — Carte remboursée.",
+        chTimeout: "⏳ Aucune réponse — Carte Défi remboursée.",
+        defenderWin: "🏆 Victoire ! Vous avez défendu votre carte et gagné +1000 💎 !",
+        noIncoming: "📭 Aucun défi reçu pour le moment.<br/>Défiez des joueurs depuis le <b>Codex Rare</b> ou lancez un duel en <b>Arène 1v1</b>.",
+        incomingNote: " • 🏆 Victoire : +1000 💎 | Refus gratuit"
+      },
+      ja: {
+        shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}達成！${r}挑戦カードを1枚獲得 ⚔️`,
+        chInfo: `🔹 上限に達したカード<b>${SHARDS_PER_CARD}</b>枚で挑戦カード<b>1</b>枚を作成。<br/>🏆 任意決闘（ペナルティなし）：防衛成功で<b>+1000 💎</b>、敗北でカードを失います。`,
+        nextCard: "次のカード:",
+        declineSafe: "✅ ペナルティなしで挑戦を辞退しました — カードは安全です。",
+        optTitle: "レアカード決闘の挑戦状！",
+        optChallengesYou: "が挑戦を挑んでいます：",
+        optWinRule: "勝利時：カードを守り <b style='color:#fde047;'>+1000 ジェム 💎</b> を獲得！",
+        optLoseRule: "敗北時：このカードを相手に渡します。",
+        optFreeDecline: "ペナルティなしで自由に辞退できます。",
+        optAcceptBtn: "決闘を受ける (1000 💎獲得)",
+        optDeclineBtn: "辞退する (ペナルティなし)",
+        playerOffline: "⚠️ このプレイヤーは現在オフラインです！挑戦カードは消費されません。",
+        noOnlineOwner: "⚠️ このランクのオンライン所有者がいません！カードは消費されません。",
+        oppDeclined: "❌ 相手が辞退しました — 挑戦カードを返却しました。",
+        chCancelled: "↩️ 挑戦がキャンセルされました — カードを返却しました。",
+        chTimeout: "⏳ 応答がありませんでした — 挑戦カードを返却しました。",
+        defenderWin: "🏆 防衛成功！カードを守り +1000 💎 を獲得！",
+        noIncoming: "📭 受信した挑戦はまだありません。<br/><b>レア図鑑</b>から挑戦するか、<b>1v1アリーナ</b>で対戦しましょう。",
+        incomingNote: " • 🏆 勝利: +1000 💎 | 辞退ペナルティなし"
+      }
+    };
+    function ct(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (CL[lang] && CL[lang][k]) || CL.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     const prevGrantForShards = grantPulledCharacter;
     grantPulledCharacter = function (chosen, forcedRarity = null) {
       ensureShardsState();
@@ -9929,11 +10840,7 @@ function classifyStrictRarity(ch) {
         res.shardProgress = prog.shards;
         res.craftedCard = prog.crafted > 0;
         if (prog.crafted > 0) {
-          showToast(
-            state.lang === "ar"
-              ? `🎉 اكتمل ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}! حصلت على بطاقة تحدي ${r} كاملة ⚔️`
-              : `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} Complete! Earned +1 ${r} Challenge Card ⚔️`
-          );
+          showToast(ct("shardCrafted", r));
         }
       }
       return res;
@@ -9948,7 +10855,6 @@ function classifyStrictRarity(ch) {
     openChallengeCardsModal = function () {
       ensureShardsState();
       document.getElementById("chCardsModal")?.remove();
-      const isAr = state.lang === "ar";
 
       const tiers = [
         { key: "SP", color: "#ec4899", bg: "rgba(236,72,153,0.16)" },
@@ -9966,11 +10872,7 @@ function classifyStrictRarity(ch) {
             <button type="button" class="mpro-close" id="btnCloseChCards">✕</button>
           </div>
           <div style="font-size:0.75rem;color:#cbd5e1;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">
-            ${
-              isAr
-                ? `🔹 كل <b>${SHARDS_PER_CARD}</b> بطاقة مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`
-                : `🔹 Collect <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`
-            }
+            ${ct("chInfo")}
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
             ${tiers.map((tr) => {
@@ -9983,7 +10885,7 @@ function classifyStrictRarity(ch) {
                     <div>
                       <div style="font-weight:900;color:${tr.color};font-size:0.98rem;">${tr.key} × ${cnt}</div>
                       <div style="font-size:0.72rem;color:#e2e8f0;margin-top:2px;">
-                        ${isAr ? "تقدم البطاقة القادمة:" : "Next Card:"} <b style="color:#fde047;" dir="ltr">${sh}/${SHARDS_PER_CARD}</b>
+                        ${ct("nextCard")} <b style="color:#fde047;" dir="ltr">${sh}/${SHARDS_PER_CARD}</b>
                       </div>
                     </div>
                     <button type="button" class="mpro-btn" data-use-ch="${tr.key}" ${cnt <= 0 ? "disabled" : ""}>⚔️ ${t("ch_cards_use")}</button>
@@ -10026,11 +10928,7 @@ function classifyStrictRarity(ch) {
       if (ch.kind === "challenge_card") {
         await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
         if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
-        showToast(
-          state.lang === "ar"
-            ? "✅ رفضت التحدي بدون أي عقاب — بطاقتك بأمان."
-            : "✅ Challenge declined with zero penalty — your card is safe."
-        );
+        showToast(ct("declineSafe"));
         return;
       }
       await database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
@@ -10042,7 +10940,6 @@ function classifyStrictRarity(ch) {
       closeOptionalPopup();
       shownOptionalChId = ch.id;
 
-      const isAr = state.lang === "ar";
       const overlay = document.createElement("div");
       overlay.id = "optionalChModal";
       overlay.className = "mpro-overlay";
@@ -10051,23 +10948,23 @@ function classifyStrictRarity(ch) {
         <div class="mpro-box" style="max-width:365px;border:2px solid #38bdf8;text-align:center;">
           <div style="font-size:2rem;margin-bottom:4px;">⚔️</div>
           <h3 style="margin:0 0 6px;color:#38bdf8;font-size:1.05rem;">
-            ${isAr ? "تحدي على بطاقتك النادرة!" : "Rare Card Duel Challenge!"}
+            ${ct("optTitle")}
           </h3>
           <p style="margin:0 0 10px;font-size:0.84rem;color:#e2e8f0;line-height:1.5;">
-            <b>${ch.fromName}</b> ${isAr ? "يتحداك على" : "challenges you for"}<br/>
+            <b>${ch.fromName}</b> ${ct("optChallengesYou")}<br/>
             <span style="color:#fbbf24;font-weight:900;">${ch.charName} (${ch.rarity} #${ch.slot})</span>
           </p>
           <div style="padding:10px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.4);margin-bottom:12px;font-size:0.8rem;color:#e2e8f0;line-height:1.55;">
-            <div>🏆 ${isAr ? "إذا قبلت وفزت: تحتفظ ببطاقتك وتربح <b style='color:#fde047;'>+1000 جوهرة 💎</b>!" : "If you accept & WIN: keep your card + win <b style='color:#fde047;'>+1000 Gems 💎</b>!"}</div>
-            <div style="color:#fca5a5;margin-top:4px;">💔 ${isAr ? "إذا قبلت وخسرت: تفقد البطاقة للخصم." : "If you accept & LOSE: you lose the card to the challenger."}</div>
-            <div style="color:#7dd3fc;margin-top:4px;">🛡️ ${isAr ? "يمكنك الرفض بحرية بدون أي عقاب أو ضريبة." : "You may decline freely with zero penalty."}</div>
+            <div>🏆 ${ct("optWinRule")}</div>
+            <div style="color:#fca5a5;margin-top:4px;">💔 ${ct("optLoseRule")}</div>
+            <div style="color:#7dd3fc;margin-top:4px;">🛡️ ${ct("optFreeDecline")}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;">
             <button type="button" id="btnOptChAccept" class="mpro-btn" style="padding:11px;font-size:0.88rem;">
-              ⚔️ ${isAr ? "قبول النزال (اربح 1000 💎)" : "Accept Duel (Win 1000 💎)"}
+              ⚔️ ${ct("optAcceptBtn")}
             </button>
             <button type="button" id="btnOptChDecline" class="secondary-btn full-w" style="padding:10px;font-size:0.84rem;">
-              ❌ ${isAr ? "رفض التحدي (بدون عقاب)" : "Decline (No Penalty)"}
+              ❌ ${ct("optDeclineBtn")}
             </button>
           </div>
         </div>
@@ -10093,8 +10990,7 @@ function classifyStrictRarity(ch) {
     sendChallengeCardAttack = async function (rarity, specificTarget = null) {
       ensureShardsState();
       const database = getRtDb();
-      const isAr = state.lang === "ar";
-      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      if (!database || !navigator.onLine) return showToast(t("msg_offline"));
       if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
 
       const onlineUids = new Set();
@@ -10112,7 +11008,7 @@ function classifyStrictRarity(ch) {
       let target = specificTarget;
       if (target) {
         if (!onlineUids.has(target.uid)) {
-          return showToast(isAr ? "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي." : "⚠️ Player is offline! Challenge card not used.");
+          return showToast(ct("playerOffline"));
         }
       } else {
         const candidates = [];
@@ -10126,7 +11022,7 @@ function classifyStrictRarity(ch) {
           });
         });
         if (!candidates.length) {
-          return showToast(isAr ? "⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم البطاقة." : "⚠️ No online owner for this tier! Card not used.");
+          return showToast(ct("noOnlineOwner"));
         }
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
@@ -10180,16 +11076,16 @@ function classifyStrictRarity(ch) {
           ]);
           const cVal = cSnap.exists() ? cSnap.val() : null;
           if (cVal && cVal.status === "declined") {
-            return refundAndClean(isAr ? "❌ رفض الخصم التحدي — تم استرجاع بطاقة التحدي لحسابك." : "❌ Opponent declined — Challenge Card refunded.");
+            return refundAndClean(ct("oppDeclined"));
           }
           if (!rSnap.exists()) {
-            return refundAndClean(isAr ? "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي." : "↩️ Challenge cancelled — Card refunded.");
+            return refundAndClean(ct("chCancelled"));
           }
           if (rSnap.val()?.status && rSnap.val().status !== "waiting") {
             done = true; clearInterval(timer); return;
           }
           if (chNow() >= expiresAt) {
-            return refundAndClean(isAr ? "⏳ لم يرد الخصم — تم استرجاع بطاقة التحدي لحسابك." : "⏳ No response — Challenge Card refunded.");
+            return refundAndClean(ct("chTimeout"));
           }
         } catch (_) {}
       }, 3000);
@@ -10222,7 +11118,7 @@ function classifyStrictRarity(ch) {
         state.gems += (DEFENDER_WIN_GEMS - 20);
         pushInboxLog(`🏆 +${DEFENDER_WIN_GEMS} 💎 (${room.p2?.stakeCard?.name || "Defense"})`);
         flushSaveNow(); updateHud();
-        showToast(state.lang === "ar" ? "🏆 مبروك! دافعت عن بطاقتك وربحت +1000 💎!" : "🏆 Victory! Defended your card & won +1000 💎!");
+        showToast(ct("defenderWin"));
       } else if (winner === "p1" && currentRole === "p2" && backupExtraSlots && backupExtraSlots.remaining.length > 0) {
         const rest = backupExtraSlots.card;
         rest.serials = backupExtraSlots.remaining;
@@ -10240,22 +11136,15 @@ function classifyStrictRarity(ch) {
     renderIncomingChallenges = function (list) {
       const box = document.getElementById("challengesList");
       if (!box) return;
-      const isAr = (state.lang || "ar") === "ar";
       if (!list.length) {
-        box.innerHTML = `<div class="empty-state-card">${
-          isAr
-            ? "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>."
-            : "📭 No incoming challenges yet.<br/>Challenge owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>."
-        }</div>`;
+        box.innerHTML = `<div class="empty-state-card">${ct("noIncoming")}</div>`;
         return;
       }
       box.innerHTML = "";
       list.forEach((ch) => {
         const div = document.createElement("div");
         div.className = "codex-item";
-        const note = ch.kind === "challenge_card"
-          ? (isAr ? " • 🏆 فوز: +1000 💎 | رفض بدون عقاب" : " • 🏆 Win: +1000 💎 | Free Decline")
-          : "";
+        const note = ch.kind === "challenge_card" ? ct("incomingNote") : "";
         div.innerHTML = `
           <div class="codex-meta">
             <h4>⚔️ ${ch.fromName}</h4>
@@ -10542,7 +11431,15 @@ function classifyStrictRarity(ch) {
 
       if (!batch.length) {
         saveDoneSet(done);
-        if (manual) showToast(state.lang === "ar" ? "✅ تم جلب جميع الأساطير المضافة بنجاح!" : "✅ All missing legends imported!");
+        if (manual) {
+          const doneMsg = {
+            ar: "✅ تم جلب جميع الأساطير المضافة بنجاح!",
+            en: "✅ All missing legends imported!",
+            fr: "✅ Toutes les légendes manquantes ont été importées !",
+            ja: "✅ 追加レジェンドをすべてインポートしました！"
+          };
+          showToast(doneMsg[state.lang] || doneMsg.en);
+        }
         updateMegaBtnUi();
         return 0;
       }
@@ -10610,7 +11507,13 @@ function classifyStrictRarity(ch) {
             showToast(`👑 +${found.length}: ${names}`);
           }
         } else if (manual) {
-          showToast(state.lang === "ar" ? "🔎 تم فحص الدفعة — اضغط مجدداً للدفعة التالية" : "🔎 Batch scanned — tap again for next batch");
+          const msg = {
+            ar: "🔎 تم فحص الدفعة — اضغط مجدداً للدفعة التالية",
+            en: "🔎 Batch scanned — tap again for next batch",
+            fr: "🔎 Lot analysé — appuyez encore pour le suivant",
+            ja: "🔎 スキャン完了 — もう一度押すと次を取得します"
+          };
+          showToast(msg[state.lang] || msg.en);
         }
         return found.length;
       } catch (_) {
@@ -10624,13 +11527,14 @@ function classifyStrictRarity(ch) {
     function updateMegaBtnUi() {
       const btn = document.getElementById("btnFetchMegaLegends");
       if (!btn) return;
-      const doneCount = getDoneSet().size;
-      const total = DIRECT_TARGETS.length;
-      const isAr = state.lang === "ar";
       btn.disabled = isMegaFetching;
-      btn.textContent = isMegaFetching
-        ? (isAr ? "⏳ جاري جلب الأساطير..." : "⏳ Importing Legends...")
-        : (isAr ? `🌟 جلب الأساطير الناقصة (${Math.min(doneCount, total)}/${total})` : `🌟 Import Missing Legends (${Math.min(doneCount, total)}/${total})`);
+      const labels = {
+        ar: isMegaFetching ? "⏳ جاري جلب الأساطير..." : "🌟 جلب الأساطير الناقصة",
+        en: isMegaFetching ? "⏳ Importing Legends..." : "🌟 Import Missing Legends",
+        fr: isMegaFetching ? "⏳ Import des légendes..." : "🌟 Importer les légendes",
+        ja: isMegaFetching ? "⏳ レジェンド取得中..." : "🌟 未所持レジェンドを取得"
+      };
+      btn.textContent = labels[state.lang] || labels.en;
     }
 
     function injectMegaCodexBtn() {
@@ -10744,10 +11648,145 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    const ML = {
+      ar: {
+        sellTitle: "بيع البطاقة بالجواهر",
+        instantSell: "بيع فوري للمتجر",
+        instantDescLimited: (p) => `تحصل فوراً على <b style="color:#fde047;">+${p} 💎</b> وتعود البطاقة للمتجر.`,
+        instantDescNormal: (p) => `تحصل فوراً على <b style="color:#fde047;">+${p} 💎</b>.`,
+        sellShopBtn: (p) => `بيع للمتجر مقابل +${p} 💎`,
+        listMarketTitle: "بيع للاعبين (سوق اللاعبين)",
+        listMarketDesc: "حدّد الثمن الذي تريده بالجواهر؛ عند الشراء تصلك الجواهر تلقائياً.",
+        listNowBtn: "عرض في السوق",
+        soldShopToast: (p) => `💎 تم البيع للمتجر بنجاح! (+${p} 💎)`,
+        badPriceToast: "⚠️ حدّد سعراً بين 5 و 100,000 جوهرة",
+        listedToast: (n, p) => `✅ تم عرض ${n} في سوق اللاعبين بـ ${p} 💎`,
+        listErrToast: "⚠️ تعذر عرض البطاقة، حاول مجدداً",
+        subPacks: "🎴 الحزم",
+        subMarket: "🏪 السوق",
+        subCodes: "🎟️ الأكواد",
+        liveMarketTitle: "🏪 سوق اللاعبين المباشر",
+        activeBadge: (n) => `${n} عرض`,
+        liveMarketDesc: "اشترِ بطاقات اللاعبين مباشرة بالجواهر، أو اعرض بطاقاتك من تبويب (بطاقاتي).",
+        searchPh: "🔍 ابحث عن بطاقة أو أنمي...",
+        filterAll: "الكل",
+        filterMine: "عروضي",
+        offlineList: "📡 أنت غير متصل بالإنترنت — يتطلب السوق اتصالاً لعرض العروض الحية.",
+        emptyList: "لا توجد عروض مطابقة حالياً — اعرض بطاقاتك من (بطاقاتي) لتظهر هنا!",
+        cancelBtn: "سحب",
+        buyBtn: "شراء",
+        alreadySold: "⚠️ تم شراء هذه البطاقة بالفعل!",
+        boughtToast: (n) => `🎉 اشتريت ${n} بنجاح!`,
+        cancelledToast: "↩️ تم سحب البطاقة وإرجاعها لمخزونك",
+        dossierSellBtn: "💎 بيع بالجواهر / عرض في سوق اللاعبين",
+        payoutToast: (buyer, cardName, g) => `💰 اشترى ${buyer} بطاقتك ${cardName} مقابل +${g} 💎!`
+      },
+      en: {
+        sellTitle: "Sell Card for Gems",
+        instantSell: "Instant Sell to Shop",
+        instantDescLimited: (p) => `Get <b style="color:#fde047;">+${p} 💎</b> instantly & return card to shop.`,
+        instantDescNormal: (p) => `Get <b style="color:#fde047;">+${p} 💎</b> instantly.`,
+        sellShopBtn: (p) => `Sell to Shop (+${p} 💎)`,
+        listMarketTitle: "List on Player Market",
+        listMarketDesc: "Set your custom Gem price; Gems are sent automatically when bought.",
+        listNowBtn: "List Now",
+        soldShopToast: (p) => `💎 Sold to Shop! (+${p} 💎)`,
+        badPriceToast: "⚠️ Set a price between 5 and 100,000 Gems",
+        listedToast: (n, p) => `✅ Listed ${n} for ${p} 💎`,
+        listErrToast: "⚠️ Error listing card",
+        subPacks: "🎴 Packs",
+        subMarket: "🏪 Market",
+        subCodes: "🎟️ Codes",
+        liveMarketTitle: "🏪 Live Player Market",
+        activeBadge: (n) => `${n} Active`,
+        liveMarketDesc: "Buy cards listed by players with Gems, or list your own cards from My Cards.",
+        searchPh: "🔍 Search cards or anime...",
+        filterAll: "All",
+        filterMine: "Mine",
+        offlineList: "📡 Offline — connect to the internet to browse live player listings.",
+        emptyList: "No matching listings yet — list cards from My Cards!",
+        cancelBtn: "Cancel",
+        buyBtn: "Buy",
+        alreadySold: "⚠️ Already sold!",
+        boughtToast: (n) => `🎉 Bought ${n}!`,
+        cancelledToast: "↩️ Listing cancelled & card returned",
+        dossierSellBtn: "💎 Sell for Gems / Player Market",
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} bought your ${cardName} for +${g} 💎!`
+      },
+      fr: {
+        sellTitle: "Vendre la carte pour des Gemmes",
+        instantSell: "Vente instantanée à la boutique",
+        instantDescLimited: (p) => `Recevez <b style="color:#fde047;">+${p} 💎</b> immédiatement et renvoyez la carte en boutique.`,
+        instantDescNormal: (p) => `Recevez <b style="color:#fde047;">+${p} 💎</b> immédiatement.`,
+        sellShopBtn: (p) => `Vendre à la boutique (+${p} 💎)`,
+        listMarketTitle: "Vendre sur le Marché des joueurs",
+        listMarketDesc: "Fixez votre prix en Gemmes ; elles arrivent automatiquement après l'achat.",
+        listNowBtn: "Publier",
+        soldShopToast: (p) => `💎 Vendu à la boutique ! (+${p} 💎)`,
+        badPriceToast: "⚠️ Prix invalide (entre 5 et 100 000 Gemmes)",
+        listedToast: (n, p) => `✅ ${n} mise en vente pour ${p} 💎`,
+        listErrToast: "⚠️ Erreur lors de la mise en vente",
+        subPacks: "🎴 Packs",
+        subMarket: "🏪 Marché",
+        subCodes: "🎟️ Codes",
+        liveMarketTitle: "🏪 Marché des joueurs en direct",
+        activeBadge: (n) => `${n} offres`,
+        liveMarketDesc: "Achetez les cartes des joueurs en Gemmes ou vendez les vôtres depuis Mes Cartes.",
+        searchPh: "🔍 Chercher une carte ou un anime...",
+        filterAll: "Tout",
+        filterMine: "Mes offres",
+        offlineList: "📡 Hors ligne — connectez-vous pour voir le marché en direct.",
+        emptyList: "Aucune offre correspondante — vendez depuis Mes Cartes !",
+        cancelBtn: "Retirer",
+        buyBtn: "Acheter",
+        alreadySold: "⚠️ Déjà vendue !",
+        boughtToast: (n) => `🎉 Vous avez acheté ${n} !`,
+        cancelledToast: "↩️ Offre annulée et carte restituée",
+        dossierSellBtn: "💎 Vendre en Gemmes / Marché",
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} a acheté votre ${cardName} pour +${g} 💎 !`
+      },
+      ja: {
+        sellTitle: "カードをジェムで売却",
+        instantSell: "ショップへ即時売却",
+        instantDescLimited: (p) => `即座に <b style="color:#fde047;">+${p} 💎</b> を獲得し、カードはショップへ戻ります。`,
+        instantDescNormal: (p) => `即座に <b style="color:#fde047;">+${p} 💎</b> を獲得します。`,
+        sellShopBtn: (p) => `ショップに売る (+${p} 💎)`,
+        listMarketTitle: "プレイヤー市場に出品",
+        listMarketDesc: "希望のジェム価格を設定してください。購入されると自動で届きます。",
+        listNowBtn: "出品する",
+        soldShopToast: (p) => `💎 ショップに売却しました！(+${p} 💎)`,
+        badPriceToast: "⚠️ 価格は5〜100,000ジェムの間で設定してください",
+        listedToast: (n, p) => `✅ ${n} を ${p} 💎 で出品しました`,
+        listErrToast: "⚠️ 出品中にエラーが発生しました",
+        subPacks: "🎴 パック",
+        subMarket: "🏪 市場",
+        subCodes: "🎟️ コード",
+        liveMarketTitle: "🏪 ライブプレイヤー市場",
+        activeBadge: (n) => `${n}件出品中`,
+        liveMarketDesc: "他のプレイヤーのカードをジェムで購入したり、マイカードから出品できます。",
+        searchPh: "🔍 カード名・アニメ名で検索...",
+        filterAll: "すべて",
+        filterMine: "自分の出品",
+        offlineList: "📡 オフラインです — 市場を表示するにはインターネットに接続してください。",
+        emptyList: "出品がありません — マイカードからカードを出品しましょう！",
+        cancelBtn: "取り消し",
+        buyBtn: "購入",
+        alreadySold: "⚠️ このカードは既に売却済みです！",
+        boughtToast: (n) => `🎉 ${n} を購入しました！`,
+        cancelledToast: "↩️ 出品を取り消し、カードを返却しました",
+        dossierSellBtn: "💎 ジェム売却 / プレイヤー市場に出品",
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} があなたの ${cardName} を +${g} 💎 で購入しました！`
+      }
+    };
+    function ml(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (ML[lang] && ML[lang][k]) || ML.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     // 1) نافذة بيع البطاقة بالجواهر (للمتجر أو للاعبين بسعر مخصص)
     function openSellForGemsModal(card) {
       document.getElementById("sellGemsModal")?.remove();
-      const isAr = state.lang === "ar";
       const rarity = card.rarity || "N";
       const isLimited = Boolean(LIMITED_CAPS[rarity]);
       const shopPrice = SHOP_GEM_PRICES[rarity] || 1;
@@ -10760,7 +11799,7 @@ function classifyStrictRarity(ch) {
       overlay.innerHTML = `
         <div class="mpro-box" style="max-width:370px;border-color:#38bdf8;">
           <div class="mpro-head">
-            <h3 style="margin:0;font-size:1rem;color:#38bdf8;">💎 ${isAr ? "بيع البطاقة بالجواهر" : "Sell Card for Gems"}</h3>
+            <h3 style="margin:0;font-size:1rem;color:#38bdf8;">💎 ${ml("sellTitle")}</h3>
             <button type="button" class="mpro-close" id="btnCloseSellGems">✕</button>
           </div>
           <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
@@ -10774,28 +11813,26 @@ function classifyStrictRarity(ch) {
             </div>
           </div>
 
-          <!-- الخيار 1: بيع فوري للمتجر -->
           <div class="mpro-card" style="border-color:rgba(34,197,94,0.45);">
-            <div style="font-weight:800;font-size:0.84rem;color:#4ade80;margin-bottom:4px;">🏪 ${isAr ? "بيع فوري للمتجر" : "Instant Sell to Shop"}</div>
+            <div style="font-weight:800;font-size:0.84rem;color:#4ade80;margin-bottom:4px;">🏪 ${ml("instantSell")}</div>
             <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
-              ${isAr ? `تحصل فوراً على <b style="color:#fde047;">+${shopPrice} 💎</b>${isLimited ? " وتعود البطاقة للمتجر." : "."}` : `Get <b style="color:#fde047;">+${shopPrice} 💎</b> instantly${isLimited ? " & return card to shop." : "."}`}
+              ${isLimited ? ml("instantDescLimited", shopPrice) : ml("instantDescNormal", shopPrice)}
             </div>
             <button type="button" id="btnInstantSellShop" class="mpro-btn" style="width:100%;padding:9px;">
-              💎 ${isAr ? `بيع للمتجر مقابل +${shopPrice} 💎` : `Sell to Shop (+${shopPrice} 💎)`}
+              💎 ${ml("sellShopBtn", shopPrice)}
             </button>
           </div>
 
-          <!-- الخيار 2: عرض للبيع في سوق اللاعبين بسعر مخصص -->
           <div class="mpro-card" style="border-color:rgba(251,191,36,0.45);margin-bottom:0;">
-            <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:4px;">🤝 ${isAr ? "بيع للاعبين (سوق اللاعبين)" : "List on Player Market"}</div>
+            <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:4px;">🤝 ${ml("listMarketTitle")}</div>
             <div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:8px;">
-              ${isAr ? "حدّد الثمن الذي تريده بالجواهر؛ عند الشراء تصلك الجواهر تلقائياً." : "Set your custom Gem price; Gems are sent automatically when bought."}
+              ${ml("listMarketDesc")}
             </div>
             <div style="display:flex;gap:6px;margin-bottom:8px;">
               <input id="inpMarketGemPrice" type="number" min="5" max="100000" value="${defaultPlayerPrice}"
                 style="flex:1;padding:9px;border-radius:10px;border:1px solid #38bdf8;background:#020617;color:#fde047;font-weight:900;font-size:0.95rem;text-align:center;" />
               <button type="button" id="btnListPlayerMarket" class="primary-btn" style="padding:9px 14px;font-size:0.82rem;white-space:nowrap;">
-                🏪 ${isAr ? "عرض في السوق" : "List Now"}
+                🏪 ${ml("listNowBtn")}
               </button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
@@ -10812,7 +11849,6 @@ function classifyStrictRarity(ch) {
         b.onclick = () => { overlay.querySelector("#inpMarketGemPrice").value = b.dataset.mp; };
       });
 
-      // بيع فوري للمتجر
       overlay.querySelector("#btnInstantSellShop").onclick = async () => {
         const removed = removeOneCardFromInventory(card, card.serial);
         if (!removed) return overlay.remove();
@@ -10835,16 +11871,15 @@ function classifyStrictRarity(ch) {
         document.getElementById("cardModal")?.classList.add("hidden");
         overlay.remove();
         if (typeof playSfx === "function") playSfx("win");
-        showToast(isAr ? `💎 تم البيع للمتجر بنجاح! (+${shopPrice} 💎)` : `💎 Sold to Shop! (+${shopPrice} 💎)`);
+        showToast(ml("soldShopToast", shopPrice));
       };
 
-      // عرض في سوق اللاعبين
       overlay.querySelector("#btnListPlayerMarket").onclick = async () => {
         const database = getRtDb();
-        if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+        if (!database || !navigator.onLine) return showToast(t("msg_offline"));
         const price = Math.floor(Number(overlay.querySelector("#inpMarketGemPrice").value || 0));
         if (!Number.isFinite(price) || price < 5 || price > 100000) {
-          return showToast(isAr ? "⚠️ حدّد سعراً بين 5 و 100,000 جوهرة" : "⚠️ Set a price between 5 and 100,000 Gems");
+          return showToast(ml("badPriceToast"));
         }
 
         const removed = removeOneCardFromInventory(card, card.serial);
@@ -10866,33 +11901,66 @@ function classifyStrictRarity(ch) {
           document.getElementById("cardModal")?.classList.add("hidden");
           overlay.remove();
           if (typeof playSfx === "function") playSfx("win");
-          showToast(isAr ? `✅ تم عرض ${removed.name} في سوق اللاعبين بـ ${price} 💎` : `✅ Listed ${removed.name} for ${price} 💎`);
+          showToast(ml("listedToast", removed.name, price));
         } catch (_) {
           addPurchasedCardToInventory(removed);
           flushSaveNow();
-          showToast("⚠️ Error listing card");
+          showToast(ml("listErrToast"));
         }
       };
     }
 
-    // 2) نافذة سوق اللاعبين (Player Market)
-    function openPlayerMarketModal() {
-      document.getElementById("playerMarketModal")?.remove();
-      const overlay = document.createElement("div");
-      overlay.id = "playerMarketModal";
-      overlay.className = "mpro-overlay";
-      document.body.appendChild(overlay);
-      renderMarketModalBody();
+    // 2) عرض سوق اللاعبين مباشرة داخل تبويب (السوق) في المتجر (بدون زر أصفر)
+    function ensureMarketInlineSkeleton(marketCard) {
+      if (!marketCard || marketCard.dataset.mktReady === "1") return;
+      marketCard.dataset.mktReady = "1";
+      marketCard.innerHTML = `
+        <div id="mktHeaderRow" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <b id="mktTitleTxt" style="color:#fbbf24;font-size:0.95rem;"></b>
+          <span id="mktActiveCount" class="status-badge ltr-num"></span>
+        </div>
+        <p id="mktDescTxt" class="muted-text" style="margin:0 0 10px 0;font-size:0.78rem;line-height:1.45;"></p>
+        <input id="inpMktSearch" type="search"
+          style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;margin-bottom:8px;" />
+        <div id="mktFiltersRow" class="mpro-tabs" style="margin-bottom:10px;"></div>
+        <div id="mktListContainer" class="mpro-scroll" style="max-height:58vh;"></div>
+      `;
+
+      const searchEl = marketCard.querySelector("#inpMktSearch");
+      searchEl.value = marketSearch;
+      searchEl.addEventListener("input", (e) => {
+        marketSearch = e.target.value;
+        renderMarketListingsGrid();
+      });
     }
 
-    function renderMarketModalBody() {
-      const overlay = document.getElementById("playerMarketModal");
-      if (!overlay) return;
-      const isAr = state.lang === "ar";
-      const q = marketSearch.trim().toLowerCase();
+    function renderMarketFiltersRow() {
+      const filtersEl = document.getElementById("mktFiltersRow");
+      if (!filtersEl) return;
+      const filters = ["ALL", "MINE", "SP", "UR", "SSR", "SR", "S", "R", "C", "N"];
+      filtersEl.innerHTML = filters.map((f) => `
+        <button type="button" class="mpro-tab${marketFilter === f ? " active" : ""}" data-mf="${f}">
+          ${f === "ALL" ? ml("filterAll") : f === "MINE" ? ml("filterMine") : f}
+        </button>
+      `).join("");
+      filtersEl.querySelectorAll("[data-mf]").forEach((b) => {
+        b.onclick = () => {
+          marketFilter = b.dataset.mf;
+          renderMarketFiltersRow();
+          renderMarketListingsGrid();
+        };
+      });
+    }
 
-      const filtered = marketListings
-        .filter((l) => l && l.status === "active")
+    function renderMarketListingsGrid() {
+      const container = document.getElementById("mktListContainer");
+      const countBadge = document.getElementById("mktActiveCount");
+      const activeItems = (marketListings || []).filter((l) => l && l.status === "active");
+      if (countBadge) countBadge.textContent = ml("activeBadge", activeItems.length);
+      if (!container) return;
+
+      const q = marketSearch.trim().toLowerCase();
+      const filtered = activeItems
         .filter((l) => {
           if (marketFilter === "MINE") return l.sellerUid === state.uid;
           if (marketFilter !== "ALL" && l.rarity !== marketFilter) return false;
@@ -10901,69 +11969,41 @@ function classifyStrictRarity(ch) {
         })
         .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
-      const filters = ["ALL", "MINE", "SP", "UR", "SSR", "SR", "S", "R", "C", "N"];
-      overlay.innerHTML = `
-        <div class="mpro-box" style="max-width:450px;border-color:#fbbf24;">
-          <div class="mpro-head">
-            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">🏪 ${isAr ? "سوق اللاعبين (بيع وشراء بالجواهر)" : "Player Market (Gems)"}</h3>
-            <button type="button" class="mpro-close" id="btnCloseMkt">✕</button>
-          </div>
-          <input id="inpMktSearch" type="search" value="${marketSearch}" placeholder="${isAr ? "🔍 ابحث عن بطاقة..." : "🔍 Search cards..."}"
-            style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;margin-bottom:8px;" />
-          <div class="mpro-tabs">
-            ${filters.map((f) => `
-              <button type="button" class="mpro-tab${marketFilter === f ? " active" : ""}" data-mf="${f}">
-                ${f === "ALL" ? (isAr ? "الكل" : "All") : f === "MINE" ? (isAr ? "عروضي" : "Mine") : f}
-              </button>
-            `).join("")}
-          </div>
-          <div class="mpro-scroll" id="mktListContainer">
+      if (!navigator.onLine) {
+        container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("offlineList")}</p>`;
+        return;
+      }
+      if (!filtered.length) {
+        container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("emptyList")}</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((l) => {
+        const isMine = l.sellerUid === state.uid;
+        const fb = makeFallbackSvg(l.name, l.rarity);
+        return `
+          <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
+            <img src="${l.image}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:5px;">
+                <span class="card-rarity-pill r-${l.rarity}" style="margin:0;font-size:0.65rem;">${l.rarity}</span>
+                <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
+              </div>
+              <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
+                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
+              </div>
+              <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
+            </div>
             ${
-              !navigator.onLine
-                ? `<p class="muted-text" style="text-align:center;padding:24px;">📡 Offline</p>`
-                : !filtered.length
-                ? `<p class="muted-text" style="text-align:center;padding:24px;">${isAr ? "لا توجد عروض حالياً — اعرض بطاقاتك من (بطاقاتي) لتظهر هنا!" : "No listings yet — sell cards from My Cards!"}</p>`
-                : filtered.map((l) => {
-                    const isMine = l.sellerUid === state.uid;
-                    const fb = makeFallbackSvg(l.name, l.rarity);
-                    return `
-                      <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
-                        <img src="${l.image}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
-                        <div style="flex:1;min-width:0;">
-                          <div style="display:flex;align-items:center;gap:5px;">
-                            <span class="card-rarity-pill r-${l.rarity}" style="margin:0;font-size:0.65rem;">${l.rarity}</span>
-                            <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
-                          </div>
-                          <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
-                            👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
-                          </div>
-                          <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
-                        </div>
-                        ${
-                          isMine
-                            ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${l.id}">${isAr ? "سحب" : "Cancel"}</button>`
-                            : `<button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${isAr ? "شراء" : "Buy"}</button>`
-                        }
-                      </div>
-                    `;
-                  }).join("")
+              isMine
+                ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${l.id}">${ml("cancelBtn")}</button>`
+                : `<button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${ml("buyBtn")}</button>`
             }
           </div>
-        </div>
-      `;
+        `;
+      }).join("");
 
-      overlay.querySelector("#btnCloseMkt").onclick = () => overlay.remove();
-      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
-      overlay.querySelector("#inpMktSearch").addEventListener("input", (e) => {
-        marketSearch = e.target.value;
-        renderMarketModalBody();
-      });
-      overlay.querySelectorAll("[data-mf]").forEach((b) => {
-        b.onclick = () => { marketFilter = b.dataset.mf; renderMarketModalBody(); };
-      });
-
-      // شراء بطاقة من السوق (معاملة ذرية في Firebase)
-      overlay.querySelectorAll("[data-mkt-buy]").forEach((b) => {
+      container.querySelectorAll("[data-mkt-buy]").forEach((b) => {
         b.onclick = () => {
           const item = marketListings.find((x) => x.id === b.dataset.mktBuy);
           const database = getRtDb();
@@ -10979,7 +12019,7 @@ function classifyStrictRarity(ch) {
             },
             async (err, committed) => {
               if (err || !committed) {
-                showToast(isAr ? "⚠️ تم شراء هذه البطاقة بالفعل!" : "⚠️ Already sold!");
+                showToast(ml("alreadySold"));
                 return;
               }
               state.gems -= cost;
@@ -10990,14 +12030,13 @@ function classifyStrictRarity(ch) {
               pushInboxLog(`🛒 ${item.name} (-${cost} 💎)`);
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
               if (typeof playSfx === "function") playSfx("summon");
-              showToast(isAr ? `🎉 اشتريت ${item.name} بنجاح!` : `🎉 Bought ${item.name}!`);
+              showToast(ml("boughtToast", item.name));
             }
           );
         };
       });
 
-      // سحب عرضي من السوق
-      overlay.querySelectorAll("[data-mkt-cancel]").forEach((b) => {
+      container.querySelectorAll("[data-mkt-cancel]").forEach((b) => {
         b.onclick = () => {
           const item = marketListings.find((x) => x.id === b.dataset.mktCancel);
           const database = getRtDb();
@@ -11012,7 +12051,7 @@ function classifyStrictRarity(ch) {
               if (err || !committed) return;
               addPurchasedCardToInventory(item);
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
-              showToast(isAr ? "↩️ تم سحب البطاقة وإرجاعها لمخزونك" : "↩️ Listing cancelled & card returned");
+              showToast(ml("cancelledToast"));
             }
           );
         };
@@ -11032,26 +12071,12 @@ function classifyStrictRarity(ch) {
         btn.type = "button";
         btn.className = "primary-btn full-w";
         btn.style.cssText = "margin-top:8px;background:linear-gradient(135deg,#0284c7,#2563eb);";
-        btn.textContent = state.lang === "ar" ? "💎 بيع بالجواهر / عرض في سوق اللاعبين" : "💎 Sell for Gems / Player Market";
+        btn.textContent = ml("dossierSellBtn");
         btn.onclick = () => openSellForGemsModal(owned);
         body.appendChild(btn);
       }
       return p;
     };
-
-    // 4) إضافة زر دخول سريع لـ "سوق اللاعبين" داخل المتجر
-    function injectMarketBtnInShop() {
-      const grid = document.getElementById("shopPacksGrid");
-      if (!grid || !grid.parentElement || document.getElementById("btnOpenPlayerMarketShop")) return;
-      const btn = document.createElement("button");
-      btn.id = "btnOpenPlayerMarketShop";
-      btn.type = "button";
-      btn.className = "primary-btn full-w";
-      btn.style.cssText = "margin:0 0 12px 0;background:linear-gradient(135deg,#f59e0b,#d97706);";
-      btn.textContent = state.lang === "ar" ? "🏪 سوق اللاعبين (شراء وبيع البطاقات بالجواهر)" : "🏪 Player Market (Buy & Sell Cards with Gems)";
-      btn.onclick = openPlayerMarketModal;
-      grid.parentElement.insertBefore(btn, grid);
-    }
 
     let activeShopSubTab = "packs";
 
@@ -11059,22 +12084,22 @@ function classifyStrictRarity(ch) {
       const grid = document.getElementById("shopPacksGrid");
       if (!grid || !grid.parentElement) return;
       const parent = grid.parentElement;
-      const isAr = (state.lang || "ar") === "ar";
+
+      document.getElementById("btnOpenPlayerMarketShop")?.remove();
 
       let bar = document.getElementById("shopSubTabsBar");
       if (!bar) {
         bar = document.createElement("div");
         bar.id = "shopSubTabsBar";
         bar.className = "shop-subtabs-bar";
-        parent.insertBefore(bar, parent.firstElementChild === grid ? grid : grid);
-        const firstExtra = document.getElementById("btnOpenPlayerMarketShop") || document.getElementById("promoCodeBox") || document.getElementById("inviteFriendBox") || grid;
+        const firstExtra = document.getElementById("promoCodeBox") || document.getElementById("inviteFriendBox") || grid;
         parent.insertBefore(bar, firstExtra);
       }
 
       bar.innerHTML = `
-        <button type="button" class="shop-subtab-btn${activeShopSubTab === "packs" ? " active" : ""}" data-shoptab="packs">${isAr ? "🎴 الحزم" : "🎴 Packs"}</button>
-        <button type="button" class="shop-subtab-btn${activeShopSubTab === "market" ? " active" : ""}" data-shoptab="market">${isAr ? "🏪 السوق" : "🏪 Market"}</button>
-        <button type="button" class="shop-subtab-btn${activeShopSubTab === "codes" ? " active" : ""}" data-shoptab="codes">${isAr ? "🎟️ الأكواد" : "🎟️ Codes"}</button>
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "packs" ? " active" : ""}" data-shoptab="packs">${ml("subPacks")}</button>
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "market" ? " active" : ""}" data-shoptab="market">${ml("subMarket")}</button>
+        <button type="button" class="shop-subtab-btn${activeShopSubTab === "codes" ? " active" : ""}" data-shoptab="codes">${ml("subCodes")}</button>
       `;
 
       bar.querySelectorAll("[data-shoptab]").forEach((b) => {
@@ -11085,7 +12110,6 @@ function classifyStrictRarity(ch) {
         };
       });
 
-      const marketBtn = document.getElementById("btnOpenPlayerMarketShop");
       const promoBox = document.getElementById("promoCodeBox");
       const inviteBox = document.getElementById("inviteFriendBox");
 
@@ -11094,35 +12118,32 @@ function classifyStrictRarity(ch) {
         marketCard = document.createElement("div");
         marketCard.id = "shopMarketTabCard";
         marketCard.className = "mpro-card";
-        marketCard.style.cssText = "margin:0 0 12px 0;padding:14px;border-color:rgba(245,158,11,0.45);background:linear-gradient(145deg,#0f172a,#1e293b);";
+        marketCard.style.cssText = "margin:0 0 12px 0;padding:12px;border-color:rgba(245,158,11,0.45);background:linear-gradient(145deg,#0f172a,#1e293b);";
         parent.insertBefore(marketCard, grid);
       }
-      const activeCount = (marketListings || []).filter((l) => l && l.status === "active").length;
-      marketCard.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <b style="color:#fbbf24;font-size:0.95rem;">🏪 ${isAr ? "سوق اللاعبين المباشر" : "Live Player Market"}</b>
-          <span class="status-badge ltr-num">${activeCount} ${isAr ? "عرض" : "Active"}</span>
-        </div>
-        <p class="muted-text" style="margin:0 0 10px 0;font-size:0.8rem;line-height:1.5;">
-          ${isAr ? "تصفّح بطاقات اللاعبين المعروضة للبيع بالجواهر، أو اعرض بطاقاتك من تبويب (بطاقاتي)." : "Browse player cards listed for Gems, or list your own cards from My Cards."}
-        </p>
-      `;
-      if (marketBtn) {
-        marketBtn.style.margin = "0";
-        marketCard.appendChild(marketBtn);
-      }
+
+      ensureMarketInlineSkeleton(marketCard);
+
+      const titleEl = marketCard.querySelector("#mktTitleTxt");
+      const descEl = marketCard.querySelector("#mktDescTxt");
+      const searchEl = marketCard.querySelector("#inpMktSearch");
+      if (titleEl) titleEl.textContent = ml("liveMarketTitle");
+      if (descEl) descEl.textContent = ml("liveMarketDesc");
+      if (searchEl) searchEl.placeholder = ml("searchPh");
+      renderMarketFiltersRow();
+      renderMarketListingsGrid();
 
       grid.style.display = activeShopSubTab === "packs" ? "" : "none";
       marketCard.style.display = activeShopSubTab === "market" ? "" : "none";
-      if (marketBtn) marketBtn.style.display = activeShopSubTab === "market" ? "" : "none";
       if (promoBox) promoBox.style.display = activeShopSubTab === "codes" ? "" : "none";
       if (inviteBox) inviteBox.style.display = activeShopSubTab === "codes" ? "" : "none";
     }
 
+    window._monarchRefreshMarketUi = applyShopSubTabs;
+
     const prevShopMkt = renderShop;
     renderShop = function () {
       prevShopMkt.apply(this, arguments);
-      injectMarketBtnInShop();
       applyShopSubTabs();
     };
     setTimeout(applyShopSubTabs, 800);
@@ -11176,7 +12197,7 @@ function classifyStrictRarity(ch) {
 
       database.ref("playerMarket/listings").on("value", (snap) => {
         marketListings = Object.values(snap.val() || {}).filter((x) => x && x.status === "active");
-        if (document.getElementById("playerMarketModal")) renderMarketModalBody();
+        renderMarketListingsGrid();
       });
 
       database.ref(`playerMarket/payouts/${state.uid}`).on("value", (snap) => {
@@ -11192,20 +12213,16 @@ function classifyStrictRarity(ch) {
               pushInboxLog(`💰 ${pay.buyerName} → ${pay.cardName}: +${g} 💎`);
               flushSaveNow(); updateHud();
               if (typeof playSfx === "function") playSfx("win");
-              showToast(
-                state.lang === "ar"
-                  ? `💰 اشترى ${pay.buyerName} بطاقتك ${pay.cardName} مقابل +${g} 💎!`
-                  : `💰 ${pay.buyerName} bought your ${pay.cardName} for +${g} 💎!`
-              );
+              showToast(ml("payoutToast", pay.buyerName, pay.cardName, g));
             }
           );
         });
       });
     }
 
-    injectMarketBtnInShop();
     bindMarketFirebase();
     window.addEventListener("online", bindMarketFirebase);
+    window.addEventListener("offline", renderMarketListingsGrid);
   })();
   /* === التحديث 8 (الجزء 1): فتح البيع المتعدد لـ SSR/UR بالجواهر + إنصاف الشخصيات المظلومة === */
   (function initBulkSellRaresAndFairUpgrades() {
@@ -11952,11 +12969,54 @@ function classifyStrictRarity(ch) {
       return found.length;
     }
 
+    const DKL = {
+      ar: {
+        needNet: "📡 تحتاج للاتصال بالإنترنت لجلب أساطير جديدة",
+        zenoAdded: (n) => `👑 تمت إضافة زينو و +${n} أساطير من Dragon Ball Super!`,
+        found: (n, p) => `🌑 تم استدعاء +${n} أساطير (${p})`,
+        scanned: (p) => `🌑 تم المسح العميق (#${p}) — اضغط مجدداً للاستمرار بلا حدود`,
+        srvErr: "⚠️ ضغط مؤقت على السيرفر، حاول بعد لحظات",
+        btnBusy: "⏳ جاري استدعاء الأساطير من السيرفر...",
+        btnIdle: "🌑 استدعاء أساطير جديدة (بلا حدود)"
+      },
+      en: {
+        needNet: "📡 Internet required to fetch new legends",
+        zenoAdded: (n) => `👑 Added Zen-Oh & +${n} DB Super legends!`,
+        found: (n, p) => `🌑 Discovered +${n} Legends (${p})`,
+        scanned: (p) => `🌑 Deep scan (#${p}) done — tap again to continue`,
+        srvErr: "⚠️ Temporary server error",
+        btnBusy: "⏳ Summoning Legends...",
+        btnIdle: "🌑 Summon New Legends (Unlimited)"
+      },
+      fr: {
+        needNet: "📡 Connexion requise pour charger de nouvelles légendes",
+        zenoAdded: (n) => `👑 Zen-Oh et +${n} légendes DB Super ajoutés !`,
+        found: (n, p) => `🌑 +${n} légendes découvertes (${p})`,
+        scanned: (p) => `🌑 Scan (#${p}) terminé — appuyez pour continuer`,
+        srvErr: "⚠️ Erreur temporaire du serveur",
+        btnBusy: "⏳ Invocation des légendes...",
+        btnIdle: "🌑 Invoquer de nouvelles légendes (Illimité)"
+      },
+      ja: {
+        needNet: "📡 新しいレジェンドの取得にはインターネットが必要です",
+        zenoAdded: (n) => `👑 全王とDB超レジェンド +${n}体を追加しました！`,
+        found: (n, p) => `🌑 新たに +${n}体のレジェンド発見 (${p})`,
+        scanned: (p) => `🌑 深層スキャン (#${p}) 完了 — 再押下で続行`,
+        srvErr: "⚠️ サーバーが一時的に混雑しています",
+        btnBusy: "⏳ レジェンド召喚中...",
+        btnIdle: "🌑 新レジェンド召喚（無制限）"
+      }
+    };
+    function dkl(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (DKL[lang] && DKL[lang][k]) || DKL.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     // 2) المسح اللانهائي العميق (بدون أي حدود، يبدّل بين مسح الأنميات القتالية ومسح الشخصيات)
     async function runInfiniteLegendsHunt(manual = false) {
-      const isAr = state.lang === "ar";
       if (!navigator.onLine) {
-        if (manual) showToast(isAr ? "📡 تحتاج للاتصال بالإنترنت لجلب أساطير جديدة" : "📡 Internet required");
+        if (manual) showToast(dkl("needNet"));
         return;
       }
       if (busy) return;
@@ -11976,7 +13036,7 @@ function classifyStrictRarity(ch) {
         if (!meta.zenoDone) {
           const zAdded = await ensureZenoFromDragonBallSuper();
           if (zAdded > 0 && manual) {
-            showToast(isAr ? `👑 تمت إضافة زينو و +${zAdded} أساطير من Dragon Ball Super!` : `👑 Added Zen-Oh & +${zAdded} DB Super legends!`);
+            showToast(dkl("zenoAdded", zAdded));
             return;
           }
         }
@@ -12037,21 +13097,17 @@ function classifyStrictRarity(ch) {
           saveLegendsToExtras(found);
           if (manual) {
             const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-            showToast(isAr ? `🌑 تم استدعاء +${found.length} أساطير (${preview})` : `🌑 Discovered +${found.length} Legends (${preview})`);
+            showToast(dkl("found", found.length, preview));
           }
         } else if (manual) {
-          showToast(
-            isAr
-              ? `🌑 تم المسح العميق (#${meta.animePage}) — اضغط مجدداً للاستمرار بلا حدود`
-              : `🌑 Deep scan (#${meta.animePage}) done — tap again to continue`
-          );
+          showToast(dkl("scanned", meta.animePage));
         }
       } catch (err) {
         if (manual) {
           showToast(
             err?.message === "RATE_LIMIT"
               ? `⏳ AniList (${err.wait}s)`
-              : (isAr ? "⚠️ ضغط مؤقت على السيرفر، حاول بعد لحظات" : "⚠️ Temporary server error")
+              : dkl("srvErr")
           );
         }
       } finally {
@@ -12082,11 +13138,8 @@ function classifyStrictRarity(ch) {
         });
       }
 
-      const isAr = state.lang === "ar";
       btn.disabled = busy;
-      const leftTxt = busy
-        ? (isAr ? "⏳ جاري استدعاء الأساطير من السيرفر..." : "⏳ Summoning Legends...")
-        : (isAr ? "🌑 استدعاء أساطير جديدة (بلا حدود)" : "🌑 Summon New Legends (Unlimited)");
+      const leftTxt = busy ? dkl("btnBusy") : dkl("btnIdle");
       const rightTxt = totalSessionNew > 0 ? `+${totalSessionNew} 👑 • ∞` : "∞";
       btn.innerHTML = `<span>${leftTxt}</span><span class="dark-hunt-pill">${rightTxt}</span>`;
     }
@@ -12131,25 +13184,201 @@ function classifyStrictRarity(ch) {
       return inv.length * 100 + Number(st.trophies || 0) * 2 + Math.min(500, Math.floor(Number(st.gems || 0) / 50));
     }
 
+    const SL = {
+      ar: {
+        codeNotFound: "❌ الكود غير موجود!",
+        invalidBackup: "❌ نسخة غير صالحة!",
+        restoredReload: "✅ تم استرجاع الحساب! جارٍ إعادة التشغيل...",
+        restoreErr: "⚠️ تعذر الاسترجاع، تحقق من الإنترنت.",
+        needNet: "⚠️ تحتاج للاتصال بالإنترنت!",
+        recoveredRaresToast: (n) => `✅ تم استرجاع ${n} بطاقة نادرة من السيرفر!`,
+        allRaresPresent: "ℹ️ جميع بطاقاتك النادرة المسجلة في السيرفر موجودة بالفعل في مخزونك.",
+        secProtectedTitle: "🛡️ الحساب محمي ومؤمّن سحابياً",
+        secSaveBtn: "☁️ حفظ آمن",
+        secPullBtn: "📥 استرجاع من السحابة",
+        secRaresBtn: "👑 استرجاع نوادري",
+        secLogoutBtn: "🚪 خروج نظيف",
+        secSaving: "⏳ جارٍ الحفظ الآمن...",
+        secSavedOk: "✅ تم الحفظ الآمن + نسخة احتياطية!",
+        secWipeBlocked: "⚠️ تم إيقاف الحفظ لحماية نسختك السحابية من المسح (اضغط استرجاع).",
+        secSearchingCloud: "⏳ جارٍ البحث عن أفضل نسخة سحابية...",
+        secFoundCloud: "✅ تم العثور على النسخة! جارٍ الاسترجاع...",
+        secNoCloudSave: "❌ لا توجد نسخة سحابية محفوظة لهذا البريد.",
+        secScanningRares: "⏳ جارٍ فحص سجل النوادر في السيرفر...",
+        secRaresFoundStatus: (n) => `✅ تم استرجاع ${n} بطاقة نادرة!`,
+        secRaresNoneStatus: "ℹ️ لم يتم العثور على نوادر مفقودة.",
+        secLoggingOut: "⏳ جارٍ الحفظ وتسجيل الخروج النظيف...",
+        secLoginTitle: "🛡️ تسجيل الدخول والحفظ الآمن",
+        secLoginDesc: "اربط حسابك لحمايته ومنع ضياع البطاقات عند تغيير الهاتف أو التحديث.",
+        emailPh: "البريد الإلكتروني",
+        passPh: "كلمة المرور (6 أحرف على الأقل)",
+        loginBtn: "دخول",
+        regBtn: "إنشاء حساب",
+        recoverGuestBtn: "👑 استرجاع بطاقاتي النادرة من السيرفر",
+        offlineAuth: "⚠️ خدمة الحسابات غير متوفرة أوفلاين.",
+        badLoginInput: "⚠️ أدخل البريد وكلمة المرور.",
+        loggingIn: "⏳ جارٍ الدخول واسترجاع بياناتك...",
+        loginRestored: "✅ تم استرجاع حسابك! جارٍ التحديث...",
+        loginSaved: "✅ تم تسجيل الدخول وحفظ التقدم الحالي.",
+        badCreds: "❌ البريد أو كلمة المرور غير صحيحة.",
+        badRegInput: "⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.",
+        creatingAcc: "⏳ جارٍ إنشاء الحساب...",
+        regSuccess: "✅ تم إنشاء الحساب وحفظ بطاقاتك بأمان!",
+        emailInUse: "❌ هذا البريد مسجّل مسبقاً، اضغط دخول.",
+        regErr: "❌ تعذر إنشاء الحساب."
+      },
+      en: {
+        codeNotFound: "❌ Sync code not found!",
+        invalidBackup: "❌ Invalid backup data!",
+        restoredReload: "✅ Account restored! Reloading...",
+        restoreErr: "⚠️ Restore failed. Check your internet connection.",
+        needNet: "⚠️ Internet connection required!",
+        recoveredRaresToast: (n) => `✅ Restored ${n} rare card(s) from server!`,
+        allRaresPresent: "ℹ️ All your server-registered rare cards are already in your inventory.",
+        secProtectedTitle: "🛡️ Account Protected & Cloud Secured",
+        secSaveBtn: "☁️ Safe Save",
+        secPullBtn: "📥 Restore from Cloud",
+        secRaresBtn: "👑 Recover My Rares",
+        secLogoutBtn: "🚪 Clean Sign Out",
+        secSaving: "⏳ Saving safely...",
+        secSavedOk: "✅ Saved safely + backup created!",
+        secWipeBlocked: "⚠️ Save paused to prevent wiping your cloud backup (tap Restore).",
+        secSearchingCloud: "⏳ Searching for best cloud backup...",
+        secFoundCloud: "✅ Backup found! Restoring...",
+        secNoCloudSave: "❌ No cloud save found for this email.",
+        secScanningRares: "⏳ Checking rare cards registry on server...",
+        secRaresFoundStatus: (n) => `✅ Recovered ${n} rare card(s)!`,
+        secRaresNoneStatus: "ℹ️ No missing rare cards found.",
+        secLoggingOut: "⏳ Saving and signing out cleanly...",
+        secLoginTitle: "🛡️ Secure Sign In & Cloud Save",
+        secLoginDesc: "Link your account to prevent losing cards when switching phones or updating.",
+        emailPh: "Email Address",
+        passPh: "Password (min 6 characters)",
+        loginBtn: "Sign In",
+        regBtn: "Create Account",
+        recoverGuestBtn: "👑 Recover My Rare Cards from Server",
+        offlineAuth: "⚠️ Account service unavailable offline.",
+        badLoginInput: "⚠️ Enter email and password.",
+        loggingIn: "⏳ Signing in & restoring your data...",
+        loginRestored: "✅ Account restored! Reloading...",
+        loginSaved: "✅ Signed in & saved current progress.",
+        badCreds: "❌ Incorrect email or password.",
+        badRegInput: "⚠️ Enter a valid email and a password of at least 6 characters.",
+        creatingAcc: "⏳ Creating account...",
+        regSuccess: "✅ Account created & cards saved safely!",
+        emailInUse: "❌ This email is already registered. Tap Sign In.",
+        regErr: "❌ Could not create account."
+      },
+      fr: {
+        codeNotFound: "❌ Code introuvable !",
+        invalidBackup: "❌ Sauvegarde invalide !",
+        restoredReload: "✅ Compte restauré ! Redémarrage...",
+        restoreErr: "⚠️ Échec de restauration. Vérifiez votre connexion.",
+        needNet: "⚠️ Connexion Internet requise !",
+        recoveredRaresToast: (n) => `✅ ${n} carte(s) rare(s) récupérée(s) depuis le serveur !`,
+        allRaresPresent: "ℹ️ Toutes vos cartes rares du serveur sont déjà dans votre inventaire.",
+        secProtectedTitle: "🛡️ Compte protégé et sécurisé dans le Cloud",
+        secSaveBtn: "☁️ Sauvegarde sûre",
+        secPullBtn: "📥 Restaurer du Cloud",
+        secRaresBtn: "👑 Récupérer mes rares",
+        secLogoutBtn: "🚪 Déconnexion propre",
+        secSaving: "⏳ Sauvegarde sécurisée...",
+        secSavedOk: "✅ Sauvegarde + copie de secours réussie !",
+        secWipeBlocked: "⚠️ Sauvegarde bloquée pour protéger vos données Cloud (touchez Restaurer).",
+        secSearchingCloud: "⏳ Recherche de la meilleure sauvegarde...",
+        secFoundCloud: "✅ Sauvegarde trouvée ! Restauration...",
+        secNoCloudSave: "❌ Aucune sauvegarde Cloud trouvée pour cet e-mail.",
+        secScanningRares: "⏳ Vérification du registre des cartes rares...",
+        secRaresFoundStatus: (n) => `✅ ${n} carte(s) rare(s) récupérée(s) !`,
+        secRaresNoneStatus: "ℹ️ Aucune carte rare manquante.",
+        secLoggingOut: "⏳ Sauvegarde et déconnexion...",
+        secLoginTitle: "🛡️ Connexion sécurisée & Sauvegarde",
+        secLoginDesc: "Liez votre compte pour ne jamais perdre vos cartes en changeant d'appareil.",
+        emailPh: "Adresse e-mail",
+        passPh: "Mot de passe (6 car. min)",
+        loginBtn: "Connexion",
+        regBtn: "Créer un compte",
+        recoverGuestBtn: "👑 Récupérer mes cartes rares du serveur",
+        offlineAuth: "⚠️ Service de compte indisponible hors ligne.",
+        badLoginInput: "⚠️ Entrez votre e-mail et mot de passe.",
+        loggingIn: "⏳ Connexion et restauration...",
+        loginRestored: "✅ Compte restauré ! Rechargement...",
+        loginSaved: "✅ Connecté et progression sauvegardée.",
+        badCreds: "❌ E-mail ou mot de passe incorrect.",
+        badRegInput: "⚠️ Entrez un e-mail valide et un mot de passe d'au moins 6 caractères.",
+        creatingAcc: "⏳ Création du compte...",
+        regSuccess: "✅ Compte créé et cartes sauvegardées !",
+        emailInUse: "❌ Cet e-mail est déjà enregistré. Appuyez sur Connexion.",
+        regErr: "❌ Impossible de créer le compte."
+      },
+      ja: {
+        codeNotFound: "❌ コードが見つかりません！",
+        invalidBackup: "❌ 無効なバックアップです！",
+        restoredReload: "✅ アカウントを復元しました！再読み込み中...",
+        restoreErr: "⚠️ 復元に失敗しました。接続を確認してください。",
+        needNet: "⚠️ インターネット接続が必要です！",
+        recoveredRaresToast: (n) => `✅ サーバーからレアカード ${n}枚を復元しました！`,
+        allRaresPresent: "ℹ️ サーバーに登録済みのレアカードはすべて所持しています。",
+        secProtectedTitle: "🛡️ アカウント保護・クラウド安全保存済み",
+        secSaveBtn: "☁️ 安全保存",
+        secPullBtn: "📥 クラウドから復元",
+        secRaresBtn: "👑 レアカード復元",
+        secLogoutBtn: "🚪 安全にログアウト",
+        secSaving: "⏳ 安全に保存中...",
+        secSavedOk: "✅ 安全保存＋バックアップ完了！",
+        secWipeBlocked: "⚠️ クラウド上書き防止のため保存を停止しました（「復元」を押してください）。",
+        secSearchingCloud: "⏳ 最適なクラウドデータを検索中...",
+        secFoundCloud: "✅ データが見つかりました！復元中...",
+        secNoCloudSave: "❌ このメールのクラウド保存データはありません。",
+        secScanningRares: "⏳ サーバーのレア記録を確認中...",
+        secRaresFoundStatus: (n) => `✅ レアカード ${n}枚を復元しました！`,
+        secRaresNoneStatus: "ℹ️ 未取得のレアカードはありません。",
+        secLoggingOut: "⏳ 保存してログアウト中...",
+        secLoginTitle: "🛡️ 安全ログイン＆クラウド保存",
+        secLoginDesc: "機種変更や更新時のカード消失を防ぐため、アカウントを連携しましょう。",
+        emailPh: "メールアドレス",
+        passPh: "パスワード（6文字以上）",
+        loginBtn: "ログイン",
+        regBtn: "アカウント作成",
+        recoverGuestBtn: "👑 サーバーから自分のレアカードを復元",
+        offlineAuth: "⚠️ オフラインではアカウント機能を利用できません。",
+        badLoginInput: "⚠️ メールアドレスとパスワードを入力してください。",
+        loggingIn: "⏳ ログインしてデータを復元中...",
+        loginRestored: "✅ アカウントを復元しました！更新中...",
+        loginSaved: "✅ ログインし現在の進行状況を保存しました。",
+        badCreds: "❌ メールアドレスまたはパスワードが正しくありません。",
+        badRegInput: "⚠️ 正しいメールアドレスと6文字以上のパスワードを入力してください。",
+        creatingAcc: "⏳ アカウントを作成中...",
+        regSuccess: "✅ アカウントを作成しカードを安全に保存しました！",
+        emailInUse: "❌ このメールは登録済みです。「ログイン」を押してください。",
+        regErr: "❌ アカウントを作成できませんでした。"
+      }
+    };
+    function sl(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (SL[lang] && SL[lang][k]) || SL.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     // 1) إصلاح استرجاع كود المزامنة MNR-XXXX-XXXX ضد تحويل المصفوفات
     restoreAccountFromCloud = async function (codeRaw) {
       const code = String(codeRaw || "").trim().toUpperCase();
       if (!/^MNR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return showToast("⚠️ MNR-XXXX-XXXX");
       const database = getDbSafe();
-      if (!database || !navigator.onLine) return showToast("⚠️ Offline!");
+      if (!database || !navigator.onLine) return showToast(t("msg_offline"));
       try {
         const snap = await database.ref(`cloudBackups/${code}`).get();
-        if (!snap.exists()) return showToast("❌ الكود غير موجود!");
+        if (!snap.exists()) return showToast(sl("codeNotFound"));
         const clean = sanitizeCloudState(snap.val());
-        if (!clean) return showToast("❌ نسخة غير صالحة!");
+        if (!clean) return showToast(sl("invalidBackup"));
 
         state = { ...state, ...clean, syncCode: code };
         ensureStateIntegrity();
         flushSaveNow();
-        showToast("✅ تم استرجاع الحساب! جارٍ إعادة التشغيل...");
+        showToast(sl("restoredReload"));
         setTimeout(() => location.reload(), 600);
       } catch (_) {
-        showToast("⚠️ تعذر الاسترجاع، تحقق من الإنترنت.");
+        showToast(sl("restoreErr"));
       }
     };
 
@@ -12186,7 +13415,7 @@ function classifyStrictRarity(ch) {
     async function recoverOwnedLimitedCardsFromServer(showNotice = false) {
       const database = getDbSafe();
       if (!database || !navigator.onLine) {
-        if (showNotice) showToast("⚠️ تحتاج للاتصال بالإنترنت!");
+        if (showNotice) showToast(sl("needNet"));
         return 0;
       }
 
@@ -12260,9 +13489,9 @@ function classifyStrictRarity(ch) {
         updateHud();
         renderInventory(true);
         renderCodex();
-        showToast(`✅ تم استرجاع ${restoredCount} بطاقة نادرة من السيرفر!`);
+        showToast(sl("recoveredRaresToast", restoredCount));
       } else if (showNotice) {
-        showToast("ℹ️ جميع بطاقاتك النادرة المسجلة في السيرفر موجودة بالفعل في مخزونك.");
+        showToast(sl("allRaresPresent"));
       }
       return restoredCount;
     }
@@ -12342,15 +13571,15 @@ function classifyStrictRarity(ch) {
 
       if (user) {
         box.innerHTML = `
-          <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:4px;">🛡️ الحساب محمي ومؤمّن سحابياً</div>
+          <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:4px;">${sl("secProtectedTitle")}</div>
           <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${user.email}</div>
           <div style="display:flex;gap:6px;margin-bottom:6px;">
-            <button id="btnSecSyncNow" type="button" style="${btnStyle}">☁️ حفظ آمن</button>
-            <button id="btnSecPullBest" type="button" style="${btnStyle}background:rgba(245,158,11,0.22);border-color:rgba(245,158,11,0.5);">📥 استرجاع من السحابة</button>
+            <button id="btnSecSyncNow" type="button" style="${btnStyle}">${sl("secSaveBtn")}</button>
+            <button id="btnSecPullBest" type="button" style="${btnStyle}background:rgba(245,158,11,0.22);border-color:rgba(245,158,11,0.5);">${sl("secPullBtn")}</button>
           </div>
           <div style="display:flex;gap:6px;">
-            <button id="btnSecRecoverRares" type="button" style="${btnStyle}background:rgba(168,85,247,0.25);border-color:rgba(168,85,247,0.55);">👑 استرجاع نوادري</button>
-            <button id="btnSecLogout" type="button" style="${btnStyle}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">🚪 خروج نظيف</button>
+            <button id="btnSecRecoverRares" type="button" style="${btnStyle}background:rgba(168,85,247,0.25);border-color:rgba(168,85,247,0.55);">${sl("secRaresBtn")}</button>
+            <button id="btnSecLogout" type="button" style="${btnStyle}background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.55);">${sl("secLogoutBtn")}</button>
           </div>
           <div id="secAuthStatus" style="margin-top:6px;font-size:0.75rem;min-height:16px;color:#94a3b8;"></div>
         `;
@@ -12358,33 +13587,32 @@ function classifyStrictRarity(ch) {
         const setSt = (m, c) => { const el = box.querySelector("#secAuthStatus"); if (el) { el.textContent = m; el.style.color = c || "#94a3b8"; } };
 
         box.querySelector("#btnSecSyncNow").onclick = async () => {
-          setSt("⏳ جارٍ الحفظ الآمن...", "#94a3b8");
+          setSt(sl("secSaving"), "#94a3b8");
           const ok = await secureUploadProgress(user, false);
-          setSt(ok ? "✅ تم الحفظ الآمن + نسخة احتياطية!" : "⚠️ تم إيقاف الحفظ لحماية نسختك السحابية من المسح (اضغط استرجاع).", ok ? "#4ade80" : "#fbbf24");
+          setSt(ok ? sl("secSavedOk") : sl("secWipeBlocked"), ok ? "#4ade80" : "#fbbf24");
         };
 
         box.querySelector("#btnSecPullBest").onclick = async () => {
-          setSt("⏳ جارٍ البحث عن أفضل نسخة سحابية...", "#94a3b8");
+          setSt(sl("secSearchingCloud"), "#94a3b8");
           const best = await pullBestCloudSave(user.uid);
           if (best && calcStateScore(best) > 0) {
-            setSt("✅ تم العثور على النسخة! جارٍ الاسترجاع...", "#4ade80");
+            setSt(sl("secFoundCloud"), "#4ade80");
             applyRestoredStateAndReload(best, user.uid);
           } else {
-            setSt("❌ لا توجد نسخة سحابية محفوظة لهذا البريد.", "#f87171");
+            setSt(sl("secNoCloudSave"), "#f87171");
           }
         };
 
         box.querySelector("#btnSecRecoverRares").onclick = async () => {
-          setSt("⏳ جارٍ فحص سجل النوادر في السيرفر...", "#94a3b8");
+          setSt(sl("secScanningRares"), "#94a3b8");
           const n = await recoverOwnedLimitedCardsFromServer(true);
-          setSt(n > 0 ? `✅ تم استرجاع ${n} بطاقة نادرة!` : "ℹ️ لم يتم العثور على نوادر مفقودة.", n > 0 ? "#4ade80" : "#94a3b8");
+          setSt(n > 0 ? sl("secRaresFoundStatus", n) : sl("secRaresNoneStatus"), n > 0 ? "#4ade80" : "#94a3b8");
         };
 
         box.querySelector("#btnSecLogout").onclick = async () => {
-          setSt("⏳ جارٍ الحفظ وتسجيل الخروج النظيف...", "#94a3b8");
+          setSt(sl("secLoggingOut"), "#94a3b8");
           if (state.inventory.length > 0) await secureUploadProgress(user, false);
           await auth.signOut().catch(() => {});
-          // مسح البيانات المحلية تماماً لمنع اختلاط الحسابات
           localStorage.removeItem(STORAGE_KEY);
           localStorage.removeItem("monarch_auth_uid");
           localStorage.removeItem("monarch_ref_claimed_v1");
@@ -12393,67 +13621,75 @@ function classifyStrictRarity(ch) {
         return;
       }
 
+      const prevEmail = box.querySelector("#secEmailInp")?.value || "";
+      const prevPass = box.querySelector("#secPassInp")?.value || "";
+
       box.innerHTML = `
-        <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">🛡️ تسجيل الدخول والحفظ الآمن</div>
-        <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;">اربط حسابك لحمايته ومنع ضياع البطاقات عند تغيير الهاتف أو التحديث.</div>
-        <input id="secEmailInp" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
+        <div style="font-weight:800;font-size:0.88rem;color:#38bdf8;margin-bottom:4px;">${sl("secLoginTitle")}</div>
+        <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;">${sl("secLoginDesc")}</div>
+        <input id="secEmailInp" type="email" placeholder="${sl("emailPh")}" autocomplete="email"
           style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
-        <input id="secPassInp" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password"
+        <input id="secPassInp" type="password" placeholder="${sl("passPh")}" autocomplete="current-password"
           style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:#fff;font-size:0.84rem;" />
         <div style="display:flex;gap:6px;margin-bottom:6px;">
-          <button id="btnSecLogin" type="button" style="${btnStyle}background:rgba(34,197,94,0.25);border-color:rgba(34,197,94,0.55);">دخول</button>
-          <button id="btnSecReg" type="button" style="${btnStyle}">إنشاء حساب</button>
+          <button id="btnSecLogin" type="button" style="${btnStyle}background:rgba(34,197,94,0.25);border-color:rgba(34,197,94,0.55);">${sl("loginBtn")}</button>
+          <button id="btnSecReg" type="button" style="${btnStyle}">${sl("regBtn")}</button>
         </div>
-        <button id="btnSecRecoverGuest" type="button" style="${btnStyle}width:100%;background:rgba(168,85,247,0.22);border-color:rgba(168,85,247,0.5);">👑 استرجاع بطاقاتي النادرة من السيرفر</button>
+        <button id="btnSecRecoverGuest" type="button" style="${btnStyle}width:100%;background:rgba(168,85,247,0.22);border-color:rgba(168,85,247,0.5);">${sl("recoverGuestBtn")}</button>
         <div id="secAuthStatus" style="margin-top:6px;font-size:0.75rem;min-height:16px;color:#94a3b8;"></div>
       `;
+
+      if (prevEmail) box.querySelector("#secEmailInp").value = prevEmail;
+      if (prevPass) box.querySelector("#secPassInp").value = prevPass;
 
       const setSt = (m, c) => { const el = box.querySelector("#secAuthStatus"); if (el) { el.textContent = m; el.style.color = c || "#94a3b8"; } };
 
       box.querySelector("#btnSecRecoverGuest").onclick = () => recoverOwnedLimitedCardsFromServer(true);
 
       box.querySelector("#btnSecLogin").onclick = async () => {
-        if (!auth) return setSt("⚠️ خدمة الحسابات غير متوفرة أوفلاين.", "#fbbf24");
+        if (!auth) return setSt(sl("offlineAuth"), "#fbbf24");
         const email = box.querySelector("#secEmailInp").value.trim();
         const pass = box.querySelector("#secPassInp").value;
-        if (!email || !pass) return setSt("⚠️ أدخل البريد وكلمة المرور.", "#fbbf24");
+        if (!email || !pass) return setSt(sl("badLoginInput"), "#fbbf24");
 
-        setSt("⏳ جارٍ الدخول واسترجاع بياناتك...", "#94a3b8");
+        setSt(sl("loggingIn"), "#94a3b8");
         try {
           const cred = await auth.signInWithEmailAndPassword(email, pass);
           const best = await pullBestCloudSave(cred.user.uid);
           if (best) {
-            setSt("✅ تم استرجاع حسابك! جارٍ التحديث...", "#4ade80");
+            setSt(sl("loginRestored"), "#4ade80");
             applyRestoredStateAndReload(best, cred.user.uid);
           } else {
             await secureUploadProgress(cred.user, true);
             localStorage.setItem("monarch_auth_uid", cred.user.uid);
             upgradeSecureAuthUi();
-            setSt("✅ تم تسجيل الدخول وحفظ التقدم الحالي.", "#4ade80");
+            setSt(sl("loginSaved"), "#4ade80");
           }
         } catch (_) {
-          setSt("❌ البريد أو كلمة المرور غير صحيحة.", "#f87171");
+          setSt(sl("badCreds"), "#f87171");
         }
       };
 
       box.querySelector("#btnSecReg").onclick = async () => {
-        if (!auth) return setSt("⚠️ خدمة الحسابات غير متوفرة أوفلاين.", "#fbbf24");
+        if (!auth) return setSt(sl("offlineAuth"), "#fbbf24");
         const email = box.querySelector("#secEmailInp").value.trim();
         const pass = box.querySelector("#secPassInp").value;
-        if (!email || pass.length < 6) return setSt("⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.", "#fbbf24");
+        if (!email || pass.length < 6) return setSt(sl("badRegInput"), "#fbbf24");
 
-        setSt("⏳ جارٍ إنشاء الحساب...", "#94a3b8");
+        setSt(sl("creatingAcc"), "#94a3b8");
         try {
           const cred = await auth.createUserWithEmailAndPassword(email, pass);
           localStorage.setItem("monarch_auth_uid", cred.user.uid);
           await secureUploadProgress(cred.user, true);
           upgradeSecureAuthUi();
-          setSt("✅ تم إنشاء الحساب وحفظ بطاقاتك بأمان!", "#4ade80");
+          setSt(sl("regSuccess"), "#4ade80");
         } catch (err) {
-          setSt(err?.code?.includes("already-in-use") ? "❌ هذا البريد مسجّل مسبقاً، اضغط دخول." : "❌ تعذر إنشاء الحساب.", "#f87171");
+          setSt(err?.code?.includes("already-in-use") ? sl("emailInUse") : sl("regErr"), "#f87171");
         }
       };
     }
+
+    window._monarchRefreshAuthUi = upgradeSecureAuthUi;
 
     // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي + استرجاع النوادر المفقودة من limitedCards
     const auth = getAuthSafe();
@@ -12835,10 +14071,49 @@ function classifyStrictRarity(ch) {
       return true;
     }
 
+    const WL = {
+      ar: {
+        needNet: "📡 تحتاج للإنترنت لجلب أساطير جديدة",
+        found: (n, p) => `🌑 +${n} أساطير (${p})`,
+        scanned: (s) => `🌑 تم مسح ${s} — اضغط مجدداً للاستمرار`,
+        retry: "⚠️ أعد المحاولة بعد لحظات",
+        btnBusy: "⏳ جاري مسح الأنمي والمانغا...",
+        btnIdle: "🌑 استدعاء أساطير العالم (أنمي + مانغا)"
+      },
+      en: {
+        needNet: "📡 Internet required to fetch new legends",
+        found: (n, p) => `🌑 +${n} Legends (${p})`,
+        scanned: (s) => `🌑 Scanned ${s} — tap again`,
+        retry: "⚠️ Please try again shortly",
+        btnBusy: "⏳ Scanning Anime & Manga...",
+        btnIdle: "🌑 Summon World Legends (Anime + Manga)"
+      },
+      fr: {
+        needNet: "📡 Connexion Internet requise pour charger des légendes",
+        found: (n, p) => `🌑 +${n} Légendes (${p})`,
+        scanned: (s) => `🌑 ${s} analysé — appuyez encore`,
+        retry: "⚠️ Réessayez dans un instant",
+        btnBusy: "⏳ Analyse Anime & Manga...",
+        btnIdle: "🌑 Invoquer les Légendes du Monde (Anime + Manga)"
+      },
+      ja: {
+        needNet: "📡 新しいレジェンドの取得には通信が必要です",
+        found: (n, p) => `🌑 +${n}体のレジェンド (${p})`,
+        scanned: (s) => `🌑 ${s} をスキャン — 再タップで続行`,
+        retry: "⚠️ しばらくしてから再試行してください",
+        btnBusy: "⏳ アニメ＆漫画をスキャン中...",
+        btnIdle: "🌑 世界のレジェンド召喚（アニメ＋漫画）"
+      }
+    };
+    function wl(k, ...args) {
+      const lang = (typeof state !== "undefined" && state.lang) ? state.lang : "ar";
+      const val = (WL[lang] && WL[lang][k]) || WL.en[k];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
     async function runWorldLegendsStep(manual = false) {
-      const isAr = state.lang === "ar";
       if (!navigator.onLine) {
-        if (manual) showToast(isAr ? "📡 تحتاج للإنترنت لجلب أساطير جديدة" : "📡 Internet required");
+        if (manual) showToast(wl("needNet"));
         return;
       }
       if (busy) return;
@@ -12945,14 +14220,14 @@ function classifyStrictRarity(ch) {
           saveFoundV9(found);
           if (manual) {
             const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-            showToast(isAr ? `🌑 +${found.length} أساطير (${preview})` : `🌑 +${found.length} Legends (${preview})`);
+            showToast(wl("found", found.length, preview));
           }
         } else if (manual) {
-          showToast(isAr ? `🌑 تم مسح ${stageNote} — اضغط مجدداً للاستمرار` : `🌑 Scanned ${stageNote} — tap again`);
+          showToast(wl("scanned", stageNote));
         }
       } catch (err) {
         if (manual) {
-          showToast(err?.message === "RATE_LIMIT" ? `⏳ AniList (${err.wait}s)` : "⚠️ أعد المحاولة بعد لحظات");
+          showToast(err?.message === "RATE_LIMIT" ? `⏳ AniList (${err.wait}s)` : wl("retry"));
         }
       } finally {
         busy = false;
@@ -12982,14 +14257,13 @@ function classifyStrictRarity(ch) {
         });
       }
 
-      const isAr = state.lang === "ar";
       btn.disabled = busy;
-      const left = busy
-        ? (isAr ? "⏳ جاري مسح الأنمي والمانغا..." : "⏳ Scanning Anime & Manga...")
-        : (isAr ? "🌑 استدعاء أساطير العالم (أنمي + مانغا)" : "🌑 Summon World Legends (Anime + Manga)");
+      const left = busy ? wl("btnBusy") : wl("btnIdle");
       const right = sessionAdded > 0 ? `+${sessionAdded} 👑 • ∞` : "∞";
       btn.innerHTML = `<span>${left}</span><span class="dark-hunt-pill">${right}</span>`;
     }
+
+    window._monarchRefreshWorldCodexBtn = renderWorldBtnV9;
 
     // ترقية خانة البحث في سجل النوادر لتجلب أي أسطورة من AniList (أنمي + مانغا + الأسماء البديلة) فوراً
     const searchEl = document.getElementById("codexSearch");
