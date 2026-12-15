@@ -17321,7 +17321,6 @@ function classifyStrictRarity(ch) {
 
       const job = (async () => {
         try {
-          // 1) تأكيد أن لدينا صورة AniList الأصلية والقصة الحقيقية قبل البحث في المصادر الخارجية
           const canonicalMap = await fetchCanonicalAniListBatch([cid]);
           const canonical = canonicalMap.get(cid);
           if (canonical?.bioEn && (!charObj.bioEn || canonical.bioEn.length > String(charObj.bioEn).length)) {
@@ -17335,28 +17334,19 @@ function classifyStrictRarity(ch) {
 
           const gallerySet = new Set();
           if (canonicalImg) gallerySet.add(canonicalImg);
-
-          // 2) Fandom Wiki الرسمي المُتحقق منه بالاسم والقصة
-          const fandomImgs = await fetchFandomPortraits(charObj, variants);
-          fandomImgs.forEach((u) => { if (u) gallerySet.add(u); });
-
-          // 3) Jikan / MAL الرسمي المُتحقق منه عبر /full (الأعمال + القصة)
-          const malImgs = await fetchVerifiedMalPortraits(charObj, variants, curImg);
-          malImgs.forEach((u) => { if (u) gallerySet.add(u); });
-
-          // 4) AniList البديل المُتحقق منه بالعمل والقصة
-          if (gallerySet.size < 4) {
-            const alAlts = await fetchAniListAltPortraits(charObj, variants);
-            alAlts.forEach((u) => { if (u) gallerySet.add(u); });
-          }
-
-          // 5) Kitsu المُتحقق منه بالقصة والاسم
-          if (gallerySet.size < 3) {
-            const kitsuImgs = await fetchVerifiedKitsuPortraits(charObj, variants, curImg);
-            kitsuImgs.forEach((u) => { if (u) gallerySet.add(u); });
-          }
-
           if (curImg) gallerySet.add(curImg);
+
+          // جلب متوازي فوري من Fandom و MAL و AniList دون انتظار تفصيلي مكلف
+          const [fandomImgs, malImgs, alAlts] = await Promise.all([
+            fetchFandomPortraits(charObj, variants).catch(() => []),
+            fetchVerifiedMalPortraits(charObj, variants, curImg).catch(() => []),
+            fetchAniListAltPortraits(charObj, variants).catch(() => [])
+          ]);
+
+          fandomImgs.forEach((u) => { if (u) gallerySet.add(u); });
+          malImgs.forEach((u) => { if (u) gallerySet.add(u); });
+          alAlts.forEach((u) => { if (u) gallerySet.add(u); });
+
           const rawGallery = Array.from(gallerySet);
           if (rawGallery.length <= 1) {
             epicArtMap[cid] = { gallery: rawGallery, idx: 0, at: Date.now() };
@@ -17364,22 +17354,19 @@ function classifyStrictRarity(ch) {
             return rawGallery;
           }
 
-          const scored = await Promise.all(rawGallery.slice(0, 12).map((u, idx) => scoreCandidatePortrait(u, idx, curImg)));
-          const epicOnly = scored
-            .filter((s) => s && s.url && (s.score >= 5 || s.url === canonicalImg))
-            .sort((a, b) => b.score - a.score)
-            .map((v) => v.url);
+          const scored = await Promise.all(rawGallery.slice(0, 10).map((u, idx) => scoreCandidatePortrait(u, idx, curImg)));
+          const valid = scored.filter((s) => s && s.url && s.score >= -15).sort((a, b) => b.score - a.score).map((v) => v.url);
 
-          const orderedGallery = Array.from(new Set(
-            canonicalImg ? [canonicalImg, ...epicOnly.filter((u) => u !== canonicalImg)] : epicOnly
-          ));
-          if (!orderedGallery.length && curImg) orderedGallery.push(curImg);
+          const orderedGallery = Array.from(new Set([
+            ...valid,
+            ...rawGallery
+          ]));
 
           epicArtMap[cid] = { gallery: orderedGallery, idx: 0, at: Date.now() };
           persistEpicArtCache();
           return orderedGallery;
         } catch (_) {
-          return [];
+          return [curImg].filter(Boolean);
         } finally {
           epicArtInflights.delete(cid);
         }
