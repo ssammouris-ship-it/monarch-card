@@ -16669,7 +16669,10 @@ function classifyStrictRarity(ch) {
       "zeno": ["Zeno", "Zen-Oh"],
       "beerus": ["Beerus", "Bills"],
       "whis": ["Whis"],
-      "sung jin woo": ["Sung Jinwoo", "Sung Jin-Woo"]
+      "sung jin woo": ["Sung Jinwoo", "Sung Jin-Woo"],
+      "gokuu son": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"],
+      "son goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"],
+      "goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"]
     };
 
     const ANIME_STOPWORDS = new Set([
