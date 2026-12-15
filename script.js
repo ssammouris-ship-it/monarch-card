@@ -13300,14 +13300,19 @@ function classifyStrictRarity(ch) {
           let extras = [];
           try { extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch (_) {}
           const m = new Map((Array.isArray(extras) ? extras : []).map((x) => [Number(x.id), x]));
-          found.forEach((c) => m.set(c.id, c));
+          found.forEach((c) => {
+            m.set(c.id, c);
+            if (typeof fetchVerifiedEpicGallery === "function") {
+              fetchVerifiedEpicGallery(c, false).catch(() => {});
+            }
+          });
           try { localStorage.setItem(EXTRA_KEY, JSON.stringify(Array.from(m.values()))); } catch (_) {}
           cachedRarityPools = null;
           saveCharCache();
           if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
           if (manual) {
             const names = found.map((c) => `${c.name} (${c.rarity})`).join(" • ");
-            showToast(`👑 +${found.length}: ${names}`);
+            showToast(`👑 +${found.length}: ${names} 🖼️`);
           }
         } else if (manual) {
           const msg = {
