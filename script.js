@@ -43,15 +43,13 @@
       .panel-card { overflow: hidden; max-width: 100%; }
       .inv-card, .codex-card, .pack-card, .mythic-pack-card { contain: layout style; }
 
-      /* Shimmer loading للشبكات البطيئة مثل H+ */
+      /* خلفية خفيفة ثابتة أثناء التحميل بدون استهلاك معالج الهاتف بحركة لا نهائية */
       @keyframes mShimmer {
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
       }
       .inv-card img, .codex-card-img, .pop-card img, #triviaMediaBox img, .shadow-img, .mpro-img {
-        background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
-        background-size: 200% 100%;
-        animation: mShimmer 1.3s infinite linear;
+        background-color: #0f172a;
       }
 
       /* لوحة الـ 6 بطاقات */
@@ -85,11 +83,10 @@
       .clue-emblem { width: 64px; height: 64px; border-radius: 18px; background: rgba(245,197,66,0.14); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
       .clue-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
       .clue-tag { background: rgba(255,255,255,0.07); border: 1px solid rgba(245,197,66,0.35); color: var(--gold); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
-      .shadow-stage { position: relative; width: 200px; height: 230px; margin: 8px auto 12px; border-radius: 16px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #e2e8f0 56%, #94a3b8 100%) !important; box-shadow: inset 0 0 24px rgba(15,23,42,0.22), 0 0 18px rgba(168,85,247,0.22); display: flex; align-items: center; justify-content: center; }
+      .shadow-stage { position: relative; width: 210px; height: 240px; margin: 8px auto 12px; border-radius: 18px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at 50% 44%, #f8fafc 0%, #e2e8f0 40%, #94a3b8 50%, #1e293b 59%, #020617 72%) !important; box-shadow: inset 0 0 28px rgba(2,6,23,0.45), 0 0 22px rgba(226,232,240,0.20); display: flex; align-items: center; justify-content: center; }
       .shadow-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: filter 0.3s ease, transform 0.3s ease, opacity 0.2s ease; }
-      .shadow-img.masked { background: transparent !important; animation: none !important; object-fit: contain !important; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.42)) !important; }
-      .shadow-img.masked-fallback { background: transparent !important; animation: none !important; object-fit: cover !important; object-position: top center !important; filter: brightness(0) contrast(1200%) drop-shadow(0 2px 6px rgba(0,0,0,0.45)) !important; }
-      .shadow-img.zoomed { transform: scale(2.35); object-position: 50% 25%; }
+      .shadow-img.masked { background: transparent !important; animation: none !important; object-fit: contain !important; filter: drop-shadow(0 0 10px rgba(255,255,255,0.28)) !important; }
+      .shadow-img.zoomed { background-color: #0f172a; transform: scale(2.35); object-position: 50% 25%; }
       #outgoingChallengeBanner {
         position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
         z-index: 9992; max-width: calc(100vw - 24px); width: max-content; min-width: 250px;
@@ -622,7 +619,9 @@ function classifyStrictRarity(ch) {
       set_notif: "🔔 إشعارات التحديات على الهاتف",
       notif_on: "مفعّلة ✓",
       notif_enable: "تفعيل الآن",
-      notif_denied: "محظورة من المتصفح"
+      notif_denied: "محظورة من المتصفح",
+      codex_show_more: "⬇️ عرض المزيد من النوادر",
+      hub_albums_search: "🔍 ابحث عن أنمي أو مانهوا..."
     },
     en: {
       app_title: "Anime Card Legends", app_subtitle: "Collect Rares • Duel Online • Claim the Throne",
@@ -719,7 +718,9 @@ function classifyStrictRarity(ch) {
       set_notif: "🔔 Phone Challenge Notifications",
       notif_on: "Enabled ✓",
       notif_enable: "Enable Now",
-      notif_denied: "Blocked by browser"
+      notif_denied: "Blocked by browser",
+      codex_show_more: "⬇️ Show More Rares",
+      hub_albums_search: "🔍 Search anime or manhwa..."
     },
     fr: {
       app_title: "Légendes des Cartes Anime", app_subtitle: "Collectionne les Rares • Duel en Ligne",
@@ -808,7 +809,9 @@ function classifyStrictRarity(ch) {
       set_notif: "🔔 Notifications Mobile des Défis",
       notif_on: "Activées ✓",
       notif_enable: "Activer",
-      notif_denied: "Bloquées"
+      notif_denied: "Bloquées",
+      codex_show_more: "⬇️ Afficher Plus",
+      hub_albums_search: "🔍 Chercher anime ou manhwa..."
     },
     ja: {
       app_title: "アニメカード・レジェンド", app_subtitle: "限定レア収集 • オンライン対戦",
@@ -897,7 +900,9 @@ function classifyStrictRarity(ch) {
       set_notif: "🔔 スマホ挑戦通知",
       notif_on: "有効 ✓",
       notif_enable: "有効にする",
-      notif_denied: "拒否済み"
+      notif_denied: "拒否済み",
+      codex_show_more: "⬇️ さらに表示",
+      hub_albums_search: "🔍 アニメ・漫画を検索..."
     }
   };
 
@@ -1153,6 +1158,267 @@ function classifyStrictRarity(ch) {
     return gainedCh;
   }
 
+  /* --- خزنة التخزين أوفلاين على الهاتف (IndexedDB للصور والسير والترجمات) --- */
+  const OFFLINE_DB_NAME = "monarch_offline_db_v1";
+  const OFFLINE_DB_VER = 1;
+  const MAX_OFFLINE_IMG_CACHE = 520;
+  const offlineBlobUrlMap = new Map();
+  const offlineBlobPromiseMap = new Map();
+  let offlineDbPromise = null;
+  let offlineWarmupStarted = false;
+
+  function upgradeImageUrl(url) {
+    const s = String(url || "").trim();
+    if (!s) return "";
+    return s
+      .replace(/\/file\/anilistcdn\/character\/medium\//i, "/file/anilistcdn/character/large/")
+      .replace(/^http:\/\//i, "https://");
+  }
+
+  function resolveImgForOffline(url) {
+    const clean = upgradeImageUrl(url);
+    if (!clean) return "";
+    return offlineBlobUrlMap.get(clean) || clean;
+  }
+
+  function openOfflineDb() {
+    if (offlineDbPromise) return offlineDbPromise;
+    offlineDbPromise = new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === "undefined") return resolve(null);
+        const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VER);
+        req.onupgradeneeded = () => {
+          const idb = req.result;
+          if (!idb.objectStoreNames.contains("images")) idb.createObjectStore("images", { keyPath: "url" });
+          if (!idb.objectStoreNames.contains("catalog")) idb.createObjectStore("catalog", { keyPath: "id" });
+          if (!idb.objectStoreNames.contains("trans")) idb.createObjectStore("trans", { keyPath: "k" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return offlineDbPromise;
+  }
+
+  async function idbGet(storeName, key) {
+    const idb = await openOfflineDb();
+    if (!idb) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = idb.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbGetAll(storeName) {
+    const idb = await openOfflineDb();
+    if (!idb) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = idb.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch (_) {
+        resolve([]);
+      }
+    });
+  }
+
+  async function saveImageBlobToVault(url, blob) {
+    const clean = upgradeImageUrl(url);
+    if (!clean || !blob || !blob.size) return;
+    if (!offlineBlobUrlMap.has(clean)) {
+      try { offlineBlobUrlMap.set(clean, URL.createObjectURL(blob)); } catch (_) {}
+    }
+    const idb = await openOfflineDb();
+    if (!idb) return;
+    try {
+      const tx = idb.transaction("images", "readwrite");
+      const store = tx.objectStore("images");
+      store.put({ url: clean, blob, at: Date.now() });
+      const countReq = store.count();
+      countReq.onsuccess = () => {
+        if (countReq.result > MAX_OFFLINE_IMG_CACHE) {
+          const curReq = store.openCursor();
+          let deleted = 0;
+          const excess = countReq.result - MAX_OFFLINE_IMG_CACHE;
+          curReq.onsuccess = () => {
+            const cursor = curReq.result;
+            if (cursor && deleted < excess) {
+              store.delete(cursor.key);
+              deleted++;
+              cursor.continue();
+            }
+          };
+        }
+      };
+    } catch (_) {}
+  }
+
+  async function getCachedImageBlob(url) {
+    const clean = upgradeImageUrl(url);
+    if (!clean || /^blob:|^data:/i.test(clean)) return null;
+    if (offlineBlobPromiseMap.has(clean)) return offlineBlobPromiseMap.get(clean);
+
+    const p = (async () => {
+      const rec = await idbGet("images", clean);
+      if (rec && rec.blob && rec.blob.size > 0) {
+        if (!offlineBlobUrlMap.has(clean)) {
+          try { offlineBlobUrlMap.set(clean, URL.createObjectURL(rec.blob)); } catch (_) {}
+        }
+        return rec.blob;
+      }
+      if (!navigator.onLine || typeof fetch !== "function") return null;
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
+        const res = await fetch(clean, { mode: "cors", signal: ctrl?.signal });
+        if (timer) clearTimeout(timer);
+        if (!res || !res.ok) return null;
+        const blob = await res.blob();
+        if (blob && blob.size > 0) {
+          await saveImageBlobToVault(clean, blob);
+          return blob;
+        }
+      } catch (_) {}
+      return null;
+    })().finally(() => {
+      offlineBlobPromiseMap.delete(clean);
+    });
+
+    offlineBlobPromiseMap.set(clean, p);
+    return p;
+  }
+
+  window._monarchGetCachedImgBlob = getCachedImageBlob;
+  window._monarchSaveImgBlob = saveImageBlobToVault;
+  window._monarchResolveOfflineImg = resolveImgForOffline;
+
+  async function saveCatalogItemsToVault(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    const idb = await openOfflineDb();
+    if (!idb) return;
+    try {
+      const tx = idb.transaction("catalog", "readwrite");
+      const store = tx.objectStore("catalog");
+      for (let i = 0; i < items.length; i++) {
+        const c = items[i];
+        if (c && c.id) store.put({ ...c, image: upgradeImageUrl(c.image), bioEn: String(c.bioEn || "").slice(0, 420) });
+      }
+    } catch (_) {}
+  }
+
+  async function saveTransKeyToVault(k, v) {
+    const idb = await openOfflineDb();
+    if (!idb || !k || !v) return;
+    try {
+      const tx = idb.transaction("trans", "readwrite");
+      tx.objectStore("trans").put({ k, v });
+    } catch (_) {}
+  }
+
+  function warmOfflineImageCache() {
+    if (offlineWarmupStarted || !navigator.onLine) return;
+    offlineWarmupStarted = true;
+    const targets = [];
+    const seen = new Set();
+    const pushUrl = (u) => {
+      const clean = upgradeImageUrl(u);
+      if (!clean || /^blob:|^data:/i.test(clean) || seen.has(clean)) return;
+      seen.add(clean);
+      targets.push(clean);
+    };
+    if (state.avatar) pushUrl(state.avatar);
+    state.inventory.forEach((c) => pushUrl(c?.image));
+    const topCat = Array.from(characterCatalog.values())
+      .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)))
+      .slice(0, 220);
+    topCat.forEach((c) => pushUrl(c?.image));
+
+    let idx = 0;
+    const runNext = async () => {
+      if (!navigator.onLine) { offlineWarmupStarted = false; return; }
+      while (idx < targets.length) {
+        if (document.hidden || isGameplayBusy()) {
+          setTimeout(runNext, 4000);
+          return;
+        }
+        const url = targets[idx++];
+        if (!offlineBlobUrlMap.has(url)) {
+          await getCachedImageBlob(url).catch(() => {});
+          await new Promise((r) => setTimeout(r, 140));
+        }
+      }
+    };
+    setTimeout(runNext, 2800);
+  }
+
+  async function hydrateFromOfflineVault() {
+    try {
+      const [catItems, transItems, imgItems] = await Promise.all([
+        idbGetAll("catalog"),
+        idbGetAll("trans"),
+        idbGetAll("images")
+      ]);
+      let newCatalog = 0;
+      imgItems.forEach((rec) => {
+        if (rec?.url && rec?.blob && rec.blob.size > 0 && !offlineBlobUrlMap.has(rec.url)) {
+          try { offlineBlobUrlMap.set(rec.url, URL.createObjectURL(rec.blob)); } catch (_) {}
+        }
+      });
+      transItems.forEach((rec) => {
+        if (rec?.k && rec?.v && !transCache[rec.k]) transCache[rec.k] = rec.v;
+      });
+      catItems.forEach((c) => {
+        if (!c || !c.id) return;
+        const prev = characterCatalog.get(Number(c.id));
+        if (!prev) {
+          if (registerCharacter(c, false)) newCatalog++;
+        } else {
+          if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
+          if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
+        }
+      });
+      if (newCatalog > 0 || imgItems.length > 0) {
+        cachedRarityPools = null;
+        if (typeof updateHud === "function") updateHud();
+        if (document.getElementById("viewCards")?.classList.contains("active") && typeof renderInventory === "function") renderInventory(false);
+        if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") renderCodex();
+        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+      }
+    } catch (_) {}
+  }
+
+  // استبدال تلقائي لأي صورة تفشل أوفلاين بالنسخة المحفوظة في الهاتف داخل IndexedDB
+  document.addEventListener("error", (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== "IMG") return;
+    const orig = el.dataset?.origSrc || el.getAttribute("src") || "";
+    const clean = upgradeImageUrl(orig);
+    if (!clean || /^blob:|^data:/i.test(clean) || el.dataset?.idbTried === "1") return;
+    el.dataset.idbTried = "1";
+    const cached = offlineBlobUrlMap.get(clean);
+    if (cached) {
+      el.src = cached;
+      return;
+    }
+    idbGet("images", clean).then((rec) => {
+      if (rec?.blob && rec.blob.size > 0) {
+        const bUrl = URL.createObjectURL(rec.blob);
+        offlineBlobUrlMap.set(clean, bUrl);
+        el.src = bUrl;
+      }
+    }).catch(() => {});
+  }, true);
+
   function loadCaches() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -1167,6 +1433,9 @@ function classifyStrictRarity(ch) {
     ensureStateIntegrity();
     normalizeAndDedupeInventory(false);
     flushSaveNow();
+    hydrateFromOfflineVault().then(() => {
+      if (navigator.onLine) warmOfflineImageCache();
+    });
   }
 
   // حفظ مدمج وسريع (Debounce 200ms) لمنع أي تجمّد على الهواتف
@@ -1192,26 +1461,49 @@ function classifyStrictRarity(ch) {
     }, 200);
   }
 
-  window.addEventListener("pagehide", () => {
-    if (saveDirty) flushSaveNow();
-  });
+  let charCacheTimer = null;
+  let charCacheDirty = false;
 
-  function saveCharCache() {
+  function flushCharCacheNow() {
+    if (charCacheTimer) {
+      clearTimeout(charCacheTimer);
+      charCacheTimer = null;
+    }
+    charCacheDirty = false;
+    const arr = Array.from(characterCatalog.values());
     try {
-      const arr = Array.from(characterCatalog.values());
       localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(arr));
       localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
     } catch (_) {
       try {
-        const compact = Array.from(characterCatalog.values()).map((c) => ({
-          ...c, bioEn: c.bioEn ? c.bioEn.slice(0, 110) : ""
+        const compact = arr.map((c) => ({
+          ...c, bioEn: c.bioEn ? c.bioEn.slice(0, 260) : ""
         }));
         localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compact));
       } catch (__) {}
     }
+    saveCatalogItemsToVault(arr);
     cachedRarityPools = null;
     const el = document.getElementById("settingsCatalogCount");
     if (el) el.textContent = characterCatalog.size;
+  }
+
+  window.addEventListener("pagehide", () => {
+    if (saveDirty) flushSaveNow();
+    if (charCacheDirty) flushCharCacheNow();
+  });
+
+  function saveCharCache(immediate = false) {
+    cachedRarityPools = null;
+    const el = document.getElementById("settingsCatalogCount");
+    if (el) el.textContent = characterCatalog.size;
+    if (immediate) return flushCharCacheNow();
+    charCacheDirty = true;
+    if (charCacheTimer) return;
+    charCacheTimer = setTimeout(() => {
+      charCacheTimer = null;
+      if (charCacheDirty) flushCharCacheNow();
+    }, 1200);
   }
 
   function getCachedPoolsByRarity() {
@@ -1270,7 +1562,7 @@ function classifyStrictRarity(ch) {
       .replace(/[*_~`#>]/g, "")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 400);
+      .slice(0, 420);
   }
 
   function makeFallbackSvg(name, rarity) {
@@ -1279,23 +1571,66 @@ function classifyStrictRarity(ch) {
     return `data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='420'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%231b2345'/><stop offset='100%25' stop-color='%230b0f1e'/></linearGradient></defs><rect width='100%25' height='100%25' fill='url(%23g)'/><text x='50%25' y='46%25' fill='%23f5c542' font-size='42' font-weight='bold' text-anchor='middle'>${r}</text><text x='50%25' y='58%25' fill='%23ffffff' font-size='20' text-anchor='middle'>${safe}</text></svg>`;
   }
 
+  function pickPrimaryMediaNode(nodes) {
+    if (!Array.isArray(nodes) || !nodes.length) return null;
+    const valid = nodes.filter((m) => m && m.format !== "MUSIC" && m.format !== "PV");
+    const pool = valid.length ? valid : nodes;
+    let best = pool[0];
+    let bestScore = -999;
+    for (let i = 0; i < pool.length; i++) {
+      const m = pool[i];
+      let score = (pool.length - i) * 3;
+      if (m.format === "TV") score += 45;
+      else if (m.format === "MANGA") score += 38;
+      else if (m.format === "ONA") score += 30;
+      else if (m.format === "MOVIE") score += 12;
+      else if (m.format === "OVA" || m.format === "SPECIAL") score += 6;
+      if (Number(m.episodes || 0) >= 12) score += 18;
+      if (Number(m.chapters || 0) >= 20) score += 16;
+      if (score > bestScore) {
+        bestScore = score;
+        best = m;
+      }
+    }
+    return best;
+  }
+
+  let albumsRefreshDebounce = null;
+  function scheduleAlbumsAutoRefresh() {
+    if (albumsRefreshDebounce) return;
+    albumsRefreshDebounce = setTimeout(() => {
+      albumsRefreshDebounce = null;
+      if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+    }, 350);
+  }
+
   function registerCharacter(raw, shouldSave = true) {
     const id = Number(raw.id);
-    if (!id || !raw.image || raw.image.includes("default.jpg")) return null;
+    const imgUrl = upgradeImageUrl(raw.image);
+    if (!id || !imgUrl || imgUrl.includes("default.jpg")) return null;
+    const prev = characterCatalog.get(id);
+    const incomingBio = String(raw.bioEn || "").trim();
+    const prevBio = String(prev?.bioEn || "").trim();
+    const bestBio = (incomingBio && (!prevBio || (incomingBio.length > prevBio.length && !/is a character from/i.test(incomingBio))))
+      ? incomingBio
+      : (prevBio || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`);
+
     const obj = {
       id,
-      name: raw.name || "Anime Hero",
-      nativeName: raw.nativeName || "",
-      anime: raw.anime || "Anime Legend",
-      genres: Array.isArray(raw.genres) ? raw.genres : [],
-      favorites: Number(raw.favorites || raw.favourites || 0),
-      image: raw.image,
-      bioEn: raw.bioEn || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`
+      name: raw.name || prev?.name || "Anime Hero",
+      nativeName: raw.nativeName || prev?.nativeName || "",
+      altNames: (Array.isArray(raw.altNames) && raw.altNames.length) ? raw.altNames : (prev?.altNames || []),
+      anime: (raw.anime && raw.anime !== "Anime Legend") ? raw.anime : (prev?.anime || "Anime Legend"),
+      genres: (Array.isArray(raw.genres) && raw.genres.length) ? raw.genres : (prev?.genres || []),
+      favorites: Math.max(Number(raw.favorites || raw.favourites || 0), Number(prev?.favorites || 0)),
+      image: imgUrl,
+      bioEn: bestBio.slice(0, 420)
     };
     if (typeof isAllowedAnimeCharacter === "function" && !isAllowedAnimeCharacter(obj)) return null;
     obj.rarity = classifyStrictRarity(obj);
     characterCatalog.set(id, obj);
     if (shouldSave) saveCharCache();
+    scheduleAlbumsAutoRefresh();
     return obj;
   }
 
@@ -1307,12 +1642,12 @@ function classifyStrictRarity(ch) {
         Page(page: $page, perPage: 45) {
           characters(sort: ${sortMode}, search: $search) {
             id
-            name { full native }
+            name { full native alternative }
             image { large }
             description(asHtml: false)
             favourites
-            media(sort: POPULARITY_DESC, perPage: 1) {
-              nodes { title { romaji english } genres }
+            media(sort: POPULARITY_DESC, perPage: 5) {
+              nodes { type format episodes chapters title { romaji english } genres }
             }
           }
         }
@@ -1332,14 +1667,15 @@ function classifyStrictRarity(ch) {
     const before = characterCatalog.size;
     list.forEach((item) => {
       if (!isSearch && characterCatalog.size >= MAX_CATALOG_SIZE + 500) return;
-      const img = item.image?.large || "";
+      const img = upgradeImageUrl(item.image?.large || "");
       if (!img || img.includes("default.jpg")) return;
-      const node = item.media?.nodes?.[0];
+      const node = pickPrimaryMediaNode(item.media?.nodes || []);
       const animeTitle = node?.title?.english || node?.title?.romaji || "Anime Legend";
       registerCharacter({
         id: item.id,
         name: item.name?.full,
         nativeName: item.name?.native || "",
+        altNames: Array.isArray(item.name?.alternative) ? item.name.alternative.filter(Boolean).slice(0, 6) : [],
         anime: animeTitle,
         genres: node?.genres || [],
         favorites: item.favourites || 0,
@@ -1438,6 +1774,11 @@ function classifyStrictRarity(ch) {
     if (lang === "en" || !textEn) return textEn;
     const fullKey = `${cacheKey}_${lang}`;
     if (transCache[fullKey]) return transCache[fullKey];
+    const idbHit = await idbGet("trans", fullKey).catch(() => null);
+    if (idbHit && idbHit.v) {
+      transCache[fullKey] = idbHit.v;
+      return idbHit.v;
+    }
     if (!navigator.onLine) return textEn;
     try {
       const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(textEn.slice(0, 380))}&langpair=en|${lang}`;
@@ -1447,6 +1788,7 @@ function classifyStrictRarity(ch) {
         const tr = data?.responseData?.translatedText;
         if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
           transCache[fullKey] = tr;
+          saveTransKeyToVault(fullKey, tr);
           try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
           return tr;
         }
@@ -1680,6 +2022,38 @@ function classifyStrictRarity(ch) {
     globalThis.__monarchMaskBioPre = maskCharacterNamePreTranslation;
     globalThis.__monarchMaskBioName = maskCharacterNameInText;
     globalThis.__monarchCollectNameTargets = collectCharacterNameTargets;
+  }
+
+  async function fetchRichBioForChar(cid) {
+    if (!cid || !navigator.onLine) return "";
+    try {
+      const res = await fetch(ANILIST_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          query: `query ($id: Int) { Character(id: $id) { id name { full native alternative } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 5) { nodes { type format episodes chapters title { english romaji } genres } } } }`,
+          variables: { id: Number(cid) }
+        })
+      });
+      if (!res.ok) return "";
+      const nd = (await res.json())?.data?.Character;
+      if (!nd?.id) return "";
+      const richBio = cleanDescription(nd.description);
+      const node = pickPrimaryMediaNode(nd.media?.nodes || []);
+      const cur = characterCatalog.get(Number(cid));
+      if (cur) {
+        if (richBio && richBio.length > (cur.bioEn || "").length) cur.bioEn = richBio;
+        if (nd.image?.large) cur.image = upgradeImageUrl(nd.image.large);
+        if (node) {
+          cur.anime = node.title?.english || node.title?.romaji || cur.anime;
+          if (Array.isArray(node.genres) && node.genres.length) cur.genres = node.genres;
+        }
+        saveCharCache();
+      }
+      return richBio;
+    } catch (_) {
+      return "";
+    }
   }
 
   function getTranslatedBio(charObj) {
@@ -2199,6 +2573,10 @@ function classifyStrictRarity(ch) {
     if (!document.getElementById("settingsModal")?.classList.contains("hidden")) {
       cleanSettingsModalSections();
     }
+    if (typeof refreshNotificationSettingUi === "function") refreshNotificationSettingUi();
+    if (document.getElementById("outgoingChallengeBanner") && activeOutgoingInfo) {
+      renderOutgoingChallengeBanner(activeOutgoingInfo, activeOutgoingCleanup);
+    }
     if (document.getElementById("profileModal") && typeof openProfileModal === "function") {
       openProfileModal();
     }
@@ -2416,12 +2794,24 @@ function classifyStrictRarity(ch) {
       target = candidates[Math.floor(Math.random() * candidates.length)];
     }
 
+    requestPhoneNotificationPermission(true);
+
+    let targetIsOnline = false;
+    try {
+      const pSnap = await db.ref(`players/${targetUid}/lastActive`).get();
+      if (pSnap.exists()) {
+        const nowTs = typeof getServerNow === "function" ? getServerNow() : Date.now();
+        targetIsOnline = (nowTs - Number(pSnap.val() || 0)) < 120000;
+      }
+    } catch (_) {}
+
     if (characterCatalog.size < 6) await ensureRichCatalog();
     const roomCode = String(Math.floor(1000 + Math.random() * 9000));
     const boardCards = pickSixUniqueRarityCards().map((c) => ({
       id: c.id, name: c.name, image: c.image, rarity: c.rarity
     }));
 
+    const expiresAt = Date.now() + 90000;
     const challengeId = "chc_" + Date.now();
     await db.ref(`duels/${roomCode}`).set({
       code: roomCode,
@@ -2437,7 +2827,8 @@ function classifyStrictRarity(ch) {
       picked: ["", "", "", "", "", ""],
       p1: { uid: state.uid, name: state.name, consent: true, stakeCard: null },
       p2: null,
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      expiresAt
     });
 
     await db.ref(`challenges/${target.uid}/${challengeId}`).set({
@@ -2452,7 +2843,8 @@ function classifyStrictRarity(ch) {
       penaltyGems: REFUSE_PENALTY[rarity] || 100,
       roomCode,
       status: "pending",
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      expiresAt
     });
 
     state.challengeCards[rarity] = Math.max(0, state.challengeCards[rarity] - 1);
@@ -2460,45 +2852,23 @@ function classifyStrictRarity(ch) {
     flushSaveNow();
     updateHud();
 
-    switchMainTab("viewOnline");
-    switchOnlineSubTab("lobby");
-    attachToRoom(roomCode, "p1");
-    showToast(`${t("ch_cards_sent")} (${roomCode})`);
-
-    // 2) مراقبة التحدي: إذا مرّت 30 ثانية بدون رد أو خرجت من الانتظار -> تُسترجع البطاقة تلقائياً
-    let refunded = false;
-    const refundCard = async (reasonMsg) => {
-      if (refunded) return;
-      refunded = true;
-      clearInterval(watchInterval);
-      state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
-      flushSaveNow();
-      updateHud();
-      await db.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
-      await db.ref(`duels/${roomCode}`).remove().catch(() => {});
-      if (currentRoomCode === roomCode) leaveCurrentRoom(false);
-      showToast(reasonMsg);
-    };
-
-    const startedAt = Date.now();
-    const watchInterval = setInterval(async () => {
-      if (refunded) return clearInterval(watchInterval);
-      try {
-        const roomSnap = await db.ref(`duels/${roomCode}`).get();
-        if (!roomSnap.exists()) {
-          await refundCard("↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي لحسابك.");
-          return;
+    startOutgoingChallengeWatcher({
+      database: db,
+      roomCode,
+      targetUid: target.uid,
+      targetName: target.name,
+      challengeId,
+      kind: "challenge_card",
+      timeoutMs: 90000,
+      onDeclineOrCancel: async (reason) => {
+        if (reason !== "declined") {
+          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+          flushSaveNow();
+          updateHud();
         }
-        const roomVal = roomSnap.val();
-        if (roomVal.status && roomVal.status !== "waiting") {
-          clearInterval(watchInterval);
-          return;
-        }
-        if (Date.now() - startedAt >= 30000) {
-          await refundCard("⏳ انتهت المهلة (30ث) ولم يرد الخصم — تم استرجاع بطاقة التحدي!");
-        }
-      } catch (_) {}
-    }, 3000);
+      }
+    });
+    showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
   }
   /* --- نظام الإشعارات الفورية على الهاتف وانتظار قبول التحدي --- */
   const NOTIFIED_CH_KEY = "monarch_notified_ch_v1";
@@ -2611,6 +2981,8 @@ function classifyStrictRarity(ch) {
   }
 
   function refreshNotificationSettingUi() {
+    const lbl = document.getElementById("monarchPhoneNotifLbl");
+    if (lbl) lbl.textContent = t("set_notif");
     const btn = document.getElementById("btnTogglePhoneNotif");
     if (!btn) return;
     const perm = getNotifPermissionState();
@@ -2638,12 +3010,16 @@ function classifyStrictRarity(ch) {
   let activeOutgoingRefCh = null;
   let activeOutgoingCode = null;
   let activeOutgoingCleanup = null;
+  let activeOutgoingTimeout = null;
+  let activeOutgoingInfo = null;
 
   function clearOutgoingChallengeUiAndListeners() {
     if (activeOutgoingRefRoom) { activeOutgoingRefRoom.off(); activeOutgoingRefRoom = null; }
     if (activeOutgoingRefCh) { activeOutgoingRefCh.off(); activeOutgoingRefCh = null; }
+    if (activeOutgoingTimeout) { clearTimeout(activeOutgoingTimeout); activeOutgoingTimeout = null; }
     activeOutgoingCode = null;
     activeOutgoingCleanup = null;
+    activeOutgoingInfo = null;
     try { localStorage.removeItem(OUTGOING_CH_KEY); } catch (_) {}
     document.getElementById("outgoingChallengeBanner")?.remove();
   }
@@ -2675,16 +3051,18 @@ function classifyStrictRarity(ch) {
   }
 
   function startOutgoingChallengeWatcher(opts) {
-    const { database, roomCode, targetUid, targetName, challengeId, kind, onDeclineOrCancel } = opts;
+    const { database, roomCode, targetUid, targetName, challengeId, kind, timeoutMs = 0, expiresAt: fixedExpiry = 0, onDeclineOrCancel } = opts;
     if (!database || !roomCode) return;
     clearOutgoingChallengeUiAndListeners();
     activeOutgoingCode = roomCode;
+    const expiryTs = fixedExpiry || (timeoutMs > 0 ? Date.now() + timeoutMs : 0);
+    activeOutgoingInfo = { roomCode, targetUid, targetName, challengeId, kind, expiresAt: expiryTs };
     try {
-      localStorage.setItem(OUTGOING_CH_KEY, JSON.stringify({ roomCode, targetUid, targetName, challengeId, kind }));
+      localStorage.setItem(OUTGOING_CH_KEY, JSON.stringify(activeOutgoingInfo));
     } catch (_) {}
 
     let settled = false;
-    const cancelSelf = async (reasonMsg) => {
+    const cancelSelf = async (reasonMsg, reasonKey = "cancelled") => {
       if (settled) return;
       settled = true;
       clearOutgoingChallengeUiAndListeners();
@@ -2692,12 +3070,19 @@ function classifyStrictRarity(ch) {
         await database.ref(`challenges/${targetUid}/${challengeId}`).remove().catch(() => {});
       }
       await database.ref(`duels/${roomCode}`).remove().catch(() => {});
-      if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel("cancelled");
+      if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel(reasonKey);
       if (reasonMsg) showToast(reasonMsg);
     };
-    activeOutgoingCleanup = cancelSelf;
+    activeOutgoingCleanup = () => cancelSelf(t("ch_cancelled_by_you"), "cancelled");
 
-    renderOutgoingChallengeBanner({ targetName, roomCode }, () => cancelSelf(t("ch_cancelled_by_you")));
+    renderOutgoingChallengeBanner(activeOutgoingInfo, activeOutgoingCleanup);
+
+    if (expiryTs > 0) {
+      const waitMs = Math.max(1200, expiryTs - Date.now());
+      activeOutgoingTimeout = setTimeout(() => {
+        cancelSelf(t("ch_declined_opp"), "timeout");
+      }, waitMs);
+    }
 
     const enterMatchNow = () => {
       if (settled) return;
@@ -2745,9 +3130,61 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  async function resumePendingOutgoingChallenge(database = null) {
+    const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    if (!rt || !navigator.onLine || activeOutgoingCode) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(OUTGOING_CH_KEY) || "null");
+      if (!saved || !saved.roomCode) return;
+      if (saved.expiresAt && Date.now() >= Number(saved.expiresAt)) {
+        localStorage.removeItem(OUTGOING_CH_KEY);
+        return;
+      }
+      const rSnap = await rt.ref(`duels/${saved.roomCode}`).get();
+      if (!rSnap.exists()) {
+        localStorage.removeItem(OUTGOING_CH_KEY);
+        return;
+      }
+      const rVal = rSnap.val();
+      if (shouldAutoEnterDuelFromChallenge(null, rVal)) {
+        localStorage.removeItem(OUTGOING_CH_KEY);
+        switchMainTab("viewOnline");
+        switchOnlineSubTab("lobby");
+        attachToRoom(saved.roomCode, "p1");
+        return;
+      }
+      startOutgoingChallengeWatcher({
+        database: rt,
+        roomCode: saved.roomCode,
+        targetUid: saved.targetUid,
+        targetName: saved.targetName,
+        challengeId: saved.challengeId,
+        kind: saved.kind,
+        expiresAt: Number(saved.expiresAt || 0)
+      });
+    } catch (_) {}
+  }
+
+  async function acceptIncomingChallenge(ch, database = null) {
+    const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    if (!ch || !ch.roomCode) return;
+    document.getElementById("optionalChModal")?.remove();
+    document.getElementById("mandatoryChModal")?.remove();
+    document.getElementById("royalHubModal")?.remove();
+    if (rt && ch.id && state?.uid) {
+      await rt.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
+    }
+    const inp = document.getElementById("inputRoomCode");
+    if (inp) inp.value = ch.roomCode;
+    switchMainTab("viewOnline");
+    switchOnlineSubTab("lobby");
+    joinOnlineRoom(ch.roomCode);
+  }
+
   // رفض التحدي: دفع غرامة الجواهر لحماية البطاقة أو إرسال إشعار الرفض للمتحدي
   async function handleChallengeDecline(ch) {
-    if (!db || !ch) return;
+    const rt = (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    if (!rt || !ch) return;
     if (ch.kind === "challenge_card") {
       const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
       if (state.gems >= penalty) {
@@ -2758,7 +3195,7 @@ function classifyStrictRarity(ch) {
         state.inventory = state.inventory.filter(
           (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
         );
-        await db.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
+        await rt.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
         pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
         showToast(t("ch_cards_forfeit"));
       }
@@ -2767,10 +3204,10 @@ function classifyStrictRarity(ch) {
       renderInventory(true);
       renderCodex();
     }
-    await db.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
-    if (ch.roomCode) await db.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
+    await rt.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
+    if (ch.roomCode) await rt.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
     setTimeout(() => {
-      db?.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      rt?.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
     }, 3500);
   }
 
@@ -2837,8 +3274,9 @@ function classifyStrictRarity(ch) {
     const goldEl = document.getElementById("goldCount");
     if (hudNameEl) {
       const avSrc = state.avatar || state.inventory[0]?.image || "";
+      const safeAv = resolveImgForOffline(avSrc);
       hudNameEl.innerHTML = avSrc
-        ? `<img class="hud-avatar-only" src="${avSrc}" alt="" />`
+        ? `<img class="hud-avatar-only" src="${safeAv}" data-orig-src="${upgradeImageUrl(avSrc)}" alt="" />`
         : `<span class="hud-avatar-fallback">👤</span>`;
     }
     const anchorEl = hudNameEl || goldEl;
@@ -3053,8 +3491,9 @@ function classifyStrictRarity(ch) {
       const copies = Math.max(1, Number(card.copies || card.count || 1));
       const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
+      const cardImgSrc = resolveImgForOffline(card.image);
       div.innerHTML = `
-        <img src="${card.image}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img src="${cardImgSrc}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
           ${serialHtml}
@@ -3145,9 +3584,10 @@ function classifyStrictRarity(ch) {
       footerActionHtml += `<p class="status-badge" style="display:block;text-align:center;margin-top:10px;">${t("msg_protected")}</p>`;
     }
 
+    const dossierImgSrc = resolveImgForOffline(catalogChar.image);
     body.innerHTML = `
       <div class="dossier-hero">
-        <img class="dossier-poster" src="${catalogChar.image}" alt="${catalogChar.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img class="dossier-poster" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="this.onerror=null;this.src='${fallback}'" />
         <div class="dossier-side">
           <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
           ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
@@ -3217,6 +3657,12 @@ function classifyStrictRarity(ch) {
     });
 
     modal.classList.remove("hidden");
+    const bioTextRaw = String(catalogChar.bioEn || "").trim();
+    if ((!bioTextRaw || /is a character from|^.* from .*\.$/i.test(bioTextRaw)) && cid && navigator.onLine) {
+      const fetchedRich = await fetchRichBioForChar(cid);
+      if (mySeq !== dossierOpenSeq) return;
+      if (fetchedRich && fetchedRich.length > bioTextRaw.length) catalogChar.bioEn = fetchedRich;
+    }
     const translatedBio = await getTranslatedBio(catalogChar);
     if (mySeq !== dossierOpenSeq) return;
     const bioEl = document.getElementById("dossierBioText");
@@ -3228,6 +3674,7 @@ function classifyStrictRarity(ch) {
   ========================================================= */
   let codexFilter = "ALL";
   let codexSearch = "";
+  let codexRenderLimit = 48;
 
   function renderCodex() {
     const grid = document.getElementById("codexGrid");
@@ -3252,17 +3699,19 @@ function classifyStrictRarity(ch) {
         (!q || String(c.name || "").toLowerCase().includes(q) || String(c.anime || "").toLowerCase().includes(q))
     );
 
+    const visibleSlice = filtered.slice(0, codexRenderLimit);
     grid.innerHTML = "";
     const frag = document.createDocumentFragment();
-    filtered.forEach((ch) => {
+    visibleSlice.forEach((ch) => {
       const max = LIMITED_CAPS[ch.rarity];
       const owners = getCleanOwnersForChar(ch.id, max);
       const freeCount = Math.max(0, max - owners.size);
       const fallback = makeFallbackSvg(ch.name, ch.rarity);
+      const codexImgSrc = resolveImgForOffline(ch.image);
       const card = document.createElement("div");
       card.className = `codex-card tier-${ch.rarity}`;
       card.innerHTML = `
-        <img class="codex-card-img" src="${ch.image}" alt="${ch.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img class="codex-card-img" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" alt="${ch.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${ch.rarity}">${ch.rarity}</span>
           <span class="serial-tag">${freeCount}/${max}</span>
@@ -3280,6 +3729,17 @@ function classifyStrictRarity(ch) {
       frag.appendChild(card);
     });
     grid.appendChild(frag);
+
+    if (filtered.length > codexRenderLimit) {
+      const pageWrap = document.createElement("div");
+      pageWrap.className = "codex-load-more";
+      pageWrap.innerHTML = `<button id="btnCodexShowMore" class="secondary-btn full-w">${t("codex_show_more")}</button>`;
+      grid.appendChild(pageWrap);
+      document.getElementById("btnCodexShowMore")?.addEventListener("click", () => {
+        codexRenderLimit += 48;
+        renderCodex();
+      });
+    }
 
     const moreWrap = document.createElement("div");
     moreWrap.className = "codex-load-more";
@@ -3389,13 +3849,7 @@ function classifyStrictRarity(ch) {
           <button class="danger-btn-sm btn-reject-ch">${isChCard ? `💎 ${ch.penaltyGems || REFUSE_PENALTY[ch.rarity]}` : t("btn_reject")}</button>
         </div>
       `;
-      div.querySelector(".btn-accept-ch").addEventListener("click", async () => {
-        if (db) await db.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
-        const inp = document.getElementById("inputRoomCode");
-        if (inp) inp.value = ch.roomCode;
-        switchOnlineSubTab("lobby");
-        joinOnlineRoom(ch.roomCode);
-      });
+      div.querySelector(".btn-accept-ch").addEventListener("click", () => acceptIncomingChallenge(ch, db));
       div.querySelector(".btn-reject-ch").addEventListener("click", () => handleChallengeDecline(ch));
       box.appendChild(div);
     });
@@ -4303,21 +4757,38 @@ function classifyStrictRarity(ch) {
   }
 
   function preloadImageSafe(url, timeoutMs = 4500) {
-    return new Promise((resolve) => {
-      if (!url) return resolve(false);
-      let finished = false;
-      const done = (ok) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        resolve(ok);
-      };
-      const timer = setTimeout(() => done(false), timeoutMs);
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => done(true);
-      img.onerror = () => done(false);
-      img.src = url;
+    const clean = upgradeImageUrl(url);
+    if (!clean) return Promise.resolve(false);
+    if (offlineBlobUrlMap.has(clean)) return Promise.resolve(true);
+
+    return getCachedImageBlob(clean).then((blob) => {
+      if (blob && blob.size > 0) return true;
+      return new Promise((resolve) => {
+        let finished = false;
+        const done = (ok) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = setTimeout(() => done(false), timeoutMs);
+        const img = new Image();
+        if (!/^blob:|^data:/i.test(clean)) img.crossOrigin = "anonymous";
+        img.decoding = "async";
+        img.onload = () => done(true);
+        img.onerror = () => {
+          if (img.crossOrigin) {
+            const img2 = new Image();
+            img2.decoding = "async";
+            img2.onload = () => done(true);
+            img2.onerror = () => done(false);
+            img2.src = clean;
+          } else {
+            done(false);
+          }
+        };
+        img.src = clean;
+      });
     });
   }
 
@@ -4911,9 +5382,9 @@ function classifyStrictRarity(ch) {
     let bestScore = -999;
 
     candidates.forEach(({ mode, res }) => {
-      const ok = res.fgRatio >= 0.14 && res.fgRatio <= 0.84 && res.topBgRatio >= 0.42 && res.sideBgRatio >= 0.34;
+      const ok = res.fgRatio >= 0.14 && res.fgRatio <= 0.72 && res.topBgRatio >= 0.42 && res.sideBgRatio >= 0.34;
       if (!ok) return;
-      const score = (res.topBgRatio + res.sideBgRatio) - Math.abs(res.fgRatio - 0.50);
+      const score = (res.topBgRatio + res.sideBgRatio) - Math.abs(res.fgRatio - 0.44);
       if (score > bestScore) {
         bestScore = score;
         chosen = res;
@@ -4923,11 +5394,11 @@ function classifyStrictRarity(ch) {
 
     let workingBg = chosen ? chosen.bgMask : null;
 
-    // 4) البديل الذكي للخلفيات المتدرجة/المعقدة: عزل خارجي فقط + ملء 100% للداخل (لا رسم خطوط وجه نهائياً!)
+    // 4) البديل الذكي للخلفيات المتدرجة/المعقدة: عزل خارجي فقط + ملء 100% للداخل + تقشير إضافي لمنع تحول الصورة لمربع مصمت
     if (!workingBg) {
       const fbMask = new Uint8Array(total);
       let head = 0;
-      let tail = seedPerimeter(fbMask, 85);
+      let tail = seedPerimeter(fbMask, 92);
       let bgCount = tail;
 
       while (head < tail) {
@@ -4950,34 +5421,36 @@ function classifyStrictRarity(ch) {
           if (rgba[qIdx + 3] < 40) {
             fbMask[q] = 1; queue[tail++] = q; bgCount++; continue;
           }
-          if (grad[q] >= 22) continue;
+          if (grad[q] >= 28) continue;
           const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
           const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
-          if (stepDiff > 24) continue;
+          if (stepDiff > 34) continue;
           const dBg = minClusterDist(bgClusters, qIdx);
           const dFg = fgClusters.length ? minClusterDist(fgClusters, qIdx) : 999;
-          if (dBg <= dFg + 18 || dBg <= 68) {
+          if (dBg <= dFg + 20 || dBg <= 76) {
             fbMask[q] = 1; queue[tail++] = q; bgCount++;
           }
         }
       }
 
       const fbFgRatio = (total - bgCount) / total;
-      if (fbFgRatio < 0.12 || fbFgRatio > 0.88) {
-        // عزل متمركز يضمن بقاء الشخصية مصمتة من الوسط وحذف الحواف الخلفية
-        const safeMask = new Uint8Array(total);
+      if (fbFgRatio < 0.12 || fbFgRatio > 0.72) {
+        // عزل متمركز مع حماية منطقة الرأس والكتفين وقص ما يحيط بها من الخلفية المزدحمة
+        const safeMask = new Uint8Array(fbMask);
         for (let y = 0; y < height; y++) {
-          const ny = (y - height * 0.48) / (height * 0.44);
+          const isLowerShoulder = y > height * 0.56;
+          const rx = width * (isLowerShoulder ? 0.39 : 0.31);
+          const ny = (y - height * 0.45) / (height * 0.43);
           for (let x = 0; x < width; x++) {
-            const nx = (x - width * 0.50) / (width * 0.36);
             const p = y * width + x;
-            const inCore = (nx * nx + ny * ny) <= 1.0;
-            if (!inCore) {
-              const dBg = minClusterDist(bgClusters, p * 4);
-              const dFg = fgClusters.length ? minClusterDist(fgClusters, p * 4) : 999;
-              if (rgba[p * 4 + 3] < 40 || dBg <= dFg + 10 || dBg <= 64) {
-                safeMask[p] = 1;
-              }
+            if (safeMask[p]) continue;
+            const nx = (x - width * 0.50) / rx;
+            const d2 = nx * nx + ny * ny;
+            const idx4 = p * 4;
+            const dBg = minClusterDist(bgClusters, idx4);
+            const dFg = fgClusters.length ? minClusterDist(fgClusters, idx4) : 999;
+            if (rgba[idx4 + 3] < 40 || d2 > 1.18 || (d2 > 0.78 && (dBg <= dFg + 18 || dBg <= 72 || grad[p] < 16))) {
+              safeMask[p] = 1;
             }
           }
         }
@@ -5027,7 +5500,7 @@ function classifyStrictRarity(ch) {
         out[idx] = 0;
         out[idx + 1] = 0;
         out[idx + 2] = 0;
-        out[idx + 3] = isEdge ? 225 : 255;
+        out[idx + 3] = isEdge ? 232 : 255;
         finalFg++;
       }
     }
@@ -5047,34 +5520,48 @@ function classifyStrictRarity(ch) {
       let done = false;
       const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
       const im = new Image();
-      im.crossOrigin = "anonymous";
+      if (!/^blob:|^data:/i.test(src)) im.crossOrigin = "anonymous";
       im.decoding = "async";
       im.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(im); } };
       im.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
       im.src = src;
     });
 
-    let loaded = await loadCorsImg(imageUrl);
+    let loaded = null;
     let objUrl = null;
-    if (!loaded && typeof fetch === "function") {
-      try {
-        const res = await Promise.race([
-          fetch(imageUrl, { mode: "cors" }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs))
-        ]);
-        if (res && res.ok) {
-          const blob = await res.blob();
-          objUrl = URL.createObjectURL(blob);
+    try {
+      // 1) الأولوية للنسخة المحفوظة محلياً في IndexedDB كـ Blob (نفس النطاق -> صفر مشاكل CORS وأوفلاين 100%)
+      if (typeof window._monarchGetCachedImgBlob === "function") {
+        const cachedBlob = await window._monarchGetCachedImgBlob(imageUrl);
+        if (cachedBlob) {
+          objUrl = URL.createObjectURL(cachedBlob);
           loaded = await loadCorsImg(objUrl);
         }
-      } catch (_) {}
-    }
-    if (!loaded) {
-      if (objUrl) URL.revokeObjectURL(objUrl);
-      return null;
-    }
+      }
 
-    try {
+      // 2) عبر fetch بوضع cors وتجاوز كاش المتصفح الملوث إذا لم يتوفر بعد
+      if (!loaded && navigator.onLine && typeof fetch === "function") {
+        try {
+          const res = await Promise.race([
+            fetch(imageUrl, { mode: "cors", cache: "no-store" }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs))
+          ]);
+          if (res && res.ok) {
+            const blob = await res.blob();
+            if (typeof window._monarchSaveImgBlob === "function") window._monarchSaveImgBlob(imageUrl, blob);
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            objUrl = URL.createObjectURL(blob);
+            loaded = await loadCorsImg(objUrl);
+          }
+        } catch (_) {}
+      }
+
+      // 3) محاولة Image مباشر مع crossOrigin
+      if (!loaded) {
+        loaded = await loadCorsImg(imageUrl);
+      }
+      if (!loaded) return null;
+
       const maxDim = 220;
       const iw = loaded.naturalWidth || loaded.width || 190;
       const ih = loaded.naturalHeight || loaded.height || 220;
@@ -5088,11 +5575,12 @@ function classifyStrictRarity(ch) {
       ctx.drawImage(loaded, 0, 0, w, h);
       const imgData = ctx.getImageData(0, 0, w, h);
       const masked = buildSilhouetteMaskFromRgba(imgData.data, w, h);
+      if (!masked || masked.fgRatio < 0.06 || masked.fgRatio > 0.78) return null;
       const outData = new ImageData(masked.pixels, w, h);
       ctx.clearRect(0, 0, w, h);
       ctx.putImageData(outData, 0, 0);
       const dataUrl = canvas.toDataURL("image/png");
-      if (silhouetteUrlCache.size > 40) silhouetteUrlCache.clear();
+      if (silhouetteUrlCache.size > 48) silhouetteUrlCache.clear();
       silhouetteUrlCache.set(imageUrl, dataUrl);
       return dataUrl;
     } catch (_) {
@@ -5280,21 +5768,48 @@ function classifyStrictRarity(ch) {
     });
 
     const fb = makeFallbackSvg(currentShadowAnswer.name, currentShadowAnswer.rarity);
-    let displaySrc = currentShadowAnswer.image;
+    let displaySrc = resolveImgForOffline ? resolveImgForOffline(currentShadowAnswer.image) : currentShadowAnswer.image;
     if (shadowMode === "silhouette") {
-      const silUrl = await generateTrueSilhouetteDataUrl(currentShadowAnswer.image, 4500);
+      let silUrl = await generateTrueSilhouetteDataUrl(currentShadowAnswer.image, 4500);
       if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      if (!silUrl) {
+        const alts = pickRandomDistinctChars(6, 500);
+        for (let k = 0; k < alts.length && !silUrl; k++) {
+          const alt = alts[k];
+          if (!alt || alt.id === currentShadowAnswer.id) continue;
+          const tryUrl = await generateTrueSilhouetteDataUrl(alt.image, 4500);
+          if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+          if (tryUrl) {
+            currentShadowAnswer = alt;
+            img.dataset.revealSrc = resolveImgForOffline ? resolveImgForOffline(alt.image) : alt.image;
+            const opts2 = [alt, ...choices.filter((c) => c.id !== alt.id).slice(0, 3)].sort(() => Math.random() - 0.5);
+            optBox.innerHTML = "";
+            opts2.forEach((opt) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "opt-btn";
+              b.textContent = opt.name;
+              b.dataset.id = opt.id;
+              b.disabled = true;
+              b.addEventListener("click", () => handleShadowPick(b, opt.id === currentShadowAnswer.id));
+              optBox.appendChild(b);
+            });
+            silUrl = tryUrl;
+          }
+        }
+      }
       if (silUrl) {
         displaySrc = silUrl;
         img.className = "shadow-img masked";
       } else {
         await preloadImageSafe(currentShadowAnswer.image, 4500);
         if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-        img.className = "shadow-img masked-fallback";
+        img.className = "shadow-img zoomed";
       }
     } else {
       await preloadImageSafe(currentShadowAnswer.image, 4500);
       if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      displaySrc = resolveImgForOffline ? resolveImgForOffline(currentShadowAnswer.image) : currentShadowAnswer.image;
       img.className = "shadow-img zoomed";
     }
 
@@ -6042,9 +6557,24 @@ function classifyStrictRarity(ch) {
     if (/^shingeki no kyojin\b|attack on titan/.test(low)) return "Attack on Titan";
     if (/^hunter\s*[x×]\s*hunter\b/.test(low)) return "Hunter x Hunter";
     if (/^boku no hero academia\b|my hero academia/.test(low)) return "My Hero Academia";
-    if (/^solo leveling\b|ore dake level up/.test(low)) return "Solo Leveling";
+    if (/^solo leveling\b|ore dake level up|na honjaman level up/.test(low)) return "Solo Leveling";
+    if (/^omniscient reader|jeonjijeok dokja/.test(low)) return "Omniscient Reader's Viewpoint";
+    if (/^tower of god\b|kami no to|sinui tap/.test(low)) return "Tower of God";
+    if (/^the god of high school\b|god of high school/.test(low)) return "The God of High School";
+    if (/^noblesse\b/.test(low)) return "Noblesse";
+    if (/^the beginning after the end\b/.test(low)) return "The Beginning After the End";
+    if (/^eleceed\b/.test(low)) return "Eleceed";
+    if (/^legend of the northern blade\b|bukgeom/.test(low)) return "Legend of the Northern Blade";
+    if (/^lookism\b|oemojisangjuui/.test(low)) return "Lookism";
+    if (/^nano machine\b|nano mageok/.test(low)) return "Nano Machine";
+    if (/^return of the blossoming blade\b|return of the mount hua sect\b|hwasan gwihwan/.test(low)) return "Return of the Blossoming Blade";
+    if (/^sss-class (revival|suicide) hunter\b/.test(low)) return "SSS-Class Revival Hunter";
+    if (/^trash of the count'?s family\b|lout of count'?s family/.test(low)) return "Trash of the Count's Family";
+    if (/^overgeared\b|temppal/.test(low)) return "Overgeared";
+    if (/^pick me up\b/.test(low)) return "Pick Me Up";
     if (/^black clover\b/.test(low)) return "Black Clover";
     if (/^chainsaw man\b/.test(low)) return "Chainsaw Man";
+    if (/^one[- ]?punch man\b|wanpanman/.test(low)) return "One-Punch Man";
     if (/^tokyo ghoul\b/.test(low)) return "Tokyo Ghoul";
     if (/^fullmetal alchemist\b|hagane no renkinjutsushi/.test(low)) return "Fullmetal Alchemist";
     if (/^death note\b/.test(low)) return "Death Note";
@@ -6057,13 +6587,45 @@ function classifyStrictRarity(ch) {
     if (/^re:zero\b/.test(low)) return "Re:Zero";
     if (/^sword art online\b/.test(low)) return "Sword Art Online";
     if (/^tensei shitara slime\b/.test(low)) return "Reincarnated as a Slime";
-    return s.replace(/:\s*(Season|Part|Cour|Arc|Final Season).*$/i, "").replace(/\s+Season\s+\d+.*$/i, "").trim();
+    if (/^frieren\b|sousou no frieren/.test(low)) return "Frieren: Beyond Journey's End";
+    if (/^blue lock\b/.test(low)) return "Blue Lock";
+    if (/^sakamoto days\b/.test(low)) return "Sakamoto Days";
+    if (/^kaijuu? no\.?\s*8\b|kaijuu 8-gou/.test(low)) return "Kaiju No. 8";
+    if (/^dandadan\b/.test(low)) return "Dandadan";
+    if (/^kagurabachi\b/.test(low)) return "Kagurabachi";
+    if (/^vinland saga\b/.test(low)) return "Vinland Saga";
+    if (/^kingdom\b/.test(low)) return "Kingdom";
+    if (/^monster\b/.test(low)) return "Monster";
+    if (/^code geass\b/.test(low)) return "Code Geass";
+    if (/^hellsing\b/.test(low)) return "Hellsing";
+    if (/^mob psycho 100\b/.test(low)) return "Mob Psycho 100";
+    if (/^tengen toppa gurren lagann\b|gurren lagann/.test(low)) return "Gurren Lagann";
+    if (/^neon genesis evangelion\b|shinseiki evangelion/.test(low)) return "Evangelion";
+    if (/^overlord\b/.test(low)) return "Overlord";
+    if (/^kage no jitsuryokusha\b|the eminence in shadow/.test(low)) return "The Eminence in Shadow";
+    if (/^baki\b|grappler baki/.test(low)) return "Baki";
+    if (/^vagabond\b/.test(low)) return "Vagabond";
+    if (/^berserk\b/.test(low)) return "Berserk";
+    if (/^shuumatsu no valkyrie\b|record of ragnarok/.test(low)) return "Record of Ragnarok";
+    if (/^nanatsu no taizai\b|seven deadly sins|mokushiroku no yonkishi/.test(low)) return "The Seven Deadly Sins";
+    if (/^mushoku tensei\b/.test(low)) return "Mushoku Tensei";
+    if (/^enen no shou?boutai\b|fire force/.test(low)) return "Fire Force";
+    if (/^to be hero\b/.test(low)) return "To Be Hero X";
+    return s
+      .replace(/:\s*(Season|Part|Cour|Arc|Final Season|Movie).*$/i, "")
+      .replace(/\s+(Season|Part)\s+\d+.*$/i, "")
+      .replace(/\s+\d+(nd|rd|th)\s+Season.*$/i, "")
+      .trim();
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchNormalizeAlbumSeries = normalizeAlbumSeries;
   }
 
   function isDistinctiveAlbumChar(ch) {
     const r = String(ch?.rarity || "N");
     if (r === "SP" || r === "UR" || r === "SSR" || r === "SR") return true;
-    return Number(ch?.favorites || 0) >= 250;
+    return Number(ch?.favorites || 0) >= 180;
   }
 
   function getAlbumCharactersForSeries(seriesName) {
@@ -6073,13 +6635,16 @@ function classifyStrictRarity(ch) {
       if (normalizeAlbumSeries(ch.anime) !== seriesName) return;
       const cid = Number(ch.charId || ch.id || 0);
       const key = cid ? `id_${cid}` : `nm_${String(ch.name || "").trim().toLowerCase()}`;
+      const rawImg = upgradeImageUrl(ch.image || "");
       if (!allMap.has(key)) {
         allMap.set(key, {
           id: cid || ch.id,
           name: ch.name || "Hero",
-          image: ch.image || "",
+          image: resolveImgForOffline(rawImg),
+          rawImage: rawImg,
           rarity: ch.rarity || "N",
-          favorites: Number(ch.favorites || 0)
+          favorites: Number(ch.favorites || 0),
+          rawChar: ch
         });
       }
     };
@@ -6088,7 +6653,7 @@ function classifyStrictRarity(ch) {
 
     const allChars = Array.from(allMap.values());
     const distinctive = allChars.filter(isDistinctiveAlbumChar);
-    const picked = distinctive.length >= 4 ? distinctive : allChars;
+    const picked = distinctive.length >= 2 ? distinctive : allChars;
     return picked.sort((a, b) => (
       ((RANK_POWER[b.rarity] || 1) - (RANK_POWER[a.rarity] || 1)) ||
       (Number(b.favorites || 0) - Number(a.favorites || 0))
@@ -6111,24 +6676,30 @@ function classifyStrictRarity(ch) {
     const result = [];
     seriesBuckets.forEach((_, series) => {
       const chars = getAlbumCharactersForSeries(series);
-      if (chars.length < 4) return;
+      if (chars.length < 2) return;
       let owned = 0;
       let topFav = -1;
+      let bestCoverScore = -1;
       let cover = chars[0]?.image || "";
+      let coverRaw = chars[0]?.rawImage || "";
       chars.forEach((c) => {
         const isOwned = ownedIds.has(Number(c.id)) || ownedNames.has(String(c.name || "").trim().toLowerCase());
         if (isOwned) owned++;
-        if (Number(c.favorites || 0) > topFav && c.image) {
-          topFav = Number(c.favorites || 0);
+        const fav = Number(c.favorites || 0);
+        if (fav > topFav) topFav = fav;
+        const coverScore = (RANK_POWER[c.rarity] || 1) * 100000 + fav;
+        if (coverScore > bestCoverScore && (c.rawImage || c.image)) {
+          bestCoverScore = coverScore;
           cover = c.image;
+          coverRaw = c.rawImage || c.image;
         }
       });
-      result.push({ anime: series, total: chars.length, owned, topFav, cover, chars });
+      result.push({ anime: series, total: chars.length, owned, topFav, cover, coverRaw, chars });
     });
 
     return result
       .sort((a, b) => (b.owned / b.total - a.owned / a.total) || (b.topFav - a.topFav))
-      .slice(0, 35);
+      .slice(0, 80);
   }
 
   function countHubNotifications() {
@@ -6318,23 +6889,33 @@ function classifyStrictRarity(ch) {
     });
   }
 
-  function renderHubAlbums(body, redraw) {
+  let hubAlbumQuery = "";
+  let activeHubAlbumsBody = null;
+  let activeHubAlbumsRedraw = null;
+
+  function renderHubAlbumsListOnly() {
+    const body = activeHubAlbumsBody;
+    const listWrap = body?.querySelector("#hubAlbumsListWrap");
+    if (!listWrap) return;
     const albums = buildAnimeAlbumsList();
-    if (!albums.length) {
-      const ld = { ar: "⏳ جاري التحميل...", en: "⏳ Loading...", fr: "⏳ Chargement...", ja: "⏳ 読み込み中..." }[state.lang || "ar"] || "⏳ Loading...";
-      body.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ld}</p>`;
+    const q = (hubAlbumQuery || "").trim().toLowerCase();
+    const filtered = q ? albums.filter((al) => al.anime.toLowerCase().includes(q)) : albums;
+
+    if (!filtered.length) {
+      const ld = { ar: "⏳ جاري التحميل أو لا توجد نتائج...", en: "⏳ Loading or no matches...", fr: "⏳ Chargement...", ja: "⏳ 読み込み中..." }[state.lang || "ar"] || "⏳ Loading...";
+      listWrap.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ld}</p>`;
       return;
     }
 
-    body.innerHTML = albums.map((al) => {
+    listWrap.innerHTML = filtered.map((al) => {
       const pct = Math.round((al.owned / al.total) * 100);
       const claimed = Boolean(state.albumsClaimed[al.anime]);
       const rewardGems = Math.min(350, Math.max(30, al.total * 7));
       const ready = al.owned >= al.total && !claimed;
       const fb = makeFallbackSvg(al.anime, "SR");
       return `
-        <div class="mpro-card" style="display:flex;align-items:center;gap:11px;">
-          <img class="mpro-img" src="${al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
+        <div class="mpro-card" style="display:flex;align-items:center;gap:11px;cursor:pointer;">
+          <img class="mpro-img" src="${al.cover}" data-orig-src="${al.coverRaw || al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
           <div style="flex:1;min-width:0;">
             <div class="album-title-ltr" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.anime}</div>
             <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;"><span class="ltr-num">${al.owned}/${al.total} (${pct}%)</span> • 💎 <span class="ltr-num">+${rewardGems}</span></div>
@@ -6347,8 +6928,9 @@ function classifyStrictRarity(ch) {
       `;
     }).join("");
 
-    body.querySelectorAll("[data-alclaim]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+    listWrap.querySelectorAll("[data-alclaim]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const animeName = decodeURIComponent(btn.dataset.alclaim);
         const gems = Number(btn.dataset.algems || 30);
         if (state.albumsClaimed[animeName]) return;
@@ -6358,10 +6940,37 @@ function classifyStrictRarity(ch) {
         updateHud();
         playSfx("win");
         showToast(`📚 +${gems} 💎`);
-        redraw();
+        if (typeof activeHubAlbumsRedraw === "function") activeHubAlbumsRedraw();
       });
     });
+
+    if (typeof window._monarchAttachAlbumCardClicks === "function") {
+      window._monarchAttachAlbumCardClicks(listWrap);
+    }
   }
+
+  function renderHubAlbums(body, redraw) {
+    activeHubAlbumsBody = body;
+    activeHubAlbumsRedraw = redraw;
+    body.innerHTML = `
+      <div style="margin-bottom:10px;">
+        <input type="text" id="hubAlbumSearch" placeholder="${t("hub_albums_search")}" value="${hubAlbumQuery.replace(/"/g, "&quot;")}" style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.84rem;" />
+      </div>
+      <div id="hubAlbumsListWrap"></div>
+    `;
+    body.querySelector("#hubAlbumSearch")?.addEventListener("input", (e) => {
+      hubAlbumQuery = e.target.value;
+      renderHubAlbumsListOnly();
+    });
+    renderHubAlbumsListOnly();
+  }
+
+  window._monarchRefreshAlbumsUi = () => {
+    const hub = document.getElementById("royalHubModal");
+    if (!hub) return;
+    const activeTabBtn = hub.querySelector(".mpro-tab.active");
+    if (activeTabBtn?.dataset?.htab === "albums") renderHubAlbumsListOnly();
+  };
 
   function renderHubRanks(body, redraw) {
     ensureStateIntegrity();
@@ -6589,14 +7198,9 @@ function classifyStrictRarity(ch) {
     body.innerHTML = pendingHtml + historyHtml;
 
     body.querySelectorAll("[data-inb-acc]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const ch = incomingChallengesCache[Number(btn.dataset.inbAcc)];
-        if (!ch) return;
-        document.getElementById("royalHubModal")?.remove();
-        if (db) await db.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
-        switchMainTab("viewOnline");
-        switchOnlineSubTab("lobby");
-        joinOnlineRoom(ch.roomCode);
+        if (ch) acceptIncomingChallenge(ch, db);
       });
     });
 
@@ -6639,6 +7243,32 @@ function classifyStrictRarity(ch) {
     }
 
     modal.querySelectorAll(".info-box").forEach((b) => b.classList.add("monarch-hide-in-settings"));
+
+    let notifRow = document.getElementById("monarchPhoneNotifRow");
+    const targetBox = modal.querySelector(".modal-body, .modal-card, .modal-content") || modal;
+    if (!notifRow && targetBox) {
+      notifRow = document.createElement("div");
+      notifRow.id = "monarchPhoneNotifRow";
+      notifRow.className = "mpro-card";
+      notifRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;";
+      notifRow.innerHTML = `
+        <span id="monarchPhoneNotifLbl" style="font-size:0.84rem;font-weight:800;color:#e2e8f0;">${t("set_notif")}</span>
+        <button type="button" id="btnTogglePhoneNotif" class="mpro-btn" style="font-size:0.78rem;padding:7px 12px;"></button>
+      `;
+      const anchor = document.getElementById("cloudAuthBox") || modal.querySelector("#chkSfx")?.closest(".form-group, .setting-row, .settings-row, .modal-section");
+      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(notifRow, anchor.nextSibling);
+      else targetBox.appendChild(notifRow);
+
+      notifRow.querySelector("#btnTogglePhoneNotif")?.addEventListener("click", async () => {
+        const res = await requestPhoneNotificationPermission(false);
+        refreshNotificationSettingUi();
+        if (res === "granted") {
+          showToast(`🔔 ${t("notif_on")}`);
+          dispatchSystemPhoneNotification(t("app_title"), t("notif_on"), { id: "test_" + Date.now() });
+        }
+      });
+    }
+    refreshNotificationSettingUi();
   }
 
   function renderSettingsProPanel() {
@@ -6686,7 +7316,7 @@ function classifyStrictRarity(ch) {
           <div class="mpro-scroll">
             <div class="mpro-card" style="display:flex;align-items:center;gap:12px;border-color:rgba(245,158,11,0.38);">
               ${curAv
-                ? `<img src="${curAv}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:top center;border:2.5px solid #f59e0b;flex-shrink:0;" />`
+                ? `<img src="${resolveImgForOffline(curAv)}" data-orig-src="${upgradeImageUrl(curAv)}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:top center;border:2.5px solid #f59e0b;flex-shrink:0;" />`
                 : `<div class="hud-avatar-fallback" style="width:62px;height:62px;font-size:1.5rem;">👤</div>`}
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:900;font-size:1rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.name}</div>
@@ -6717,7 +7347,7 @@ function classifyStrictRarity(ch) {
                   ? `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
                       ${avatars.slice(0, 25).map((c) => `
                         <button type="button" data-pick-av="${c.image}" style="padding:0;border-radius:50%;overflow:hidden;width:54px;height:54px;margin:auto;cursor:pointer;background:#0f172a;border:2.5px solid ${state.avatar === c.image ? "#fbbf24" : "#334155"};">
-                          <img src="${c.image}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
+                          <img src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
                         </button>
                       `).join("")}
                     </div>`
@@ -6850,7 +7480,7 @@ function classifyStrictRarity(ch) {
     const bg = document.getElementById("startBgCards");
     if (!bg) return;
     const topChars = Array.from(characterCatalog.values()).slice(0, 9);
-    if (topChars.length) bg.innerHTML = topChars.map((c) => `<img src="${c.image}" alt="" decoding="async" />`).join("");
+    if (topChars.length) bg.innerHTML = topChars.map((c) => `<img src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="" decoding="async" />`).join("");
   }
 
   function bindAllEvents() {
@@ -6860,6 +7490,8 @@ function classifyStrictRarity(ch) {
       updateBgmPlayback();
       syncPlayerToCloud();
       ensureRichCatalog();
+      requestPhoneNotificationPermission(true);
+      resumePendingOutgoingChallenge(db);
       setTimeout(showQuickOnboardingIfFirstTime, 450);
     });
 
@@ -6957,6 +7589,7 @@ function classifyStrictRarity(ch) {
     let codexSearchTimer = null;
     document.getElementById("codexSearch")?.addEventListener("input", (e) => {
       codexSearch = e.target.value;
+      codexRenderLimit = 48;
       renderCodex();
       clearTimeout(codexSearchTimer);
       if (codexSearch.trim().length >= 2 && navigator.onLine) {
@@ -6971,6 +7604,7 @@ function classifyStrictRarity(ch) {
         document.querySelectorAll("#codexRarityFilters .r-chip").forEach((c) => c.classList.remove("active"));
         chip.classList.add("active");
         codexFilter = chip.dataset.cr;
+        codexRenderLimit = 48;
         renderCodex();
       });
     });
@@ -7020,7 +7654,13 @@ function classifyStrictRarity(ch) {
       saveState();
     });
 
-    window.addEventListener("online", () => { updateHud(); ensureRichCatalog(); });
+    window.addEventListener("online", () => {
+      updateHud();
+      ensureRichCatalog();
+      bindIncomingChallengesListener(db);
+      resumePendingOutgoingChallenge(db);
+      warmOfflineImageCache();
+    });
     window.addEventListener("offline", updateHud);
   }
 
@@ -7036,10 +7676,11 @@ function classifyStrictRarity(ch) {
   bindAllEvents();
   initFirebaseListeners();
   ensureRichCatalog();
+  setTimeout(() => resumePendingOutgoingChallenge(db), 1200);
 
-  // توسيع هادئ للكتالوج في الخلفية كل 25 ثانية بدون إرهاق الهاتف
-  setTimeout(() => loadNextCatalogBatch(false), 6000);
-  setInterval(() => loadNextCatalogBatch(false), 25000);
+  // توسيع هادئ فقط عند نقص الكتالوج الأساسي لتفادي الضغط على الهاتف
+  setTimeout(() => { if (characterCatalog.size < 250) loadNextCatalogBatch(false); }, 6500);
+  setInterval(() => { if (characterCatalog.size < 250 && !document.hidden) loadNextCatalogBatch(false); }, 45000);
   /* === نظام الحسابات والحفظ السحابي التلقائي (Firebase Auth) === */
 (function initCloudAccountSystem() {
   let currentUser = null;
@@ -7408,6 +8049,7 @@ function classifyStrictRarity(ch) {
       currentUser = user || null;
       injectAuthBox();
       renderAuthBox();
+      if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
 
       if (currentUser && !isBusy) {
         const savedUid = localStorage.getItem("monarch_auth_uid");
@@ -8595,7 +9237,9 @@ function classifyStrictRarity(ch) {
     injectOpenRoomsBox();
     attachFirebaseListeners();
     renderOpenRooms();
-    setInterval(syncMyActiveRoomState, 1200);
+    setInterval(() => {
+      if (iAmHosting || publishedCode || currentRoomCode) syncMyActiveRoomState();
+    }, 2500);
   })();
   /* === الميزة الجديدة: خانة المفضلة + البيع المتعدد للبطاقات === */
   (function initFavoritesAndBulkSell() {
@@ -9849,7 +10493,11 @@ function classifyStrictRarity(ch) {
         }
         return;
       }
-      await database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
+      if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
+      setTimeout(() => {
+        database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      }, 3500);
     };
 
     function closeMandatoryChallengePopup() {
@@ -9901,16 +10549,7 @@ function classifyStrictRarity(ch) {
       document.body.appendChild(overlay);
       if (typeof playSfx === "function") playSfx("summon");
 
-      overlay.querySelector("#btnMandAccept").onclick = async () => {
-        closeMandatoryChallengePopup();
-        const database = getChDb();
-        if (database) await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
-        const inp = document.getElementById("inputRoomCode");
-        if (inp) inp.value = ch.roomCode;
-        switchMainTab("viewOnline");
-        switchOnlineSubTab("lobby");
-        joinOnlineRoom(ch.roomCode);
-      };
+      overlay.querySelector("#btnMandAccept").onclick = () => acceptIncomingChallenge(ch, getChDb());
 
       overlay.querySelector("#btnMandPay").onclick = async () => {
         closeMandatoryChallengePopup();
@@ -9948,6 +10587,7 @@ function classifyStrictRarity(ch) {
       const isAr = state.lang === "ar";
       if (!database || !navigator.onLine) return showToast(t("msg_offline"));
       if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
+      requestPhoneNotificationPermission(true);
 
       const onlineUids = new Set();
       try {
@@ -9964,11 +10604,7 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       let target = specificTarget;
-      if (target) {
-        if (!onlineUids.has(target.uid)) {
-          return showToast(isAr ? "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي." : "⚠️ Player is offline! Challenge card not used.");
-        }
-      } else {
+      if (!target) {
         const candidates = [];
         Object.entries(limitedRegistry).forEach(([cid, entry]) => {
           const ch = characterCatalog.get(Number(cid));
@@ -9985,6 +10621,7 @@ function classifyStrictRarity(ch) {
         }
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
+      const targetIsOnline = onlineUids.has(target.uid);
 
       if (characterCatalog.size < 6) await ensureRichCatalog();
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -10034,90 +10671,23 @@ function classifyStrictRarity(ch) {
       flushSaveNow();
       updateHud();
 
-      switchMainTab("viewOnline");
-      switchOnlineSubTab("lobby");
-      attachToRoom(roomCode, "p1");
-      showToast(`${t("ch_cards_sent")} (60s • #${roomCode})`);
-
-      let resolved = false;
-      const finishWatcher = async (shouldRefund, msg, removeChallengeNode = false) => {
-        if (resolved) return;
-        resolved = true;
-        clearInterval(watchInterval);
-        if (shouldRefund) {
-          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
-          flushSaveNow();
-          updateHud();
+      startOutgoingChallengeWatcher({
+        database,
+        roomCode,
+        targetUid: target.uid,
+        targetName: target.name,
+        challengeId,
+        kind: "challenge_card",
+        timeoutMs: 90000,
+        onDeclineOrCancel: async (reason) => {
+          if (reason !== "declined") {
+            state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+            flushSaveNow();
+            updateHud();
+          }
         }
-        if (removeChallengeNode) {
-          await database.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
-        }
-        await database.ref(`duels/${roomCode}`).remove().catch(() => {});
-        if (currentRoomCode === roomCode) leaveCurrentRoom(false);
-        if (msg) showToast(msg);
-      };
-
-      const watchInterval = setInterval(async () => {
-        if (resolved) return clearInterval(watchInterval);
-        try {
-          const [roomSnap, chSnap] = await Promise.all([
-            database.ref(`duels/${roomCode}`).get(),
-            database.ref(`challenges/${target.uid}/${challengeId}`).get()
-          ]);
-          const chVal = chSnap.exists() ? chSnap.val() : null;
-
-          if (chVal && chVal.status === "paid") {
-            await finishWatcher(false, isAr ? "💎 الخصم رفض التحدي ودفع الضريبة لحماية بطاقته." : "💎 Opponent paid the gem tax to protect their card.", true);
-            return;
-          }
-          if (chVal && chVal.status === "forfeited_timeout") {
-            await finishWatcher(false, isAr ? `🔥 خسر ${target.name} بطاقة ${target.charName} وعادت للمتجر!` : `🔥 ${target.name} forfeited ${target.charName} back to the shop!`, false);
-            return;
-          }
-
-          if (!roomSnap.exists()) {
-            await finishWatcher(true, isAr ? "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي." : "↩️ Challenge cancelled. Card refunded.", true);
-            return;
-          }
-
-          const roomVal = roomSnap.val();
-          if (roomVal.status && roomVal.status !== "waiting") {
-            resolved = true;
-            clearInterval(watchInterval);
-            return;
-          }
-
-          // عند مرور دقيقة كاملة بدون رد
-          if (chSrvNow() >= expiresAt) {
-            const stillOnline = await isTargetCurrentlyOnline(target.uid);
-            if (stillOnline) {
-              // الخصم مازال متصلاً وتجاهل التحدي -> يخسر البطاقة وتعود للمتجر
-              const ownerRef = database.ref(`limitedCards/${target.charId}/owners/${target.slot}`);
-              const owSnap = await ownerRef.get().catch(() => null);
-              if (owSnap && owSnap.exists() && owSnap.val()?.uid === target.uid) {
-                await ownerRef.remove().catch(() => {});
-              }
-              await database.ref(`challenges/${target.uid}/${challengeId}`).update({ status: "forfeited_timeout" }).catch(() => {});
-              await finishWatcher(
-                false,
-                isAr
-                  ? `🔥 انتهت الدقيقة والخصم متصل! خسر ${target.charName} وعادت للمتجر.`
-                  : `🔥 60s up while online! ${target.charName} returned to the shop.`,
-                false
-              );
-            } else {
-              // الخصم فصل الاتصال -> لا يخسر بطاقته وتُسترجع بطاقة التحدي للمهاجم
-              await finishWatcher(
-                true,
-                isAr
-                  ? "📡 انقطع اتصال الخصم — لم تُسحب بطاقته وتم استرجاع بطاقة التحدي لحسابك."
-                  : "📡 Opponent went offline — card untouched & your Challenge Card was refunded.",
-                true
-              );
-            }
-          }
-        } catch (_) {}
-      }, 3000);
+      });
+      showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
     };
 
     const chDb = getChDb();
@@ -10901,8 +11471,6 @@ function classifyStrictRarity(ch) {
     });
 
     upgradeCodexFooterControl();
-    setTimeout(() => runOneDeepStep(false), 3500);
-    setInterval(() => runOneDeepStep(false), 14000);
   })();
   /* === نظام دعوة الأصدقاء مقابل الجواهر (+200 💎 للطرفين) === */
   (function initFriendReferralSystem() {
@@ -11967,7 +12535,7 @@ function classifyStrictRarity(ch) {
       if (distractors.length < 3) return;
 
       img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
-      img.dataset.revealSrc = target.image;
+      img.dataset.revealSrc = resolveImgForOffline(target.image);
       img.alt = "?";
       img.src = "";
 
@@ -11985,21 +12553,51 @@ function classifyStrictRarity(ch) {
       });
 
       const mysteryFb = makeMysteryFallbackSvg(target.rarity);
-      let displaySrc = target.image;
+      let displaySrc = resolveImgForOffline(target.image);
       if (shadowMode === "silhouette") {
-        const silUrl = await generateTrueSilhouetteDataUrl(target.image, 4500);
+        let silUrl = await generateTrueSilhouetteDataUrl(target.image, 4500);
         if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        if (!silUrl) {
+          const alts = pickRandomDistinctChars(6, 500);
+          for (let k = 0; k < alts.length && !silUrl; k++) {
+            const alt = alts[k];
+            if (!alt || alt.id === target.id) continue;
+            const tryUrl = await generateTrueSilhouetteDataUrl(alt.image, 4500);
+            if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+            if (tryUrl) {
+              target = alt;
+              lastShadowCharId = Number(alt.id);
+              currentShadowAnswer = alt;
+              img.dataset.revealSrc = resolveImgForOffline(alt.image);
+              const altOpts = [alt, ...distractors.filter((d) => d.id !== alt.id).slice(0, 3)].sort(() => Math.random() - 0.5);
+              optBox.innerHTML = "";
+              altOpts.forEach((opt) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "opt-btn";
+                b.textContent = opt.name;
+                b.dataset.id = opt.id;
+                b.disabled = true;
+                b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
+                optBox.appendChild(b);
+              });
+              silUrl = tryUrl;
+            }
+          }
+        }
         if (silUrl) {
           displaySrc = silUrl;
           img.className = "shadow-img masked";
         } else {
           await preloadImageSafe(target.image, 4500);
           if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-          img.className = "shadow-img masked-fallback";
+          displaySrc = resolveImgForOffline(target.image);
+          img.className = "shadow-img zoomed";
         }
       } else {
         await preloadImageSafe(target.image, 4500);
         if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        displaySrc = resolveImgForOffline(target.image);
         img.className = "shadow-img zoomed";
       }
 
@@ -12012,7 +12610,7 @@ function classifyStrictRarity(ch) {
       startShadowTimer();
     };
 
-    // حماية ألغاز الصور أيضاً من كشف الاسم أوفلاين
+    // حماية ألغاز الصور أيضاً من كشف الاسم أوفلاين + القراءة من الكاش أوفلاين
     const prevRefreshTrivia = refreshTriviaView;
     refreshTriviaView = async function (runId = triviaRunId) {
       if (!currentTriviaAnswer || triviaMode !== "image") {
@@ -12029,11 +12627,12 @@ function classifyStrictRarity(ch) {
       mediaBox.innerHTML = `<div class="clue-card-box"><div class="clue-emblem">⏳</div></div>`;
       document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => { b.disabled = true; });
 
-      const loaded = await preloadImageSafe(target.image, navigator.onLine ? 4500 : 1000);
+      const loaded = await preloadImageSafe(target.image, navigator.onLine ? 4500 : 1200);
       if (runId !== triviaRunId) return;
 
+      const resolvedImg = resolveImgForOffline(target.image);
       promptEl.textContent = t("trivia_who");
-      mediaBox.innerHTML = `<img id="triviaImg" src="${loaded ? target.image : mysteryFb}" alt="?" decoding="async" onerror="this.onerror=null;this.src='${mysteryFb}'" />`;
+      mediaBox.innerHTML = `<img id="triviaImg" src="${loaded ? resolvedImg : mysteryFb}" alt="?" decoding="async" onerror="this.onerror=null;this.src='${mysteryFb}'" />`;
       document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => {
         if (!b.classList.contains("eliminated")) b.disabled = false;
       });
@@ -12344,13 +12943,12 @@ function classifyStrictRarity(ch) {
       const database = getRtDb();
       closeOptionalPopup();
       if (!database || !ch) return;
-      if (ch.kind === "challenge_card") {
-        await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
-        if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
-        showToast(ct("declineSafe"));
-        return;
-      }
-      await database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
+      if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
+      if (ch.kind === "challenge_card") showToast(ct("declineSafe"));
+      setTimeout(() => {
+        database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+      }, 3500);
     };
 
     function openOptionalChallengePopup(ch) {
@@ -12391,26 +12989,18 @@ function classifyStrictRarity(ch) {
       document.body.appendChild(overlay);
       if (typeof playSfx === "function") playSfx("summon");
 
-      overlay.querySelector("#btnOptChAccept").onclick = async () => {
-        closeOptionalPopup();
-        const database = getRtDb();
-        if (database) await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
-        const inp = document.getElementById("inputRoomCode");
-        if (inp) inp.value = ch.roomCode;
-        switchMainTab("viewOnline");
-        switchOnlineSubTab("lobby");
-        joinOnlineRoom(ch.roomCode);
-      };
+      overlay.querySelector("#btnOptChAccept").onclick = () => acceptIncomingChallenge(ch, getRtDb());
 
       overlay.querySelector("#btnOptChDecline").onclick = () => handleChallengeDecline(ch);
     }
 
-    // إرسال التحدي الاختياري مع استرجاع بطاقة التحدي تلقائياً عند الرفض أو انتهاء الانتظار
+    // إرسال التحدي الاختياري دون إدخال المتحدي للمباراة قبل القبول، مع استرجاع البطاقة تلقائياً
     sendChallengeCardAttack = async function (rarity, specificTarget = null) {
       ensureShardsState();
       const database = getRtDb();
       if (!database || !navigator.onLine) return showToast(t("msg_offline"));
       if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
+      requestPhoneNotificationPermission(true);
 
       const onlineUids = new Set();
       try {
@@ -12425,11 +13015,7 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       let target = specificTarget;
-      if (target) {
-        if (!onlineUids.has(target.uid)) {
-          return showToast(ct("playerOffline"));
-        }
-      } else {
+      if (!target) {
         const candidates = [];
         Object.entries(limitedRegistry).forEach(([cid, entry]) => {
           const ch = characterCatalog.get(Number(cid));
@@ -12445,6 +13031,7 @@ function classifyStrictRarity(ch) {
         }
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
+      const targetIsOnline = onlineUids.has(target.uid);
 
       if (characterCatalog.size < 6) await ensureRichCatalog();
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -12470,44 +13057,21 @@ function classifyStrictRarity(ch) {
       state.challengeCards[rarity] = Math.max(0, state.challengeCards[rarity] - 1);
       pushInboxLog(`⚔️ ${target.charName} (${rarity}) → ${target.name}`);
       flushSaveNow(); updateHud();
-      switchMainTab("viewOnline"); switchOnlineSubTab("lobby"); attachToRoom(roomCode, "p1");
-      showToast(`${t("ch_cards_sent")} (#${roomCode})`);
 
-      let done = false;
-      const refundAndClean = async (msg) => {
-        if (done) return;
-        done = true;
-        clearInterval(timer);
-        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
-        flushSaveNow(); updateHud();
-        await database.ref(`challenges/${target.uid}/${challengeId}`).remove().catch(() => {});
-        await database.ref(`duels/${roomCode}`).remove().catch(() => {});
-        if (currentRoomCode === roomCode) leaveCurrentRoom(false);
-        if (msg) showToast(msg);
-      };
-
-      const timer = setInterval(async () => {
-        if (done) return clearInterval(timer);
-        try {
-          const [rSnap, cSnap] = await Promise.all([
-            database.ref(`duels/${roomCode}`).get(),
-            database.ref(`challenges/${target.uid}/${challengeId}`).get()
-          ]);
-          const cVal = cSnap.exists() ? cSnap.val() : null;
-          if (cVal && cVal.status === "declined") {
-            return refundAndClean(ct("oppDeclined"));
-          }
-          if (!rSnap.exists()) {
-            return refundAndClean(ct("chCancelled"));
-          }
-          if (rSnap.val()?.status && rSnap.val().status !== "waiting") {
-            done = true; clearInterval(timer); return;
-          }
-          if (chNow() >= expiresAt) {
-            return refundAndClean(ct("chTimeout"));
-          }
-        } catch (_) {}
-      }, 3000);
+      startOutgoingChallengeWatcher({
+        database,
+        roomCode,
+        targetUid: target.uid,
+        targetName: target.name,
+        challengeId,
+        kind: "challenge_card",
+        timeoutMs: 90000,
+        onDeclineOrCancel: async () => {
+          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+          flushSaveNow(); updateHud();
+        }
+      });
+      showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
     };
 
     // تحديث جائزة المدافع عند الفوز في نزال بطاقة التحدي إلى +1000 جوهرة وحماية النسخ الإضافية
@@ -12573,34 +13137,19 @@ function classifyStrictRarity(ch) {
             <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
             <button class="danger-btn-sm btn-reject-ch">${t("btn_reject")}</button>
           </div>`;
-        div.querySelector(".btn-accept-ch").addEventListener("click", async () => {
-          const database = getRtDb();
-          if (database) await database.ref(`challenges/${state.uid}/${ch.id}/status`).set("accepted").catch(() => {});
-          const inp = document.getElementById("inputRoomCode");
-          if (inp) inp.value = ch.roomCode;
-          switchOnlineSubTab("lobby");
-          joinOnlineRoom(ch.roomCode);
-        });
+        div.querySelector(".btn-accept-ch").addEventListener("click", () => acceptIncomingChallenge(ch, getRtDb()));
         div.querySelector(".btn-reject-ch").addEventListener("click", () => handleChallengeDecline(ch));
         box.appendChild(div);
       });
     };
 
-    // استبدال مستمع التحديات الإجباري القديم بالمستمع الاختياري الجديد
+    // استبدال مستمع التحديات الإجباري بمستمع اختياري يفعّل إشعارات الهاتف والتحديات المعلقة عند الاتصال
     const rt = getRtDb();
     if (rt) {
       rt.ref(".info/serverTimeOffset").on("value", (s) => { chOffset = Number(s.val() || 0); });
       rt.ref(`challenges/${state.uid}`).off("value");
       rt.ref(`challenges/${state.uid}`).on("value", (snap) => {
-        const pending = Object.values(snap.val() || {}).filter((c) => c && c.status === "pending");
-        incomingChallengesCache = pending;
-        const badge = document.getElementById("incomingBadge");
-        const dot = document.getElementById("navOnlineDot");
-        if (badge) { badge.textContent = pending.length; badge.classList.toggle("hidden", pending.length === 0); }
-        if (dot) dot.classList.toggle("hidden", pending.length === 0);
-        renderIncomingChallenges(pending);
-        if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
-
+        const pending = processIncomingChallengesList(snap.val());
         const optCh = pending.find((c) => c.kind === "challenge_card");
         if (optCh) openOptionalChallengePopup(optCh);
         else closeOptionalPopup();
@@ -12974,8 +13523,6 @@ function classifyStrictRarity(ch) {
     characterCatalog.forEach((c) => { if (c) c.rarity = classifyStrictRarity(c); });
     cachedRarityPools = null;
     injectMegaCodexBtn();
-    setTimeout(() => fetchMegaMissingBatch(false), 3500);
-    setInterval(() => fetchMegaMissingBatch(false), 11000);
   })();
   /* === التحديث 7 (الجزء 3): بيع البطاقات بالجواهر للمتجر + سوق اللاعبين الحر (Player Market) === */
   (function initGemSellingAndPlayerMarket() {
@@ -13567,14 +14114,14 @@ function classifyStrictRarity(ch) {
     };
     setTimeout(applyShopSubTabs, 800);
 
-    // 5) ميزة إضافية للألبومات: الضغط على أي ألبوم يعرض جميع الشخصيات المميزة في هذا الأنمي بصور واضحة وكبيرة
-    const prevHubAlbums = renderHubAlbums;
-    renderHubAlbums = function (body, redraw) {
-      prevHubAlbums.apply(this, arguments);
-      if (!body) return;
-      body.querySelectorAll(".mpro-card").forEach((cardEl) => {
+    // 5) ميزة إضافية للألبومات: الضغط على أي ألبوم يعرض جميع الشخصيات المميزة، والضغط على أي شخصية يفتح ملفها الكامل
+    function attachAlbumCardClicks(container) {
+      if (!container) return;
+      container.querySelectorAll(".mpro-card").forEach((cardEl) => {
+        if (cardEl.dataset.albumClickBound === "1") return;
         const claimBtn = cardEl.querySelector("[data-alclaim]");
         if (!claimBtn) return;
+        cardEl.dataset.albumClickBound = "1";
         const animeName = decodeURIComponent(claimBtn.dataset.alclaim);
         cardEl.style.cursor = "pointer";
         cardEl.addEventListener("click", (ev) => {
@@ -13593,14 +14140,14 @@ function classifyStrictRarity(ch) {
               </div>
               <div class="mpro-scroll">
                 <div class="album-char-grid">
-                  ${chars.map((c) => {
+                  ${chars.map((c, idx) => {
                     const has = ownedIds.has(Number(c.id)) || ownedNames.has(String(c.name || "").trim().toLowerCase());
                     const rColor = RARITY_COLORS[c.rarity] || "#64748b";
                     const fb = makeFallbackSvg(c.name, c.rarity);
                     return `
-                      <div class="album-char-card${has ? " owned" : ""}">
+                      <div class="album-char-card${has ? " owned" : ""}" data-alchar-idx="${idx}" style="cursor:pointer;">
                         <div class="album-char-thumb">
-                          <img src="${c.image}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+                          <img src="${c.image}" data-orig-src="${c.rawImage || c.image}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
                           <span class="album-char-badge" style="border-color:${rColor};color:${rColor};">${c.rarity || "N"}</span>
                           <span class="album-char-state">${has ? "✅" : "🔒"}</span>
                         </div>
@@ -13613,8 +14160,26 @@ function classifyStrictRarity(ch) {
           document.body.appendChild(pop);
           pop.querySelector("#btnCloseAlPrev").onclick = () => pop.remove();
           pop.onclick = (e) => { if (e.target === pop) pop.remove(); };
+          pop.querySelectorAll("[data-alchar-idx]").forEach((tile) => {
+            tile.addEventListener("click", () => {
+              const entry = chars[Number(tile.dataset.alcharIdx)];
+              if (!entry) return;
+              const isOwned = ownedIds.has(Number(entry.id)) || ownedNames.has(String(entry.name || "").trim().toLowerCase());
+              const ownedMatch = isOwned
+                ? state.inventory.find((x) => Number(x.charId || x.id) === Number(entry.id) || String(x.name || "").trim().toLowerCase() === String(entry.name || "").trim().toLowerCase())
+                : null;
+              openCardDossierModal(ownedMatch || entry.rawChar || characterCatalog.get(Number(entry.id)) || entry, Boolean(ownedMatch));
+            });
+          });
         });
       });
+    }
+    window._monarchAttachAlbumCardClicks = attachAlbumCardClicks;
+
+    const prevHubAlbums = renderHubAlbums;
+    renderHubAlbums = function (body, redraw) {
+      prevHubAlbums.apply(this, arguments);
+      attachAlbumCardClicks(body);
     };
 
     // 6) تشغيل مستمعي سوق اللاعبين + استلام أرباح الجواهر تلقائياً
@@ -14580,8 +15145,7 @@ function classifyStrictRarity(ch) {
     };
 
     updateDarkBtn();
-    setTimeout(() => ensureZenoFromDragonBallSuper(), 2200);
-    setInterval(() => runInfiniteLegendsHunt(false), 20000);
+    setTimeout(() => ensureZenoFromDragonBallSuper(), 2500);
   })();
   /* === الإصلاح 9: تأمين الحسابات السحابية + منع مسح المخزون + استرجاع النوادر من السيرفر === */
   (function initAccountSecurityAndRecoveryPatch() {
@@ -15125,6 +15689,7 @@ function classifyStrictRarity(ch) {
     if (auth && typeof auth.onAuthStateChanged === "function") {
       auth.onAuthStateChanged(async (user) => {
         setTimeout(upgradeSecureAuthUi, 250);
+        if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
         if (!user || !navigator.onLine) return;
 
         // إذا كان المخزون المحلي فارغاً بينما الحساب السحابي فيه بطاقات -> استرجاع تلقائي فوري!
@@ -15273,8 +15838,65 @@ function classifyStrictRarity(ch) {
       { anime: /to be hero/i, rarity: "SSR", exact: ["nice", "lin ling", "e soul", "lucky cyan", "ghostblade", "the johnnies", "little johnny", "loli", "ahu"], strictAnime: true },
       { anime: /vagabond/i, rarity: "SP", exact: ["musashi miyamoto", "miyamoto musashi"] },
       { anime: /vagabond/i, rarity: "UR", exact: ["kojirou sasaki", "kojiro sasaki", "sasaki kojirou", "sasaki kojiro"] },
-      { anime: /vagabond/i, rarity: "SSR", exact: ["inshun hozoin", "hozoin inshun", "seijuro yoshioka", "yoshioka seijuro", "ito ittosai", "ittosai ito"] }
+      { anime: /vagabond/i, rarity: "SSR", exact: ["inshun hozoin", "hozoin inshun", "seijuro yoshioka", "yoshioka seijuro", "ito ittosai", "ittosai ito"] },
+
+      // ==================== MANHWA LEGENDS (الكورية) ====================
+      { anime: /omniscient reader|jeonjijeok dokja/i, rarity: "SP", exact: ["dokja kim", "kim dokja", "junghyeok yu", "yoo joonghyuk", "joonghyuk yoo"] },
+      { anime: /omniscient reader|jeonjijeok dokja/i, rarity: "UR", exact: ["suyeong han", "han sooyoung", "sooyoung han", "uriel", "secretive plotter", "bihyung", "persephone", "hades"] },
+      { anime: /omniscient reader|jeonjijeok dokja/i, rarity: "SSR", exact: ["heewon jung", "jung heewon", "hyeonseong lee", "lee hyunsung", "sangah yu", "yoo sangah", "jihye lee", "gilyoung lee", "yoosung shin"] },
+      { anime: /solo leveling|ore dake/i, rarity: "SP", exact: ["sung jin woo", "jin woo sung", "jin u seong", "antares", "ashborn"] },
+      { anime: /solo leveling|ore dake/i, rarity: "UR", exact: ["bellion", "kamish", "baran", "rakan", "sillad", "legia", "tarnak", "queresha", "yogumunt", "thomas andre", "liu zhigang", "christopher reed", "igris", "beru", "suho sung", "sung suho"] },
+      { anime: /solo leveling|ore dake/i, rarity: "SSR", exact: ["cha hae in", "hae in cha", "go gun hee", "gun hee go", "hwang dongsoo", "goto ryuji", "tusk", "tank", "iron", "kaisel", "greed"] },
+      { anime: /god of high school/i, rarity: "SP", exact: ["mori jin", "jin mori", "daewi han", "han daewi", "mira yu", "yu mira", "mujin park", "mubong park", "satan 666", "jade emperor", "okhwang"] },
+      { anime: /god of high school/i, rarity: "UR", exact: ["ilpyo park", "park ilpyo", "taejin jin", "jin taejin", "ardun", "odin", "zeus", "taek jegal"] },
+      { anime: /noblesse/i, rarity: "SP", exact: ["cadis etrama di raizel", "raizel", "frankenstein", "muzak"] },
+      { anime: /noblesse/i, rarity: "UR", exact: ["seira j loyard", "raskreia", "regis k landegre", "crombel", "m 21"] },
+      { anime: /beginning after the end/i, rarity: "SP", exact: ["arthur leywin", "grey", "kezess indrath", "agrona vritra"] },
+      { anime: /beginning after the end/i, rarity: "UR", exact: ["sylvie", "regis", "tessia eralith", "caera denoix", "virion eralith", "aldir", "cadell", "scythe"] },
+      { anime: /eleceed/i, rarity: "SP", exact: ["kayden break", "kayden", "kartein", "pluton", "jiwoo seo", "seo jiwoo", "andrei", "schnauder", "sufri", "veramonte"] },
+      { anime: /eleceed/i, rarity: "UR", exact: ["jinyoung yoo", "jisuk yoo", "subin lee", "wooin", "curtain", "gestella"] },
+      { anime: /northern blade/i, rarity: "SP", exact: ["mu won jin", "jin mu won", "moyong yul cheon", "dam soo cheon"] },
+      { anime: /northern blade/i, rarity: "UR", exact: ["ha seol", "eun ha seol", "tang mi ryeo", "yeo ryeong", "yeon cheon hwa"] },
+      { anime: /lookism/i, rarity: "SP", exact: ["hyung seok park", "daniel park", "jong gun park", "gun park", "jun goo kim", "goo kim", "james lee", "dg", "gitae kim", "gapryong kim"] },
+      { anime: /lookism/i, rarity: "UR", exact: ["tom lee", "jinyoung park", "elite", "charles choi", "yohan seong", "johan seong", "elijah jang", "eli jang", "jake kim", "ki myeong kim", "sinu han", "ui daniel"] },
+      { anime: /nano machine/i, rarity: "SP", exact: ["yeo woon cheon", "cheon yeo woon", "chun ma"] },
+      { anime: /nano machine/i, rarity: "UR", exact: ["mun gyu", "marakim", "hu bong"] },
+      { anime: /blossoming blade|mount hua/i, rarity: "SP", exact: ["chung myung", "cheong myeong"] },
+      { anime: /blossoming blade|mount hua/i, rarity: "UR", exact: ["baek cheon", "yu iseol", "yoon jong", "jo geol", "tang bo"] },
+      { anime: /sss-class/i, rarity: "SP", exact: ["gongja kim", "kim gongja", "bae hu ryung"] },
+      { anime: /sss-class/i, rarity: "UR", exact: ["raviel ivansia", "black dragon witch"] },
+      { anime: /trash of the count|lout of count/i, rarity: "SP", exact: ["cale henituse", "raon miru", "choi han"] },
+      { anime: /overgeared/i, rarity: "SP", exact: ["greed", "youngwoo shin", "braham ebur"] },
+
+      // ==================== CLASSIC & MODERN ANIME LEGENDS ====================
+      { anime: /frieren/i, rarity: "SP", exact: ["frieren", "serie", "flamme", "demon king"] },
+      { anime: /frieren/i, rarity: "UR", exact: ["himmel", "eisen", "heiter", "fern", "stark", "macht", "aura", "qual"] },
+      { anime: /blue lock/i, rarity: "SP", exact: ["yoichi isagi", "isagi yoichi", "michael kaiser", "noel noa", "julian loki"] },
+      { anime: /blue lock/i, rarity: "UR", exact: ["rin itoshi", "sae itoshi", "seishiro nagi", "shoei baro", "meguru bachira", "hyoma chigiri", "ryusei shidou", "oliver aiku"] },
+      { anime: /sakamoto days/i, rarity: "SP", exact: ["taro sakamoto", "sakamoto taro", "takamura", "nagumo", "kei uzuki", "x", "slur"] },
+      { anime: /sakamoto days/i, rarity: "UR", exact: ["shin asakura", "shishiba", "osaragi", "hyo", "kanaguri", "kindaka"] },
+      { anime: /kaiju/i, rarity: "SP", exact: ["kafka hibino", "kaiju no 8", "kaiju no 9"] },
+      { anime: /kaiju/i, rarity: "UR", exact: ["gen narumi", "mina ashiro", "soshiro hoshina", "kikoru shinomiya", "isao shinomiya"] },
+      { anime: /vinland saga/i, rarity: "SP", exact: ["thorfinn", "thors", "askeladd", "thorkell", "canute"] },
+      { anime: /kingdom/i, rarity: "SP", exact: ["shin", "li xin", "ou ki", "wang qi", "ri boku", "li mu", "ei sei", "ying zheng", "kan ki", "huan yi", "ou sen", "wang jian"] },
+      { anime: /monster/i, rarity: "SP", exact: ["johan liebert", "kenzo tenma", "heinrich lunge"] },
+      { anime: /code geass/i, rarity: "SP", exact: ["lelouch lamperouge", "lelouch vi britannia", "c c", "suzaku kururugi"] },
+      { anime: /hellsing/i, rarity: "SP", exact: ["alucard", "alexander anderson", "integra hellsing", "walter c dornez"] },
+      { anime: /mob psycho/i, rarity: "SP", exact: ["shigeo kageyama", "mob", "arataka reigen", "dimple"] },
+      { anime: /gurren lagann/i, rarity: "SP", exact: ["simon", "kamina", "anti spiral"] },
+      { anime: /evangelion/i, rarity: "SP", exact: ["shinji ikari", "rei ayanami", "asuka langley", "kaworu nagisa", "gendo ikari"] },
+      { anime: /fullmetal alchemist/i, rarity: "SP", exact: ["edward elric", "alphonse elric", "roy mustang", "king bradley", "father", "van hohenheim"] },
+      { anime: /hunter.*hunter/i, rarity: "SP", exact: ["meruem", "isaac netero", "netero", "gon freecss", "killua zoldyck", "hisoka morow", "chrollo lucilfer", "ging freecss"] },
+      { anime: /overlord/i, rarity: "SP", exact: ["ainz ooal gown", "momonga", "albedo", "shalltear bloodfallen", "touch me", "rubedo"] },
+      { anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "SP", exact: ["cid kagenou", "shadow", "alpha", "aurora"] },
+      { anime: /shingeki|attack on titan/i, rarity: "SP", exact: ["eren yeager", "levi ackerman", "mikasa ackerman", "zeke yeager", "ymir fritz"] }
     ];
+
+    WORLD_RULES_V9.forEach((rule) => {
+      if (Array.isArray(rule.exact)) {
+        rule.exact = Array.from(new Set(rule.exact.map(normV9).filter(Boolean)));
+      }
+    });
 
     function collectCandidateNames(ch) {
       const out = [];
@@ -15335,7 +15957,7 @@ function classifyStrictRarity(ch) {
 
     window._monarchMatchWorldRuleV9 = matchWorldRuleV9;
   })();
-  /* === التحديث 9 (الجزء 2): محرّك جلب أساطير العالم (أنمي + مانغا) + جلب إيمو والغوروسي + بحث عالمي فوري === */
+  /* === التحديث 9 (الجزء 2): محرّك جلب أساطير العالم (أنمي + مانغا + مانهوا) === */
   (function initWorldLegendsFetcherV9() {
     const EXTRA_KEY = "monarch_extra_legends_v1";
     const META_V9_KEY = "monarch_world_engine_v9";
@@ -15345,7 +15967,7 @@ function classifyStrictRarity(ch) {
     let cooldownUntil = 0;
     let sessionAdded = 0;
 
-    // 1) ضربات مباشرة للشخصيات الأسطورية الأهم (بالاسم الإنجليزي + الياباني) لضمان ظهورها فوراً
+    // 1) ضربات مباشرة للشخصيات الأسطورية الأهم (أنمي + مانهوا + مانغا)
     const PRIORITY_STRIKES = [
       { q: "イム", animeRe: /one piece/i },
       { q: "Imu", animeRe: /one piece/i },
@@ -15370,10 +15992,22 @@ function classifyStrictRarity(ch) {
       { q: "Antares", animeRe: /solo leveling|ore dake/i },
       { q: "Veldanava", animeRe: /slime/i },
       { q: "Darkness Devil", animeRe: /chainsaw/i },
-      { q: "霊王", animeRe: /bleach/i }
+      { q: "霊王", animeRe: /bleach/i },
+      { q: "Kim Dokja", animeRe: /omniscient reader/i },
+      { q: "Yoo Joonghyuk", animeRe: /omniscient reader/i },
+      { q: "Arthur Leywin", animeRe: /beginning after the end/i },
+      { q: "Kayden Break", animeRe: /eleceed/i },
+      { q: "Chung Myung", animeRe: /blossoming blade|mount hua/i },
+      { q: "Cheon Yeo-Woon", animeRe: /nano machine/i },
+      { q: "Jin Mu-Won", animeRe: /northern blade/i },
+      { q: "Jin Mori", animeRe: /god of high school/i },
+      { q: "Cadis Etrama Di Raizel", animeRe: /noblesse/i },
+      { q: "Gun Park", animeRe: /lookism/i },
+      { q: "Frieren", animeRe: /frieren/i },
+      { q: "Yoichi Isagi", animeRe: /blue lock/i }
     ];
 
-    // 2) قائمة أعظم أعمال الأنمي والمانغا والمانهوا (يجلب الشخصيات من داخل كل عمل صفحة بصفحة)
+    // 2) قائمة أعظم أعمال الأنمي والمانغا والمانهوا الكورية
     const FRANCHISE_QUEUE = [
       { search: "ONE PIECE", type: "MANGA", maxPages: 12 },
       { search: "Dragon Ball Super", type: "MANGA", maxPages: 5 },
@@ -15383,23 +16017,43 @@ function classifyStrictRarity(ch) {
       { search: "Black Clover", type: "MANGA", maxPages: 6 },
       { search: "Bleach", type: "MANGA", maxPages: 6 },
       { search: "Jujutsu Kaisen", type: "MANGA", maxPages: 5 },
-      { search: "Ore dake Level Up na Ken", type: "MANGA", maxPages: 4 },
+      { search: "Ore dake Level Up na Ken", type: "MANGA", maxPages: 5 },
+      { search: "Omniscient Reader", type: "MANGA", maxPages: 5 },
+      { search: "The Beginning After the End", type: "MANGA", maxPages: 4 },
+      { search: "Kami no Tou", type: "MANGA", maxPages: 5 },
+      { search: "The God of High School", type: "MANGA", maxPages: 4 },
+      { search: "Noblesse", type: "MANGA", maxPages: 4 },
+      { search: "Eleceed", type: "MANGA", maxPages: 4 },
+      { search: "Legend of the Northern Blade", type: "MANGA", maxPages: 4 },
+      { search: "Lookism", type: "MANGA", maxPages: 4 },
+      { search: "Nano Machine", type: "MANGA", maxPages: 4 },
+      { search: "Return of the Blossoming Blade", type: "MANGA", maxPages: 4 },
+      { search: "SSS-Class Revival Hunter", type: "MANGA", maxPages: 3 },
+      { search: "Trash of the Count's Family", type: "MANGA", maxPages: 3 },
+      { search: "Overgeared", type: "MANGA", maxPages: 3 },
       { search: "Tensei shitara Slime Datta Ken", type: "MANGA", maxPages: 5 },
       { search: "One-Punch Man", type: "MANGA", maxPages: 5 },
       { search: "Chainsaw Man", type: "MANGA", maxPages: 4 },
       { search: "Hunter x Hunter", type: "MANGA", maxPages: 5 },
       { search: "Kimetsu no Yaiba", type: "MANGA", maxPages: 4 },
+      { search: "Sousou no Frieren", type: "MANGA", maxPages: 4 },
+      { search: "Blue Lock", type: "MANGA", maxPages: 4 },
       { search: "Shuumatsu no Valkyrie", type: "MANGA", maxPages: 4 },
       { search: "Nanatsu no Taizai", type: "MANGA", maxPages: 4 },
       { search: "Berserk", type: "MANGA", maxPages: 4 },
-      { search: "Kami no Tou", type: "MANGA", maxPages: 5 },
-      { search: "Omniscient Reader", type: "MANGA", maxPages: 4 },
       { search: "Fairy Tail", type: "MANGA", maxPages: 5 },
       { search: "Enen no Shouboutai", type: "MANGA", maxPages: 4 },
       { search: "Re:Zero", type: "ANIME", maxPages: 4 },
       { search: "Overlord", type: "ANIME", maxPages: 4 },
+      { search: "Kage no Jitsuryokusha ni Naritakute!", type: "ANIME", maxPages: 3 },
       { search: "Mushoku Tensei", type: "ANIME", maxPages: 4 },
+      { search: "Vinland Saga", type: "MANGA", maxPages: 4 },
       { search: "Kingdom", type: "MANGA", maxPages: 4 },
+      { search: "Monster", type: "MANGA", maxPages: 3 },
+      { search: "Code Geass: Hangyaku no Lelouch", type: "ANIME", maxPages: 3 },
+      { search: "Hellsing", type: "MANGA", maxPages: 3 },
+      { search: "Mob Psycho 100", type: "ANIME", maxPages: 3 },
+      { search: "Fullmetal Alchemist", type: "MANGA", maxPages: 4 },
       { search: "Baki", type: "MANGA", maxPages: 4 },
       { search: "Boku no Hero Academia", type: "MANGA", maxPages: 5 },
       { search: "Fate/Grand Order", type: "ANIME", maxPages: 4 },
@@ -15436,11 +16090,12 @@ function classifyStrictRarity(ch) {
       try { existing = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch (_) {}
       const map = new Map((Array.isArray(existing) ? existing : []).map((x) => [Number(x.id), x]));
       foundArr.forEach((c) => {
-        map.set(Number(c.id), { ...c, bioEn: String(c.bioEn || "").slice(0, 180) });
+        map.set(Number(c.id), { ...c, image: upgradeImageUrl(c.image), bioEn: String(c.bioEn || "").slice(0, 420) });
       });
       try { localStorage.setItem(EXTRA_KEY, JSON.stringify(Array.from(map.values()))); } catch (_) {}
       cachedRarityPools = null;
       saveCharCache();
+      scheduleAlbumsAutoRefresh();
       sessionAdded += foundArr.length;
       const cntEl = document.getElementById("settingsCatalogCount");
       if (cntEl) cntEl.textContent = String(characterCatalog.size);
@@ -15466,7 +16121,7 @@ function classifyStrictRarity(ch) {
 
     function acceptCharNodeV9(nd, animeTitle, genres, outArr, acceptAnyRare = true) {
       if (!nd?.id || !nd?.name?.full) return false;
-      const img = nd.image?.large || "";
+      const img = upgradeImageUrl(nd.image?.large || "");
       if (!img || img.includes("default.jpg")) return false;
 
       const obj = {
@@ -15478,21 +16133,26 @@ function classifyStrictRarity(ch) {
         image: img,
         favorites: Number(nd.favourites || 0),
         genres: Array.isArray(genres) ? genres : ["Action"],
-        bioEn: cleanDescription(nd.description).slice(0, 180) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
+        bioEn: cleanDescription(nd.description).slice(0, 420) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
       };
       obj.rarity = classifyStrictRarity(obj);
       if (acceptAnyRare && !RARE_TIERS.has(obj.rarity)) return false;
 
       const prev = characterCatalog.get(obj.id);
       if (prev) {
+        let changed = false;
         if ((RANK_POWER[obj.rarity] || 0) > (RANK_POWER[prev.rarity] || 0)) {
           prev.rarity = obj.rarity;
           prev.altNames = obj.altNames;
           prev.nativeName = obj.nativeName || prev.nativeName;
-          outArr.push(prev);
-          return true;
+          changed = true;
         }
-        return false;
+        if (obj.bioEn.length > (prev.bioEn || "").length && !/from Anime\./i.test(obj.bioEn)) {
+          prev.bioEn = obj.bioEn;
+          changed = true;
+        }
+        if (changed) outArr.push(prev);
+        return changed;
       }
 
       characterCatalog.set(obj.id, obj);
@@ -15506,24 +16166,24 @@ function classifyStrictRarity(ch) {
         found: (n, p) => `🌑 +${n} أساطير (${p})`,
         scanned: (s) => `🌑 تم مسح ${s} — اضغط مجدداً للاستمرار`,
         retry: "⚠️ أعد المحاولة بعد لحظات",
-        btnBusy: "⏳ جاري مسح الأنمي والمانغا...",
-        btnIdle: "🌑 استدعاء أساطير العالم (أنمي + مانغا)"
+        btnBusy: "⏳ جاري مسح الأنمي والمانهوا...",
+        btnIdle: "🌑 استدعاء أساطير الأنمي والمانهوا"
       },
       en: {
         needNet: "📡 Internet required to fetch new legends",
         found: (n, p) => `🌑 +${n} Legends (${p})`,
         scanned: (s) => `🌑 Scanned ${s} — tap again`,
         retry: "⚠️ Please try again shortly",
-        btnBusy: "⏳ Scanning Anime & Manga...",
-        btnIdle: "🌑 Summon World Legends (Anime + Manga)"
+        btnBusy: "⏳ Scanning Anime & Manhwa...",
+        btnIdle: "🌑 Summon Anime & Manhwa Legends"
       },
       fr: {
         needNet: "📡 Connexion Internet requise pour charger des légendes",
         found: (n, p) => `🌑 +${n} Légendes (${p})`,
         scanned: (s) => `🌑 ${s} analysé — appuyez encore`,
         retry: "⚠️ Réessayez dans un instant",
-        btnBusy: "⏳ Analyse Anime & Manga...",
-        btnIdle: "🌑 Invoquer les Légendes du Monde (Anime + Manga)"
+        btnBusy: "⏳ Analyse Anime & Manhwa...",
+        btnIdle: "🌑 Invoquer Légendes Anime & Manhwa"
       },
       ja: {
         needNet: "📡 新しいレジェンドの取得には通信が必要です",
@@ -15559,11 +16219,10 @@ function classifyStrictRarity(ch) {
         const found = [];
         let stageNote = "";
 
-        // المرحلة 0: جلب الشخصيات الأسطورية المستعصية (إيمو، الغوروسي، زينو، مورو، شيباي، لوسيفيرو...)
         if (meta.strikeIdx < PRIORITY_STRIKES.length) {
           const batch = PRIORITY_STRIKES.slice(meta.strikeIdx, meta.strikeIdx + 4);
           const varDefs = batch.map((_, i) => `$q${i}: String`).join(", ");
-          const fields = `id name { full native alternative } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 8) { nodes { title { english romaji } genres } }`;
+          const fields = `id name { full native alternative } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 8) { nodes { type format episodes chapters title { english romaji } genres } }`;
           const aliases = batch.map((_, i) => `p${i}: Page(page: 1, perPage: 15) { characters(search: $q${i}) { ${fields} } }`).join("\n");
           const vars = {};
           batch.forEach((b, i) => { vars[`q${i}`] = b.q; });
@@ -15582,7 +16241,6 @@ function classifyStrictRarity(ch) {
           meta.strikeIdx += batch.length;
           stageNote = batch.map((b) => b.q).join(" / ");
         }
-        // المرحلة 1: مسح عميق لصفحات المانغا والأنمي لأعظم 32 عملاً (صفحة بصفحة)
         else if (meta.fIdx < FRANCHISE_QUEUE.length) {
           const item = FRANCHISE_QUEUE[meta.fIdx];
           const q = `
@@ -15612,7 +16270,6 @@ function classifyStrictRarity(ch) {
             meta.fPage = 1;
           }
         }
-        // المرحلة 2: المسح العالمي اللانهائي لكل مانغا وأنمي قتالي وفانتازي في العالم (∞)
         else {
           const isManga = meta.toggle % 2 === 0;
           const page = isManga ? meta.worldMangaPage : meta.worldAnimePage;
@@ -15694,7 +16351,6 @@ function classifyStrictRarity(ch) {
 
     window._monarchRefreshWorldCodexBtn = renderWorldBtnV9;
 
-    // ترقية خانة البحث في سجل النوادر لتجلب أي أسطورة من AniList (أنمي + مانغا + الأسماء البديلة) فوراً
     const searchEl = document.getElementById("codexSearch");
     if (searchEl && !searchEl.dataset.v9LiveSearch) {
       searchEl.dataset.v9LiveSearch = "1";
@@ -15711,7 +16367,7 @@ function classifyStrictRarity(ch) {
                 Page(page: 1, perPage: 15) {
                   characters(search: $s) {
                     id name { full native alternative } image { large } description(asHtml: false) favourites
-                    media(sort: POPULARITY_DESC, perPage: 5) { nodes { title { english romaji } genres } }
+                    media(sort: POPULARITY_DESC, perPage: 5) { nodes { type format episodes chapters title { english romaji } genres } }
                   }
                 }
               }
@@ -15721,10 +16377,9 @@ function classifyStrictRarity(ch) {
             const found = [];
             chars.forEach((nd) => {
               const medias = nd.media?.nodes || [];
-              const bestM = medias[0];
+              const bestM = pickPrimaryMediaNode(medias);
               const title = bestM?.title?.english || bestM?.title?.romaji || "Anime Legend";
               const genres = bestM?.genres || ["Action"];
-              // تجربة جميع الأعمال المرتبطة بالشخصية (أنمي + مانغا) لضمان مطابقة القاعدة الصحيحة
               let matchedTitle = title;
               let matchedGenres = genres;
               for (let k = 0; k < medias.length; k++) {
@@ -15755,10 +16410,9 @@ function classifyStrictRarity(ch) {
       renderWorldBtnV9();
     };
 
-    // تشغيل تلقائي هادئ لجلب إيمو والغوروسي وأساطير المانغا والأنمي فور فتح اللعبة
     renderWorldBtnV9();
-    setTimeout(() => runWorldLegendsStep(false), 2000);
-    setInterval(() => runWorldLegendsStep(false), 14000);
+    setTimeout(() => runWorldLegendsStep(false), 3000);
+    setInterval(() => runWorldLegendsStep(false), 42000);
   })();
   /* === الإصلاح 10: منع هبوط أساطير AniList (Romaji) إلى N + ترقية المخزون وحفظ altNames === */
   (function fixRomajiLegendsDowngradeV10() {
