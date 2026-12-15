@@ -83,9 +83,9 @@
       .clue-emblem { width: 64px; height: 64px; border-radius: 18px; background: rgba(245,197,66,0.14); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 2rem; }
       .clue-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
       .clue-tag { background: rgba(255,255,255,0.07); border: 1px solid rgba(245,197,66,0.35); color: var(--gold); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
-      .shadow-stage { position: relative; width: 210px; height: 240px; margin: 8px auto 12px; border-radius: 18px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: #0f172a; box-shadow: inset 0 0 24px rgba(2,6,23,0.45), 0 8px 24px rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; }
-      .shadow-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: filter 0.3s ease, transform 0.3s ease, opacity 0.2s ease; }
-      .shadow-img.masked { background: #0f172a; animation: none !important; object-fit: cover !important; object-position: top center !important; filter: none !important; }
+      .shadow-stage { position: relative; width: 210px; height: 240px; margin: 8px auto 12px; border-radius: 18px; overflow: hidden; border: 2px solid rgba(168,85,247,0.65); background: radial-gradient(circle at center, #334155 0%, #0f172a 78%); box-shadow: inset 0 0 24px rgba(2,6,23,0.45), 0 8px 24px rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; }
+      .shadow-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: filter 0.35s ease, transform 0.3s ease, opacity 0.2s ease; }
+      .shadow-img.masked { background: transparent; animation: none !important; object-fit: cover !important; object-position: top center !important; filter: grayscale(1) contrast(1.35) brightness(0.075) !important; -webkit-filter: grayscale(1) contrast(1.35) brightness(0.075) !important; pointer-events: none; user-select: none; }
       .shadow-img.zoomed { background-color: #0f172a; transform: scale(2.35); object-position: 50% 25%; }
       #outgoingChallengeBanner {
         position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
@@ -425,11 +425,30 @@ for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
   }
 }
 
-const ALLOWED_EXCEPTION_ANIME_RE = /death note|code geass|monster|classroom of the elite|youkoso jitsuryoku|dr\.?\s*stone|steins;?gate|tomodachi game|blue lock|hajime no ippo/i;
-const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|haruhi|dress-up|komi|bunny girl|seishun buta|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|apothecary diaries|kusuriya|spy x family|my dress-up|rent-a-girlfriend|kanojo, okarishimasu|quintessential quintuplets|gotoubun|nisekoi|chuunibyou|tamako|non non biyori|yuru camp|laided-back camp/i;
+const ALLOWED_EXCEPTION_ANIME_RE = /death note|code geass|monster|classroom of the elite|youkoso jitsuryoku|dr\.?\s*stone|steins;?gate|tomodachi game|blue lock|hajime no ippo|detective conan|meitantei conan|case closed|no guns life|vinland saga|kingdom|berserk|vagabond|hellsing|tokyo ghoul|bungou stray dogs|psycho-pass/i;
+const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|haruhi|dress-up|komi|bunny girl|seishun buta|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|apothecary diaries|kusuriya|spy x family|my dress-up|rent-a-girlfriend|kanojo, okarishimasu|quintessential quintuplets|gotoubun|nisekoi|chuunibyou|tamako|non non biyori|yuru camp|laid-back camp/i;
 const CORE_COMBAT_GENRES = ["Action", "Martial Arts", "Mecha"];
 const MAGIC_FANTASY_GENRES = ["Fantasy", "Supernatural", "Sci-Fi", "Adventure"];
-const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon|sorcerer|mage|guild|dungeon|boss|dragon)\b/i;
+const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon|sorcerer|mage|guild|dungeon|boss|dragon|detective|inspector|cyborg)\b/i;
+const MAJOR_ROLE_STORY_RE = /\b(main protagonist|protagonist|demon lord|supreme|emperor|empress|monarch|god of|pillar|hashira|hokage|kage|admiral|yonko|captain|commander|archmage|grandmaster|founder|sovereign|dragon king|s-rank|national level|upper moon|espada|akatsuki|sternritter|archbishop|four knights|ten commandments|seven deadly|king of)\b/i;
+const COMBAT_ROLE_STORY_RE = /\b(knight|paladin|wizard|sorcerer|hunter|assassin|swordsman|fighter|warrior|general|lieutenant|inspector|detective|officer|captain|cyborg|android|demon|angel|vampire|martial artist|hero|villain)\b/i;
+
+function isBlockedFranchiseChar(ch) {
+  if (!ch) return false;
+  const anime = String(ch.anime || "").toLowerCase();
+  const name = String(ch.name || "").toLowerCase();
+  const native = String(ch.nativeName || "");
+  if (/one[- ]?punch/.test(anime)) return false;
+  if (/\bsonic\b/i.test(anime) || /ソニック・ザ・ヘッジホッグ/.test(native)) return true;
+  if (/^(sonic the hedgehog|shadow the hedgehog|miles prower|miles "tails" prower|tails the fox|knuckles the echidna|amy rose|dr\.?\s*eggman|ivo robotnik|rouge the bat|cream the rabbit|metal sonic|silver the hedgehog|blaze the cat|big the cat|vector the crocodile|espio the chameleon)$/i.test(name.trim())) {
+    return true;
+  }
+  return false;
+}
+
+if (typeof globalThis !== "undefined") {
+  globalThis.__monarchIsBlockedFranchise = isBlockedFranchiseChar;
+}
 
 function matchLegendRule(name, anime) {
   const matchedRules = STRICT_LEGENDS_MAP.get(name);
@@ -446,7 +465,7 @@ function matchLegendRule(name, anime) {
 }
 
 function isAllowedAnimeCharacter(ch) {
-  if (!ch) return false;
+  if (!ch || isBlockedFranchiseChar(ch)) return false;
   const name = String(ch.name || "").trim().toLowerCase();
   const anime = String(ch.anime || "").trim().toLowerCase();
   if (matchLegendRule(name, anime)) return true;
@@ -479,39 +498,43 @@ function classifyStrictRarity(ch) {
   const legend = matchLegendRule(name, anime);
   if (legend) return legend.rarity;
 
+  const genres = Array.isArray(ch.genres) ? ch.genres : [];
+  const story = String(ch.bioEn || "").toLowerCase();
+  const isMajorRole = MAJOR_ROLE_STORY_RE.test(story);
+  const isCombatRole = COMBAT_ROLE_STORY_RE.test(story);
+
   if (ALLOWED_EXCEPTION_ANIME_RE.test(anime)) {
-    if (favs >= 10000) return "SSR";
-    if (favs >= 1000) return "SR";
-    if (favs >= 300) return "R";
-    if (favs >= 90) return "C";
+    if (favs >= 12000) return "UR";
+    if (favs >= 3500 || isMajorRole) return "SSR";
+    if (favs >= 500 || isCombatRole) return "SR";
+    if (favs >= 120) return "R";
+    if (favs >= 25) return "C";
     return "N";
   }
 
   if (NON_COMBAT_ANIME_RE.test(anime)) {
-    if (favs >= 15000) return "SR";
-    if (favs >= 3500) return "R";
-    if (favs >= 900) return "C";
+    if (favs >= 12000) return "SR";
+    if (favs >= 2500) return "R";
+    if (favs >= 500) return "C";
     return "N";
   }
 
-  const genres = Array.isArray(ch.genres) ? ch.genres : [];
-  const story = String(ch.bioEn || "").toLowerCase();
   const isCombat =
     genres.some((g) => CORE_COMBAT_GENRES.includes(g) || MAGIC_FANTASY_GENRES.includes(g)) ||
     COMBAT_STORY_RE.test(story);
 
   if (isCombat) {
-    if (favs >= 22000) return "UR";
-    if (favs >= 7500) return "SSR";
-    if (favs >= 700) return "SR";
-    if (favs >= 220) return "R";
-    if (favs >= 70) return "C";
+    if (favs >= 20000) return "UR";
+    if (favs >= 4500) return "SSR";
+    if (favs >= 450 || isMajorRole) return "SR";
+    if (favs >= 110 || isCombatRole) return "R";
+    if (favs >= 25) return "C";
     return "N";
   }
 
-  if (favs >= 15000) return "SR";
-  if (favs >= 3500) return "R";
-  if (favs >= 900) return "C";
+  if (favs >= 9000 || isMajorRole) return "SR";
+  if (favs >= 1800 || isCombatRole) return "R";
+  if (favs >= 350) return "C";
   return "N";
 }
 
@@ -1380,16 +1403,35 @@ function classifyStrictRarity(ch) {
       transItems.forEach((rec) => {
         if (rec?.k && rec?.v && !transCache[rec.k]) transCache[rec.k] = rec.v;
       });
+      const staleVaultIds = [];
       catItems.forEach((c) => {
         if (!c || !c.id) return;
+        if (isBlockedFranchiseChar(c)) {
+          staleVaultIds.push(c.id);
+          return;
+        }
         const prev = characterCatalog.get(Number(c.id));
         if (!prev) {
           if (registerCharacter(c, false)) newCatalog++;
         } else {
           if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
           if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
+          if (Array.isArray(c.epicGallery) && c.epicGallery.length && c.image) {
+            prev.epicGallery = c.epicGallery;
+            prev.image = upgradeImageUrl(c.image);
+          }
         }
       });
+      if (staleVaultIds.length) {
+        const idbDel = await openOfflineDb();
+        if (idbDel) {
+          try {
+            const txDel = idbDel.transaction("catalog", "readwrite");
+            const stDel = txDel.objectStore("catalog");
+            staleVaultIds.forEach((sid) => stDel.delete(sid));
+          } catch (_) {}
+        }
+      }
       if (newCatalog > 0 || imgItems.length > 0) {
         cachedRarityPools = null;
         if (typeof updateHud === "function") updateHud();
@@ -1612,6 +1654,7 @@ function classifyStrictRarity(ch) {
     const imgUrl = upgradeImageUrl(raw.image);
     if (!id || !imgUrl || imgUrl.includes("default.jpg")) return null;
     const prev = characterCatalog.get(id);
+    const preservedEpic = (prev?.epicGallery?.length && prev?.image) ? prev.image : imgUrl;
     const incomingBio = String(raw.bioEn || "").trim();
     const prevBio = String(prev?.bioEn || "").trim();
     const bestBio = (incomingBio && (!prevBio || (incomingBio.length > prevBio.length && !/is a character from/i.test(incomingBio))))
@@ -1626,9 +1669,11 @@ function classifyStrictRarity(ch) {
       anime: (raw.anime && raw.anime !== "Anime Legend") ? raw.anime : (prev?.anime || "Anime Legend"),
       genres: (Array.isArray(raw.genres) && raw.genres.length) ? raw.genres : (prev?.genres || []),
       favorites: Math.max(Number(raw.favorites || raw.favourites || 0), Number(prev?.favorites || 0)),
-      image: imgUrl,
+      image: preservedEpic,
+      epicGallery: prev?.epicGallery || raw.epicGallery,
       bioEn: bestBio.slice(0, 420)
     };
+    if (isBlockedFranchiseChar(obj)) return null;
     if (typeof isAllowedAnimeCharacter === "function" && !isAllowedAnimeCharacter(obj)) return null;
     obj.rarity = classifyStrictRarity(obj);
     characterCatalog.set(id, obj);
@@ -5212,487 +5257,7 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  /* --- خوارزمية صبغ الشخصية بالأسود المصمت #000000 مع إبقاء الخلفية الأصلية كما هي تماماً --- */
-  function buildSilhouetteMaskFromRgba(rgba, width, height) {
-    const total = width * height;
-    const out = new Uint8ClampedArray(rgba);
-    if (!total) return { pixels: out, fgRatio: 0, mode: "empty", lowConfidence: true };
-
-    // 1) الصور ذات الخلفية الشفافة: صبغ الشخصية بالأسود #000000 مع بقاء الخلفية الشفافة كما هي
-    let transparentBorder = 0;
-    let borderSampleCount = 0;
-    for (let x = 0; x < width; x++) {
-      borderSampleCount += 2;
-      if (rgba[x * 4 + 3] < 40) transparentBorder++;
-      if (rgba[((height - 1) * width + x) * 4 + 3] < 40) transparentBorder++;
-    }
-    if (transparentBorder > borderSampleCount * 0.22) {
-      let fg = 0;
-      for (let i = 0; i < total; i++) {
-        const idx = i * 4;
-        const a = rgba[idx + 3];
-        if (a >= 32) {
-          out[idx] = 0;
-          out[idx + 1] = 0;
-          out[idx + 2] = 0;
-          out[idx + 3] = a >= 180 ? 255 : a;
-          fg++;
-        } else {
-          out[idx + 3] = 0;
-        }
-      }
-      const fgRatio = fg / total;
-      return { pixels: out, fgRatio, mode: "alpha", lowConfidence: fgRatio < 0.08 || fgRatio > 0.85 };
-    }
-
-    // 2) تنعيم السطوع 3×3 قبل Sobel لمنع الحواف المسنّنة المشوّهة الناتجة عن ضغط الصور
-    const rawLum = new Float32Array(total);
-    for (let i = 0; i < total; i++) {
-      const idx = i * 4;
-      rawLum[i] = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
-    }
-    const lum = new Float32Array(total);
-    for (let y = 0; y < height; y++) {
-      const y0 = y > 0 ? y - 1 : 0;
-      const y1 = y + 1 < height ? y + 1 : height - 1;
-      for (let x = 0; x < width; x++) {
-        const x0 = x > 0 ? x - 1 : 0;
-        const x1 = x + 1 < width ? x + 1 : width - 1;
-        const p = y * width + x;
-        lum[p] = (
-          rawLum[y0 * width + x0] + 2 * rawLum[y0 * width + x] + rawLum[y0 * width + x1] +
-          2 * rawLum[y * width + x0] + 4 * rawLum[p] + 2 * rawLum[y * width + x1] +
-          rawLum[y1 * width + x0] + 2 * rawLum[y1 * width + x] + rawLum[y1 * width + x1]
-        ) / 16;
-      }
-    }
-
-    const grad = new Float32Array(total);
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const p = y * width + x;
-        const gx =
-          -lum[p - width - 1] + lum[p - width + 1] -
-          2 * lum[p - 1] + 2 * lum[p + 1] -
-          lum[p + width - 1] + lum[p + width + 1];
-        const gy =
-          -lum[p - width - 1] - 2 * lum[p - width] - lum[p - width + 1] +
-          lum[p + width - 1] + 2 * lum[p + width] + lum[p + width + 1];
-        grad[p] = Math.sqrt(gx * gx + gy * gy) * 0.25;
-      }
-    }
-
-    const sampleBuckets = (coords, limit = 6) => {
-      const buckets = new Map();
-      for (let i = 0; i < coords.length; i += 2) {
-        const x = coords[i], y = coords[i + 1];
-        const idx = (y * width + x) * 4;
-        if (rgba[idx + 3] < 40) continue;
-        const key = ((rgba[idx] >> 4) << 8) | ((rgba[idx + 1] >> 4) << 4) | (rgba[idx + 2] >> 4);
-        let b = buckets.get(key);
-        if (!b) { b = { r: 0, g: 0, b: 0, count: 0 }; buckets.set(key, b); }
-        b.r += rgba[idx]; b.g += rgba[idx + 1]; b.b += rgba[idx + 2]; b.count += 1;
-      }
-      return Array.from(buckets.values())
-        .sort((a, b) => b.count - a.count)
-        .slice(0, limit)
-        .map((c) => [c.r / c.count, c.g / c.count, c.b / c.count]);
-    };
-
-    const bgCoords = [];
-    const sideLimit = Math.floor(height * 0.82);
-    const cornerW = Math.max(2, Math.floor(width * 0.14));
-    for (let x = 0; x < width; x++) {
-      bgCoords.push(x, 0);
-      if (height > 3) bgCoords.push(x, 1);
-      if (x < cornerW || x >= width - cornerW) bgCoords.push(x, height - 1);
-    }
-    for (let y = 0; y < sideLimit; y++) {
-      bgCoords.push(0, y, width - 1, y);
-      if (width > 3) bgCoords.push(1, y, width - 2, y);
-    }
-    const bgClusters = sampleBuckets(bgCoords, 6);
-    if (!bgClusters.length) bgClusters.push([rgba[0], rgba[1], rgba[2]]);
-
-    // ألوان مركز الوجه والشعر والجذع لحماية الشخصية من التآكل
-    const fgCoords = [];
-    const cx0 = Math.floor(width * 0.32), cx1 = Math.ceil(width * 0.68);
-    const cy0 = Math.floor(height * 0.20), cy1 = Math.ceil(height * 0.66);
-    for (let y = cy0; y < cy1; y += 2) {
-      for (let x = cx0; x < cx1; x += 2) fgCoords.push(x, y);
-    }
-    const fgClusters = sampleBuckets(fgCoords, 6);
-
-    const minClusterDist = (clusters, idx) => {
-      const r = rgba[idx], g = rgba[idx + 1], b = rgba[idx + 2];
-      let best = 999;
-      for (let k = 0; k < clusters.length; k++) {
-        const dr = r - clusters[k][0], dg = g - clusters[k][1], db = b - clusters[k][2];
-        const d = Math.sqrt(dr * dr + dg * dg + db * db);
-        if (d < best) best = d;
-      }
-      return best;
-    };
-
-    const queue = new Int32Array(total);
-    const seedPerimeter = (bgMask, seedDist) => {
-      let tail = 0;
-      const trySeed = (p) => {
-        if (bgMask[p]) return;
-        const idx = p * 4;
-        const dBg = minClusterDist(bgClusters, idx);
-        const dFg = fgClusters.length ? minClusterDist(fgClusters, idx) : 999;
-        if (rgba[idx + 3] < 40 || (dBg <= seedDist && dBg <= dFg + 28)) {
-          bgMask[p] = 1;
-          queue[tail++] = p;
-        }
-      };
-      for (let x = 0; x < width; x++) {
-        trySeed(x);
-        if (x < cornerW || x >= width - cornerW) trySeed((height - 1) * width + x);
-      }
-      const maxSideY = Math.floor(height * 0.86);
-      for (let y = 0; y < maxSideY; y++) {
-        trySeed(y * width);
-        trySeed(y * width + (width - 1));
-      }
-      return tail;
-    };
-
-    const runFloodPass = (seedDist, stepTol, smoothTol, maxBgDist, edgeBarrier) => {
-      const bgMask = new Uint8Array(total);
-      let head = 0;
-      let tail = seedPerimeter(bgMask, seedDist);
-      let bgCount = tail;
-
-      while (head < tail) {
-        const p = queue[head++];
-        const px = p % width;
-        const py = (p - px) / width;
-        const pIdx = p * 4;
-        const pr = rgba[pIdx], pg = rgba[pIdx + 1], pb = rgba[pIdx + 2];
-
-        const neighbors = [];
-        if (px > 0) neighbors.push(p - 1);
-        if (px + 1 < width) neighbors.push(p + 1);
-        if (py > 0) neighbors.push(p - width);
-        if (py + 1 < height) neighbors.push(p + width);
-
-        for (let n = 0; n < neighbors.length; n++) {
-          const q = neighbors[n];
-          if (bgMask[q]) continue;
-          const qIdx = q * 4;
-          if (rgba[qIdx + 3] < 40) {
-            bgMask[q] = 1; queue[tail++] = q; bgCount++; continue;
-          }
-          const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
-          const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
-          const cDist = minClusterDist(bgClusters, qIdx);
-          const fDist = fgClusters.length ? minClusterDist(fgClusters, qIdx) : 999;
-          const closerToBg = cDist <= fDist + 16 || cDist <= 34;
-          if (closerToBg && ((cDist <= seedDist && stepDiff <= stepTol) || (grad[q] < edgeBarrier && stepDiff <= smoothTol && cDist <= maxBgDist))) {
-            bgMask[q] = 1;
-            queue[tail++] = q;
-            bgCount++;
-          }
-        }
-      }
-
-      let topBg = 0;
-      for (let x = 0; x < width; x++) if (bgMask[x]) topBg++;
-      const upperSideRows = Math.max(1, Math.floor(height * 0.40));
-      let sideBg = 0;
-      for (let y = 0; y < upperSideRows; y++) {
-        if (bgMask[y * width]) sideBg++;
-        if (bgMask[y * width + (width - 1)]) sideBg++;
-      }
-      return {
-        bgMask,
-        fgRatio: (total - bgCount) / total,
-        topBgRatio: topBg / Math.max(1, width),
-        sideBgRatio: sideBg / Math.max(1, upperSideRows * 2)
-      };
-    };
-
-    const candidates = [
-      { mode: "flood_med", res: runFloodPass(46, 26, 15, 86, 20) },
-      { mode: "flood_tight", res: runFloodPass(30, 18, 11, 56, 16) },
-      { mode: "flood_wide", res: runFloodPass(68, 34, 20, 118, 24) }
-    ];
-
-    let chosen = null;
-    let chosenMode = "flood_med";
-    let bestScore = -999;
-
-    candidates.forEach(({ mode, res }) => {
-      const ok = res.fgRatio >= 0.14 && res.fgRatio <= 0.74 && res.topBgRatio >= 0.32 && res.sideBgRatio >= 0.28;
-      if (!ok) return;
-      const score = (res.topBgRatio + res.sideBgRatio) - Math.abs(res.fgRatio - 0.44);
-      if (score > bestScore) {
-        bestScore = score;
-        chosen = res;
-        chosenMode = mode;
-      }
-    });
-
-    let workingBg = chosen ? chosen.bgMask : null;
-
-    // 3) البديل القائم على تتبع حدود الشخصية نفسها بدون أي قص بيضاوي يشوّه الرأس أو الشعر
-    if (!workingBg) {
-      const fbMask = new Uint8Array(total);
-      let head = 0;
-      let tail = seedPerimeter(fbMask, 84);
-      let bgCount = tail;
-
-      while (head < tail) {
-        const p = queue[head++];
-        const px = p % width;
-        const py = (p - px) / width;
-        const pIdx = p * 4;
-        const pr = rgba[pIdx], pg = rgba[pIdx + 1], pb = rgba[pIdx + 2];
-
-        const neighbors = [];
-        if (px > 0) neighbors.push(p - 1);
-        if (px + 1 < width) neighbors.push(p + 1);
-        if (py > 0) neighbors.push(p - width);
-        if (py + 1 < height) neighbors.push(p + width);
-
-        for (let n = 0; n < neighbors.length; n++) {
-          const q = neighbors[n];
-          if (fbMask[q]) continue;
-          const qIdx = q * 4;
-          if (rgba[qIdx + 3] < 40) {
-            fbMask[q] = 1; queue[tail++] = q; bgCount++; continue;
-          }
-          if (grad[q] >= 24) continue;
-          const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
-          const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
-          if (stepDiff > 28) continue;
-          const dBg = minClusterDist(bgClusters, qIdx);
-          const dFg = fgClusters.length ? minClusterDist(fgClusters, qIdx) : 999;
-          if (dBg < dFg + 10 || dBg <= 46) {
-            fbMask[q] = 1; queue[tail++] = q; bgCount++;
-          }
-        }
-      }
-
-      // إذا كانت الخلفية لا تزال مدمجة مع الشخصية، نفصل مركز الشخصية بتباين الحواف وألوان المركز بدون أي شكل بيضاوي
-      const fbFgRatio = (total - bgCount) / total;
-      if (fbFgRatio < 0.14 || fbFgRatio > 0.76) {
-        const fgVisited = new Uint8Array(total);
-        let fHead = 0, fTail = 0;
-        const sx0 = Math.floor(width * 0.38), sx1 = Math.ceil(width * 0.62);
-        const sy0 = Math.floor(height * 0.24), sy1 = Math.ceil(height * 0.62);
-        for (let y = sy0; y < sy1; y += 2) {
-          for (let x = sx0; x < sx1; x += 2) {
-            const p = y * width + x;
-            const idx4 = p * 4;
-            const dBg = minClusterDist(bgClusters, idx4);
-            const dFg = fgClusters.length ? minClusterDist(fgClusters, idx4) : 0;
-            if (dFg <= dBg + 14) {
-              fgVisited[p] = 1;
-              queue[fTail++] = p;
-            }
-          }
-        }
-        while (fHead < fTail) {
-          const p = queue[fHead++];
-          const px = p % width;
-          const py = (p - px) / width;
-          const pIdx = p * 4;
-          const pr = rgba[pIdx], pg = rgba[pIdx + 1], pb = rgba[pIdx + 2];
-          const neighbors = [];
-          if (px > 0) neighbors.push(p - 1);
-          if (px + 1 < width) neighbors.push(p + 1);
-          if (py > 0) neighbors.push(p - width);
-          if (py + 1 < height) neighbors.push(p + width);
-          for (let n = 0; n < neighbors.length; n++) {
-            const q = neighbors[n];
-            if (fgVisited[q] || fbMask[q]) continue;
-            const qIdx = q * 4;
-            const dr = rgba[qIdx] - pr, dg = rgba[qIdx + 1] - pg, db = rgba[qIdx + 2] - pb;
-            const stepDiff = Math.sqrt(dr * dr + dg * dg + db * db);
-            const dBg = minClusterDist(bgClusters, qIdx);
-            const dFg = fgClusters.length ? minClusterDist(fgClusters, qIdx) : 0;
-            if (dFg <= dBg + 12 || (grad[q] < 26 && stepDiff <= 22 && dBg > 24)) {
-              fgVisited[q] = 1;
-              queue[fTail++] = q;
-            }
-          }
-        }
-        const splitBg = new Uint8Array(total);
-        for (let i = 0; i < total; i++) splitBg[i] = fgVisited[i] ? 0 : 1;
-        workingBg = splitBg;
-        chosenMode = "center_fg";
-      } else {
-        workingBg = fbMask;
-        chosenMode = "edge_solid";
-      }
-    }
-
-    // 4) إغلاق الفجوات الداخلية وإزالة النقاط الشاردة الدقيقة دون تشويه خصلات الشعر أو الأكتاف
-    const finalBg = new Uint8Array(total);
-    let hHead = 0, hTail = 0;
-    const pushExt = (p) => {
-      if (!workingBg[p] || finalBg[p]) return;
-      finalBg[p] = 1;
-      queue[hTail++] = p;
-    };
-    for (let x = 0; x < width; x++) {
-      pushExt(x);
-      pushExt((height - 1) * width + x);
-    }
-    for (let y = 0; y < height; y++) {
-      pushExt(y * width);
-      pushExt(y * width + (width - 1));
-    }
-    while (hHead < hTail) {
-      const p = queue[hHead++];
-      const px = p % width;
-      const py = (p - px) / width;
-      if (px > 0) pushExt(p - 1);
-      if (px + 1 < width) pushExt(p + 1);
-      if (py > 0) pushExt(p - width);
-      if (py + 1 < height) pushExt(p + width);
-    }
-
-    // إزالة البكسلات المفردة الشاردة فقط (despeckle 3x3) لتنعيم الحواف بدون طمس الملامح
-    const cleanChar = new Uint8Array(total);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const p = y * width + x;
-        const idx = p * 4;
-        if (rgba[idx + 3] < 32) continue;
-        const isChar = !finalBg[p];
-        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
-          cleanChar[p] = isChar ? 1 : 0;
-          continue;
-        }
-        let nChar = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            if (dx === 0 && dy === 0) continue;
-            if (!finalBg[(y + dy) * width + (x + dx)]) nChar++;
-          }
-        }
-        cleanChar[p] = isChar ? (nChar >= 2 ? 1 : 0) : (nChar >= 7 ? 1 : 0);
-      }
-    }
-
-    // 5) صبغ بكسلات الشخصية فقط بالأسود المصمت #000000 مع إبقاء بكسلات الخلفية الأصلية كما هي تماماً!
-    let finalFg = 0;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const p = y * width + x;
-        const idx = p * 4;
-        if (!cleanChar[p]) continue; // الخلفية تبقى ببكسلاتها الأصلية تماماً!
-        const isEdge =
-          (x > 0 && !cleanChar[p - 1]) ||
-          (x + 1 < width && !cleanChar[p + 1]) ||
-          (y > 0 && !cleanChar[p - width]) ||
-          (y + 1 < height && !cleanChar[p + width]);
-        if (isEdge) {
-          out[idx] = Math.round(rgba[idx] * 0.14);
-          out[idx + 1] = Math.round(rgba[idx + 1] * 0.14);
-          out[idx + 2] = Math.round(rgba[idx + 2] * 0.14);
-          out[idx + 3] = 255;
-        } else {
-          out[idx] = 0;
-          out[idx + 1] = 0;
-          out[idx + 2] = 0;
-          out[idx + 3] = 255;
-        }
-        finalFg++;
-      }
-    }
-    const fgRatio = finalFg / total;
-    return { pixels: out, fgRatio, mode: chosenMode, lowConfidence: fgRatio < 0.10 || fgRatio > 0.78 };
-  }
-
-  if (typeof globalThis !== "undefined") {
-    globalThis.__monarchBuildSilhouetteMask = buildSilhouetteMaskFromRgba;
-  }
-
-  const silhouetteUrlCache = new Map();
-  async function generateTrueSilhouetteDataUrl(imageUrl, timeoutMs = 4500) {
-    if (!imageUrl) return null;
-    if (silhouetteUrlCache.has(imageUrl)) return silhouetteUrlCache.get(imageUrl);
-
-    const loadCorsImg = (src) => new Promise((resolve) => {
-      let done = false;
-      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
-      const im = new Image();
-      if (!/^blob:|^data:/i.test(src)) im.crossOrigin = "anonymous";
-      im.decoding = "async";
-      im.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(im); } };
-      im.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
-      im.src = src;
-    });
-
-    let loaded = null;
-    let objUrl = null;
-    try {
-      // 1) الأولوية للنسخة المحفوظة محلياً في IndexedDB كـ Blob (نفس النطاق -> صفر مشاكل CORS وأوفلاين 100%)
-      if (typeof window._monarchGetCachedImgBlob === "function") {
-        const cachedBlob = await window._monarchGetCachedImgBlob(imageUrl);
-        if (cachedBlob) {
-          objUrl = URL.createObjectURL(cachedBlob);
-          loaded = await loadCorsImg(objUrl);
-        }
-      }
-
-      // 2) عبر fetch بوضع cors وتجاوز كاش المتصفح الملوث إذا لم يتوفر بعد
-      if (!loaded && navigator.onLine && typeof fetch === "function") {
-        try {
-          const res = await Promise.race([
-            fetch(imageUrl, { mode: "cors", cache: "no-store" }),
-            new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs))
-          ]);
-          if (res && res.ok) {
-            const blob = await res.blob();
-            if (typeof window._monarchSaveImgBlob === "function") window._monarchSaveImgBlob(imageUrl, blob);
-            if (objUrl) URL.revokeObjectURL(objUrl);
-            objUrl = URL.createObjectURL(blob);
-            loaded = await loadCorsImg(objUrl);
-          }
-        } catch (_) {}
-      }
-
-      // 3) محاولة Image مباشر مع crossOrigin
-      if (!loaded) {
-        loaded = await loadCorsImg(imageUrl);
-      }
-      if (!loaded) return null;
-
-      const maxDim = 220;
-      const iw = loaded.naturalWidth || loaded.width || 190;
-      const ih = loaded.naturalHeight || loaded.height || 220;
-      const scale = Math.min(1, maxDim / Math.max(iw, ih));
-      const w = Math.max(24, Math.round(iw * scale));
-      const h = Math.max(24, Math.round(ih * scale));
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      ctx.drawImage(loaded, 0, 0, w, h);
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const masked = buildSilhouetteMaskFromRgba(imgData.data, w, h);
-      if (!masked || masked.lowConfidence || masked.fgRatio < 0.10 || masked.fgRatio > 0.78) return null;
-      const outData = new ImageData(masked.pixels, w, h);
-      ctx.clearRect(0, 0, w, h);
-      ctx.putImageData(outData, 0, 0);
-      const dataUrl = canvas.toDataURL("image/png");
-      if (silhouetteUrlCache.size > 48) silhouetteUrlCache.clear();
-      silhouetteUrlCache.set(imageUrl, dataUrl);
-      return dataUrl;
-    } catch (_) {
-      return null;
-    } finally {
-      if (objUrl) URL.revokeObjectURL(objUrl);
-    }
-  }
-
-  /* --- طور تخمين الظل واللقطة المقربة (انتظار الظل الأسود الحقيقي قبل بدء العدّاد) --- */
+  /* --- طور تخمين الظل بتظليم الصورة الأصلية بسلاسة بدون تشويه البكسلات --- */
   let shadowMode = "silhouette";
   let shadowStreak = 0;
   let currentShadowAnswer = null;
@@ -5870,51 +5435,11 @@ function classifyStrictRarity(ch) {
     });
 
     const fb = makeFallbackSvg(currentShadowAnswer.name, currentShadowAnswer.rarity);
-    let displaySrc = resolveImgForOffline ? resolveImgForOffline(currentShadowAnswer.image) : currentShadowAnswer.image;
-    if (shadowMode === "silhouette") {
-      let silUrl = await generateTrueSilhouetteDataUrl(currentShadowAnswer.image, 4500);
-      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-      if (!silUrl) {
-        const alts = pickRandomDistinctChars(10, 500);
-        for (let k = 0; k < alts.length && !silUrl; k++) {
-          const alt = alts[k];
-          if (!alt || alt.id === currentShadowAnswer.id) continue;
-          const tryUrl = await generateTrueSilhouetteDataUrl(alt.image, 4500);
-          if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-          if (tryUrl) {
-            currentShadowAnswer = alt;
-            img.dataset.revealSrc = resolveImgForOffline ? resolveImgForOffline(alt.image) : alt.image;
-            const opts2 = [alt, ...choices.filter((c) => c.id !== alt.id).slice(0, 3)].sort(() => Math.random() - 0.5);
-            optBox.innerHTML = "";
-            opts2.forEach((opt) => {
-              const b = document.createElement("button");
-              b.type = "button";
-              b.className = "opt-btn";
-              b.textContent = opt.name;
-              b.dataset.id = opt.id;
-              b.disabled = true;
-              b.addEventListener("click", () => handleShadowPick(b, opt.id === currentShadowAnswer.id));
-              optBox.appendChild(b);
-            });
-            silUrl = tryUrl;
-          }
-        }
-      }
-      if (silUrl) {
-        displaySrc = silUrl;
-        img.className = "shadow-img masked";
-      } else {
-        await preloadImageSafe(currentShadowAnswer.image, 4500);
-        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-        img.className = "shadow-img zoomed";
-      }
-    } else {
-      await preloadImageSafe(currentShadowAnswer.image, 4500);
-      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-      displaySrc = resolveImgForOffline ? resolveImgForOffline(currentShadowAnswer.image) : currentShadowAnswer.image;
-      img.className = "shadow-img zoomed";
-    }
+    const displaySrc = resolveImgForOffline ? resolveImgForOffline(currentShadowAnswer.image) : currentShadowAnswer.image;
+    await preloadImageSafe(currentShadowAnswer.image, 4500);
+    if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
 
+    img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
     img.onerror = () => { img.onerror = null; img.src = fb; };
     img.src = displaySrc;
     optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
@@ -12655,54 +12180,11 @@ function classifyStrictRarity(ch) {
       });
 
       const mysteryFb = makeMysteryFallbackSvg(target.rarity);
-      let displaySrc = resolveImgForOffline(target.image);
-      if (shadowMode === "silhouette") {
-        let silUrl = await generateTrueSilhouetteDataUrl(target.image, 4500);
-        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-        if (!silUrl) {
-          const alts = pickRandomDistinctChars(10, 500);
-          for (let k = 0; k < alts.length && !silUrl; k++) {
-            const alt = alts[k];
-            if (!alt || alt.id === target.id) continue;
-            const tryUrl = await generateTrueSilhouetteDataUrl(alt.image, 4500);
-            if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-            if (tryUrl) {
-              target = alt;
-              lastShadowCharId = Number(alt.id);
-              currentShadowAnswer = alt;
-              img.dataset.revealSrc = resolveImgForOffline(alt.image);
-              const altOpts = [alt, ...distractors.filter((d) => d.id !== alt.id).slice(0, 3)].sort(() => Math.random() - 0.5);
-              optBox.innerHTML = "";
-              altOpts.forEach((opt) => {
-                const b = document.createElement("button");
-                b.type = "button";
-                b.className = "opt-btn";
-                b.textContent = opt.name;
-                b.dataset.id = opt.id;
-                b.disabled = true;
-                b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
-                optBox.appendChild(b);
-              });
-              silUrl = tryUrl;
-            }
-          }
-        }
-        if (silUrl) {
-          displaySrc = silUrl;
-          img.className = "shadow-img masked";
-        } else {
-          await preloadImageSafe(target.image, 4500);
-          if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-          displaySrc = resolveImgForOffline(target.image);
-          img.className = "shadow-img zoomed";
-        }
-      } else {
-        await preloadImageSafe(target.image, 4500);
-        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-        displaySrc = resolveImgForOffline(target.image);
-        img.className = "shadow-img zoomed";
-      }
+      const displaySrc = resolveImgForOffline(target.image);
+      await preloadImageSafe(target.image, 4500);
+      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
 
+      img.className = "shadow-img " + (shadowMode === "zoom" ? "zoomed" : "masked");
       img.onerror = () => { img.onerror = null; img.src = mysteryFb; };
       img.src = displaySrc;
       optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
@@ -14743,7 +14225,6 @@ function classifyStrictRarity(ch) {
       { names: ["kenshin himura", "himura kenshin"], anime: /kenshin/i, rarity: "UR" },
       { names: ["ragna"], anime: /ragna crimson/i, rarity: "UR" },
       { names: ["shiki granbell", "granbell shiki"], anime: /edens zero/i, rarity: "UR" },
-      { names: ["sonic the hedgehog", "sonic"], anime: /sonic/i, rarity: "UR" },
 
       // === SSR ===
       { names: ["jinzouningen 18 gou", "jinzouningen 18", "android 18", "18 gou", "no 18"], anime: /dragon ball/i, rarity: "SSR" },
@@ -15857,8 +15338,8 @@ function classifyStrictRarity(ch) {
       },
       {
         anime: /dragon ball/i, rarity: "UR",
-        exact: ["vados", "marcarita", "champa", "belmod", "vermoud", "quitela", "heles", "iwan", "mosco", "mule", "arak", "liquir", "sidra", "rumsshi", "geene", "moro", "granolah", "granola", "gas", "zamasu", "fused zamasu", "gomah", "vegeta", "jiren", "goku black", "son gohan", "gohan", "piccolo", "frieza", "freeza", "cell max", "cell", "majin buu", "kid buu", "super buu", "hit", "toppo", "kefla", "janemba", "cooler", "omega shenron", "yi xing long", "towa", "mira", "fu", "demigra", "cumber", "hearts", "glorio", "majin kuu", "majin duu", "arinsu", "baby", "super 17", "bardock", "future trunks", "trunks", "merus"],
-        re: /\b(cell max|omega shenron|majin kuu|majin duu|super 17|goku black|fused zamasu|king gomah)\b/i
+        exact: ["vados", "marcarita", "champa", "belmod", "vermoud", "quitela", "heles", "iwan", "mosco", "mule", "arak", "liquir", "sidra", "rumsshi", "geene", "moro", "granolah", "granola", "gas", "gas heata", "elec heata", "zamasu", "fused zamasu", "gomah", "vegeta", "jiren", "goku black", "son gohan", "gohan", "piccolo", "frieza", "freeza", "cell max", "cell", "majin buu", "kid buu", "super buu", "hit", "toppo", "kefla", "janemba", "cooler", "omega shenron", "yi xing long", "towa", "mira", "fu", "demigra", "cumber", "hearts", "glorio", "majin kuu", "majin duu", "arinsu", "baby", "super 17", "bardock", "future trunks", "trunks", "merus"],
+        re: /\b(cell max|omega shenron|majin kuu|majin duu|super 17|goku black|fused zamasu|king gomah|gas heata)\b/i
       },
       {
         anime: /dragon ball/i, rarity: "SSR",
@@ -15909,14 +15390,16 @@ function classifyStrictRarity(ch) {
       { anime: /solo leveling|ore dake/i, rarity: "SP", exact: ["sung jin woo", "jin woo sung", "jin u seong", "antares", "ashborn"] },
       { anime: /solo leveling|ore dake/i, rarity: "UR", exact: ["bellion", "kamish", "baran", "rakan", "sillad", "thomas andre", "igris", "beru", "suho sung", "sung suho"] },
       { anime: /slime/i, rarity: "SP", exact: ["rimuru tempest", "veldanava", "milim nava", "guy crimson"] },
-      { anime: /slime/i, rarity: "UR", exact: ["velzard", "velgrynd", "chloe aubert", "feldway", "veldora tempest", "diablo", "testarossa", "ultima", "carrera", "rudra", "dagruel", "dino", "zegion", "benimaru", "hinata sakaguchi", "luminous valentine", "leon cromwell"] },
+      { anime: /slime/i, rarity: "UR", exact: ["velzard", "velgrynd", "chloe aubert", "feldway", "veldora tempest", "diablo", "testarossa", "ultima", "carrera", "rudra", "dagruel", "daggrull", "dino", "deeno", "zegion", "benimaru", "hinata sakaguchi", "luminous valentine", "leon cromwell"] },
+      { anime: /slime/i, rarity: "SSR", exact: ["ramiris", "souei", "shion", "shuna", "hakurou", "hakuro", "ranga", "gabiru", "geld", "clayman"] },
       { anime: /one[- ]?punch/i, rarity: "SP", exact: ["saitama", "god"] },
       { anime: /one[- ]?punch/i, rarity: "UR", exact: ["garou", "boros", "boros sama", "blast", "tatsumaki", "orochi", "psykos", "black sperm", "platinum sperm", "empty void"] },
       { anime: /chainsaw/i, rarity: "SP", exact: ["darkness devil", "death devil", "chainsaw man"] },
       { anime: /chainsaw/i, rarity: "UR", exact: ["falling devil", "makima", "yoru", "gun devil", "fami", "denji", "quanxi", "kishibe"] },
       { anime: /chainsaw/i, rarity: "SSR", exact: ["pochita", "power", "aki hayakawa", "reze", "angel devil"] },
-      { anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SP", exact: ["demon king", "supreme deity", "chaos", "meliodas", "escanor"] },
-      { anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "UR", exact: ["arthur pendragon", "lancelot", "mael", "zeldris", "ban", "king", "merlin", "tristan", "percival"] },
+      { anime: /nanatsu|seven deadly|mokushiroku|four knights/i, rarity: "SP", exact: ["demon king", "supreme deity", "chaos", "meliodas", "escanor"] },
+      { anime: /nanatsu|seven deadly|mokushiroku|four knights/i, rarity: "UR", exact: ["arthur pendragon", "lancelot", "gawain", "mael", "zeldris", "ban", "king", "merlin", "tristan", "percival"] },
+      { anime: /nanatsu|seven deadly|mokushiroku|four knights/i, rarity: "SSR", exact: ["elizabeth liones", "diane", "gowther", "estarossa", "chandler", "cusack"] },
       { anime: /re:zero|rezero/i, rarity: "UR", exact: ["emilia", "sekhmet", "echidna", "roswaal l mathers", "beatrice", "regulus corneas", "pandora", "reid astrea", "volcanica"] },
       { anime: /re:zero|rezero/i, rarity: "SP", exact: ["reinhard van astrea", "satella"] },
       { anime: /shuumatsu|ragnarok|walk/i, rarity: "SP", exact: ["zeus", "adam", "odin"] },
@@ -16000,7 +15483,10 @@ function classifyStrictRarity(ch) {
       { anime: /overlord/i, rarity: "UR", exact: ["albedo", "shalltear bloodfallen", "touch me", "rubedo"] },
       { anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "SP", exact: ["cid kagenou", "shadow"] },
       { anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "UR", exact: ["alpha", "aurora"] },
-      { anime: /shingeki|attack on titan/i, rarity: "UR", exact: ["eren yeager", "levi ackerman", "mikasa ackerman", "zeke yeager", "ymir fritz"] }
+      { anime: /shingeki|attack on titan/i, rarity: "UR", exact: ["eren yeager", "levi ackerman", "mikasa ackerman", "zeke yeager", "ymir fritz"] },
+      { anime: /no guns life/i, rarity: "SSR", exact: ["juuzou inui", "juzo inui", "inui juuzou"] },
+      { anime: /conan|case closed/i, rarity: "UR", exact: ["conan edogawa", "shinichi kudo", "kaito kuroba", "kaito kid", "shuichi akai", "tooru amuro", "rei furuya", "ai haibara", "shiho miyano", "gin", "vermouth"] },
+      { anime: /conan|case closed/i, rarity: "SSR", exact: ["jinpei matsuda", "juzo megure", "heiji hattori", "ran mouri", "kogoro mouri", "wataru takagi", "miwako sato", "masumi sera", "makoto kyogoku", "rum"] }
     ];
 
     WORLD_RULES_V9.forEach((rule) => {
@@ -16571,8 +16057,8 @@ function classifyStrictRarity(ch) {
       { names: ["Helles", "Heles", "Gomah", "Vermoud", "Vermoudh", "Belmod", "Quitela", "Kiterra", "Iwne", "Iwan", "Mosco", "Mule", "Arak", "Arack", "Liquiir", "Liquir", "Sidra", "Shidora", "Rumsshi", "Ramushi", "Geene", "Giin"], anime: /dragon ball/i, rarity: "UR" },
       { names: ["Kyabe", "Cabba"], anime: /dragon ball/i, rarity: "SSR" },
 
-      // Seven Deadly Sins (ملك الشياطين والإلهة العليا)
-      { names: ["Majin Ou", "Majin-ou", "Saikoushin", "Konton"], anime: /nanatsu|seven deadly|mokushiroku/i, rarity: "SP" },
+      // Seven Deadly Sins & Four Knights (ملك الشياطين والإلهة العليا والفوضى)
+      { names: ["Majin Ou", "Majin-ou", "Saikoushin", "Konton", "Chaos"], anime: /nanatsu|seven deadly|mokushiroku|four knights/i, rarity: "SP" },
 
       // Fire Force (المبشر)
       { names: ["Dendou-sha", "Dendousha"], anime: /fire force|enen/i, rarity: "SP" },
@@ -16662,17 +16148,20 @@ function classifyStrictRarity(ch) {
 
     const prevAllowV10 = isAllowedAnimeCharacter;
     isAllowedAnimeCharacter = function (ch) {
+      if (isBlockedFranchiseChar(ch)) return false;
       if (matchRomajiV10(ch)) return true;
       return prevAllowV10.apply(this, arguments);
     };
 
-    // 3) استرجاع altNames من الكاش الإضافي ومطابقة التصنيف في الكتالوج والمخزون بالاتجاهين
+    // 3) تنظيف الكتالوج والمخزون من السلاسل المحظورة (مثل Sonic X) ومطابقة التصنيف والأسماء البديلة
     function repairCatalogAndInventoryV10() {
       try {
         const extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]");
         if (Array.isArray(extras)) {
+          const filteredExtras = [];
           extras.forEach((ex) => {
-            if (!ex?.id) return;
+            if (!ex?.id || isBlockedFranchiseChar(ex)) return;
+            filteredExtras.push(ex);
             const cur = characterCatalog.get(Number(ex.id));
             if (cur) {
               if (Array.isArray(ex.altNames) && ex.altNames.length) cur.altNames = ex.altNames;
@@ -16682,18 +16171,30 @@ function classifyStrictRarity(ch) {
               characterCatalog.set(Number(ex.id), ex);
             }
           });
+          if (filteredExtras.length !== extras.length) {
+            localStorage.setItem(EXTRA_KEY, JSON.stringify(filteredExtras));
+          }
         }
       } catch (_) {}
 
       const byNorm = new Map();
-      characterCatalog.forEach((c) => {
-        if (!c) return;
+      const purgeIds = [];
+      characterCatalog.forEach((c, cid) => {
+        if (!c || isBlockedFranchiseChar(c)) {
+          purgeIds.push(cid);
+          return;
+        }
         c.rarity = classifyStrictRarity(c);
         if (c.name) byNorm.set(normV10(c.name), c);
       });
+      purgeIds.forEach((cid) => characterCatalog.delete(cid));
       cachedRarityPools = null;
 
-      let invChanged = false;
+      let invChanged = purgeIds.length > 0;
+      const beforeInvLen = state.inventory.length;
+      state.inventory = state.inventory.filter((item) => item && !isBlockedFranchiseChar(item));
+      if (state.inventory.length !== beforeInvLen) invChanged = true;
+
       const database = getRtDb();
       const svTs = window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now();
 
@@ -16814,8 +16315,8 @@ function classifyStrictRarity(ch) {
     repairCatalogAndInventoryV10();
     setTimeout(repairCatalogAndInventoryV10, 2300);
 
-    // ==================== محرّك جلب أفخم صورة لكل شخصية + حفظها أوفلاين ====================
-    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v2";
+    // ==================== محرّك جلب أحدث وأفخم صورة لكل شخصية + حفظها أوفلاين ====================
+    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v3";
     let epicArtMap = {};
     try { epicArtMap = JSON.parse(localStorage.getItem(EPIC_ART_CACHE_KEY) || "{}"); } catch (_) { epicArtMap = {}; }
     const epicArtInflights = new Map();
@@ -16825,22 +16326,21 @@ function classifyStrictRarity(ch) {
     function persistEpicArtCache() {
       try {
         const keys = Object.keys(epicArtMap);
-        if (keys.length > 550) {
+        if (keys.length > 650) {
           keys.sort((a, b) => (epicArtMap[a]?.at || 0) - (epicArtMap[b]?.at || 0))
-            .slice(0, keys.length - 550)
+            .slice(0, keys.length - 650)
             .forEach((k) => { delete epicArtMap[k]; });
         }
         localStorage.setItem(EPIC_ART_CACHE_KEY, JSON.stringify(epicArtMap));
       } catch (_) {}
     }
 
-    function scoreCandidatePortrait(url) {
+    function probePortraitNoCors(url, galleryIdx = 0, curUrl = "") {
       return new Promise((resolve) => {
         if (!url) return resolve(null);
         let done = false;
-        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 4200);
+        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 4500);
         const im = new Image();
-        if (!/^blob:|^data:/i.test(url)) im.crossOrigin = "anonymous";
         im.decoding = "async";
         im.onload = () => {
           if (done) return;
@@ -16848,36 +16348,18 @@ function classifyStrictRarity(ch) {
           clearTimeout(timer);
           const nw = im.naturalWidth || 0;
           const nh = im.naturalHeight || 0;
-          if (nw < 160 || nh < 200) return resolve({ url, score: -50 });
+          if (nw < 150 || nh < 190) return resolve({ url, score: -50 });
           const ratio = nw / Math.max(1, nh);
-          if (ratio > 1.18) return resolve({ url, score: -40 });
-          let score = Math.min(28, (nw * nh) / 22000);
-          if (ratio >= 0.56 && ratio <= 0.85) score += 32;
+          if (ratio > 1.22) return resolve({ url, score: -40 });
+
+          let score = Math.min(34, (nw * nh) / 18000);
+          if (ratio >= 0.54 && ratio <= 0.86) score += 32;
           else if (ratio <= 1.0) score += 14;
-          try {
-            const cw = 52, ch = 68;
-            const cvs = document.createElement("canvas");
-            cvs.width = cw;
-            cvs.height = ch;
-            const cctx = cvs.getContext("2d", { willReadFrequently: true });
-            cctx.drawImage(im, 0, 0, cw, ch);
-            const px = cctx.getImageData(0, 0, cw, ch).data;
-            let whitePx = 0, darkPx = 0, satSum = 0;
-            const tot = cw * ch;
-            for (let i = 0; i < px.length; i += 4) {
-              const r = px[i], g = px[i + 1], b = px[i + 2];
-              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-              if (lum > 236) whitePx++;
-              if (lum < 72) darkPx++;
-              satSum += (Math.max(r, g, b) - Math.min(r, g, b));
-            }
-            const whiteFrac = whitePx / tot;
-            const darkFrac = darkPx / tot;
-            const avgSat = satSum / tot;
-            if (whiteFrac > 0.34) score -= Math.round((whiteFrac - 0.34) * 90);
-            if (darkFrac >= 0.14 && darkFrac <= 0.62) score += 22;
-            score += Math.min(24, avgSat * 0.35);
-          } catch (_) {}
+
+          // تفضيل أحدث وأفخم الصور المضافة لاحقاً في المعرض على الصورة القديمة الافتراضية
+          if (galleryIdx > 0 && upgradeImageUrl(url) !== upgradeImageUrl(curUrl)) {
+            score += 20 + Math.min(12, galleryIdx * 2);
+          }
           resolve({ url, score });
         };
         im.onerror = () => {
@@ -16887,11 +16369,58 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    async function scoreCandidatePortrait(url, galleryIdx = 0, curUrl = "") {
+      const base = await probePortraitNoCors(url, galleryIdx, curUrl);
+      if (!base || base.score < 0) return base;
+      // فحص اختياري للسطوع/التباين فقط للروابط الداعمة لـ CORS (بدون إعاقة صور MyAnimeList)
+      if (/anilist\.co|kitsu\.io/i.test(url)) {
+        try {
+          const r = await fetch(url, { mode: "cors" });
+          if (r.ok) {
+            const blob = await r.blob();
+            if (typeof window._monarchSaveImgBlob === "function") window._monarchSaveImgBlob(url, blob);
+            const objU = URL.createObjectURL(blob);
+            await new Promise((res) => {
+              const cim = new Image();
+              cim.onload = () => {
+                try {
+                  const cw = 48, ch = 64;
+                  const cvs = document.createElement("canvas");
+                  cvs.width = cw;
+                  cvs.height = ch;
+                  const ctx = cvs.getContext("2d", { willReadFrequently: true });
+                  ctx.drawImage(cim, 0, 0, cw, ch);
+                  const px = ctx.getImageData(0, 0, cw, ch).data;
+                  let whitePx = 0, darkPx = 0, satSum = 0;
+                  const tot = cw * ch;
+                  for (let i = 0; i < px.length; i += 4) {
+                    const pr = px[i], pg = px[i + 1], pb = px[i + 2];
+                    const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb;
+                    if (lum > 236) whitePx++;
+                    if (lum < 72) darkPx++;
+                    satSum += (Math.max(pr, pg, pb) - Math.min(pr, pg, pb));
+                  }
+                  const whiteFrac = whitePx / tot;
+                  if (whiteFrac > 0.34) base.score -= Math.round((whiteFrac - 0.34) * 85);
+                  if (darkPx / tot >= 0.14) base.score += 18;
+                  base.score += Math.min(20, (satSum / tot) * 0.32);
+                } catch (_) {}
+                URL.revokeObjectURL(objU);
+                res();
+              };
+              cim.onerror = () => { URL.revokeObjectURL(objU); res(); };
+              cim.src = objU;
+            });
+          }
+        } catch (_) {}
+      }
+      return base;
+    }
+
     async function applyChosenEpicUrl(cid, bestUrl, gallery) {
       if (!cid || !bestUrl) return;
       const cleanBest = upgradeImageUrl(bestUrl);
       const cat = characterCatalog.get(Number(cid));
-      const oldUrl = cat?.image || "";
       if (cat) {
         cat.image = cleanBest;
         if (Array.isArray(gallery) && gallery.length) cat.epicGallery = gallery;
@@ -16904,19 +16433,42 @@ function classifyStrictRarity(ch) {
           invUpdated = true;
         }
       });
-      if (oldUrl && oldUrl !== cleanBest && typeof silhouetteUrlCache !== "undefined") {
-        silhouetteUrlCache.delete(oldUrl);
-      }
       if (typeof window._monarchGetCachedImgBlob === "function") {
         window._monarchGetCachedImgBlob(cleanBest).catch(() => {});
       }
       saveCharCache();
       if (invUpdated) flushSaveNow();
       if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+      if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+    }
+
+    function pickBestMalCandidate(candidates, charObj) {
+      const targetNorm = normV10(String(charObj?.name || "").replace(/\s*\(.*?\)\s*/g, " "));
+      const tParts = targetNorm.split(" ");
+      const targetRev = tParts.length === 2 ? `${tParts[1]} ${tParts[0]}` : targetNorm;
+      const animeWords = normV10(charObj?.anime || "").split(" ").filter((w) => w.length >= 3);
+
+      let best = candidates[0] || null;
+      let bestScore = -999;
+      candidates.forEach((c) => {
+        const cn = normV10(c?.name || "");
+        let sc = Number(c?.favorites || 0) / 5000;
+        if (cn === targetNorm || cn === targetRev) sc += 50;
+        else if (cn.includes(targetNorm) || targetNorm.includes(cn)) sc += 20;
+        const aboutLow = normV10((c?.about || "") + " " + (Array.isArray(c?.nicknames) ? c.nicknames.join(" ") : ""));
+        animeWords.forEach((w) => {
+          if (aboutLow.includes(w)) sc += 8;
+        });
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = c;
+        }
+      });
+      return best;
     }
 
     async function fetchAndUpgradeEpicArt(charObj) {
-      if (!charObj || !charObj.id) return null;
+      if (!charObj || !charObj.id || isBlockedFranchiseChar(charObj)) return null;
       const cid = Number(charObj.id);
       const cached = epicArtMap[cid];
       if (cached && cached.bestUrl && Date.now() - (cached.at || 0) < 1000 * 60 * 60 * 24 * 14) {
@@ -16930,37 +16482,49 @@ function classifyStrictRarity(ch) {
         try {
           const cleanName = String(charObj.name || "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
           if (!cleanName) return null;
-          const qRes = await fetch(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(cleanName)}&order_by=favorites&sort=desc&limit=5`);
-          if (!qRes.ok) return null;
-          const qJson = await qRes.json();
-          const candidates = Array.isArray(qJson?.data) ? qJson.data : [];
-          const targetNorm = normV10(cleanName);
-          const tParts = targetNorm.split(" ");
-          const targetRev = tParts.length === 2 ? `${tParts[1]} ${tParts[0]}` : targetNorm;
-
-          let malEntry = candidates.find((c) => {
-            const cn = normV10(c?.name || "");
-            return cn === targetNorm || cn === targetRev;
-          }) || candidates[0];
-          if (!malEntry || !malEntry.mal_id) return null;
 
           const gallerySet = new Set();
           const curImg = upgradeImageUrl(charObj.image || "");
-          if (curImg) gallerySet.add(curImg);
-          const malMain = upgradeImageUrl(malEntry.images?.jpg?.image_url || malEntry.images?.webp?.image_url || "");
-          if (malMain) gallerySet.add(malMain);
 
-          await new Promise((r) => setTimeout(r, 380));
-          const pRes = await fetch(`https://api.jikan.moe/v4/characters/${malEntry.mal_id}/pictures`);
-          if (pRes.ok) {
-            const pJson = await pRes.json();
-            const pics = Array.isArray(pJson?.data) ? pJson.data : [];
-            pics.slice(0, 10).forEach((p) => {
-              const u = upgradeImageUrl(p?.jpg?.image_url || p?.webp?.image_url || "");
-              if (u && !u.includes("questionmark")) gallerySet.add(u);
-            });
+          // 1) جلب معرض Jikan / MAL الرسمي (يحتوي أحدث بوسترات وأغلفة المواسم الجديدة)
+          const qRes = await fetch(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(cleanName)}&order_by=favorites&sort=desc&limit=8`);
+          if (qRes.ok) {
+            const qJson = await qRes.json();
+            const candidates = Array.isArray(qJson?.data) ? qJson.data : [];
+            const malEntry = pickBestMalCandidate(candidates, charObj);
+            if (malEntry && malEntry.mal_id) {
+              const malMain = upgradeImageUrl(malEntry.images?.jpg?.image_url || malEntry.images?.webp?.image_url || "");
+              if (malMain && malMain !== curImg && !malMain.includes("questionmark")) gallerySet.add(malMain);
+
+              await new Promise((r) => setTimeout(r, 360));
+              const pRes = await fetch(`https://api.jikan.moe/v4/characters/${malEntry.mal_id}/pictures`);
+              if (pRes.ok) {
+                const pJson = await pRes.json();
+                const pics = Array.isArray(pJson?.data) ? pJson.data : [];
+                // وضع أحدث الصور المضافة في المعرض (غالباً تكون آخر ظهور وأفخم رسم)
+                pics.slice().reverse().slice(0, 10).forEach((p) => {
+                  const u = upgradeImageUrl(p?.jpg?.image_url || p?.webp?.image_url || "");
+                  if (u && !u.includes("questionmark") && u !== curImg) gallerySet.add(u);
+                });
+              }
+            }
           }
 
+          // 2) إضافة Kitsu كمساند لصور المانهوا والشخصيات ذات البوستر الطفولي أو القديم
+          if (gallerySet.size < 3) {
+            try {
+              const kRes = await fetch(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(cleanName)}&page[limit]=4`);
+              if (kRes.ok) {
+                const kJson = await kRes.json();
+                (kJson?.data || []).forEach((k) => {
+                  const ku = upgradeImageUrl(k?.attributes?.image?.original || k?.attributes?.image?.large || "");
+                  if (ku && ku !== curImg) gallerySet.add(ku);
+                });
+              }
+            } catch (_) {}
+          }
+
+          if (curImg) gallerySet.add(curImg);
           const gallery = Array.from(gallerySet);
           if (gallery.length <= 1) {
             epicArtMap[cid] = { bestUrl: gallery[0] || curImg, gallery, idx: 0, at: Date.now() };
@@ -16968,7 +16532,7 @@ function classifyStrictRarity(ch) {
             return gallery[0] || null;
           }
 
-          const scored = await Promise.all(gallery.slice(0, 8).map((u) => scoreCandidatePortrait(u)));
+          const scored = await Promise.all(gallery.slice(0, 8).map((u, idx) => scoreCandidatePortrait(u, idx, curImg)));
           const valid = scored.filter((s) => s && s.url && s.score > -20).sort((a, b) => b.score - a.score);
           const bestUrl = valid[0]?.url || curImg;
           const bestIdx = Math.max(0, gallery.indexOf(bestUrl));
@@ -17024,16 +16588,16 @@ function classifyStrictRarity(ch) {
 
     function seedEpicArtQueue() {
       const top = Array.from(characterCatalog.values())
-        .filter((c) => c && (c.rarity === "SP" || c.rarity === "UR") && !epicArtMap[c.id])
+        .filter((c) => c && !isBlockedFranchiseChar(c) && (c.rarity === "SP" || c.rarity === "UR" || c.rarity === "SSR") && !epicArtMap[c.id])
         .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)))
-        .slice(0, 60);
+        .slice(0, 120);
       top.forEach((c) => {
         if (!epicArtQueue.some((x) => x.id === c.id)) epicArtQueue.push(c);
       });
     }
 
     setTimeout(() => {
-      // تطبيق الصور الفخمة المحفوظة محلياً فوراً عند الإقلاع
+      try { localStorage.removeItem("monarch_epic_art_v2"); } catch (_) {}
       Object.entries(epicArtMap).forEach(([cidStr, rec]) => {
         if (rec?.bestUrl && catNeedsApply(Number(cidStr), rec.bestUrl)) {
           applyChosenEpicUrl(Number(cidStr), rec.bestUrl, rec.gallery || []);
@@ -17051,10 +16615,10 @@ function classifyStrictRarity(ch) {
         epicArtBusy = true;
         await fetchAndUpgradeEpicArt(nextChar).catch(() => {});
         epicArtBusy = false;
-        setTimeout(stepEpicArt, 1800);
+        setTimeout(stepEpicArt, 1400);
       };
-      setTimeout(stepEpicArt, 4500);
-    }, 2600);
+      setTimeout(stepEpicArt, 3500);
+    }, 2200);
   })();
 
 })();
