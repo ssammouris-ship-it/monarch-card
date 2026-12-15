@@ -17437,6 +17437,28 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    const epicArtQueue = [];
+    let epicArtBusy = false;
+
+    function seedEpicArtQueue() {
+      const ownedIds = new Set(state.inventory.map((c) => Number(c?.charId || c?.id)).filter(Boolean));
+      const candidates = Array.from(characterCatalog.values())
+        .filter((c) => c && !isBlockedFranchiseChar(c) && (c.rarity === "SP" || c.rarity === "UR" || c.rarity === "SSR"))
+        .filter((c) => {
+          const rec = epicArtMap[c.id];
+          return !rec || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
+        })
+        .sort((a, b) => {
+          const ownDiff = (ownedIds.has(Number(b.id)) ? 1 : 0) - (ownedIds.has(Number(a.id)) ? 1 : 0);
+          if (ownDiff !== 0) return ownDiff;
+          return ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0));
+        })
+        .slice(0, 120);
+      candidates.forEach((c) => {
+        if (!epicArtQueue.some((x) => x.id === c.id)) epicArtQueue.push(c);
+      });
+    }
+
     window._monarchSyncEpicBtnLabel = syncEpicBtnLabel;
     window._monarchEnsureAuthenticPortrait = ensureCanonicalAnchorForChar;
     window._monarchUpgradeEpicArt = async () => "";
@@ -17492,6 +17514,21 @@ function classifyStrictRarity(ch) {
 
     setTimeout(() => {
       repairCorruptedPortraitsOnce().catch(() => {});
+      seedEpicArtQueue();
+      const stepBackgroundPreload = async () => {
+        if (!navigator.onLine || document.hidden || isGameplayBusy()) {
+          setTimeout(stepBackgroundPreload, 6000);
+          return;
+        }
+        if (epicArtBusy) return;
+        const nextChar = epicArtQueue.shift();
+        if (!nextChar) return;
+        epicArtBusy = true;
+        await fetchVerifiedEpicGallery(nextChar, false).catch(() => {});
+        epicArtBusy = false;
+        setTimeout(stepBackgroundPreload, 1800);
+      };
+      setTimeout(stepBackgroundPreload, 3200);
     }, 2600);
   })();
 
