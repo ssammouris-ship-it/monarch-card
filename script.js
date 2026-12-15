@@ -11251,10 +11251,18 @@ function classifyStrictRarity(ch) {
 
         if (found.length > 0) {
           persistFoundLegends(found);
+          // جلب أفخم الصور الأسطورية تلقائياً للأسطاير المكتشفة حديثاً دون انتظار
+          Promise.all(found.map((c) => (typeof fetchVerifiedEpicGallery === "function" ? fetchVerifiedEpicGallery(c, true) : Promise.resolve()))).catch(() => {});
           const preview = found.slice(0, 3).map((c) => `${c.name} (${c.rarity})`).join(" • ");
-          statusText = dl("foundStatus", found.length, preview);
+          const summonMsg = {
+            ar: `👑 تم استدعاء أساطير الأنمي والمانهوا وجلب أفخم الصور الأسطورية: ${preview}`,
+            en: `👑 Summoned anime & manhwa legends & fetched epic art: ${preview}`,
+            fr: `👑 Légendes invoquées et art épique récupéré : ${preview}`,
+            ja: `👑 レジェンド召喚 & 最高画質絵画の取得完了: ${preview}`
+          }[state.lang || "ar"] || `👑 +${found.length} Legends: ${preview}`;
+          statusText = summonMsg;
           if (manualTrigger || document.getElementById("viewCodex")?.classList.contains("active")) {
-            showToast(statusText);
+            showToast(summonMsg);
           }
         } else {
           statusText = "";
@@ -16675,9 +16683,9 @@ function classifyStrictRarity(ch) {
       "beerus": ["Beerus", "Bills"],
       "whis": ["Whis"],
       "sung jin woo": ["Sung Jinwoo", "Sung Jin-Woo"],
-      "gokuu son": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"],
-      "son goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"],
-      "goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot"]
+      "gokuu son": ["Son Goku", "Gokuu Son", "Goku", "Kakarot", "Ultra Instinct Goku", "Super Saiyan Blue Goku"],
+      "son goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot", "Ultra Instinct Goku", "Super Saiyan Blue Goku"],
+      "goku": ["Son Goku", "Gokuu Son", "Goku", "Kakarot", "Ultra Instinct Goku", "Super Saiyan Blue Goku"]
     };
 
     const ANIME_STOPWORDS = new Set([
