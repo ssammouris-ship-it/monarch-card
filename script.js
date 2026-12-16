@@ -58,26 +58,37 @@
         object-position: center 18% !important;
       }
       .epic-gallery-strip {
-        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 6px; margin-top: 8px;
+        display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 7px !important; margin-top: 10px !important; padding: 6px !important;
+        width: 100% !important; box-sizing: border-box !important;
+        background: rgba(15, 23, 42, 0.72) !important;
+        border: 1px solid rgba(148, 163, 184, 0.16) !important;
+        border-radius: 12px !important;
       }
       .epic-thumb-btn {
-        position: relative; padding: 0; border-radius: 9px; overflow: hidden;
-        aspect-ratio: 3 / 4; background: #0f172a; border: 2px solid #334155;
-        cursor: pointer; transition: border-color 0.16s ease, transform 0.14s ease;
+        position: relative !important; padding: 0 !important; margin: 0 !important;
+        width: 100% !important; height: auto !important; min-width: 0 !important;
+        aspect-ratio: 3 / 4 !important; border-radius: 9px !important; overflow: hidden !important;
+        background: #0f172a !important; border: 2px solid #334155 !important;
+        cursor: pointer !important; display: block !important;
+        transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease !important;
       }
       .epic-thumb-btn.active {
-        border-color: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.45);
-        transform: translateY(-1px);
+        border-color: #f59e0b !important; box-shadow: 0 0 10px rgba(245,158,11,0.5) !important;
+        transform: translateY(-2px) !important;
       }
       .epic-thumb-btn img {
-        width: 100%; height: 100%; object-fit: cover !important;
-        object-position: center 18% !important; display: block;
+        width: 100% !important; height: 100% !important; object-fit: cover !important;
+        object-position: center 16% !important; display: block !important;
       }
       .epic-thumb-num {
-        position: absolute; bottom: 2px; inset-inline-end: 3px;
-        padding: 1px 4px; border-radius: 5px; background: rgba(2,6,23,0.86);
-        color: #fde047; font-size: 0.62rem; font-weight: 900; line-height: 1.2;
+        position: absolute !important; bottom: 3px !important; inset-inline-end: 3px !important;
+        padding: 1px 5px !important; border-radius: 5px !important; background: rgba(2,6,23,0.88) !important;
+        color: #fde047 !important; font-size: 0.62rem !important; font-weight: 900 !important; line-height: 1.25 !important;
+        pointer-events: none !important;
+      }
+      .epic-thumb-num.orig-tag {
+        color: #7dd3fc !important;
       }
 
       /* لوحة الـ 6 بطاقات */
@@ -1433,6 +1444,7 @@ function classifyStrictRarity(ch) {
           store.put({
             ...c,
             image: upgradeImageUrl(c.image),
+            origImage: c.origImage ? upgradeImageUrl(c.origImage) : undefined,
             epicGallery: Array.isArray(c.epicGallery) ? c.epicGallery.slice(0, 5).map(upgradeImageUrl).filter(Boolean) : undefined,
             bioEn: String(c.bioEn || "").slice(0, 420)
           });
@@ -1464,6 +1476,7 @@ function classifyStrictRarity(ch) {
     const pushCharImages = (c) => {
       if (!c) return;
       pushUrl(c.image);
+      if (c.origImage) pushUrl(c.origImage);
       if (Array.isArray(c.epicGallery)) c.epicGallery.slice(0, 5).forEach(pushUrl);
     };
     if (state.avatar) pushUrl(state.avatar);
@@ -1521,11 +1534,11 @@ function classifyStrictRarity(ch) {
         }
         const prev = characterCatalog.get(Number(c.id));
         if (!prev) {
-          if (typeof window._monarchMarkCharSettled === "function") window._monarchMarkCharSettled(c.id);
           if (registerCharacter(c, false)) newCatalog++;
         } else {
           if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
           if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
+          if (c.origImage && !prev.origImage) prev.origImage = upgradeImageUrl(c.origImage);
           if (Array.isArray(c.epicGallery) && c.epicGallery.length && c.image) {
             prev.epicGallery = c.epicGallery;
             prev.image = upgradeImageUrl(c.image);
@@ -1777,6 +1790,9 @@ function classifyStrictRarity(ch) {
 
     const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter(Boolean).slice(0, 5) : undefined;
     const prevGallery = Array.isArray(prev?.epicGallery) && prev.epicGallery.length ? prev.epicGallery : undefined;
+    const rawOrig = raw.origImage ? upgradeImageUrl(raw.origImage) : "";
+    const resolvedOrig = prev?.origImage
+      || (/anilist\.co/i.test(rawOrig) ? rawOrig : (/anilist\.co/i.test(imgUrl) ? imgUrl : (rawOrig || imgUrl)));
     const obj = {
       id,
       name: raw.name || prev?.name || "Anime Hero",
@@ -1786,6 +1802,7 @@ function classifyStrictRarity(ch) {
       genres: (Array.isArray(raw.genres) && raw.genres.length) ? raw.genres : (prev?.genres || []),
       favorites: Math.max(Number(raw.favorites || raw.favourites || 0), Number(prev?.favorites || 0)),
       image: preservedEpic,
+      origImage: resolvedOrig,
       epicGallery: prevGallery || rawGallery,
       bioEn: bestBio.slice(0, 420)
     };
@@ -1795,10 +1812,8 @@ function classifyStrictRarity(ch) {
     characterCatalog.set(id, obj);
     if (shouldSave) saveCharCache();
     scheduleAlbumsAutoRefresh();
-    if (wasNew && shouldSave && typeof window._monarchQueueNewCharEpic === "function") {
+    if (wasNew && typeof window._monarchQueueNewCharEpic === "function") {
       window._monarchQueueNewCharEpic(obj);
-    } else if (wasNew && !shouldSave && typeof window._monarchMarkCharSettled === "function") {
-      window._monarchMarkCharSettled(id);
     }
     return obj;
   }
@@ -1927,35 +1942,123 @@ function classifyStrictRarity(ch) {
      7. الترجمة الفورية للسيرة والتلميحات
   ========================================================= */
   const INSTANT_BIO_DICT = {
-    "satoru gojo": { ar: "أقوى ساحر جوجوتسو في عصره، يمتلك عيني الستة وتقنية اللامحدود وتوسع نطاق الفراغ اللامتناهي." },
-    "satoru gojou": { ar: "أقوى ساحر جوجوتسو في عصره، يمتلك عيني الستة وتقنية اللامحدود وتوسع نطاق الفراغ اللامتناهي." },
-    "ryomen sukuna": { ar: "ملك اللعنات الأسطوري، يُعرف بقوته التدميرية الهائلة ومهارته القتالية المطلقة." },
-    "sung jin-woo": { ar: "ملك الظلال الذي ارتقى من أضعف صياد إلى قوة لا تُقهر قادر على إحياء جيش من الظلال." },
-    "jin-u seong": { ar: "ملك الظلال الذي ارتقى من أضعف صياد إلى قوة لا تُقهر قادر على إحياء جيش من الظلال." },
-    "son goku": { ar: "مقاتل سايان نشأ على الأرض ويعشق تحدي الأقوى باستمرار حتى وصوله للغريزة الفائقة." },
-    "gokuu son": { ar: "مقاتل سايان نشأ على الأرض ويعشق تحدي الأقوى باستمرار حتى وصوله للغريزة الفائقة." },
-    "monkey d. luffy": { ar: "قبطان قراصنة قبعة القش الساعي ليصبح ملك القراصنة بقدرة فاكهة المطاط." },
-    "luffy monkey": { ar: "قبطان قراصنة قبعة القش الساعي ليصبح ملك القراصنة بقدرة فاكهة المطاط." }
+    "satoru gojo": {
+      ar: "أقوى ساحر جوجوتسو في عصره، يمتلك عيني الستة وتقنية اللامحدود وتوسع نطاق الفراغ اللامتناهي.",
+      fr: "Le plus puissant exorciste de son époque, possesseur des Six Yeux, du Pouvoir de l'Infini et de la Sphère de l'Espace Infini.",
+      ja: "現代最強の呪術師。六眼と無下限呪術、領域展開『無量空処』を操る。"
+    },
+    "satoru gojou": {
+      ar: "أقوى ساحر جوجوتسو في عصره، يمتلك عيني الستة وتقنية اللامحدود وتوسع نطاق الفراغ اللامتناهي.",
+      fr: "Le plus puissant exorciste de son époque, possesseur des Six Yeux, du Pouvoir de l'Infini et de la Sphère de l'Espace Infini.",
+      ja: "現代最強の呪術師。六眼と無下限呪術、領域展開『無量空処』を操る。"
+    },
+    "ryomen sukuna": {
+      ar: "ملك اللعنات الأسطوري، يُعرف بقوته التدميرية الهائلة ومهارته القتالية المطلقة.",
+      fr: "Le légendaire Roi des Fléaux, redouté pour sa puissance destructrice écrasante et son Territoire Malveillant.",
+      ja: "伝説の『呪いの王』。圧倒的な破壊力と領域展開『伏魔御厨子』を誇る。"
+    },
+    "sung jin-woo": {
+      ar: "ملك الظلال الذي ارتقى من أضعف صياد إلى قوة لا تُقهر قادر على إحياء جيش من الظلال.",
+      fr: "Le Monarque des Ombres, passé du chasseur le plus faible à une force invincible capable de relever une armée d'ombres.",
+      ja: "最弱のハンターから無敵の『影の君主』へと覚醒し、影の軍団を率いる。"
+    },
+    "jin-u seong": {
+      ar: "ملك الظلال الذي ارتقى من أضعف صياد إلى قوة لا تُقهر قادر على إحياء جيش من الظلال.",
+      fr: "Le Monarque des Ombres, passé du chasseur le plus faible à une force invincible capable de relever une armée d'ombres.",
+      ja: "最弱のハンターから無敵の『影の君主』へと覚醒し、影の軍団を率いる。"
+    },
+    "son goku": {
+      ar: "مقاتل سايان نشأ على الأرض ويعشق تحدي الأقوى باستمرار حتى وصوله للغريزة الفائقة.",
+      fr: "Guerrier Saiyan élevé sur Terre qui repousse sans cesse ses limites jusqu'à maîtriser l'Ultra Instinct.",
+      ja: "地球で育ったサイヤ人の戦士。常に強敵との戦いを求め、ついに『身勝手の極意』へと到達した。"
+    },
+    "gokuu son": {
+      ar: "مقاتل سايان نشأ على الأرض ويعشق تحدي الأقوى باستمرار حتى وصوله للغريزة الفائقة.",
+      fr: "Guerrier Saiyan élevé sur Terre qui repousse sans cesse ses limites jusqu'à maîtriser l'Ultra Instinct.",
+      ja: "地球で育ったサイヤ人の戦士。常に強敵との戦いを求め、ついに『身勝手の極意』へと到達した。"
+    },
+    "monkey d. luffy": {
+      ar: "قبطان قراصنة قبعة القش الساعي ليصبح ملك القراصنة بقدرة فاكهة المطاط والتحول الخامس.",
+      fr: "Capitaine de l'équipage du Chapeau de Paille rêvant de devenir le Roi des Pirates avec le Gear 5.",
+      ja: "海賊王を目指して大海原を駆け抜ける麦わらの一味の船長。ゴムゴムの実とギア5の力を持つ。"
+    },
+    "luffy monkey": {
+      ar: "قبطان قراصنة قبعة القش الساعي ليصبح ملك القراصنة بقدرة فاكهة المطاط والتحول الخامس.",
+      fr: "Capitaine de l'équipage du Chapeau de Paille rêvant de devenir le Roi des Pirates avec le Gear 5.",
+      ja: "海賊王を目指して大海原を駆け抜ける麦わらの一味の船長。ゴムゴムの実とギア5の力を持つ。"
+    },
+    "tanjirou kamado": {
+      ar: "صياد شياطين رحيم القلب يتقن تنفس الماء وتنفس الشمس، ويقاتل لإنقاذ أخته نيزوكو وإعادتها إلى إنسانة.",
+      fr: "Pourfendeur au grand cœur maîtrisant le Souffle de l'Eau et du Soleil pour rendre forme humaine à Nezuko.",
+      ja: "優しい心を持つ鬼殺隊士。水の呼吸とヒノカミ神楽を使い、妹・禰豆子を人間に戻すため戦う。"
+    },
+    "tanjiro kamado": {
+      ar: "صياد شياطين رحيم القلب يتقن تنفس الماء وتنفس الشمس، ويقاتل لإنقاذ أخته نيزوكو وإعادتها إلى إنسانة.",
+      fr: "Pourfendeur au grand cœur maîtrisant le Souffle de l'Eau et du Soleil pour rendre forme humaine à Nezuko.",
+      ja: "優しい心を持つ鬼殺隊士。水の呼吸とヒノカミ神楽を使い、妹・禰豆子を人間に戻すため戦う。"
+    },
+    "naruto uzumaki": {
+      ar: "نينجا من قرية كونوها يحمل ثعلب الذيول التسعة كوراما وحقق حلمه بأن يصبح الهوكاغي السابع.",
+      fr: "Ninja de Konoha porteur du démon renard à neuf queues Kurama, devenu le Septième Hokage.",
+      ja: "九尾の狐・九喇嘛を宿す木ノ葉隠れの忍。仲間との絆を胸に七代目火影となった。"
+    },
+    "ichigo kurosaki": {
+      ar: "شينيغامي بديل يحمل نصل زانغيتسو ويحمي عالم الأحياء والأرواح بقوى الشينيغامي والهولو والكوينسي.",
+      fr: "Shinigami remplaçant maniant Zangetsu pour protéger les vivants et les âmes.",
+      ja: "斬月を振るう死神代行。現世と屍魂界を守るため死神・虚・滅却師の力で戦う。"
+    },
+    "arthur leywin": {
+      ar: "ملك سابق تُجسّد في عالم السحر، يمتلك قوة قلب العالم (Realmheart) ويتحكم بالأثير والنصل الروحي.",
+      fr: "Ancien roi réincarné dans un monde de magie, maniant Realmheart et l'Éther.",
+      ja: "前世の王が魔法世界へ転生した少年。神域の力とエーテルを操る。"
+    },
+    "kallavan": {
+      ar: "من ذوي الرتب العالية في برج الإله، وكان قائد الفيلق الرابع في جيش الملك زاهارد.",
+      fr: "Haut-Rang de la Tour de Dieu et ancien commandant du 4e corps d'armée de Jahad.",
+      ja: "ザハード軍第4軍団長を務めた神之塔のハイランカー。"
+    }
   };
+
+  function isValidTranslationForLang(tr, sourceEn, lang) {
+    if (!tr || typeof tr !== "string") return false;
+    const clean = tr.trim();
+    if (!clean || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE/i.test(clean)) return false;
+    const normStr = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\u3040-\u30ff\u4e00-\u9fff]+/g, "");
+    if (normStr(clean) === normStr(sourceEn)) return false;
+    if (lang === "ar" && !/[\u0600-\u06FF]/.test(clean)) return false;
+    if (lang === "ja" && !/[\u3040-\u30FF\u4E00-\u9FFF]/.test(clean)) return false;
+    return true;
+  }
+
+  function cleanTrimAtWord(str, maxLen = 340) {
+    const s = String(str || "").replace(/\s+/g, " ").trim();
+    if (s.length <= maxLen) return s;
+    const cut = s.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(" ");
+    return (lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\-]+$/, "").trim();
+  }
 
   async function getTranslatedText(cacheKey, textEn) {
     const lang = state.lang || "ar";
-    if (lang === "en" || !textEn) return textEn;
+    const clippedEn = cleanTrimAtWord(textEn, 360);
+    if (lang === "en" || !clippedEn) return clippedEn;
     const fullKey = `${cacheKey}_${lang}`;
-    if (transCache[fullKey]) return transCache[fullKey];
+    if (isValidTranslationForLang(transCache[fullKey], clippedEn, lang)) return transCache[fullKey];
     const idbHit = await idbGet("trans", fullKey).catch(() => null);
-    if (idbHit && idbHit.v) {
+    if (idbHit && isValidTranslationForLang(idbHit.v, clippedEn, lang)) {
       transCache[fullKey] = idbHit.v;
       return idbHit.v;
     }
-    if (!navigator.onLine) return textEn;
+    if (!navigator.onLine) return "";
+
+    const tl = lang;
+    // 1) Google Translate CORS endpoint (أسرع وأكثر ثباتاً لجميع اللغات)
     try {
-      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(textEn.slice(0, 380))}&langpair=en|${lang}`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const tr = data?.responseData?.translatedText;
-        if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
+      const gRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(clippedEn)}`);
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const tr = Array.isArray(gData?.[0]) ? gData[0].map((seg) => seg?.[0] || "").join("").trim() : "";
+        if (isValidTranslationForLang(tr, clippedEn, lang)) {
           transCache[fullKey] = tr;
           saveTransKeyToVault(fullKey, tr);
           try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
@@ -1963,7 +2066,39 @@ function classifyStrictRarity(ch) {
         }
       }
     } catch (_) {}
-    return textEn;
+
+    // 2) Google Chrome Translate fallback
+    try {
+      const cRes = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=${tl}&q=${encodeURIComponent(clippedEn)}`);
+      if (cRes.ok) {
+        const cData = await cRes.json();
+        const tr = Array.isArray(cData) ? (Array.isArray(cData[0]) ? String(cData[0][0] || "") : String(cData[0] || "")) : "";
+        if (isValidTranslationForLang(tr, clippedEn, lang)) {
+          transCache[fullKey] = tr;
+          saveTransKeyToVault(fullKey, tr);
+          try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
+          return tr;
+        }
+      }
+    } catch (_) {}
+
+    // 3) MyMemory fallback
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clippedEn)}&langpair=en|${lang}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const tr = data?.responseData?.translatedText || "";
+        if (isValidTranslationForLang(tr, clippedEn, lang)) {
+          transCache[fullKey] = tr;
+          saveTransKeyToVault(fullKey, tr);
+          try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
+          return tr;
+        }
+      }
+    } catch (_) {}
+
+    return "";
   }
 
   function hashBioText(str) {
@@ -2225,24 +2360,34 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  function getTranslatedBio(charObj) {
+  async function getTranslatedBio(charObj) {
     const lang = state.lang || "ar";
     const keyName = String(charObj?.name || "").toLowerCase().trim();
     const animeLow = String(charObj?.anime || "").toLowerCase().trim();
     if (keyName === "x" && /to be hero/i.test(animeLow)) {
-      if (lang === "ar") {
-        return Promise.resolve("البطل الغامض المصنّف رقم 1 في عالم To Be Hero X؛ يمتلك قدرة أسطورية على التلاعب بالأبعاد والواقع بفرقعة أصابعه ولم يُهزم قط.");
-      }
-      return Promise.resolve("The mysterious undefeated #1 hero of To Be Hero X, capable of bending dimensions and reality with a snap of his fingers.");
+      return pickLang({
+        ar: "البطل الغامض المصنّف رقم 1 في عالم To Be Hero X؛ يمتلك قدرة أسطورية على التلاعب بالأبعاد والواقع بفرقعة أصابعه ولم يُهزم قط.",
+        en: "The mysterious undefeated #1 hero of To Be Hero X, capable of bending dimensions and reality with a snap of his fingers.",
+        fr: "Le mystérieux héros n°1 invaincu de To Be Hero X, capable de manipuler les dimensions et la réalité d'un claquement de doigts.",
+        ja: "『To Be Hero X』で無敗のランキング1位を誇る謎のヒーロー。指を鳴らすだけで次元と現実を操る伝説の力を持つ。"
+      });
     }
     if (lang !== "en" && INSTANT_BIO_DICT[keyName]?.[lang]) {
-      return Promise.resolve(INSTANT_BIO_DICT[keyName][lang]);
+      return INSTANT_BIO_DICT[keyName][lang];
     }
-    const rawBio = charObj?.bioEn || `${charObj?.name || "Hero"} from ${charObj?.anime || "Anime"}.`;
-    return Promise.race([
+    const rawBio = cleanTrimAtWord(charObj?.bioEn || `${charObj?.name || "Hero"} from ${charObj?.anime || "Anime"}.`, 360);
+    if (lang === "en") return rawBio;
+    const translated = await Promise.race([
       getTranslatedText(`bio_${charObj?.id || 0}_${hashBioText(rawBio)}`, rawBio),
-      new Promise((resolve) => setTimeout(() => resolve(rawBio), 2500))
+      new Promise((resolve) => setTimeout(() => resolve(""), 4800))
     ]);
+    if (translated && translated.trim()) return translated;
+    const iconic = ICONIC_CLUES.find((x) => x.re.test(charObj?.name || ""));
+    if (iconic) {
+      if (lang === "ar" && iconic.clueAr) return iconic.clueAr;
+      if (iconic.clues?.[lang]) return iconic.clues[lang];
+    }
+    return rawBio;
   }
 
   async function getTranslatedBioForTrivia(charObj) {
@@ -2263,15 +2408,39 @@ function classifyStrictRarity(ch) {
       return maskCharacterNameInText(INSTANT_BIO_DICT[keyName][lang], rich);
     }
     const rawBio = rich?.bioEn || `Character from ${rich?.anime || "Anime"}.`;
-    const preMasked = maskCharacterNamePreTranslation(rawBio, rich, lang === "en" ? "???" : "this character");
-    let tr = preMasked;
+    const preMasked = cleanTrimAtWord(maskCharacterNamePreTranslation(rawBio, rich, lang === "en" ? "???" : "this character"), 350);
+    if (lang === "en") return maskCharacterNameInText(preMasked, rich);
+
+    let tr = "";
     try {
       tr = await Promise.race([
-        getTranslatedText(`tbio2_${rich?.id || 0}_${hashBioText(preMasked)}`, preMasked),
-        new Promise((resolve) => setTimeout(() => resolve(preMasked), 2500))
+        getTranslatedText(`tbio3_${rich?.id || 0}_${hashBioText(preMasked)}`, preMasked),
+        new Promise((resolve) => setTimeout(() => resolve(""), 4800))
       ]);
     } catch (_) {}
-    return maskCharacterNameInText(tr, rich);
+
+    if (tr && isValidTranslationForLang(tr, preMasked, lang)) {
+      return maskCharacterNameInText(tr, rich);
+    }
+
+    // بديل فوري بلغة اللاعب المختارة كي لا يظهر نص إنجليزي أبداً في الألغاز
+    const iconic = ICONIC_CLUES.find((x) => x.re.test(rich?.name || ""));
+    if (iconic) {
+      const locClue = (iconic.clues && iconic.clues[lang]) || (lang === "ar" ? iconic.clueAr : (lang === "en" ? iconic.clueEn : ""));
+      if (locClue) return maskCharacterNameInText(locClue, rich);
+    }
+    const fallbackLocalized = pickLang({
+      ar: `شخصية بارزة من عالم ${rich?.anime || "الأنمي"} بتصنيف ${rich?.rarity || "مميز"} تمتلك تاريخاً وقدرات قتالية فريدة.`,
+      en: preMasked,
+      fr: `Personnage majeur de ${rich?.anime || "l'anime"} (${rich?.rarity || "Elite"}) doté d'une histoire et de pouvoirs uniques.`,
+      ja: `『${rich?.anime || "アニメ"}』に登場する${rich?.rarity || ""}ランクの主要キャラクター。独自の能力と物語を持つ。`
+    });
+    return maskCharacterNameInText(fallbackLocalized, rich);
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchGetTranslatedText = getTranslatedText;
+    globalThis.__monarchGetTranslatedBio = getTranslatedBio;
+    globalThis.__monarchGetTranslatedBioForTrivia = getTranslatedBioForTrivia;
   }
 
   const EPIC_TITLES_CATALOG = [
@@ -2469,12 +2638,14 @@ function classifyStrictRarity(ch) {
   ];
 
   function buildDynamicClueEn(ch) {
+    const lang = state.lang || "ar";
     const iconic = ICONIC_CLUES.find((x) => x.re.test(ch.name || ""));
     if (iconic) {
       return {
         icon: iconic.icon,
         textEn: maskCharacterNamePreTranslation(iconic.clueEn, ch, "this character"),
-        textAr: maskCharacterNameInText(iconic.clueAr, ch)
+        textAr: maskCharacterNameInText(iconic.clueAr, ch),
+        textLocal: lang === "ar" ? maskCharacterNameInText(iconic.clueAr, ch) : (iconic.clues?.[lang] ? maskCharacterNameInText(iconic.clues[lang], ch) : null)
       };
     }
     const bio = (ch.bioEn || "").trim();
@@ -2485,11 +2656,17 @@ function classifyStrictRarity(ch) {
         icon: "✨",
         textEn: `Notable ${ch.rarity || ""} character from ${ch.anime || "Anime"}.`,
         textAr: `شخصية بارزة بتصنيف ${ch.rarity || ""} من أنمي ${ch.anime || "الأنمي"}.`,
+        textLocal: pickLang({
+          ar: `شخصية بارزة بتصنيف ${ch.rarity || ""} من أنمي ${ch.anime || "الأنمي"}.`,
+          en: `Notable ${ch.rarity || ""} character from ${ch.anime || "Anime"}.`,
+          fr: `Personnage remarquable de rang ${ch.rarity || ""} de ${ch.anime || "l'anime"}.`,
+          ja: `『${ch.anime || "アニメ"}』に登場する${ch.rarity || ""}ランクの実力者。`
+        }),
         isTemplate: true
       };
     }
-    const maskedPre = maskCharacterNamePreTranslation(chosen, ch, "this character");
-    return { icon: "✨", textEn: maskedPre.slice(0, 170), textAr: null };
+    const maskedPre = cleanTrimAtWord(maskCharacterNamePreTranslation(chosen, ch, "this character"), 180);
+    return { icon: "✨", textEn: maskedPre, textAr: null, textLocal: lang === "en" ? maskedPre : null };
   }
   /* === نهاية الجزء 2 من 8 (الصق الجزء 3 مباشرة هنا) === */
   /* =========================================================
@@ -2741,7 +2918,7 @@ function classifyStrictRarity(ch) {
     populateMyStakeCardsRow();
     if (typeof updateShadowTabText === "function") updateShadowTabText();
     if (typeof updateTriviaHintBtn === "function") updateTriviaHintBtn();
-    if (typeof currentTriviaAnswer !== "undefined" && currentTriviaAnswer) refreshTriviaView();
+    if (typeof currentTriviaAnswer !== "undefined" && currentTriviaAnswer) refreshTriviaView(++triviaRunId);
     const soloStatEl = document.getElementById("soloShuffleStatus");
     if (soloStatEl && typeof soloState !== "undefined" && !soloState.active) {
       soloStatEl.textContent = t("shuffle_ready");
@@ -4021,6 +4198,31 @@ function classifyStrictRarity(ch) {
     if (cycleBtn) {
       if (typeof window._monarchSyncEpicBtnLabel === "function") window._monarchSyncEpicBtnLabel(catalogChar, cycleBtn);
       if (typeof window._monarchRenderEpicStrip === "function") window._monarchRenderEpicStrip(catalogChar, modal, cycleBtn);
+      if (typeof window._monarchFetchVerifiedEpicGallery === "function" && navigator.onLine) {
+        window._monarchFetchVerifiedEpicGallery(catalogChar, false).then(async (gal) => {
+          if (mySeq !== dossierOpenSeq || modal.classList.contains("hidden")) return;
+          if (Array.isArray(gal) && gal.length) {
+            if (typeof window._monarchShouldAutoApplyBestEpic === "function" && window._monarchShouldAutoApplyBestEpic(cid, true) && typeof window._monarchApplyChosenEpic === "function") {
+              await window._monarchApplyChosenEpic(cid, gal[0], gal, false);
+              if (mySeq !== dossierOpenSeq || modal.classList.contains("hidden")) return;
+              const posterEl = modal.querySelector(".dossier-poster");
+              if (posterEl) {
+                posterEl.referrerPolicy = "no-referrer";
+                posterEl.dataset.origSrc = upgradeImageUrl(gal[0]);
+                posterEl.src = resolveImgForOffline(gal[0]);
+              }
+            } else if (typeof window._monarchMarkCharSettled === "function") {
+              window._monarchMarkCharSettled(cid);
+            }
+            if (typeof window._monarchRenderEpicStrip === "function") {
+              window._monarchRenderEpicStrip(catalogChar, modal, document.getElementById("btnCycleEpicArt"));
+            }
+            if (typeof window._monarchSyncEpicBtnLabel === "function") {
+              window._monarchSyncEpicBtnLabel(catalogChar, document.getElementById("btnCycleEpicArt"));
+            }
+          }
+        }).catch(() => {});
+      }
       cycleBtn.addEventListener("click", async () => {
         if (typeof window._monarchCycleEpicArt === "function") {
           await window._monarchCycleEpicArt(catalogChar, modal, cycleBtn);
@@ -5289,13 +5491,12 @@ function classifyStrictRarity(ch) {
       promptEl.textContent = t("trivia_clue");
       const richTarget = enrichCharAliases(target);
       const clue = buildDynamicClueEn(richTarget);
-      if (isAr && clue.textAr) {
-        const cleanArClue = maskCharacterNameInText(clue.textAr, richTarget);
+      if (clue.textLocal) {
         mediaBox.innerHTML = `
           <div class="clue-card-box">
             <div class="clue-emblem">${clue.icon}</div>
             <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${richTarget.anime}</span></span><span class="clue-tag">⭐ ${richTarget.rarity}</span></div>
-            <p id="clueTranslatedText" class="trivia-lore">« ${cleanArClue} »</p>
+            <p id="clueTranslatedText" class="trivia-lore">« ${clue.textLocal} »</p>
           </div>`;
         return;
       }
@@ -5305,28 +5506,40 @@ function classifyStrictRarity(ch) {
           <div class="clue-tags"><span class="clue-tag">🎬 <span class="ltr-num">${richTarget.anime}</span></span><span class="clue-tag">⭐ ${richTarget.rarity}</span></div>
           <p id="clueTranslatedText" class="trivia-lore">${t("msg_loading_bio")}</p>
         </div>`;
-      let trClue = clue.textEn;
+      let trClue = "";
       try {
         trClue = await Promise.race([
-          getTranslatedText(`tclue2_${richTarget.id}_${hashBioText(clue.textEn)}`, clue.textEn),
-          new Promise((resolve) => setTimeout(() => resolve(clue.textEn), 1200))
+          getTranslatedText(`tclue3_${richTarget.id}_${hashBioText(clue.textEn)}`, clue.textEn),
+          new Promise((resolve) => setTimeout(() => resolve(""), 4200))
         ]);
       } catch (_) {}
       if (runId !== triviaRunId) return;
       const clueEl = document.getElementById("clueTranslatedText");
       if (clueEl) {
-        const rawClueTxt = (trClue && trClue.trim()) ? trClue.trim() : clue.textEn;
+        const langNow = state.lang || "ar";
+        const localizedFallback = pickLang({
+          ar: `شخصية بارزة من عالم ${richTarget.anime || "الأنمي"} بتصنيف ${richTarget.rarity || "مميز"}.`,
+          en: clue.textEn,
+          fr: `Personnage majeur de ${richTarget.anime || "l'anime"} (${richTarget.rarity || ""}).`,
+          ja: `『${richTarget.anime || "アニメ"}』に登場する${richTarget.rarity || ""}ランクのキャラクター。`
+        });
+        const rawClueTxt = (trClue && trClue.trim()) ? trClue.trim() : localizedFallback;
         const finalTxt = maskCharacterNameInText(rawClueTxt, richTarget);
-        const looksEnglish = /[a-zA-Z]{4,}/.test(finalTxt) && !/[\u0600-\u06FF]/.test(finalTxt);
-        if (looksEnglish) clueEl.setAttribute("dir", "ltr");
-        else clueEl.removeAttribute("dir");
+        const looksEnglish = langNow === "en" || (/[a-zA-Z]{4,}/.test(finalTxt) && !/[\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF]/.test(finalTxt));
+        if (looksEnglish && langNow !== "ar") clueEl.setAttribute("dir", "ltr");
+        else if (langNow === "ar" && /[\u0600-\u06FF]/.test(finalTxt)) clueEl.removeAttribute("dir");
         clueEl.textContent = `« ${finalTxt} »`;
       }
     } else {
       promptEl.textContent = t("trivia_lore");
       mediaBox.innerHTML = `<p id="triviaLoreText" class="trivia-lore">${t("msg_loading_bio")}</p>`;
       const richTarget = enrichCharAliases(target);
-      let masked = `${richTarget.anime || "Anime"} (${richTarget.rarity || ""})`;
+      let masked = pickLang({
+        ar: `شخصية من أنمي ${richTarget.anime || "الأنمي"} (${richTarget.rarity || ""})`,
+        en: `${richTarget.anime || "Anime"} (${richTarget.rarity || ""})`,
+        fr: `Personnage de ${richTarget.anime || "l'anime"} (${richTarget.rarity || ""})`,
+        ja: `『${richTarget.anime || "アニメ"}』(${richTarget.rarity || ""})`
+      });
       try {
         const resBio = await getTranslatedBioForTrivia(richTarget);
         if (resBio && resBio.trim()) masked = resBio.trim();
@@ -5334,9 +5547,10 @@ function classifyStrictRarity(ch) {
       if (runId !== triviaRunId) return;
       const loreEl = document.getElementById("triviaLoreText");
       if (loreEl) {
-        const looksEnglish = /[a-zA-Z]{4,}/.test(masked) && !/[\u0600-\u06FF]/.test(masked);
-        if (looksEnglish) loreEl.setAttribute("dir", "ltr");
-        else loreEl.removeAttribute("dir");
+        const langNow = state.lang || "ar";
+        const looksEnglish = langNow === "en" || (/[a-zA-Z]{4,}/.test(masked) && !/[\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF]/.test(masked));
+        if (looksEnglish && langNow !== "ar") loreEl.setAttribute("dir", "ltr");
+        else if (langNow === "ar" && /[\u0600-\u06FF]/.test(masked)) loreEl.removeAttribute("dir");
         loreEl.textContent = `« ${masked} »`;
       }
     }
@@ -16772,40 +16986,34 @@ function classifyStrictRarity(ch) {
 
     repairCatalogAndInventoryV10();
 
-    // ==================== محرّك الـ 5 صور الأسطورية الحقيقية المُتحقق منها بالقصة v6 ====================
-    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v6";
-    const EPIC_ART_LEGACY_KEY = "monarch_epic_art_v5";
+    // ==================== محرّك الـ 5 صور الأسطورية الحقيقية المُتحقق منها بالقصة v7 ====================
+    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v7";
     const USER_PICKED_ART_KEY = "monarch_user_picked_art_v1";
-    const KNOWN_SETTLED_CHAR_KEY = "monarch_settled_chars_v1";
-    const V6_RESTORE_DONE_KEY = "monarch_v6_canonical_restore_done";
+    const KNOWN_SETTLED_CHAR_KEY = "monarch_settled_chars_v2";
+    const V7_CLEAN_DONE_KEY = "monarch_v7_clean_done";
     const MAX_EPIC_GALLERY = 5;
 
     let epicArtMap = {};
     let userPickedArtMap = {};
     let settledCharsMap = {};
     try { epicArtMap = JSON.parse(localStorage.getItem(EPIC_ART_CACHE_KEY) || "{}"); } catch (_) { epicArtMap = {}; }
-    if (!Object.keys(epicArtMap).length) {
-      try {
-        const legacy = JSON.parse(localStorage.getItem(EPIC_ART_LEGACY_KEY) || "{}");
-        if (legacy && typeof legacy === "object") epicArtMap = legacy;
-      } catch (_) {}
-    }
     try { userPickedArtMap = JSON.parse(localStorage.getItem(USER_PICKED_ART_KEY) || "{}"); } catch (_) { userPickedArtMap = {}; }
     try { settledCharsMap = JSON.parse(localStorage.getItem(KNOWN_SETTLED_CHAR_KEY) || "{}"); } catch (_) { settledCharsMap = {}; }
     const epicArtInflights = new Map();
 
-    // تسجيل الشخصيات الموجودة مسبقاً كمستقرة حتى لا تتغير صورها تلقائياً في الخلفية إطلاقاً (التغيير يدوي فقط)
+    // تسجيل الشخصيات التي اختارها اللاعب يدوياً أو المستقرة بالفعل في v7
     function seedSettledExistingChars() {
       let dirty = false;
-      characterCatalog.forEach((c, cid) => {
-        if (cid && c?.image && !settledCharsMap[cid]) {
+      Object.keys(userPickedArtMap).forEach((cid) => {
+        if (userPickedArtMap[cid]?.url && !settledCharsMap[cid]) {
           settledCharsMap[cid] = 1;
           dirty = true;
         }
       });
-      state.inventory.forEach((item) => {
-        const cid = Number(item?.charId || item?.id);
-        if (cid && item?.image && !settledCharsMap[cid]) {
+      characterCatalog.forEach((c, cid) => {
+        if (!cid || !c) return;
+        const rec = epicArtMap[cid];
+        if (rec && Array.isArray(rec.gallery) && rec.gallery.length >= 2 && !settledCharsMap[cid]) {
           settledCharsMap[cid] = 1;
           dirty = true;
         }
@@ -16828,11 +17036,10 @@ function classifyStrictRarity(ch) {
       }
     }
 
-    function shouldAutoApplyBestEpic(cid, isNewArrival = false) {
+    function shouldAutoApplyBestEpic(cid, _isNewArrival = false) {
       const idNum = Number(cid);
       if (!idNum) return false;
       if (userPickedArtMap[idNum]?.url) return false;
-      if (isNewArrival) return !settledCharsMap[idNum];
       return !settledCharsMap[idNum];
     }
 
@@ -16924,12 +17131,19 @@ function classifyStrictRarity(ch) {
       "beerus": ["Beerus", "Bills"],
       "whis": ["Whis"],
       "sung jin woo": ["Sung Jinwoo", "Sung Jin-Woo"],
+      "jin u seong": ["Sung Jinwoo", "Sung Jin-Woo"],
       "monkey d luffy": ["Monkey D. Luffy", "Luffy"],
       "son goku": ["Goku", "Son Goku"],
+      "gokuu son": ["Goku", "Son Goku", "Goku Son"],
+      "goku son": ["Goku", "Son Goku"],
       "naruto uzumaki": ["Naruto Uzumaki", "Naruto"],
       "ichigo kurosaki": ["Ichigo Kurosaki", "Ichigo"],
       "satoru gojo": ["Satoru Gojo", "Gojo Satoru"],
-      "ryomen sukuna": ["Sukuna", "Ryomen Sukuna"]
+      "ryomen sukuna": ["Sukuna", "Ryomen Sukuna"],
+      "tanjirou kamado": ["Tanjiro Kamado", "Tanjiro"],
+      "katsuki bakugou": ["Katsuki Bakugo", "Bakugo"],
+      "shouto todoroki": ["Shoto Todoroki", "Todoroki"],
+      "kallavan": ["Kallavan"]
     };
 
     const ANIME_STOPWORDS = new Set([
@@ -16981,8 +17195,16 @@ function classifyStrictRarity(ch) {
       [/fate\//i],
       [/jojo/i],
       [/evangelion/i],
-      [/eminence in shadow|kage no jitsuryokusha/i]
+      [/eminence in shadow|kage no jitsuryokusha/i],
+      [/tower of god/i]
     ];
+
+    function normRomaji(s) {
+      return normV10(s || "")
+        .replace(/uu/g, "u")
+        .replace(/ou/g, "o")
+        .replace(/oo/g, "o");
+    }
 
     function getFandomWikiSubdomain(animeTitle) {
       const a = String(animeTitle || "").trim();
@@ -16996,13 +17218,17 @@ function classifyStrictRarity(ch) {
     function buildSearchVariants(charObj) {
       const cleanName = String(charObj?.name || "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
       const norm = normV10(cleanName);
+      const normAlt = normRomaji(cleanName);
       const out = [];
       const push = (v) => {
         const s = String(v || "").replace(/\s+/g, " ").trim();
         if (s && s.length >= 2 && !out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s);
       };
       if (CHAR_ALIAS_SEARCH_MAP[norm]) CHAR_ALIAS_SEARCH_MAP[norm].forEach(push);
+      if (CHAR_ALIAS_SEARCH_MAP[normAlt]) CHAR_ALIAS_SEARCH_MAP[normAlt].forEach(push);
       push(cleanName);
+      const collapsed = cleanName.replace(/uu/gi, "u").replace(/ou/gi, "o");
+      if (collapsed.toLowerCase() !== cleanName.toLowerCase()) push(collapsed);
       if (Array.isArray(charObj?.altNames)) {
         charObj.altNames.slice(0, 3).forEach((al) => {
           if (/[a-zA-Z]/.test(al)) push(al);
@@ -17010,7 +17236,7 @@ function classifyStrictRarity(ch) {
       }
       const words = cleanName.split(" ");
       if (words.length === 2) push(`${words[1]} ${words[0]}`);
-      return out.slice(0, 4);
+      return out.slice(0, 5);
     }
 
     function getCoreSeriesTokens(seriesStr) {
@@ -17073,18 +17299,24 @@ function classifyStrictRarity(ch) {
       if (targetNative && candNative && targetNative === candNative) return { matched: true, exact: true };
 
       for (let i = 0; i < candNames.length; i++) {
-        const cn = normV10(String(candNames[i]).replace(/\s*\(.*?\)\s*/g, " "));
+        const cnRaw = String(candNames[i]).replace(/\s*\(.*?\)\s*/g, " ");
+        const cn = normV10(cnRaw);
+        const cnR = normRomaji(cnRaw);
         if (!cn) continue;
         for (let j = 0; j < variants.length; j++) {
           const vn = normV10(variants[j]);
+          const vnR = normRomaji(variants[j]);
           if (!vn) continue;
-          if (cn === vn) return { matched: true, exact: true };
-          const vWords = vn.split(" ").filter(Boolean);
-          const cWords = cn.split(" ").filter(Boolean);
+          if (cn === vn || cnR === vnR) return { matched: true, exact: true };
+          const vWords = vnR.split(" ").filter(Boolean);
+          const cWords = cnR.split(" ").filter(Boolean);
           if (vWords.length === 2 && cWords.length === 2 && vWords[0] === cWords[1] && vWords[1] === cWords[0]) {
             return { matched: true, exact: true };
           }
           if (vWords.length >= 2 && vWords.every((w) => cWords.includes(w))) {
+            return { matched: true, exact: false };
+          }
+          if (cWords.length === 1 && vWords.includes(cWords[0]) && cWords[0].length >= 4 && cand?.sameWikiExact !== false) {
             return { matched: true, exact: false };
           }
         }
@@ -17124,7 +17356,6 @@ function classifyStrictRarity(ch) {
       if (candMediaList.length === 0 && storyHits < 2) {
         return { verified: false, score: -300, storyHits, animeMatched: false };
       }
-      // إذا وُجدت قصتان غنيتان للشخصية والمرشح بدون أي تقاطع قصصي على الإطلاق، نرفض الأسماء المتشابهة
       if (targetKw.size >= 10 && candKw.size >= 10 && storyHits === 0 && !cand.sameWikiExact) {
         return { verified: false, score: -260, storyHits, animeMatched };
       }
@@ -17133,16 +17364,16 @@ function classifyStrictRarity(ch) {
         return { verified: false, score: -250, storyHits, animeMatched };
       }
 
-      let score = nameRes.exact ? 35 : 20;
+      let score = nameRes.exact ? 35 : 22;
       if (animeMatched) score += 45;
       score += Math.min(54, storyHits * 12);
 
-      const verified = animeMatched ? score >= 60 : (storyHits >= 2 && score >= 50);
+      const verified = animeMatched ? score >= 58 : (storyHits >= 2 && score >= 50);
       return { verified, score, storyHits, animeMatched };
     }
 
-    const EPIC_FORM_REGEX = /gear[_ -]?5|gear[_ -]?five|gear[_ -]?4|gear[_ -]?fourth|snakeman|boundman|bounceman|ultra[_ -]?instinct|migatte|autonomous|ultra[_ -]?ego|super[_ -]?saiyan|ssj|ssjg|ssjb|beast|baryon|six[_ -]?paths|sage[_ -]?mode|kurama|susanoo|bankai|horn[_ -]?of[_ -]?salvation|vastolorde|mugetsu|domain[_ -]?expansion|hollow[_ -]?purple|six[_ -]?eyes|infinity|shadow[_ -]?monarch|ashborn|arise|devil[_ -]?union|black[_ -]?asta|awakened|final[_ -]?form|true[_ -]?form|realmheart|asura|timeskip|post[_ -]?timeskip|adult|overlord|key[_ -]?visual|visual|full[_ -]?body|infobox|portrait|poster|season[_ -]?\d|anime/i;
-    const BORING_BAD_REGEX = /chibi|sd[_ -]|mini[_ -]|pixel|sprite|silhouette|sketch|lineart|monochrome|grayscale|manga[_ -]?panel|manga[_ -]?cover|volume[_ -]?\d|chapter[_ -]?\d|child|kid|young|baby|icon|flag|badge|logo|symbol|map|screenshot|concept[_ -]?art|rough|meme|collage|chart|tier/i;
+    const EPIC_FORM_REGEX = /gear[_ -]?5|gear[_ -]?five|gear[_ -]?4|gear[_ -]?fourth|snakeman|boundman|bounceman|ultra[_ -]?instinct|migatte|autonomous|ultra[_ -]?ego|super[_ -]?saiyan|ssj|ssjg|ssjb|beast|baryon|six[_ -]?paths|sage[_ -]?mode|kurama|susanoo|bankai|horn[_ -]?of[_ -]?salvation|vastolorde|mugetsu|domain[_ -]?expansion|hollow[_ -]?purple|six[_ -]?eyes|infinity|shadow[_ -]?monarch|ashborn|arise|devil[_ -]?union|black[_ -]?asta|awakened|final[_ -]?form|true[_ -]?form|realmheart|asura|timeskip|post[_ -]?timeskip|adult|overlord|key[_ -]?visual|visual|full[_ -]?body|fullbody|infobox|portrait|poster|season[_ -]?\d|anime|aura|hd/i;
+    const BORING_BAD_REGEX = /chibi|sd[_ -]|mini[_ -]|pixel|sprite|silhouette|sketch|lineart|monochrome|grayscale|greyscale|bw[_ -]|black[_ -]?and[_ -]?white|\(manga\)|manga[_ -]?panel|manga[_ -]?cover|chapter[_ -]?\d|volume[_ -]?\d|chapter|childhood|1[_ -]?year|4[_ -]?years|young|kid|child|baby|infant|incubator|toy|figure|banpresto|nendoroid|figma|pop[_ -]?up|collection|merch|plush|cosplay|statue|icon|flag|badge|logo|symbol|map|concept[_ -]?art|rough|meme|collage|chart|tier|comic|4koma|parody|reaction|wanted[_ -]?poster/i;
 
     function canonicalImgKey(url) {
       const clean = upgradeImageUrl(url);
@@ -17171,41 +17402,50 @@ function classifyStrictRarity(ch) {
       const u = String(url || "");
       const low = u.toLowerCase();
       let delta = 0;
-      if (/static\.wikia\.nocookie\.net/i.test(low)) delta += 30;
-      else if (/upload\.wikimedia\.org/i.test(low)) delta += 20;
-      else if (/myanimelist\.net|cdn\.myanimelist\.net/i.test(low)) delta += 16;
-      else if (/media\.kitsu\.app|kitsu\.io/i.test(low)) delta += 14;
-      else if (/anilist\.co/i.test(low)) delta += 6;
+      if (/cdn\.donmai\.us|danbooru\.donmai\.us/i.test(low)) delta += 34;
+      else if (/static\.wikia\.nocookie\.net/i.test(low)) delta += 30;
+      else if (/upload\.wikimedia\.org/i.test(low)) delta += 18;
+      else if (/myanimelist\.net|cdn\.myanimelist\.net/i.test(low)) delta += 15;
+      else if (/media\.kitsu\.app|kitsu\.io/i.test(low)) delta += 12;
+      else if (/anilist\.co/i.test(low)) delta += 4;
 
-      if (EPIC_FORM_REGEX.test(low)) delta += 42;
-      if (/gear[_ -]?5|gear[_ -]?five|nika|ultra[_ -]?instinct|migatte|baryon|mugetsu|domain[_ -]?expansion|shadow[_ -]?monarch|final[_ -]?form|true[_ -]?form/i.test(low)) {
-        delta += 14;
+      if (EPIC_FORM_REGEX.test(low)) delta += 44;
+      if (/gear[_ -]?5|gear[_ -]?five|nika|ultra[_ -]?instinct|migatte|baryon|mugetsu|domain[_ -]?expansion|shadow[_ -]?monarch|realmheart|final[_ -]?form|true[_ -]?form/i.test(low)) {
+        delta += 18;
       }
       if (charObj) {
-        const cLow = normV10(charObj.name || "");
-        if (/luffy/.test(cLow) && /gear|snakeman|boundman|nika|joyboy/.test(low)) delta += 26;
-        if (/goku/.test(cLow) && /ultra|instinct|migatte|ssj|saiyan|god|blue/.test(low)) delta += 26;
-        if (/naruto/.test(cLow) && /baryon|six_paths|kurama|sage|hokage/.test(low)) delta += 24;
-        if (/ichigo/.test(cLow) && /bankai|hollow|mugetsu|horn|tensa/.test(low)) delta += 24;
-        if (/gojo/.test(cLow) && /domain|infinity|purple|hollow|six_eyes/.test(low)) delta += 24;
-        if (/jinwoo|jin woo/.test(cLow) && /monarch|shadow|ashborn|arise/.test(low)) delta += 24;
+        const cLow = normRomaji(charObj.name || "");
+        if (/luffy/.test(cLow) && /gear|snakeman|boundman|nika|joyboy/.test(low)) delta += 28;
+        if (/goku/.test(cLow) && /ultra|instinct|migatte|ssj|saiyan|god|blue|aura/.test(low)) delta += 28;
+        if (/naruto/.test(cLow) && /baryon|six_paths|kurama|sage|hokage/.test(low)) delta += 28;
+        if (/ichigo/.test(cLow) && /bankai|hollow|mugetsu|horn|tensa/.test(low)) delta += 28;
+        if (/gojo/.test(cLow) && /domain|infinity|purple|hollow|six_eyes/.test(low)) delta += 28;
+        if (/jinwoo|jin woo/.test(cLow) && /monarch|shadow|ashborn|arise/.test(low)) delta += 28;
+        if (/arthur/.test(cLow) && /realmheart|asura|king|ether/.test(low)) delta += 26;
       }
-      if (BORING_BAD_REGEX.test(low)) delta -= 95;
+      if (BORING_BAD_REGEX.test(low)) delta -= 120;
       if (upgradeImageUrl(u) !== upgradeImageUrl(curUrl) && galleryIdx >= 0) {
-        delta += 14 + Math.min(8, galleryIdx * 2);
+        delta += 10 + Math.min(6, galleryIdx);
       }
       return delta;
     }
 
-    function selectTopEpicGallery(scoredItems, canonicalImg = "", limit = MAX_EPIC_GALLERY) {
-      const cleanList = (Array.isArray(scoredItems) ? scoredItems : [])
-        .filter((s) => s && s.url && (s.score >= 8 || s.url === canonicalImg))
+    // الحفاظ الدائم على الصورة الأصلية ضمن الـ 5 صور + وضع أفخم 4 تحولات وصور أسطورية في المقدمة
+    function selectTopEpicGallery(scoredItems, origImg = "", limit = MAX_EPIC_GALLERY) {
+      const cleanOrig = upgradeImageUrl(origImg || "");
+      const origKey = canonicalImgKey(cleanOrig);
+      const sortedEpic = (Array.isArray(scoredItems) ? scoredItems : [])
+        .filter((s) => s && s.url && s.score >= 12)
+        .filter((s) => !origKey || canonicalImgKey(s.url) !== origKey)
         .sort((a, b) => b.score - a.score);
-      const deduped = dedupeImageUrls(cleanList.map((s) => s.url));
-      if (canonicalImg && !deduped.includes(canonicalImg) && deduped.length < limit) {
-        deduped.push(canonicalImg);
+
+      const epicLimit = cleanOrig ? Math.max(1, limit - 1) : limit;
+      const pickedEpics = dedupeImageUrls(sortedEpic.map((s) => s.url)).slice(0, epicLimit);
+
+      if (cleanOrig && !pickedEpics.some((u) => canonicalImgKey(u) === origKey)) {
+        pickedEpics.push(cleanOrig);
       }
-      return deduped.slice(0, limit);
+      return pickedEpics.slice(0, limit);
     }
 
     if (typeof globalThis !== "undefined") {
@@ -17215,6 +17455,7 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchSelectTopEpicGallery = selectTopEpicGallery;
       globalThis.__monarchDedupeImageUrls = dedupeImageUrls;
       globalThis.__monarchShouldAutoApplyEpic = shouldAutoApplyBestEpic;
+      globalThis.__monarchScoreCandidatePortrait = scoreCandidatePortrait;
     }
 
     function persistEpicArtCache() {
@@ -17249,13 +17490,13 @@ function classifyStrictRarity(ch) {
           clearTimeout(timer);
           const nw = im.naturalWidth || 0;
           const nh = im.naturalHeight || 0;
-          if (nw < 180 || nh < 220) return resolve({ url, score: -80 });
+          if (nw < 200 || nh < 240) return resolve({ url, score: -90 });
           const ratio = nw / Math.max(1, nh);
-          if (ratio < 0.38 || ratio > 1.12) return resolve({ url, score: -70 });
+          if (ratio < 0.42 || ratio > 1.08) return resolve({ url, score: -85 });
 
           let score = Math.min(34, (nw * nh) / 18000);
-          if (ratio >= 0.50 && ratio <= 0.88) score += 34;
-          else if (ratio <= 1.05) score += 16;
+          if (ratio >= 0.52 && ratio <= 0.88) score += 36;
+          else if (ratio <= 1.02) score += 18;
           score += scoreEpicUrlHeuristics(url, galleryIdx, curUrl, charObj);
           resolve({ url, score });
         };
@@ -17269,8 +17510,8 @@ function classifyStrictRarity(ch) {
     async function scoreCandidatePortrait(url, galleryIdx = 0, curUrl = "", charObj = null) {
       const base = await probePortraitNoCors(url, galleryIdx, curUrl, charObj);
       if (!base || base.score < -15) return base;
-      // تحليل تشبع الألوان وتباين الإضاءة عبر الـ CDN أو wsrv.nl لرفض الرسومات الباهتة والأبيض والأسود
-      if (/anilist\.co|kitsu\.io|kitsu\.app|myanimelist\.net|static\.wikia\.nocookie\.net|wikimedia\.org/i.test(url)) {
+      // فحص البكسل الحقيقي لرفض صور المانجا الأبيض والأسود وصفحات الكوميكس المقطّعة والخلفية البيضاء
+      if (/anilist\.co|kitsu\.io|kitsu\.app|myanimelist\.net|static\.wikia\.nocookie\.net|wikimedia\.org|donmai\.us/i.test(url)) {
         try {
           let blob = null;
           try {
@@ -17279,12 +17520,11 @@ function classifyStrictRarity(ch) {
           } catch (_) {}
           if (!blob && !/wsrv\.nl/i.test(url)) {
             try {
-              const pr = await fetch(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=300&output=webp`, { mode: "cors", referrerPolicy: "no-referrer" });
+              const pr = await fetch(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=240&output=webp`, { mode: "cors", referrerPolicy: "no-referrer" });
               if (pr.ok) blob = await pr.blob();
             } catch (_) {}
           }
           if (blob && blob.size > 1000) {
-            if (typeof window._monarchSaveImgBlob === "function") window._monarchSaveImgBlob(url, blob);
             const objU = URL.createObjectURL(blob);
             await new Promise((res) => {
               const cim = new Image();
@@ -17299,26 +17539,60 @@ function classifyStrictRarity(ch) {
                   const px = ctx.getImageData(0, 0, cw, ch).data;
                   let whitePx = 0;
                   let darkPx = 0;
+                  let grayPx = 0;
+                  let vividPx = 0;
                   let satSum = 0;
+                  const rowBright = new Array(ch).fill(0);
+                  const colBright = new Array(cw).fill(0);
                   const tot = cw * ch;
-                  for (let i = 0; i < px.length; i += 4) {
-                    const rC = px[i], gC = px[i + 1], bC = px[i + 2];
-                    const mx = Math.max(rC, gC, bC);
-                    const mn = Math.min(rC, gC, bC);
-                    const lum = 0.299 * rC + 0.587 * gC + 0.114 * bC;
-                    if (lum > 236) whitePx++;
-                    if (lum < 48) darkPx++;
-                    satSum += mx > 0 ? (mx - mn) / mx : 0;
+                  for (let y = 0; y < ch; y++) {
+                    for (let x = 0; x < cw; x++) {
+                      const idx = (y * cw + x) * 4;
+                      const rC = px[idx], gC = px[idx + 1], bC = px[idx + 2];
+                      const mx = Math.max(rC, gC, bC);
+                      const mn = Math.min(rC, gC, bC);
+                      const lum = 0.299 * rC + 0.587 * gC + 0.114 * bC;
+                      const sat = mx > 0 ? (mx - mn) / mx : 0;
+                      if (lum > 236) {
+                        whitePx++;
+                        rowBright[y]++;
+                        colBright[x]++;
+                      }
+                      if (lum < 52) darkPx++;
+                      if (mx - mn < 14) grayPx++;
+                      if (sat >= 0.35 && mx > 60) vividPx++;
+                      satSum += sat;
+                    }
                   }
                   const whiteFrac = whitePx / tot;
                   const darkFrac = darkPx / tot;
+                  const grayFrac = grayPx / tot;
+                  const vividFrac = vividPx / tot;
                   const avgSat = satSum / tot;
-                  if (avgSat < 0.06 && whiteFrac > 0.36) {
-                    base.score = -130;
+
+                  // كشف الفواصل البيضاء الأفقية والعمودية الخاصة بصفحات المانجا والكوميكس متعددة الإطارات
+                  let hGutterBands = 0, inHGutter = false;
+                  for (let y = 4; y < ch - 4; y++) {
+                    const isGutter = rowBright[y] / cw >= 0.88;
+                    if (isGutter && !inHGutter) { hGutterBands++; inHGutter = true; }
+                    else if (!isGutter) inHGutter = false;
+                  }
+                  let vGutterBands = 0, inVGutter = false;
+                  for (let x = 4; x < cw - 4; x++) {
+                    const isGutter = colBright[x] / ch >= 0.88;
+                    if (isGutter && !inVGutter) { vGutterBands++; inVGutter = true; }
+                    else if (!isGutter) inVGutter = false;
+                  }
+
+                  if (avgSat < 0.13 || grayFrac > 0.78) {
+                    base.score = -220; // رفض رسومات الأبيض والأسود والاسكتشات
+                  } else if (whiteFrac > 0.33 || hGutterBands >= 2 || vGutterBands >= 2) {
+                    base.score = -200; // رفض الخلفيات البيضاء وصفحات الكوميكس ذات الفواصل
                   } else {
-                    if (whiteFrac > 0.34) base.score -= Math.round((whiteFrac - 0.34) * 105);
-                    if (avgSat >= 0.26) base.score += 18;
-                    if (darkFrac >= 0.14 && avgSat >= 0.22) base.score += 12;
+                    if (whiteFrac > 0.24) base.score -= Math.round((whiteFrac - 0.24) * 110);
+                    if (avgSat >= 0.25) base.score += 18;
+                    if (vividFrac >= 0.22) base.score += 14;
+                    if (darkFrac >= 0.14 && avgSat >= 0.22) base.score += 14;
                   }
                 } catch (_) {}
                 URL.revokeObjectURL(objU);
@@ -17369,8 +17643,9 @@ function classifyStrictRarity(ch) {
       if (userPickedArtMap[cid]?.url) return "";
       const cur = upgradeImageUrl(charObj.image || "");
       const needsBio = !charObj.bioEn || /is a character from|^.* from .*\.$/i.test(charObj.bioEn);
+      const needsOrig = !charObj.origImage || !/anilist\.co/i.test(charObj.origImage);
       const needsRestore = !cur || /default\.jpg/i.test(cur);
-      if (!needsBio && !needsRestore) return "";
+      if (!needsBio && !needsRestore && !needsOrig) return "";
 
       const mp = await fetchCanonicalAniListBatch([cid]);
       const data = mp.get(cid);
@@ -17381,12 +17656,37 @@ function classifyStrictRarity(ch) {
         charObj.bioEn = data.bioEn;
         changed = true;
       }
+      if (data.image && (!charObj.origImage || !/anilist\.co/i.test(charObj.origImage))) {
+        charObj.origImage = data.image;
+        const cat = characterCatalog.get(cid);
+        if (cat) cat.origImage = data.image;
+        changed = true;
+      }
       if (needsRestore && data.image && !userPickedArtMap[cid]?.url) {
         const restored = await applyChosenEpicUrl(cid, data.image, [], false);
         return restored || data.image;
       }
       if (changed) saveCharCache();
       return "";
+    }
+
+    function getEpicFandomQueries(charObj, variants) {
+      const cLow = normRomaji(charObj?.name || "");
+      const out = [];
+      if (/goku/.test(cLow)) out.push("Ultra Instinct Goku", "Perfected Ultra Instinct Goku", "Super Saiyan Blue Goku", "Super Saiyan Goku");
+      else if (/luffy/.test(cLow)) out.push("Luffy Gear 5", "Gear 5 Infobox", "Luffy Gear 4", "Snakeman Luffy");
+      else if (/naruto/.test(cLow)) out.push("Naruto Baryon Mode", "Naruto Six Paths", "Naruto Kurama Mode", "Naruto Sage Mode");
+      else if (/ichigo/.test(cLow)) out.push("Ichigo Bankai", "Ichigo Mugetsu", "Ichigo Horn of Salvation");
+      else if (/gojo/.test(cLow)) out.push("Satoru Gojo Anime", "Gojo Domain", "Gojo Hollow Purple");
+      else if (/sukuna/.test(cLow)) out.push("Sukuna Anime", "Ryomen Sukuna Infobox", "Sukuna Heian");
+      else if (/jinwoo|jin woo/.test(cLow)) out.push("Sung Jin-Woo HD", "Sung Jin-Woo", "Shadow Monarch Jinwoo");
+      else if (/vegeta/.test(cLow)) out.push("Ultra Ego Vegeta", "Super Saiyan Blue Vegeta", "Majin Vegeta");
+      else if (/zoro/.test(cLow)) out.push("Zoro King of Hell", "Roronoa Zoro Asura", "Roronoa Zoro Anime");
+      else if (/arthur leywin/.test(cLow)) out.push("Arthur Leywin Realmheart", "Arthur Leywin Infobox");
+      else if (/tanjiro/.test(cLow)) out.push("Tanjiro Sun Breathing", "Tanjiro Hinokami Kagura", "Tanjiro Kamado Anime");
+      const base = variants[0] || charObj?.name || "";
+      if (base) out.push(`${base} Anime`, `${base} Infobox`, `${base} Fullbody`);
+      return out.slice(0, 4);
     }
 
     async function fetchFandomPortraits(charObj, variants) {
@@ -17396,14 +17696,18 @@ function classifyStrictRarity(ch) {
       const pushUrl = (u) => {
         const clean = upgradeImageUrl(String(u || "").replace(/\/revision\/latest\/scale-to-width-down\/\d+[^?]*/i, "/revision/latest"));
         if (!clean || !/^https?:/i.test(clean)) return;
-        if (/\.svg($|\?)|\.gif($|\?)|site-logo|placeholder|stub|flag|badge|icon|manga_cover|volume|chapter|sketch|lineart|chibi|silhouette/i.test(clean)) return;
+        if (/\.svg($|\?)|\.gif($|\?)|site-logo|placeholder|stub|flag|badge|icon/i.test(clean) || BORING_BAD_REGEX.test(clean)) return;
         if (!found.some((x) => canonicalImgKey(x) === canonicalImgKey(clean))) found.push(clean);
       };
 
       const charNameTokens = Array.from(new Set(
-        variants.flatMap((v) => normV10(v).split(" ").filter((w) => w.length >= 3))
+        variants.flatMap((v) => normRomaji(v).split(" ").filter((w) => w.length >= 3))
       ));
 
+      const rawImageTitles = [];
+      let verifiedWikiChar = false;
+
+      // 1) التحقق من صفحة الشخصية الرئيسية على نفس الويكي بالقصة والاسم
       for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
         try {
           const q = variants[vi];
@@ -17423,7 +17727,7 @@ function classifyStrictRarity(ch) {
               name: pt,
               anime: charObj.anime,
               bio: p?.extract || "",
-              sameWikiExact: normV10(pt) === normV10(charObj.name || "")
+              sameWikiExact: normRomaji(pt) === normRomaji(variants[0] || charObj.name || "")
             }, charObj);
             if (check.verified) {
               bestPage = p;
@@ -17431,56 +17735,125 @@ function classifyStrictRarity(ch) {
             }
           }
           if (!bestPage) continue;
+          verifiedWikiChar = true;
 
           if (bestPage.original?.source) pushUrl(bestPage.original.source);
           if (bestPage.thumbnail?.source) pushUrl(bestPage.thumbnail.source);
+          (bestPage.images || []).forEach((im) => { if (im?.title) rawImageTitles.push(im.title); });
 
-          const rawImageTitles = (bestPage.images || []).map((im) => im?.title).filter(Boolean);
-          // جلب صور التحولات الأسطورية من صفحة المعرض الرسمية لنفس الشخصية (مثل Gear 5 / Ultra Instinct)
-          const galleryPagesToTry = [`${bestPage.title}/Gallery`, `${bestPage.title}/Image Gallery`];
-          for (let gi = 0; gi < galleryPagesToTry.length; gi++) {
+          // جمع صور المعرض + القدرات + المظهر مع عكس الترتيب لأن التحولات القوية تكون في أحدث فصول الشخصية
+          const subPages = [`${bestPage.title}/Gallery`, `${bestPage.title}/Image Gallery`, `${bestPage.title}/Abilities`];
+          for (let gi = 0; gi < subPages.length; gi++) {
             try {
-              const gRes = await fetch(`https://${sub}.fandom.com/api.php?action=parse&page=${encodeURIComponent(galleryPagesToTry[gi])}&prop=images&format=json&origin=*`);
+              const gRes = await fetch(`https://${sub}.fandom.com/api.php?action=parse&page=${encodeURIComponent(subPages[gi])}&prop=images&format=json&origin=*`);
               if (gRes.ok) {
                 const gJson = await gRes.json();
                 const gImgs = gJson?.parse?.images;
                 if (Array.isArray(gImgs) && gImgs.length) {
-                  gImgs.forEach((fn) => rawImageTitles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
-                  break;
+                  gImgs.slice().reverse().slice(0, 30).forEach((fn) => rawImageTitles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
                 }
               }
             } catch (_) {}
           }
-
-          const prioritizedTitles = Array.from(new Set(rawImageTitles))
-            .filter((t) => {
-              if (!t || !/\.(png|jpe?g|webp)$/i.test(t)) return false;
-              const nt = normV10(t);
-              if (/site-|logo|icon|badge|flag|stub|arrow|button|wiki|manga cover|volume|chapter|\bvs\b| and |sketch|lineart|chibi|silhouette|episode|stat|infocard/i.test(nt)) return false;
-              return charNameTokens.some((tok) => nt.includes(tok));
-            })
-            .sort((a, b) => (EPIC_FORM_REGEX.test(b) ? 1 : 0) - (EPIC_FORM_REGEX.test(a) ? 1 : 0))
-            .slice(0, 14);
-
-          if (prioritizedTitles.length) {
-            const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(prioritizedTitles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
-            const iRes = await fetch(infoUrl);
-            if (iRes.ok) {
-              const iJson = await iRes.json();
-              Object.values(iJson?.query?.pages || {}).forEach((fp) => {
-                const ii = fp?.imageinfo?.[0];
-                if (!ii) return;
-                const w = Number(ii.thumbwidth || ii.width || 0);
-                const h = Number(ii.thumbheight || ii.height || 0);
-                if (w >= 200 && h >= 240 && w <= h * 1.12) {
-                  pushUrl(ii.thumburl || ii.url);
-                }
-              });
-            }
-          }
-          if (found.length >= 4) break;
+          break;
         } catch (_) {}
       }
+
+      if (!verifiedWikiChar) return found;
+
+      // 2) بحث مباشر في ملفات الويكي (File namespace = 6) عن التحولات الأسطورية وأقوى المشاهد
+      const epicQueries = getEpicFandomQueries(charObj, variants);
+      for (let ei = 0; ei < epicQueries.length; ei++) {
+        try {
+          const fRes = await fetch(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(epicQueries[ei])}&srlimit=6&format=json&origin=*`);
+          if (fRes.ok) {
+            const fJson = await fRes.json();
+            (fJson?.query?.search || []).forEach((item) => {
+              if (item?.title) rawImageTitles.unshift(item.title);
+            });
+          }
+        } catch (_) {}
+      }
+
+      const prioritizedTitles = Array.from(new Set(rawImageTitles))
+        .filter((t) => {
+          if (!t || !/\.(png|jpe?g|webp)$/i.test(t)) return false;
+          const nt = normRomaji(t);
+          if (BORING_BAD_REGEX.test(t) || /site-|logo|icon|badge|flag|stub|arrow|button|wiki|\bvs\b|_vs_| and |episode|stat|infocard/i.test(nt)) return false;
+          return charNameTokens.some((tok) => nt.includes(tok));
+        })
+        .sort((a, b) => (EPIC_FORM_REGEX.test(b) ? 1 : 0) - (EPIC_FORM_REGEX.test(a) ? 1 : 0))
+        .slice(0, 18);
+
+      if (prioritizedTitles.length) {
+        try {
+          const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(prioritizedTitles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
+          const iRes = await fetch(infoUrl);
+          if (iRes.ok) {
+            const iJson = await iRes.json();
+            Object.values(iJson?.query?.pages || {}).forEach((fp) => {
+              const ii = fp?.imageinfo?.[0];
+              if (!ii) return;
+              const w = Number(ii.thumbwidth || ii.width || 0);
+              const h = Number(ii.thumbheight || ii.height || 0);
+              if (w >= 240 && h >= 280 && w <= h * 1.08) {
+                pushUrl(ii.thumburl || ii.url);
+              }
+            });
+          }
+        } catch (_) {}
+      }
+      return found;
+    }
+
+    let lastDanbooruAt = 0;
+    async function fetchDanbooruEpicPortraits(charObj, variants) {
+      const found = [];
+      const targetAnime = String(charObj?.anime || "").trim();
+      if (!targetAnime || /^anime legend$/i.test(targetAnime)) return found;
+      try {
+        const waitMs = Math.max(0, 650 - (Date.now() - lastDanbooruAt));
+        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        lastDanbooruAt = Date.now();
+
+        const tagCandidates = [];
+        variants.slice(0, 4).forEach((v) => {
+          const cleaned = String(v || "").toLowerCase().replace(/[^a-z0-9\s._-]/g, "").trim().replace(/\s+/g, "_");
+          if (cleaned && cleaned.length >= 3 && !tagCandidates.includes(cleaned)) tagCandidates.push(cleaned);
+          const parts = cleaned.split("_").filter(Boolean);
+          if (parts.length === 2) {
+            const rev = `${parts[1]}_${parts[0]}`;
+            if (!tagCandidates.includes(rev)) tagCandidates.push(rev);
+          }
+        });
+        for (let ti = 0; ti < tagCandidates.slice(0, 4).length; ti++) {
+          const cTag = tagCandidates[ti];
+          const url = `https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${cTag} solo rating:general order:favcount`)}&limit=10`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const posts = await res.json();
+          if (!Array.isArray(posts) || !posts.length) continue;
+
+          posts.forEach((p) => {
+            if (!p || p.is_deleted || p.rating !== "g") return;
+            const copyList = String(p.tag_string_copyright || "").split(/\s+/).map((x) => x.replace(/_/g, " "));
+            if (!doesSeriesMatch(copyList, targetAnime)) return;
+            const charTags = String(p.tag_string_character || "").split(/\s+/).filter(Boolean).map((x) => x.replace(/_\(.*\)$/g, "").replace(/_/g, " "));
+            if (charTags.length && !charTags.some((ct) => doesCandidateNameMatch({ name: ct, sameWikiExact: true }, charObj).matched)) return;
+            const genTags = String(p.tag_string_general || "");
+            if (/(?:^|\s)(monochrome|greyscale|sketch|chibi|comic|4koma|traditional_media|2boys|2girls|multiple_boys|multiple_girls|pixel_art|animated|video|meme|parody)(?:\s|$)/i.test(genTags)) return;
+            const w = Number(p.image_width || 0);
+            const h = Number(p.image_height || 0);
+            const ratio = w / Math.max(1, h);
+            if (w < 380 || h < 450 || ratio < 0.45 || ratio > 1.06) return;
+            const imgU = upgradeImageUrl(p.large_file_url || p.file_url || "");
+            if (imgU && /\.(jpg|jpeg|png|webp)$/i.test(imgU) && !found.includes(imgU)) {
+              found.push(imgU);
+            }
+          });
+          if (found.length >= 4) break;
+        }
+      } catch (_) {}
       return found;
     }
 
@@ -17532,7 +17905,7 @@ function classifyStrictRarity(ch) {
             name: c?.name || "",
             nativeName: c?.name_kanji || "",
             nicknames: Array.isArray(c?.nicknames) ? c.nicknames : []
-          }, charObj)).slice(0, 2);
+          }, charObj).matched).slice(0, 2);
 
           for (let ci = 0; ci < nameMatched.length; ci++) {
             const c = nameMatched[ci];
@@ -17572,7 +17945,7 @@ function classifyStrictRarity(ch) {
             if (pRes.ok) {
               const pJson = await pRes.json();
               const pics = Array.isArray(pJson?.data) ? pJson.data : [];
-              pics.slice().reverse().slice(0, 10).forEach((p) => {
+              pics.slice().reverse().slice(0, 8).forEach((p) => {
                 const u = upgradeImageUrl(p?.jpg?.image_url || p?.webp?.image_url || "");
                 if (u && !u.includes("questionmark") && !found.includes(u)) found.push(u);
               });
@@ -17646,7 +18019,7 @@ function classifyStrictRarity(ch) {
           }, charObj);
           if (!check.verified) return;
           const img = upgradeImageUrl(p?.original?.source || p?.thumbnail?.source || "");
-          if (img && !/\.svg($|\?)/i.test(img) && !found.includes(img)) found.push(img);
+          if (img && !/\.svg($|\?)/i.test(img) && !BORING_BAD_REGEX.test(img) && !found.includes(img)) found.push(img);
         });
       } catch (_) {}
       return found;
@@ -17664,6 +18037,7 @@ function classifyStrictRarity(ch) {
       }
       markCharSettled(cid);
       if (cat) {
+        if (!cat.origImage) cat.origImage = oldImg || cleanBest;
         cat.image = cleanBest;
         if (cleanGallery.length) cat.epicGallery = cleanGallery;
         saveCatalogItemsToVault([cat]);
@@ -17672,7 +18046,9 @@ function classifyStrictRarity(ch) {
       state.inventory.forEach((item) => {
         if (item && Number(item.charId || item.id) === Number(cid)) {
           if (oldImg && upgradeImageUrl(state.avatar) === oldImg) state.avatar = cleanBest;
+          if (!item.origImage) item.origImage = cat?.origImage || item.image || cleanBest;
           item.image = cleanBest;
+          if (cleanGallery.length) item.epicGallery = cleanGallery;
           invUpdated = true;
         }
       });
@@ -17691,6 +18067,7 @@ function classifyStrictRarity(ch) {
       }
       if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
       if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+      if (document.getElementById("viewShop")?.classList.contains("active") && typeof renderShop === "function") renderShop();
       return cleanBest;
     }
 
@@ -17698,7 +18075,7 @@ function classifyStrictRarity(ch) {
       if (!charObj || !charObj.id || isBlockedFranchiseChar(charObj)) return [];
       const cid = Number(charObj.id);
       const cached = epicArtMap[cid];
-      if (!forceRefresh && cached && Array.isArray(cached.gallery) && cached.gallery.length >= MAX_EPIC_GALLERY) {
+      if (!forceRefresh && cached && cached.v === 7 && Array.isArray(cached.gallery) && cached.gallery.length >= 2) {
         const ttl = 1000 * 60 * 60 * 24 * 14;
         if (Date.now() - (cached.at || 0) < ttl) return cached.gallery.slice(0, MAX_EPIC_GALLERY);
       }
@@ -17707,36 +18084,46 @@ function classifyStrictRarity(ch) {
 
       const job = (async () => {
         try {
-          // 1) تأكيد القصة الحقيقية وصورة AniList الأساسية قبل فحص باقي المواقع
+          // 1) تأكيد القصة الحقيقية والصورة الأصلية الحقيقية من AniList قبل أي مصدر آخر
           const canonicalMap = await fetchCanonicalAniListBatch([cid]);
           const canonical = canonicalMap.get(cid);
           if (canonical?.bioEn && (!charObj.bioEn || canonical.bioEn.length > String(charObj.bioEn).length)) {
             charObj.bioEn = canonical.bioEn;
           }
-          const canonicalImg = canonical?.image || (/anilist\.co/i.test(charObj.image || "") ? upgradeImageUrl(charObj.image) : "");
-          const curImg = canonicalImg || upgradeImageUrl(charObj.image || "");
+          const origAnchor = canonical?.image
+            || (charObj.origImage && /anilist\.co/i.test(charObj.origImage) ? upgradeImageUrl(charObj.origImage) : "")
+            || (/anilist\.co/i.test(charObj.image || "") ? upgradeImageUrl(charObj.image) : "");
+          if (origAnchor) {
+            charObj.origImage = origAnchor;
+            const catRef = characterCatalog.get(cid);
+            if (catRef) catRef.origImage = origAnchor;
+          }
+          const curImg = origAnchor || upgradeImageUrl(charObj.image || "");
 
           const variants = buildSearchVariants(charObj);
-          if (!variants.length) return curImg ? [curImg] : [];
+          if (!variants.length) return origAnchor ? [origAnchor] : [];
 
           const rawCandidates = [];
-          if (canonicalImg) rawCandidates.push(canonicalImg);
 
-          // 2) Fandom Wiki + معرض التحولات (/Gallery) المُتحقق منه بالاسم والقصة والأنمي
+          // 2) بحث Fandom عن التحولات الأسطورية (Ultra Instinct / Gear 5 / Baryon / Bankai / Realmheart)
           const fandomImgs = await fetchFandomPortraits(charObj, variants);
           fandomImgs.forEach((u) => rawCandidates.push(u));
 
-          // 3) Jikan / MyAnimeList (/full + /pictures) المُتحقق منه بالقصة والأعمال
-          const malImgs = await fetchVerifiedMalPortraits(charObj, variants, curImg);
-          malImgs.forEach((u) => rawCandidates.push(u));
+          // 3) بحث Danbooru للفن الملوّن الأعلى تقييماً مع مطابقة اسم العمل والقصة
+          if (rawCandidates.length < 7) {
+            const dbImgs = await fetchDanbooruEpicPortraits(charObj, variants);
+            dbImgs.forEach((u) => rawCandidates.push(u));
+          }
 
-          // 4) AniList البديل المُتحقق منه بالأعمال والقصة
+          // 4) Jikan / MyAnimeList (/full + /pictures) + AniList البديل + Kitsu + Wikipedia
+          if (rawCandidates.length < 7) {
+            const malImgs = await fetchVerifiedMalPortraits(charObj, variants, curImg);
+            malImgs.forEach((u) => rawCandidates.push(u));
+          }
           if (rawCandidates.length < 7) {
             const alAlts = await fetchAniListAltPortraits(charObj, variants);
             alAlts.forEach((u) => rawCandidates.push(u));
           }
-
-          // 5) Kitsu (مع الأعمال المرتبطة + الوصف) + Wikipedia المُتحقق منها
           if (rawCandidates.length < 7) {
             const kitsuImgs = await fetchVerifiedKitsuPortraits(charObj, variants, curImg);
             kitsuImgs.forEach((u) => rawCandidates.push(u));
@@ -17746,29 +18133,28 @@ function classifyStrictRarity(ch) {
             wikiImgs.forEach((u) => rawCandidates.push(u));
           }
 
-          if (curImg) rawCandidates.push(curImg);
           const rawGallery = dedupeImageUrls(rawCandidates);
-          if (!rawGallery.length) return [];
+          const scored = rawGallery.length
+            ? await Promise.all(rawGallery.slice(0, 16).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
+            : [];
 
-          const scored = await Promise.all(
-            rawGallery.slice(0, 16).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj))
-          );
-          const orderedGallery = selectTopEpicGallery(scored, canonicalImg, MAX_EPIC_GALLERY);
-          if (!orderedGallery.length && curImg) orderedGallery.push(curImg);
+          const orderedGallery = selectTopEpicGallery(scored, origAnchor || curImg, MAX_EPIC_GALLERY);
+          if (!orderedGallery.length && (origAnchor || curImg)) orderedGallery.push(origAnchor || curImg);
 
-          const prevRec = epicArtMap[cid];
-          const curIdx = prevRec && orderedGallery.length
-            ? Math.min(Number(prevRec.idx || 0), orderedGallery.length - 1)
-            : 0;
-          epicArtMap[cid] = { gallery: orderedGallery, idx: curIdx, at: Date.now() };
+          const activeClean = upgradeImageUrl(charObj.image || "");
+          const matchedActiveIdx = orderedGallery.findIndex((u) => upgradeImageUrl(u) === activeClean);
+          const curIdx = matchedActiveIdx >= 0 ? matchedActiveIdx : 0;
+
+          epicArtMap[cid] = { v: 7, gallery: orderedGallery, idx: curIdx, origImage: origAnchor || curImg, at: Date.now() };
           persistEpicArtCache();
 
-          // حفظ جميع الـ 5 صور محلياً أوفلاين في IndexedDB
           const catObj = characterCatalog.get(cid);
           if (catObj) {
+            if (origAnchor) catObj.origImage = origAnchor;
             catObj.epicGallery = orderedGallery;
             saveCatalogItemsToVault([catObj]);
           }
+          // حفظ جميع الصور محلياً أوفلاين في IndexedDB
           if (typeof window._monarchGetCachedImgBlob === "function") {
             orderedGallery.forEach((u) => {
               window._monarchGetCachedImgBlob(u).catch(() => {});
@@ -17803,14 +18189,21 @@ function classifyStrictRarity(ch) {
       }
 
       const activeClean = upgradeImageUrl(charObj.image || "");
+      const origClean = upgradeImageUrl(charObj.origImage || rec?.origImage || "");
       const recIdx = Math.max(0, gallery.findIndex((u) => upgradeImageUrl(u) === activeClean));
       const fb = makeFallbackSvg(charObj.name, charObj.rarity || "SSR");
-      strip.style.display = "flex";
-      strip.innerHTML = gallery.map((u, idx) => `
-        <button type="button" class="epic-thumb-btn${idx === recIdx ? " active" : ""}" data-epic-idx="${idx}" title="#${idx + 1}">
+      const origLabel = pickLang({ ar: "الأصل", en: "Orig", fr: "Orig", ja: "元画像" });
+
+      strip.style.display = "grid";
+      strip.innerHTML = gallery.map((u, idx) => {
+        const isOrig = Boolean(origClean && canonicalImgKey(u) === canonicalImgKey(origClean));
+        const tagText = isOrig ? origLabel : `#${idx + 1}`;
+        return `
+        <button type="button" class="epic-thumb-btn${idx === recIdx ? " active" : ""}" data-epic-idx="${idx}" title="${tagText}">
           <img referrerpolicy="no-referrer" src="${resolveImgForOffline(u)}" data-orig-src="${upgradeImageUrl(u)}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
-        </button>
-      `).join("");
+          <span class="epic-thumb-num${isOrig ? " orig-tag" : ""}">${tagText}</span>
+        </button>`;
+      }).join("");
 
       strip.querySelectorAll("[data-epic-idx]").forEach((tBtn) => {
         tBtn.addEventListener("click", () => {
@@ -17826,7 +18219,9 @@ function classifyStrictRarity(ch) {
       if (!btn || !charObj?.id) return;
       const rec = epicArtMap[Number(charObj.id)];
       if (rec && Array.isArray(rec.gallery) && rec.gallery.length >= 2) {
-        const curNum = (Number(rec.idx || 0) % rec.gallery.length) + 1;
+        const activeClean = upgradeImageUrl(charObj.image || "");
+        const idxMatch = rec.gallery.findIndex((u) => upgradeImageUrl(u) === activeClean);
+        const curNum = (idxMatch >= 0 ? idxMatch : (Number(rec.idx || 0) % rec.gallery.length)) + 1;
         btn.textContent = `${t("btn_epic_art")} (${curNum}/${rec.gallery.length})`;
       } else {
         btn.textContent = t("btn_epic_art");
@@ -17842,7 +18237,7 @@ function classifyStrictRarity(ch) {
 
       const safeIdx = ((Number(nextIdx) % gallery.length) + gallery.length) % gallery.length;
       const chosenUrl = gallery[safeIdx];
-      epicArtMap[cid] = { gallery, idx: safeIdx, at: Date.now() };
+      epicArtMap[cid] = { v: 7, gallery, idx: safeIdx, origImage: charObj.origImage || rec?.origImage || "", at: Date.now() };
       persistEpicArtCache();
       await applyChosenEpicUrl(cid, chosenUrl, gallery, true);
 
@@ -17859,53 +18254,63 @@ function classifyStrictRarity(ch) {
       showToast(`✨ ${charObj.name} (${safeIdx + 1}/${gallery.length})`);
     }
 
-    // لا تغيير تلقائي إطلاقاً للبطاقات المستقرة — نصحح فقط الصور التالفة فعلاً
+    // تنظيف بيانات v2..v6 القديمة (التي خلفت صور كوميكس/تشيبي/أخطاء مثل بيروس على كالافان) واستعادة الصور الأصلية الصحيحة
     async function repairCorruptedPortraitsOnce() {
       try {
-        localStorage.removeItem("monarch_epic_art_v2");
-        localStorage.removeItem("monarch_epic_art_v3");
-        localStorage.removeItem("monarch_epic_art_v4");
+        ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_settled_chars_v1"].forEach((k) => {
+          localStorage.removeItem(k);
+        });
       } catch (_) {}
-      if (!navigator.onLine || localStorage.getItem(V6_RESTORE_DONE_KEY) === "1") return;
+      if (!navigator.onLine || localStorage.getItem(V7_CLEAN_DONE_KEY) === "1") return;
 
       const suspectIds = new Set();
       state.inventory.forEach((item) => {
         const cid = Number(item?.charId || item?.id);
-        if (cid && !userPickedArtMap[cid]?.url && (!item?.image || /default\.jpg|questionmark/i.test(item.image))) {
+        if (cid && !userPickedArtMap[cid]?.url && (!item?.image || !/anilist\.co/i.test(item.image) || /default\.jpg|questionmark/i.test(item.image))) {
           suspectIds.add(cid);
         }
       });
       characterCatalog.forEach((cat, cid) => {
-        if (cid && !userPickedArtMap[cid]?.url && (!cat?.image || /default\.jpg|questionmark/i.test(cat.image))) {
+        if (cid && !userPickedArtMap[cid]?.url && (!cat?.image || !/anilist\.co/i.test(cat.image) || /default\.jpg|questionmark/i.test(cat.image))) {
           suspectIds.add(Number(cid));
         }
       });
 
       if (!suspectIds.size) {
-        try { localStorage.setItem(V6_RESTORE_DONE_KEY, "1"); } catch (_) {}
+        try { localStorage.setItem(V7_CLEAN_DONE_KEY, "1"); } catch (_) {}
         return;
       }
 
-      const restoredMap = await fetchCanonicalAniListBatch(Array.from(suspectIds).slice(0, 120));
-      let restoredAny = false;
+      const restoredMap = await fetchCanonicalAniListBatch(Array.from(suspectIds).slice(0, 140));
       restoredMap.forEach((data, cid) => {
         if (!userPickedArtMap[cid]?.url && data?.image) {
-          applyChosenEpicUrl(cid, data.image, [], false);
-          restoredAny = true;
+          const cat = characterCatalog.get(cid);
+          if (cat) {
+            cat.origImage = data.image;
+            cat.image = data.image;
+            cat.epicGallery = undefined;
+          }
+          state.inventory.forEach((it) => {
+            if (it && Number(it.charId || it.id) === Number(cid)) {
+              it.origImage = data.image;
+              it.image = data.image;
+            }
+          });
+          delete settledCharsMap[cid];
         }
       });
-      if (restoredAny || restoredMap.size > 0) {
-        try { localStorage.setItem(V6_RESTORE_DONE_KEY, "1"); } catch (_) {}
-      }
+      persistSettledChars();
+      saveCharCache();
+      flushSaveNow();
+      try { localStorage.setItem(V7_CLEAN_DONE_KEY, "1"); } catch (_) {}
     }
 
     const epicArtQueue = [];
     const newArrivalEpicQueue = [];
-    let epicArtBusy = false;
-    let backgroundStepScheduled = false;
-    let triggerBackgroundPreload = null;
+    let activeWorkers = 0;
+    const MAX_CONCURRENT_WORKERS = 3;
+    let schedulerArmed = false;
 
-    // أي شخصية جديدة تُضاف إلى اللعبة أو النوادر تحصل فوراً على #1 أفضل صورة فخمة ثم تستقر للأبد حتى يغيرها اللاعب يدوياً
     function queueNewCharEpicUpgrade(charObj) {
       if (!charObj || !charObj.id || isBlockedFranchiseChar(charObj)) return;
       const cid = Number(charObj.id);
@@ -17916,7 +18321,7 @@ function classifyStrictRarity(ch) {
       if (!newArrivalEpicQueue.some((x) => Number(x.id) === cid)) {
         newArrivalEpicQueue.push(charObj);
       }
-      if (typeof triggerBackgroundPreload === "function") triggerBackgroundPreload(120);
+      pumpEpicWorkers();
     }
 
     function seedEpicArtQueue() {
@@ -17925,18 +18330,71 @@ function classifyStrictRarity(ch) {
         .filter((c) => c && !isBlockedFranchiseChar(c))
         .filter((c) => {
           const rec = epicArtMap[c.id];
-          return !rec || !Array.isArray(rec.gallery) || rec.gallery.length < MAX_EPIC_GALLERY;
+          return !rec || rec.v !== 7 || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
         })
         .sort((a, b) => {
           const ownDiff = (ownedIds.has(Number(b.id)) ? 1 : 0) - (ownedIds.has(Number(a.id)) ? 1 : 0);
           if (ownDiff !== 0) return ownDiff;
           return ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0));
         })
-        .slice(0, 200);
+        .slice(0, 260);
       candidates.forEach((c) => {
         if (!epicArtQueue.some((x) => x.id === c.id)) epicArtQueue.push(c);
       });
     }
+
+    async function processOneEpicChar(charObj, isArrival) {
+      if (!charObj || !charObj.id) return;
+      const cid = Number(charObj.id);
+      try {
+        const gal = await fetchVerifiedEpicGallery(charObj, Boolean(isArrival));
+        if (gal.length && shouldAutoApplyBestEpic(cid, true)) {
+          await applyChosenEpicUrl(cid, gal[0], gal, false);
+          // إذا كانت نافذة هذه الشخصية مفتوحة الآن نحدث الشريط والصورة فوراً
+          const modal = document.getElementById("cardModal");
+          if (modal && !modal.classList.contains("hidden") && lastDossierArgs && Number(lastDossierArgs.cardOrChar?.charId || lastDossierArgs.cardOrChar?.id) === cid) {
+            const poster = modal.querySelector(".dossier-poster");
+            if (poster) {
+              poster.referrerPolicy = "no-referrer";
+              poster.dataset.origSrc = upgradeImageUrl(gal[0]);
+              poster.src = resolveImgForOffline(gal[0]);
+            }
+            renderEpicStrip(characterCatalog.get(cid) || charObj, modal, document.getElementById("btnCycleEpicArt"));
+            syncEpicBtnLabel(characterCatalog.get(cid) || charObj, document.getElementById("btnCycleEpicArt"));
+          }
+        }
+      } catch (_) {}
+      markCharSettled(cid);
+    }
+
+    function pumpEpicWorkers() {
+      if (!navigator.onLine) {
+        if (!schedulerArmed) {
+          schedulerArmed = true;
+          setTimeout(() => { schedulerArmed = false; pumpEpicWorkers(); }, 4500);
+        }
+        return;
+      }
+      while (activeWorkers < MAX_CONCURRENT_WORKERS) {
+        const arrivalChar = newArrivalEpicQueue.shift();
+        const bgChar = arrivalChar ? null : (!document.hidden ? epicArtQueue.shift() : null);
+        const target = arrivalChar || bgChar;
+        if (!target) break;
+        activeWorkers++;
+        processOneEpicChar(target, Boolean(arrivalChar)).finally(() => {
+          activeWorkers = Math.max(0, activeWorkers - 1);
+          if (newArrivalEpicQueue.length || (!document.hidden && epicArtQueue.length)) {
+            setTimeout(pumpEpicWorkers, 120);
+          }
+        });
+      }
+    }
+
+    window._monarchRunNextEpicStep = async function () {
+      const arrivalChar = newArrivalEpicQueue.shift();
+      const target = arrivalChar || epicArtQueue.shift();
+      if (target) await processOneEpicChar(target, Boolean(arrivalChar));
+    };
 
     window._monarchRenderEpicStrip = renderEpicStrip;
     window._monarchSyncEpicBtnLabel = syncEpicBtnLabel;
@@ -17944,6 +18402,8 @@ function classifyStrictRarity(ch) {
     window._monarchUpgradeEpicArt = async () => "";
     window._monarchQueueNewCharEpic = queueNewCharEpicUpgrade;
     window._monarchMarkCharSettled = markCharSettled;
+    window._monarchShouldAutoApplyBestEpic = shouldAutoApplyBestEpic;
+    window._monarchApplyChosenEpic = applyChosenEpicUrl;
     window._monarchFetchVerifiedEpicGallery = fetchVerifiedEpicGallery;
     window._monarchSelectEpicIndex = selectEpicArtAt;
     window._monarchCycleEpicArt = async function (charObj, modal, btnEl = null) {
@@ -17957,7 +18417,7 @@ function classifyStrictRarity(ch) {
 
       try {
         let rec = epicArtMap[cid];
-        const needsFetch = !rec || !Array.isArray(rec.gallery) || rec.gallery.length < MAX_EPIC_GALLERY;
+        const needsFetch = !rec || rec.v !== 7 || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
         if (needsFetch && navigator.onLine) {
           await fetchVerifiedEpicGallery(charObj, true);
           rec = epicArtMap[cid];
@@ -17975,7 +18435,10 @@ function classifyStrictRarity(ch) {
           return showToast(singleMsg);
         }
 
-        const nextIdx = ((Number(rec.idx || 0)) + 1) % rec.gallery.length;
+        const activeClean = upgradeImageUrl(charObj.image || "");
+        const idxMatch = rec.gallery.findIndex((u) => upgradeImageUrl(u) === activeClean);
+        const baseIdx = idxMatch >= 0 ? idxMatch : Number(rec.idx || 0);
+        const nextIdx = (baseIdx + 1) % rec.gallery.length;
         await selectEpicArtAt(charObj, nextIdx, modal, btn);
       } finally {
         if (btn) btn.disabled = false;
@@ -17984,76 +18447,38 @@ function classifyStrictRarity(ch) {
 
     seedSettledExistingChars();
 
-    // رصد تلقائي لأي شخصية أو نادرة جديدة تُضاف لاحقاً إلى الفهرس لمنحها أفضل صورة فخمة تلقائياً مرة واحدة فقط
+    // رصد تلقائي لأي شخصية أو نادرة جديدة تُضاف لاحقاً إلى الفهرس لمنحها أفضل صورة فخمة فورياً
     const origCatalogSetFn = characterCatalog.set.bind(characterCatalog);
     characterCatalog.set = function (key, val) {
       const idKey = Number(key);
       const isNew = !characterCatalog.has(key);
       const ret = origCatalogSetFn(key, val);
+      if (val && idKey && !val.origImage && val.image) val.origImage = upgradeImageUrl(val.image);
       if (isNew && val && idKey && shouldAutoApplyBestEpic(idKey, true)) {
         queueNewCharEpicUpgrade(val);
       }
       return ret;
     };
 
-    const stepBackgroundPreload = async () => {
-      backgroundStepScheduled = false;
-      if (!navigator.onLine) {
-        triggerBackgroundPreload(6000);
-        return;
-      }
-      if (epicArtBusy) return;
+    // تنظيف فوري لمفاتيح v2..v6 القديمة عند الإقلاع
+    try {
+      ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_settled_chars_v1"].forEach((k) => {
+        localStorage.removeItem(k);
+      });
+    } catch (_) {}
 
-      // أولوية 1: الشخصيات الجديدة المضافة للنوادر أو اللعبة تحصل على أفضل صورة فخمة مرة واحدة فقط
-      const arrivalChar = newArrivalEpicQueue.shift();
-      if (arrivalChar) {
-        const acid = Number(arrivalChar.id);
-        if (shouldAutoApplyBestEpic(acid, true)) {
-          epicArtBusy = true;
-          try {
-            const gal = await fetchVerifiedEpicGallery(arrivalChar, true);
-            if (gal.length && shouldAutoApplyBestEpic(acid, true)) {
-              await applyChosenEpicUrl(acid, gal[0], gal, false);
-            }
-          } catch (_) {}
-          markCharSettled(acid);
-          epicArtBusy = false;
-        }
-        triggerBackgroundPreload(900);
-        return;
-      }
-
-      if (document.hidden || isGameplayBusy()) {
-        triggerBackgroundPreload(5000);
-        return;
-      }
-
-      // أولوية 2: التجهيز الخلفي الصامت للـ 5 صور وحفظها أوفلاين بدون تغيير الصورة الظاهرة إلا يدوياً
-      const nextChar = epicArtQueue.shift();
-      if (!nextChar) return;
-      epicArtBusy = true;
-      await fetchVerifiedEpicGallery(nextChar, false).catch(() => {});
-      markCharSettled(nextChar.id);
-      epicArtBusy = false;
-      triggerBackgroundPreload(1600);
-    };
-
-    triggerBackgroundPreload = (delayMs = 1500) => {
-      if (backgroundStepScheduled || epicArtBusy) return;
-      backgroundStepScheduled = true;
-      setTimeout(stepBackgroundPreload, delayMs);
-    };
-    window._monarchRunNextEpicStep = stepBackgroundPreload;
-
-    setTimeout(() => {
+    window.addEventListener("online", () => {
       repairCorruptedPortraitsOnce().catch(() => {});
       seedEpicArtQueue();
-      triggerBackgroundPreload(1800);
-      window.addEventListener("online", () => {
-        seedEpicArtQueue();
-        triggerBackgroundPreload(1200);
-      });
-    }, 2200);
+      pumpEpicWorkers();
+    });
+
+    // تشغيل فوري عند الدخول أو الاتصال بالإنترنت لجلب الصور الأسطورية تلقائياً
+    setTimeout(async () => {
+      await repairCorruptedPortraitsOnce().catch(() => {});
+      seedEpicArtQueue();
+      pumpEpicWorkers();
+    }, 150);
   })();
 
 })();
