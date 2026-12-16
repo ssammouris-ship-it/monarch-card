@@ -2318,6 +2318,26 @@
     else if (state.bgmEnabled) bgmCtx.resume().catch(() => {});
   });
 
+  function populateMyStakeCardsRow() {
+    if (typeof renderOnlineStakePicker === "function") renderOnlineStakePicker();
+  }
+
+  function updateShadowTabText() {
+    const b = document.querySelector('[data-solo="shadow"]');
+    if (b) b.textContent = t("solo_shadow");
+    const ht = document.getElementById("shadowHeadTitle");
+    if (ht) ht.textContent = t("shadow_title");
+    const bs = document.getElementById("btnShadowSil");
+    if (bs) bs.textContent = t("shadow_mode_sil");
+    const bz = document.getElementById("btnShadowZoom");
+    if (bz) bz.textContent = t("shadow_mode_zoom");
+  }
+
+  function updateTriviaHintBtn() {
+    const b = document.getElementById("btnTriviaHint");
+    if (b) b.textContent = t("trivia_hint");
+  }
+
   function applyLanguage(lang) {
     state.lang = I18N[lang] ? lang : "ar";
     document.documentElement.lang = state.lang;
@@ -2335,7 +2355,7 @@
     populateMyStakeCardsRow();
     updateShadowTabText();
     updateTriviaHintBtn();
-    if (typeof currentTriviaAnswer !== "undefined" && currentTriviaAnswer) refreshTriviaView();
+    if (typeof triviaState !== "undefined" && triviaState?.target) refreshTriviaView();
     if (!document.getElementById("settingsModal")?.classList.contains("hidden")) cleanSettingsModalSections();
     refreshNotificationSettingUi();
     if (document.getElementById("outgoingChallengeBanner") && activeOutgoingInfo) renderOutgoingChallengeBanner(activeOutgoingInfo, activeOutgoingCleanup);
@@ -3481,7 +3501,7 @@
 
     body.innerHTML = `
       <div class="dossier-hero">
-        <img class="dossier-poster" referrerpolicy="no-referrer" src="${resolveImgForOffline(catalogChar.image)}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img class="dossier-poster" data-char-id="${cid}" referrerpolicy="no-referrer" src="${resolveImgForOffline(catalogChar.image)}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="this.onerror=null;this.src='${fallback}'" />
         <div class="dossier-side">
           <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
           ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
@@ -4524,7 +4544,7 @@
           <p style="color:#cbd5e1;font-size:13px;margin:0;">${t(pack.id + "_d")}</p>
         </div>
         <button type="button" class="primary-btn" style="width:100%;margin-top:8px;">${t("mythic_buy")} ${pack.gems.toLocaleString()} 💎</button>`;
-      card.querySelector("button").addEventListener("click", () => openMythicPack(pack));
+      card.querySelector("button")?.addEventListener("click", () => openMythicPack(pack));
       grid.appendChild(card);
     });
   }
@@ -5173,7 +5193,7 @@
   let quickMatchId = null;
 
   function renderOnlineStakePicker() {
-    const picker = document.getElementById("onlineStakeCardPicker");
+    const picker = document.getElementById("onlineStakeCardPicker") || document.getElementById("myStakeCardsRow");
     if (!picker) return;
     const rares = state.inventory.filter((c) => ["SSR", "UR", "SP"].includes(c.rarity));
     picker.innerHTML = "";
@@ -5879,22 +5899,23 @@
     const modal = document.getElementById("settingsModal");
     if (!modal) return;
     modal.querySelectorAll(".setting-row, hr").forEach((row) => {
-      if (row.querySelector("#settingsCatalogCount, #settingsUidText, #settingsShieldText, #settingsNotifRow, #btnEnableNotifSetting")) row.remove();
+      if (row.querySelector("#settingsCatalogCount, #settingsUidText, #settingsShieldText, #settingsNotifRow, #btnEnableNotifSetting, #monarchPhoneNotifRow, #btnTogglePhoneNotif")) row.remove();
     });
     const uidEl = modal.querySelector("#settingsUidText");
     if (uidEl) uidEl.closest(".setting-row")?.remove();
     const catEl = modal.querySelector("#settingsCatalogCount");
     if (catEl) catEl.closest(".setting-row")?.remove();
     const panel = modal.querySelector(".modal-panel, .modal-box");
-    const toggle = modal.querySelector("#toggleSfx");
-    if (panel && toggle) {
-      const anchor = toggle.closest(".setting-row") || panel.lastElementChild;
-      if (anchor && !document.getElementById("settingsNotifRow")) {
+    const toggle = modal.querySelector("#toggleSfx, #settingSfx");
+    if (panel && (toggle || panel.lastElementChild)) {
+      const anchor = toggle?.closest(".setting-row") || panel.lastElementChild;
+      if (anchor && !document.getElementById("monarchPhoneNotifRow")) {
         const nr = document.createElement("div");
-        nr.id = "settingsNotifRow"; nr.className = "monarch-notif-row";
-        nr.innerHTML = `<div><div id="settingsNotifLabel" style="font-size:0.8rem;font-weight:800;color:#fde047;">${t("set_notif")}</div><div id="settingsNotifHint" style="font-size:0.7rem;color:#94a3b8;margin-top:2px;"></div></div><button type="button" id="btnEnableNotifSetting" class="secondary-btn" style="padding:7px 11px;font-size:0.75rem;flex-shrink:0;"></button>`;
-        anchor.insertAdjacentElement("afterend", nr);
-        nr.querySelector("#btnEnableNotifSetting").addEventListener("click", async () => {
+        nr.id = "monarchPhoneNotifRow"; nr.className = "monarch-notif-row";
+        nr.innerHTML = `<div><div id="monarchPhoneNotifLbl" style="font-size:0.8rem;font-weight:800;color:#fde047;">${t("set_notif")}</div><div id="monarchPhoneNotifHint" style="font-size:0.7rem;color:#94a3b8;margin-top:2px;"></div></div><button type="button" id="btnTogglePhoneNotif" class="secondary-btn" style="padding:7px 11px;font-size:0.75rem;flex-shrink:0;"></button>`;
+        if (toggle?.closest(".setting-row")) anchor.insertAdjacentElement("afterend", nr);
+        else panel.appendChild(nr);
+        nr.querySelector("#btnTogglePhoneNotif")?.addEventListener("click", async () => {
           state.phoneNotifEnabled = true;
           const res = await requestPhoneNotificationPermission(false);
           saveState(); refreshNotificationSettingUi();
@@ -6038,23 +6059,25 @@
   async function recoverOwnedLimitedCardsFromServer() {
     if (!db || !navigator.onLine || !state?.uid) return 0;
     try {
-      const snap = await db.ref("limitedRegistry").get();
+      const snap = await db.ref("limitedCards").get();
       if (!snap.exists()) return 0;
       const allLim = snap.val() || {};
       let added = 0;
-      Object.entries(allLim).forEach(([cid, slots]) => {
-        if (!slots || typeof slots !== "object") return;
+      Object.entries(allLim).forEach(([cid, reg]) => {
+        if (!reg || typeof reg !== "object") return;
+        const slots = (reg.owners && typeof reg.owners === "object") ? reg.owners : reg;
         Object.entries(slots).forEach(([slotKey, meta]) => {
           if (!meta || meta.uid !== state.uid) return;
           const slotNum = Number(String(slotKey).replace(/^s/, "")) || 1;
           const exists = state.inventory.some((c) => Number(c.charId || c.id) === Number(cid) && Number(c.serial || 1) === slotNum);
           if (!exists) {
             const cat = characterCatalog.get(Number(cid));
+            const rarity = cat?.rarity || meta.rarity || "SSR";
             state.inventory.unshift({
               uidCard: "rec_" + cid + "_" + slotNum, charId: Number(cid),
-              name: meta.nameChar || cat?.name || "Legend", anime: meta.anime || cat?.anime || "Anime",
-              rarity: meta.rarity || cat?.rarity || "SSR", image: cat?.image || meta.image || "",
-              favorites: cat?.favorites || 0, serial: slotNum, maxCopies: LIMITED_CAPS[meta.rarity || "SSR"] || 10, obtainedAt: meta.lastActive || Date.now()
+              name: cat?.name || meta.nameChar || "Legend", anime: cat?.anime || meta.anime || "Anime",
+              rarity, image: cat?.image || meta.image || "",
+              favorites: cat?.favorites || 0, serial: slotNum, maxCopies: LIMITED_CAPS[rarity] || 10, acquiredAt: meta.lastActiveAt || meta.claimedAt || Date.now()
             });
             added++;
           }
@@ -6770,8 +6793,12 @@
       const chosenUrl = gallery[nextIdx];
       saveUserPickedArt(cid, chosenUrl, nextIdx);
       applyChosenPortraitToAllRefs(charObj, chosenUrl);
-      const imgEl = modal?.querySelector("#dossierImg");
-      if (imgEl) imgEl.src = resolveImgForOffline(chosenUrl);
+      const imgEl = modal?.querySelector(".dossier-poster, #dossierImg");
+      if (imgEl) {
+        imgEl.referrerPolicy = "no-referrer";
+        imgEl.dataset.origSrc = upgradeImageUrl(chosenUrl);
+        imgEl.src = resolveImgForOffline(chosenUrl);
+      }
       showToast(`✨ ${charObj.name} (${nextIdx + 1}/${gallery.length})`);
       window._monarchSyncEpicBtnLabel(charObj, btn);
     } catch (_) { btn.textContent = prevTxt; }
@@ -6826,54 +6853,98 @@
     if (eventsBound) return;
     eventsBound = true;
 
-    document.getElementById("btnStartGame")?.addEventListener("click", () => {
-      playSfx("click");
-      document.getElementById("startScreen")?.classList.remove("active");
-      document.getElementById("appShell")?.classList.remove("hidden");
-      document.getElementById("startScreen").style.display = "none";
-      updateBgmPlayback(); updateHud(); renderShop(); renderInventory(true); renderCodex();
-      showQuickOnboardingIfFirstTime();
+    const enterGameHandler = () => {
+      try { playSfx("click"); } catch (_) {}
+      const ss = document.getElementById("startScreen");
+      const as = document.getElementById("appShell");
+      if (ss) { ss.classList.remove("active"); ss.style.display = "none"; }
+      if (as) { as.classList.remove("hidden"); as.style.display = ""; }
+      try { updateBgmPlayback(); } catch (_) {}
+      try { updateHud(); renderShop(); renderInventory(true); renderCodex(); } catch (_) {}
+      try { showQuickOnboardingIfFirstTime(); } catch (_) {}
       if (navigator.onLine) {
         if (characterCatalog.size < 25) ensureRichCatalog().then(() => window._monarchWarmupEpicPortraits?.(null, { limit: 16 }));
         else window._monarchWarmupEpicPortraits?.(null, { limit: 16 });
       }
-    });
+    };
+    document.getElementById("btnStartGame")?.addEventListener("click", enterGameHandler);
 
     document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => { playSfx("click"); switchMainTab(b.dataset.target); }));
-    document.getElementById("btnOpenSettings")?.addEventListener("click", () => {
-      playSfx("click");
-      document.getElementById("inputPlayerName").value = state.name;
-      document.getElementById("selectLang").value = state.lang;
-      document.getElementById("toggleBgm").checked = state.bgmEnabled;
-      document.getElementById("toggleSfx").checked = state.sfxEnabled;
-      renderSettingsProPanel();
+
+    const openSettingsHandler = () => {
+      try { playSfx("click"); } catch (_) {}
       document.getElementById("settingsModal")?.classList.remove("hidden");
-    });
-    document.getElementById("btnCloseSettings")?.addEventListener("click", () => document.getElementById("settingsModal")?.classList.add("hidden"));
-    document.getElementById("btnSavePlayerName")?.addEventListener("click", () => {
-      const nm = document.getElementById("inputPlayerName").value.trim();
+      try {
+        const nameInp = document.getElementById("inputPlayerName") || document.getElementById("playerNameInput");
+        if (nameInp) nameInp.value = state.name;
+        const selLang = document.getElementById("selectLang");
+        if (selLang) selLang.value = state.lang;
+        document.querySelectorAll(".lang-chip").forEach((btn) => btn.classList.toggle("active", btn.dataset.lang === state.lang));
+        const bgmCb = document.getElementById("toggleBgm") || document.getElementById("settingBgm");
+        if (bgmCb) bgmCb.checked = state.bgmEnabled;
+        const sfxCb = document.getElementById("toggleSfx") || document.getElementById("settingSfx");
+        if (sfxCb) sfxCb.checked = state.sfxEnabled;
+        renderSettingsProPanel();
+      } catch (_) {}
+    };
+    document.querySelectorAll("#btnSettings, #btnOpenSettings").forEach((el) => el.addEventListener("click", openSettingsHandler));
+
+    const closeSettingsHandler = () => document.getElementById("settingsModal")?.classList.add("hidden");
+    document.querySelectorAll("#btnCloseSettings, #closeSettings, #settingsModal .modal-close, #settingsModal .close-btn").forEach((el) => el.addEventListener("click", closeSettingsHandler));
+    document.getElementById("settingsModal")?.addEventListener("click", (e) => { if (e.target?.id === "settingsModal") closeSettingsHandler(); });
+
+    document.querySelectorAll("#btnSavePlayerName, #btnSaveName").forEach((el) => el.addEventListener("click", () => {
+      const inp = document.getElementById("inputPlayerName") || document.getElementById("playerNameInput");
+      const nm = inp?.value.trim();
       if (nm) state.name = nm;
       saveState(); updateHud(); showToast(t("msg_saved"));
-    });
+    }));
+
     document.getElementById("selectLang")?.addEventListener("change", (e) => { applyLanguage(e.target.value); renderSettingsProPanel(); });
-    document.getElementById("toggleBgm")?.addEventListener("change", (e) => { state.bgmEnabled = e.target.checked; saveState(); updateBgmPlayback(); });
-    document.getElementById("toggleSfx")?.addEventListener("change", (e) => { state.sfxEnabled = e.target.checked; saveState(); });
-    document.getElementById("btnAudioQuick")?.addEventListener("click", () => { state.bgmEnabled = !state.bgmEnabled; saveState(); updateBgmPlayback(); });
+    document.querySelectorAll(".lang-chip").forEach((btn) => btn.addEventListener("click", () => {
+      playSfx("click");
+      applyLanguage(btn.dataset.lang || "ar");
+      renderSettingsProPanel();
+    }));
+
+    document.querySelectorAll("#toggleBgm, #settingBgm").forEach((el) => el.addEventListener("change", (e) => {
+      state.bgmEnabled = Boolean(e.target.checked); saveState(); updateBgmPlayback();
+    }));
+    document.querySelectorAll("#toggleSfx, #settingSfx").forEach((el) => el.addEventListener("change", (e) => {
+      state.sfxEnabled = Boolean(e.target.checked); saveState();
+    }));
+    document.querySelectorAll("#btnAudioToggle, #btnAudioQuick").forEach((el) => el.addEventListener("click", () => {
+      state.bgmEnabled = !state.bgmEnabled; saveState(); updateBgmPlayback();
+    }));
+
     document.getElementById("hudAvatar")?.addEventListener("click", openProfileModal);
     document.getElementById("hudPlayerName")?.addEventListener("click", openProfileModal);
-    document.getElementById("btnCloseDossier")?.addEventListener("click", () => document.getElementById("cardDossierModal")?.classList.add("hidden"));
-    document.getElementById("btnClaimSummon")?.addEventListener("click", () => document.getElementById("summonModal")?.classList.add("hidden"));
 
-    document.querySelectorAll("[data-solo]").forEach((b) => b.addEventListener("click", () => {
-      playSfx("click");
-      document.querySelectorAll("[data-solo]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      document.querySelectorAll(".solo-pane").forEach((p) => p.classList.add("hidden"));
-      const m = b.dataset.solo;
-      if (m === "shuffle") document.getElementById("soloShufflePane")?.classList.remove("hidden");
-      else if (m === "trivia") { document.getElementById("soloTriviaPane")?.classList.remove("hidden"); loadNextTriviaQuestion(); }
-      else if (m === "popularity") { document.getElementById("soloPopularityPane")?.classList.remove("hidden"); renderPopularityGame(); }
-    }));
+    const closeCardDossier = () => {
+      document.getElementById("cardModal")?.classList.add("hidden");
+      document.getElementById("cardDossierModal")?.classList.add("hidden");
+    };
+    document.querySelectorAll("#btnCloseDossier, #btnCloseCardModal, #closeCardModal, #cardModal .modal-close, #cardModal .close-btn, #cardDossierModal .modal-close").forEach((el) => el.addEventListener("click", closeCardDossier));
+    document.getElementById("cardModal")?.addEventListener("click", (e) => { if (e.target?.id === "cardModal") closeCardDossier(); });
+    document.getElementById("cardDossierModal")?.addEventListener("click", (e) => { if (e.target?.id === "cardDossierModal") closeCardDossier(); });
+
+    const closeSummonModal = () => document.getElementById("summonModal")?.classList.add("hidden");
+    document.querySelectorAll("#btnClaimSummon, #summonModal .modal-close, #summonModal .close-btn").forEach((el) => el.addEventListener("click", closeSummonModal));
+    document.getElementById("summonModal")?.addEventListener("click", (e) => { if (e.target?.id === "summonModal") closeSummonModal(); });
+
+    document.querySelectorAll("[data-solo]").forEach((b) => {
+      if (b.dataset.solo === "shadow") return;
+      b.addEventListener("click", () => {
+        playSfx("click");
+        document.querySelectorAll("[data-solo]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        document.querySelectorAll(".solo-pane").forEach((p) => p.classList.add("hidden"));
+        const m = b.dataset.solo;
+        if (m === "shuffle") document.getElementById("soloShufflePane")?.classList.remove("hidden");
+        else if (m === "trivia") { document.getElementById("soloTriviaPane")?.classList.remove("hidden"); loadNextTriviaQuestion(); }
+        else if (m === "popularity") { document.getElementById("soloPopularityPane")?.classList.remove("hidden"); renderPopularityGame(); }
+      });
+    });
 
     document.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("[data-diff]").forEach((x) => x.classList.remove("active"));
@@ -6891,48 +6962,67 @@
     document.querySelectorAll("[data-online-tab]").forEach((b) => b.addEventListener("click", () => { playSfx("click"); switchOnlineSubTab(b.dataset.onlineTab); }));
     document.querySelectorAll(".bet-option").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll(".bet-option").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active"); selectedWagerMode = b.dataset.bet; updateOnlineBetControlsUi();
+      b.classList.add("active"); selectedWagerMode = b.dataset.bet || b.dataset.wager || "safe"; updateOnlineBetControlsUi();
     }));
     document.getElementById("btnCreateRoom")?.addEventListener("click", createOnlineRoom);
     document.getElementById("btnJoinRoom")?.addEventListener("click", () => joinOnlineRoom(document.getElementById("inputRoomCode")?.value));
     document.getElementById("btnLeaveRoom")?.addEventListener("click", leaveCurrentRoom);
-    document.getElementById("btnAgreeStake")?.addEventListener("click", async () => {
+
+    const agreeStakeHandler = async () => {
       if (!db || !currentRoomCode || !currentRole) return;
       await db.ref(`rooms/${currentRoomCode}/${currentRole}/agreed`).set(true);
       const snap = await db.ref(`rooms/${currentRoomCode}`).get();
       const r = snap.val();
       if (r?.p1?.agreed && r?.p2?.agreed) await db.ref(`rooms/${currentRoomCode}/phase`).set("memorize");
-    });
-    document.getElementById("btnDeclineStake")?.addEventListener("click", leaveCurrentRoom);
+    };
+    document.querySelectorAll("#btnAgreeStake, #btnAcceptStake").forEach((el) => el.addEventListener("click", agreeStakeHandler));
+    document.querySelectorAll("#btnDeclineStake, #btnCancelStake").forEach((el) => el.addEventListener("click", leaveCurrentRoom));
 
     document.getElementById("invSearchInput")?.addEventListener("input", (e) => { invSearchQuery = e.target.value; renderInventory(true); });
-    document.querySelectorAll("[data-inv-filter]").forEach((b) => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-inv-filter]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active"); invFilterRarity = b.dataset.invFilter; renderInventory(true);
+    document.querySelectorAll("#invRarityFilters .r-chip, [data-inv-filter]").forEach((b) => {
+      if (b.id === "chipInvFav") return;
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#invRarityFilters .r-chip, [data-inv-filter]").forEach((x) => { if (x.id !== "chipInvFav") x.classList.remove("active"); });
+        b.classList.add("active");
+        invFilterRarity = b.dataset.r || b.dataset.invFilter || "ALL";
+        renderInventory(true);
+      });
+    });
+    document.querySelectorAll("#invLoadMoreBox button, #btnLoadMoreInv").forEach((el) => el.addEventListener("click", () => {
+      invRenderLimit += 30;
+      renderInventory(false);
     }));
+
     document.getElementById("codexSearchInput")?.addEventListener("input", (e) => { codexSearch = e.target.value; codexRenderLimit = 48; renderCodex(); });
-    document.querySelectorAll("[data-codex-filter]").forEach((b) => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-codex-filter]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active"); codexFilter = b.dataset.codexFilter; codexRenderLimit = 48; renderCodex();
+    document.querySelectorAll("#codexRarityFilters .r-chip, [data-codex-filter]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#codexRarityFilters .r-chip, [data-codex-filter]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      codexFilter = b.dataset.cr || b.dataset.codexFilter || "ALL";
+      codexRenderLimit = 48;
+      renderCodex();
     }));
     document.getElementById("btnLoadMoreRare")?.addEventListener("click", () => runWorldLegendsHunt(true));
   }
 
+  function safeRun(fn) {
+    try { fn(); } catch (_) {}
+  }
+
   function bootMonarchApp() {
     if (typeof document === "undefined") return;
-    loadCaches();
-    applyLanguage(state.lang || "ar");
-    injectShadowModeUi();
-    injectQuickMatchUi();
-    injectRoyalHubFab();
-    ensureTierSFilterChips();
-    initStartScreenBackground();
-    bindAllEvents();
-    updateHud();
-    renderShop();
-    renderInventory(true);
-    renderCodex();
-    initFirebaseListeners();
+    safeRun(loadCaches);
+    safeRun(() => bindAllEvents());
+    safeRun(() => injectShadowModeUi());
+    safeRun(() => injectQuickMatchUi());
+    safeRun(() => injectRoyalHubFab());
+    safeRun(() => ensureTierSFilterChips());
+    safeRun(() => applyLanguage(state.lang || "ar"));
+    safeRun(() => initStartScreenBackground());
+    safeRun(() => updateHud());
+    safeRun(() => renderShop());
+    safeRun(() => renderInventory(true));
+    safeRun(() => renderCodex());
+    safeRun(() => initFirebaseListeners());
 
     if (navigator.onLine) {
       setTimeout(() => {
@@ -6944,6 +7034,7 @@
       }, 450);
     }
   }
+  if (typeof globalThis !== "undefined") globalThis.__monarchBootApp = bootMonarchApp;
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootMonarchApp);
