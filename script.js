@@ -3078,12 +3078,15 @@ function classifyStrictRarity(ch) {
       const card = state.inventory[i];
       const max = LIMITED_CAPS[card.rarity];
       if (!max || !card.charId) continue;
-      const slot = card.serial || 1;
-      db.ref(`limitedCards/${card.charId}/owners/${slot}`).set({
-        uid: state.uid,
-        name: state.name,
-        claimedAt: card.acquiredAt || now,
-        lastActiveAt: now
+      const slot = card.rarity === "SP" ? 1 : (card.serial || 1);
+      db.ref(`limitedCards/${card.charId}/owners/${slot}`).transaction((cur) => {
+        if (cur && cur.uid && cur.uid !== state.uid) return;
+        return {
+          uid: state.uid,
+          name: state.name,
+          claimedAt: (cur && cur.uid === state.uid && cur.claimedAt) ? cur.claimedAt : (card.acquiredAt || now),
+          lastActiveAt: now
+        };
       }).catch(() => {});
     }
   }
@@ -4149,8 +4152,7 @@ function classifyStrictRarity(ch) {
       ownersSectionHtml = `<div class="field-label" style="margin-top:8px;">${t("lbl_owners")}</div><div class="dossier-owners-section">${rowsHtml}</div>`;
     }
 
-    let footerActionHtml = `<button id="btnCycleEpicArt" type="button" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(168,85,247,0.45);">${t("btn_epic_art")}</button>
-      <button id="btnRefreshBetterArt" type="button" class="secondary-btn full-w" style="margin-top:6px;border-color:rgba(56,189,248,0.45);color:#bae6fd;">${t("btn_refresh_art")}</button>`;
+    let footerActionHtml = `<button id="btnCycleEpicArt" type="button" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(168,85,247,0.45);">${t("btn_epic_art")}</button>`;
     if (isOwnedCard) {
       footerActionHtml += `<button id="btnSetCardAvatar" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,197,66,0.45);">🖼️ ${t("profile_avatar")}</button>`;
     }
@@ -4205,7 +4207,6 @@ function classifyStrictRarity(ch) {
     });
 
     const cycleBtn = document.getElementById("btnCycleEpicArt");
-    const refreshArtBtn = document.getElementById("btnRefreshBetterArt");
     if (cycleBtn) {
       if (typeof window._monarchSyncEpicBtnLabel === "function") window._monarchSyncEpicBtnLabel(catalogChar, cycleBtn);
       if (typeof window._monarchRenderEpicStrip === "function") window._monarchRenderEpicStrip(catalogChar, modal, cycleBtn);
@@ -4237,13 +4238,6 @@ function classifyStrictRarity(ch) {
       cycleBtn.addEventListener("click", async () => {
         if (typeof window._monarchCycleEpicArt === "function") {
           await window._monarchCycleEpicArt(catalogChar, modal, cycleBtn);
-        }
-      });
-    }
-    if (refreshArtBtn) {
-      refreshArtBtn.addEventListener("click", async () => {
-        if (typeof window._monarchFindBetterEpicArt === "function") {
-          await window._monarchFindBetterEpicArt(catalogChar, modal, cycleBtn, refreshArtBtn);
         }
       });
     }
@@ -4491,7 +4485,29 @@ function classifyStrictRarity(ch) {
 
   function resolvePlayerSpCards(player) {
     const out = [];
-    const seen = new Set();
+    const seenIds = new Set();
+    const seenNames = new Set();
+    const regObj = (typeof limitedRegistry === "object" && limitedRegistry) ? limitedRegistry : {};
+    const hasRegistryData = Object.keys(regObj).length > 0;
+
+    const getSingleSpWinnerUid = (cid) => {
+      const reg = regObj[cid] || regObj[String(cid)];
+      const owners = reg?.owners;
+      if (!owners || typeof owners !== "object") return "";
+      const valid = [];
+      Object.entries(owners).forEach(([slotKey, ow]) => {
+        if (!ow || !ow.uid || !ow.name) return;
+        valid.push({
+          slot: Number(slotKey) || 1,
+          uid: ow.uid,
+          claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+        });
+      });
+      if (!valid.length) return "";
+      valid.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
+      return valid[0].uid;
+    };
+
     const pushSp = (entry) => {
       if (!entry) return;
       const cid = Number(entry.charId || entry.id || 0);
@@ -4499,35 +4515,51 @@ function classifyStrictRarity(ch) {
       const name = String(entry.name || cat?.name || "").trim();
       const image = entry.image || cat?.image || "";
       if (!name && !cid) return;
-      const key = cid ? `id_${cid}` : `nm_${name.toLowerCase()}`;
-      if (seen.has(key)) return;
-      seen.add(key);
+      const normNm = name.toLowerCase().replace(/\s+/g, " ");
+      if (cid && seenIds.has(cid)) return;
+      if (normNm && seenNames.has(normNm)) return;
+
+      // عند وجود سجل السيرفر، يُعتمد المالك الوحيد الأقدم فقط لكل بطاقة SP لمنع أي تكرار أو رقم تسلسلي خاطئ
+      if (hasRegistryData && cid && player?.uid) {
+        const winnerUid = getSingleSpWinnerUid(cid);
+        if (winnerUid && winnerUid !== player.uid) return;
+      }
+
+      if (cid) seenIds.add(cid);
+      if (normNm) seenNames.add(normNm);
       out.push({
         id: cid,
         name: name || "SP Legend",
         anime: entry.anime || cat?.anime || "",
         image,
-        serial: Number(entry.serial || 1)
+        serial: 1
       });
     };
+
+    // الأولوية الأولى: سجل السيرفر الحقيقي (limitedRegistry) لضمان مالك واحد فقط لكل بطاقة SP
+    if (player?.uid && hasRegistryData) {
+      Object.entries(regObj).forEach(([cidStr, reg]) => {
+        const cid = Number(cidStr);
+        if (!cid || !reg?.owners) return;
+        const winnerUid = getSingleSpWinnerUid(cid);
+        if (winnerUid !== player.uid) return;
+        const cat = characterCatalog.get(cid);
+        if (cat && cat.rarity === "SP") {
+          pushSp({ id: cid, name: cat.name, anime: cat.anime, image: cat.image, serial: 1 });
+        } else {
+          const cachedMeta = Array.isArray(player?.spCards)
+            ? player.spCards.find((x) => Number(x?.charId || x?.id || 0) === cid)
+            : null;
+          if (cachedMeta) pushSp({ ...cachedMeta, id: cid, serial: 1 });
+        }
+      });
+    }
 
     if (player && player.uid === state.uid) {
       state.inventory.filter((c) => c && c.rarity === "SP").forEach(pushSp);
     }
     if (Array.isArray(player?.spCards)) {
       player.spCards.forEach(pushSp);
-    }
-    if (player?.uid && limitedRegistry && typeof limitedRegistry === "object") {
-      Object.entries(limitedRegistry).forEach(([cidStr, reg]) => {
-        const owners = reg?.owners || {};
-        const matchSlot = Object.entries(owners).find(([, ow]) => ow && ow.uid === player.uid);
-        if (!matchSlot) return;
-        const cid = Number(cidStr);
-        const cat = characterCatalog.get(cid);
-        if (cat && cat.rarity === "SP") {
-          pushSp({ id: cid, name: cat.name, anime: cat.anime, image: cat.image, serial: Number(matchSlot[0]) || 1 });
-        }
-      });
     }
     return out;
   }
@@ -4605,7 +4637,7 @@ function classifyStrictRarity(ch) {
                         <div class="album-char-card" style="border-color:rgba(236,72,153,0.6);">
                           <div class="album-char-thumb">
                             <img referrerpolicy="no-referrer" src="${spImg}" data-orig-src="${upgradeImageUrl(c.image || "")}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
-                            <span class="album-char-badge" style="border-color:#ec4899;color:#f472b6;">SP #${c.serial || 1}/1</span>
+                            <span class="album-char-badge" style="border-color:#ec4899;color:#f472b6;">SP #1/1</span>
                           </div>
                           <div class="album-char-name">${c.name}</div>
                         </div>`;
@@ -4811,8 +4843,12 @@ function classifyStrictRarity(ch) {
         window._monarchQueueNewCharEpic(chosen);
       }
       if (db && navigator.onLine) {
-        db.ref(`limitedCards/${chosen.id}/owners/${freeSlot}`).set({
-          uid: state.uid, name: state.name, claimedAt: newLimited.acquiredAt, lastActiveAt: newLimited.acquiredAt
+        const safeSlot = rarity === "SP" ? 1 : freeSlot;
+        db.ref(`limitedCards/${chosen.id}/owners/${safeSlot}`).transaction((cur) => {
+          if (cur && cur.uid && cur.uid !== state.uid) return;
+          return {
+            uid: state.uid, name: state.name, claimedAt: newLimited.acquiredAt, lastActiveAt: newLimited.acquiredAt
+          };
         }).catch(() => {});
       }
 
@@ -4865,8 +4901,34 @@ function classifyStrictRarity(ch) {
     return grantPulledCharacter(chosen, rolledRarity);
   }
 
+  function isOnlineRequiredPack(pack) {
+    const r = String(pack?.rarity || "").toUpperCase();
+    return r === "SP" || r === "UR" || r === "SSR";
+  }
+
+  function getPackOnlineOnlyToast() {
+    return pickLang({
+      ar: "📡 يلزم الاتصال بالإنترنت لشراء حزم SP و UR و SSR",
+      en: "📡 Internet connection is required to buy SP, UR, and SSR packs",
+      fr: "📡 Connexion Internet requise pour acheter les packs SP, UR et SSR",
+      ja: "📡 SP・UR・SSRパックの購入にはインターネット接続が必要です"
+    });
+  }
+
+  function getPackOnlineOnlyLabel() {
+    return pickLang({
+      ar: "📡 متصل بالإنترنت فقط",
+      en: "📡 Online Only",
+      fr: "📡 En ligne uniquement",
+      ja: "📡 オンライン限定"
+    });
+  }
+
   // واجهة اختيار عدد الحزم للشراء بالجملة (للحزم العادية فقط)
   function openBulkPackModal(pack, currency) {
+    if (isOnlineRequiredPack(pack) && !navigator.onLine) {
+      return showToast(getPackOnlineOnlyToast());
+    }
     document.getElementById("bulkPackModal")?.remove();
     const unitPrice = currency === "gem" ? pack.gem : pack.gold;
     const icon = currency === "gem" ? "💎" : "🪙";
@@ -4934,6 +4996,9 @@ function classifyStrictRarity(ch) {
   async function executeRegularPackPurchase(packId, currency, qty = 1) {
     const pack = SHOP_PACKS.find((p) => p.id === packId);
     if (!pack) return;
+    if (isOnlineRequiredPack(pack) && !navigator.onLine) {
+      return showToast(getPackOnlineOnlyToast());
+    }
     if (characterCatalog.size < 25) await ensureRichCatalog();
     if (!characterCatalog.size) return showToast(t("msg_loading_heroes"));
 
@@ -5071,6 +5136,9 @@ function classifyStrictRarity(ch) {
 
   // الحزم الخرافية المضمونة (بدون نافذة جملة + كشف احترافي خفيف وسريع بدون تعليق)
   async function openMythicPack(pack) {
+    if (isOnlineRequiredPack(pack) && !navigator.onLine) {
+      return showToast(getPackOnlineOnlyToast());
+    }
     if (state.gems < pack.gems) return showToast(`${t("msg_no_gems")} (${pack.gems} 💎)`);
     if (characterCatalog.size < 25) await ensureRichCatalog();
 
@@ -5137,39 +5205,54 @@ function classifyStrictRarity(ch) {
     grid.appendChild(pityBox);
     pityBox.querySelector("#btnBuyDustPack")?.addEventListener("click", openDustPack);
 
-    // 2) الحزم الأساسية السبع (تدعم الشراء بالجملة السريع)
+    // 2) الحزم الأساسية السبع (تدعم الشراء بالجملة السريع — حزم SSR/UR/SP تتطلب الإنترنت)
+    const isOnlineNow = Boolean(navigator.onLine);
     SHOP_PACKS.forEach((pack) => {
+      const needsOnline = isOnlineRequiredPack(pack);
+      const lockedOffline = needsOnline && !isOnlineNow;
       const card = document.createElement("div");
-      card.className = "pack-card";
+      card.className = "pack-card" + (lockedOffline ? " pack-offline-locked" : "");
+      if (lockedOffline) card.style.opacity = "0.62";
       card.innerHTML = `
         <div class="pack-info">
           <h3><span class="card-rarity-pill r-${pack.rarity}" style="margin:0;">${pack.rarity}</span> ${t(pack.id)}</h3>
           <div class="pack-desc">${t(pack.id + "_desc")}</div>
+          ${lockedOffline ? `<div style="font-size:0.72rem;color:#fbbf24;font-weight:800;margin-top:4px;">${getPackOnlineOnlyLabel()}</div>` : ""}
         </div>
         <div class="pack-btns">
-          ${pack.gold > 0 ? `<button type="button" class="buy-btn gold" data-pack="${pack.id}" data-curr="gold">${pack.gold} 🪙</button>` : ""}
-          ${pack.gem > 0 ? `<button type="button" class="buy-btn gem" data-pack="${pack.id}" data-curr="gem">${pack.gem} 💎</button>` : ""}
+          ${pack.gold > 0 ? `<button type="button" class="buy-btn gold" data-pack="${pack.id}" data-curr="gold" ${lockedOffline ? "disabled" : ""}>${pack.gold} 🪙</button>` : ""}
+          ${pack.gem > 0 ? `<button type="button" class="buy-btn gem" data-pack="${pack.id}" data-curr="gem" ${lockedOffline ? "disabled" : ""}>${pack.gem} 💎</button>` : ""}
         </div>
       `;
       card.querySelectorAll(".buy-btn").forEach((btn) => {
-        btn.addEventListener("click", () => openBulkPackModal(pack, btn.dataset.curr));
+        btn.addEventListener("click", () => {
+          if (needsOnline && !navigator.onLine) return showToast(getPackOnlineOnlyToast());
+          openBulkPackModal(pack, btn.dataset.curr);
+        });
       });
       grid.appendChild(card);
     });
 
-    // 3) الحزم الخرافية المضمونة الثلاث (شراء مباشر بضغطة واحدة)
+    // 3) الحزم الخرافية المضمونة الثلاث (شراء مباشر بضغطة واحدة — تتطلب الإنترنت)
     MYTHIC_PACKS.forEach((pack) => {
+      const needsOnline = isOnlineRequiredPack(pack);
+      const lockedOffline = needsOnline && !isOnlineNow;
       const card = document.createElement("div");
-      card.className = `mythic-pack-card ${pack.cls}`;
+      card.className = `mythic-pack-card ${pack.cls}` + (lockedOffline ? " pack-offline-locked" : "");
+      if (lockedOffline) card.style.opacity = "0.62";
       card.innerHTML = `
         <div>
           <span class="mythic-badge">${pack.rarity} ${t("mythic_badge_gur")}</span>
           <h3 style="color:#fff;margin:8px 0 4px;">${t(pack.id + "_t")}</h3>
           <p style="color:#cbd5e1;font-size:13px;margin:0;">${t(pack.id + "_d")}</p>
+          ${lockedOffline ? `<div style="font-size:0.74rem;color:#fde047;font-weight:800;margin-top:6px;">${getPackOnlineOnlyLabel()}</div>` : ""}
         </div>
-        <button type="button" class="primary-btn" style="width:100%;margin-top:8px;">${t("mythic_buy")} ${pack.gems.toLocaleString()} 💎</button>
+        <button type="button" class="primary-btn" style="width:100%;margin-top:8px;" ${lockedOffline ? "disabled" : ""}>${lockedOffline ? getPackOnlineOnlyLabel() : `${t("mythic_buy")} ${pack.gems.toLocaleString()} 💎`}</button>
       `;
-      card.querySelector("button").addEventListener("click", () => openMythicPack(pack));
+      card.querySelector("button").addEventListener("click", () => {
+        if (needsOnline && !navigator.onLine) return showToast(getPackOnlineOnlyToast());
+        openMythicPack(pack);
+      });
       grid.appendChild(card);
     });
   }
@@ -6524,7 +6607,9 @@ function classifyStrictRarity(ch) {
           state.inventory.push(wonCard);
           state.shieldUntil = Date.now() + DAY_MS;
           if (db && navigator.onLine && wonCard.charId && wonCard.serial) {
-            await db.ref(`limitedCards/${wonCard.charId}/owners/${wonCard.serial}`).set({
+            const winSlot = wonCard.rarity === "SP" ? 1 : wonCard.serial;
+            wonCard.serial = winSlot;
+            await db.ref(`limitedCards/${wonCard.charId}/owners/${winSlot}`).set({
               uid: state.uid,
               name: state.name,
               claimedAt: Date.now(),
@@ -6852,7 +6937,8 @@ function classifyStrictRarity(ch) {
       if (!ch) return;
       if (normalizeAlbumSeries(ch.anime) !== seriesName) return;
       const cid = Number(ch.charId || ch.id || 0);
-      const key = cid ? `id_${cid}` : `nm_${String(ch.name || "").trim().toLowerCase()}`;
+      const normNm = String(ch.name || "").trim().toLowerCase();
+      const key = cid ? `id_${cid}` : `nm_${normNm}`;
       const rawImg = upgradeImageUrl(ch.image || "");
       if (!allMap.has(key)) {
         allMap.set(key, {
@@ -6869,10 +6955,8 @@ function classifyStrictRarity(ch) {
     characterCatalog.forEach(pushChar);
     state.inventory.forEach(pushChar);
 
-    const allChars = Array.from(allMap.values());
-    const distinctive = allChars.filter(isDistinctiveAlbumChar);
-    const picked = distinctive.length >= 2 ? distinctive : allChars;
-    return picked.sort((a, b) => (
+    // عرض جميع شخصيات الأنمي الموجودة في اللعبة بدون حذف أو تصفية للرتب الأقل
+    return Array.from(allMap.values()).sort((a, b) => (
       ((RANK_POWER[b.rarity] || 1) - (RANK_POWER[a.rarity] || 1)) ||
       (Number(b.favorites || 0) - Number(a.favorites || 0))
     ));
@@ -6894,7 +6978,7 @@ function classifyStrictRarity(ch) {
     const result = [];
     seriesBuckets.forEach((_, series) => {
       const chars = getAlbumCharactersForSeries(series);
-      if (chars.length < 2) return;
+      if (chars.length < 1) return;
       let owned = 0;
       let topFav = -1;
       let bestCoverScore = -1;
@@ -6916,8 +7000,7 @@ function classifyStrictRarity(ch) {
     });
 
     return result
-      .sort((a, b) => (b.owned / b.total - a.owned / a.total) || (b.topFav - a.topFav))
-      .slice(0, 80);
+      .sort((a, b) => (b.owned / b.total - a.owned / a.total) || (b.total - a.total) || (b.topFav - a.topFav));
   }
 
   function countHubNotifications() {
@@ -10060,12 +10143,28 @@ function classifyStrictRarity(ch) {
       const ch = characterCatalog.get(numCid);
       const rarity = ch?.rarity || (maxCopies === 1 ? "SP" : maxCopies === 3 ? "UR" : "SSR");
 
-      Object.entries(remote).forEach(([slot, ow]) => {
-        const slotNum = Number(slot);
-        if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
-        if (!isOwnerActive(ow, rarity)) return;
-        map.set(String(slotNum), ow);
-      });
+      if (maxCopies === 1) {
+        const candidates = [];
+        Object.entries(remote).forEach(([slot, ow]) => {
+          if (!isOwnerActive(ow, rarity)) return;
+          candidates.push({
+            slot: Number(slot) || 1,
+            ow,
+            claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+          });
+        });
+        if (candidates.length) {
+          candidates.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
+          map.set("1", candidates[0].ow);
+        }
+      } else {
+        Object.entries(remote).forEach(([slot, ow]) => {
+          const slotNum = Number(slot);
+          if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
+          if (!isOwnerActive(ow, rarity)) return;
+          map.set(String(slotNum), ow);
+        });
+      }
 
       if (!registrySynced) {
         state.inventory.forEach((c) => {
@@ -12279,12 +12378,28 @@ function classifyStrictRarity(ch) {
       const ch = characterCatalog.get(numCid);
       const rarity = ch?.rarity || (maxCopies === 1 ? "SP" : maxCopies === 3 ? "UR" : "SSR");
 
-      Object.entries(remote).forEach(([slot, ow]) => {
-        const slotNum = Number(slot);
-        if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
-        if (!isOwnerActive(ow, rarity)) return;
-        map.set(String(slotNum), ow);
-      });
+      if (maxCopies === 1) {
+        const spCandidates = [];
+        Object.entries(remote).forEach(([slot, ow]) => {
+          if (!isOwnerActive(ow, rarity)) return;
+          spCandidates.push({
+            slot: Number(slot) || 1,
+            ow,
+            claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+          });
+        });
+        if (spCandidates.length) {
+          spCandidates.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
+          map.set("1", spCandidates[0].ow);
+        }
+      } else {
+        Object.entries(remote).forEach(([slot, ow]) => {
+          const slotNum = Number(slot);
+          if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
+          if (!isOwnerActive(ow, rarity)) return;
+          map.set(String(slotNum), ow);
+        });
+      }
 
       if (!registrySynced) {
         state.inventory.forEach((c) => {
@@ -12435,7 +12550,13 @@ function classifyStrictRarity(ch) {
         (c) => Number(c.charId) === numCid || String(c.name || "").trim().toLowerCase() === normName
       );
 
-      // البحث عن أول خانة متاحة (سواء أونلاين أو أوفلاين من السجل المحفوظ)
+      // فرض الاتصال والمزامنة لأي بطاقة SP لمنع امتلاك لاعبين لنفس البطاقة #1/1 نهائياً
+      if (rarity === "SP" && (!navigator.onLine || !registrySynced || !getRealtimeDb())) {
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        return { card: chosen, rarity, status: "challenge_card", serial: null, maxCopies };
+      }
+
+      // البحث عن أول خانة متاحة (سواء أونلاين أو أوفلاين للرتب غير SP من السجل المحفوظ)
       const owners = getCleanOwnersForChar(numCid, maxCopies);
       let freeSlot = null;
       for (let s = 1; s <= maxCopies; s++) {
@@ -12522,15 +12643,32 @@ function classifyStrictRarity(ch) {
         0
       );
 
+      const spSeenIds = new Set();
+      const spSeenNames = new Set();
       const spCardsPayload = state.inventory
-        .filter((c) => c && c.rarity === "SP")
+        .filter((c) => {
+          if (!c || c.rarity !== "SP") return false;
+          const cid = Number(c.charId || c.id || 0);
+          const nm = String(c.name || "").trim().toLowerCase();
+          if (cid && spSeenIds.has(cid)) return false;
+          if (nm && spSeenNames.has(nm)) return false;
+          if (registrySynced && cid) {
+            const spOwners = getCleanOwnersForChar(cid, 1);
+            const owner1 = spOwners.get("1");
+            if (owner1 && owner1.uid !== state.uid) return false;
+            if (!owner1) return false;
+          }
+          if (cid) spSeenIds.add(cid);
+          if (nm) spSeenNames.add(nm);
+          return true;
+        })
         .slice(0, 40)
         .map((c) => ({
           id: Number(c.charId || c.id || 0),
           name: c.name || "",
           anime: c.anime || "",
           image: c.image || "",
-          serial: Number(c.serial || 1)
+          serial: 1
         }));
 
       database.ref(`players/${state.uid}`).update({
@@ -12653,11 +12791,37 @@ function classifyStrictRarity(ch) {
         }
       }
 
+      // إزالة أي تكرار لبطاقات SP داخل المخزون نفسه وضبط الرقم التسلسلي على 1/1 دائماً
+      const seenSpCid = new Set();
+      const seenSpName = new Set();
+      for (let i = state.inventory.length - 1; i >= 0; i--) {
+        const card = state.inventory[i];
+        if (!card || card.rarity !== "SP") continue;
+        const cid = Number(card.charId || card.id || 0);
+        const nm = String(card.name || "").trim().toLowerCase();
+        if ((cid && seenSpCid.has(cid)) || (nm && seenSpName.has(nm))) {
+          state.inventory.splice(i, 1);
+          changed = true;
+          continue;
+        }
+        if (cid) seenSpCid.add(cid);
+        if (nm) seenSpName.add(nm);
+        if (card.serial !== 1 || card.maxCopies !== 1 || card.copies !== 1 || (Array.isArray(card.serials) && (card.serials.length !== 1 || card.serials[0] !== 1))) {
+          card.serial = 1;
+          card.serials = [1];
+          card.maxCopies = 1;
+          card.copies = 1;
+          card.count = 1;
+          changed = true;
+        }
+      }
+
       if (changed) {
         flushSaveNow();
         updateHud();
         if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
         if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+        if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
       }
     }
 
@@ -13841,8 +14005,12 @@ function classifyStrictRarity(ch) {
         }
         const database = getRtDb();
         if (database && navigator.onLine) {
-          database.ref(`limitedCards/${cid}/owners/${slot}`).set({
-            uid: state.uid, name: state.name, claimedAt: getSvTs(), lastActiveAt: getSvTs()
+          const safeSlot = rarity === "SP" ? 1 : slot;
+          database.ref(`limitedCards/${cid}/owners/${safeSlot}`).transaction((cur) => {
+            if (cur && cur.uid && cur.uid !== state.uid && rarity === "SP") return;
+            return {
+              uid: state.uid, name: state.name, claimedAt: getSvTs(), lastActiveAt: getSvTs()
+            };
           }).catch(() => {});
         }
         return;
@@ -14360,6 +14528,8 @@ function classifyStrictRarity(ch) {
       prevShopMkt.apply(this, arguments);
       applyShopSubTabs();
     };
+    window.addEventListener("online", () => { if (document.getElementById("viewShop")?.classList.contains("active")) renderShop(); });
+    window.addEventListener("offline", () => { if (document.getElementById("viewShop")?.classList.contains("active")) renderShop(); });
     setTimeout(applyShopSubTabs, 800);
 
     // 5) ميزة إضافية للألبومات: الضغط على أي ألبوم يعرض جميع الشخصيات المميزة، والضغط على أي شخصية يفتح ملفها الكامل
@@ -16922,14 +17092,24 @@ function classifyStrictRarity(ch) {
             if (!slot) {
               for (let s = 1; s <= cap; s++) if (!owners.has(String(s))) { slot = s; break; }
             }
+            if (!slot) {
+              // الخانة مملوكة بالكامل للاعب آخر -> نحذف النسخة المكررة بدلاً من إنشاء SP #1/1 ثانية
+              state.inventory.splice(i, 1);
+              if (state.challengeCards) {
+                state.challengeCards[realR] = Number(state.challengeCards[realR] || 0) + 1;
+              }
+              invChanged = true;
+              continue;
+            }
             item.maxCopies = cap;
-            item.serial = slot || 1;
+            item.serial = realR === "SP" ? 1 : slot;
             item.serials = [item.serial];
             item.copies = 1;
             item.count = 1;
 
-            if (slot && database && navigator.onLine && targetId) {
-              database.ref(`limitedCards/${targetId}/owners/${slot}`).transaction((cur) => {
+            if (database && navigator.onLine && targetId) {
+              const claimSlot = realR === "SP" ? 1 : slot;
+              database.ref(`limitedCards/${targetId}/owners/${claimSlot}`).transaction((cur) => {
                 if (cur && isValidOwner(cur) && cur.uid !== state.uid) return;
                 return { uid: state.uid, name: state.name, claimedAt: svTs, lastActiveAt: svTs };
               }).catch(() => {});
@@ -17004,12 +17184,23 @@ function classifyStrictRarity(ch) {
 
     repairCatalogAndInventoryV10();
 
-    // ==================== محرّك الصور الأسطورية غير المحدود المُتحقق منه بالقصة والذكاء v8 ====================
-    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v8";
+    // ==================== محرّك الصور الأسطورية السريع والمُتحقق منه v9 (بدون مجسمات/فانكو/خلفيات سادة) ====================
+    const EPIC_ART_CACHE_KEY = "monarch_epic_art_v9";
     const USER_PICKED_ART_KEY = "monarch_user_picked_art_v1";
     const KNOWN_SETTLED_CHAR_KEY = "monarch_settled_chars_v2";
-    const V7_CLEAN_DONE_KEY = "monarch_v8_clean_done";
+    const V7_CLEAN_DONE_KEY = "monarch_v9_clean_done";
     const MAX_EPIC_GALLERY = 60;
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 2600) {
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs) : null;
+      try {
+        const opts = ctrl ? { ...options, signal: ctrl.signal } : options;
+        return await fetch(url, opts);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
 
     let epicArtMap = {};
     let userPickedArtMap = {};
@@ -17391,7 +17582,7 @@ function classifyStrictRarity(ch) {
     }
 
     const EPIC_FORM_REGEX = /gear[_ -]?5|gear[_ -]?five|gear[_ -]?4|gear[_ -]?fourth|snakeman|boundman|bounceman|ultra[_ -]?instinct|migatte|autonomous|ultra[_ -]?ego|super[_ -]?saiyan|ssj|ssjg|ssjb|ssbe|beast|baryon|six[_ -]?paths|sage[_ -]?mode|kurama|susanoo|bankai|horn[_ -]?of[_ -]?salvation|vastolorde|mugetsu|domain[_ -]?expansion|hollow[_ -]?purple|six[_ -]?eyes|infinity|shadow[_ -]?monarch|ashborn|arise|devil[_ -]?union|black[_ -]?asta|awakened|final[_ -]?form|true[_ -]?form|realmheart|asura|timeskip|post[_ -]?timeskip|adult|overlord|key[_ -]?visual|visual|full[_ -]?body|fullbody|infobox|portrait|poster|season[_ -]?\d|anime|aura|hd|dbl\d+|card_\d+_artwork/i;
-    const BORING_BAD_REGEX = /chibi|sd[_ -]|mini[_ -]|pixel|sprite|silhouette|sketch|lineart|monochrome|grayscale|greyscale|bw[_ -]|black[_ -]?and[_ -]?white|\(manga\)|manga[_ -]?panel|manga[_ -]?cover|chapter[_ -]?\d|volume[_ -]?\d|chapter|childhood|1[_ -]?year|4[_ -]?years|young|kid[_ -]?goku|\(kid\)|boyhood|infant|incubator|toy|figure|banpresto|nendoroid|figma|pop[_ -]?up|collection|merch|plush|cosplay|statue|icon|flag|badge|logo|symbol|map|concept[_ -]?art|rough|meme|collage|chart|tier|comic|4koma|parody|reaction|wanted[_ -]?poster|quote|quotes|caption|wallpaper[_ -]?text|speech|dialogue|dialog|chat|tweet|tumblr|pinterest|fanmade|fan[_ -]?art|my[_ -]?love|grows|stronger|lyrics|subbed|subtitle|sp[_ -]?phrase|thumb[_ -]?apng|promo|trailer|opening|ending/i;
+    const BORING_BAD_REGEX = /chibi|sd[_ -]|mini[_ -]|pixel|sprite|silhouette|sketch|lineart|monochrome|grayscale|greyscale|bw[_ -]|black[_ -]?and[_ -]?white|\(manga\)|manga[_ -]?panel|manga[_ -]?cover|chapter[_ -]?\d|volume[_ -]?\d|chapter|childhood|1[_ -]?year|4[_ -]?years|young|kid[_ -]?goku|\(kid\)|boyhood|infant|incubator|toy|figure|figurine|banpresto|nendoroid|figma|pop[_ -]?up|funko|pop!|pop[_ -]?(?:vinyl|figure|animation|rocks|rides|moment|deluxe|super|metallic|chase)|vinyl[_ -]?figure|s\.?h\.?f(?:iguarts)?|figuarts|variable[_ -]?action|\bvah\b|portrait[_ -]?of[_ -]?pirates|p\.o\.p|megahouse|tamashii|bandai|ichiban|kuji|grandista|king[_ -]?of[_ -]?artist|\bwcf\b|world[_ -]?collectable|dxf|pvc|acrylic|keychain|standee|resin|gk[_ -]?statue|action[_ -]?figure|model[_ -]?kit|scale[_ -]?figure|prize[_ -]?figure|q[_ -]?posket|look[_ -]?up|vibration[_ -]?stars|battle[_ -]?record|extra[_ -]?battle|arts[_ -]?zero|figuarts[_ -]?zero|packaging|box[_ -]?art|blister|booster|deck|card[_ -]?game|tcg|unboxing|diorama|plastic|collectible|bobblehead|mug|t-?shirt|hoodie|poster[_ -]?pack|sticker|pin[_ -]?badge|bounty[_ -]?poster|op\d+-\d+|st\d+-\d+|prb\d+|collection|merch|plush|cosplay|statue|icon|flag|badge|logo|symbol|map|concept[_ -]?art|rough|meme|collage|chart|tier|comic|4koma|parody|reaction|wanted[_ -]?poster|quote|quotes|caption|wallpaper[_ -]?text|speech|dialogue|dialog|chat|tweet|tumblr|pinterest|fanmade|fan[_ -]?art|my[_ -]?love|grows|stronger|lyrics|subbed|subtitle|sp[_ -]?phrase|thumb[_ -]?apng|promo|trailer|opening|ending/i;
 
     function canonicalImgKey(url) {
       const clean = upgradeImageUrl(url);
@@ -17566,6 +17757,14 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchIsKidArt = isKidArtUrl;
       globalThis.__monarchBuildSafebooruQuery = buildSafebooruQuery;
       globalThis.__monarchFilterSafebooruPost = filterSafebooruPost;
+      globalThis.__monarchBoringBadRegex = BORING_BAD_REGEX;
+      globalThis.__monarchAnalyzePortraitPixels = analyzePortraitPixels;
+      globalThis.__monarchFetchWithTimeout = fetchWithTimeout;
+      globalThis.__monarchIsOnlineRequiredPack = isOnlineRequiredPack;
+      globalThis.__monarchResolvePlayerSpCards = resolvePlayerSpCards;
+      globalThis.__monarchGetCleanOwnersForChar = (cid, maxCopies) => getCleanOwnersForChar(cid, maxCopies);
+      globalThis.__monarchGetAlbumCharactersForSeries = getAlbumCharactersForSeries;
+      globalThis.__monarchBuildAnimeAlbumsList = buildAnimeAlbumsList;
     }
 
     function persistEpicArtCache() {
@@ -17590,7 +17789,7 @@ function classifyStrictRarity(ch) {
       return new Promise((resolve) => {
         if (!url) return resolve(null);
         let done = false;
-        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 4500);
+        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 2200);
         const im = new Image();
         im.referrerPolicy = "no-referrer";
         im.decoding = "async";
@@ -17617,116 +17816,154 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    // تحليل البكسل لاكتشاف الأبيض والأسود، الشفافية الآمنة (DBL/Dokkan)، والخلفيات السادة المصمتة (صفراء/بيضاء/رمادية/مُجسمات)
+    function analyzePortraitPixels(px, cw, ch) {
+      let transparentPx = 0;
+      let whitePx = 0;
+      let darkPx = 0;
+      let grayPx = 0;
+      let vividPx = 0;
+      let satSum = 0;
+      const rowBright = new Array(ch).fill(0);
+      const rowOpaque = new Array(ch).fill(0);
+      const colBright = new Array(cw).fill(0);
+      const colOpaque = new Array(cw).fill(0);
+      const borderSamples = [];
+      const tot = cw * ch;
+
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const idx = (y * cw + x) * 4;
+          const aC = px[idx + 3];
+          if (aC < 40) {
+            transparentPx++;
+            continue;
+          }
+          const rC = px[idx], gC = px[idx + 1], bC = px[idx + 2];
+          const mx = Math.max(rC, gC, bC);
+          const mn = Math.min(rC, gC, bC);
+          const lum = 0.299 * rC + 0.587 * gC + 0.114 * bC;
+          const sat = mx > 0 ? (mx - mn) / mx : 0;
+          rowOpaque[y]++;
+          colOpaque[x]++;
+          if (lum > 234 && (mx - mn) < 24) {
+            whitePx++;
+            rowBright[y]++;
+            colBright[x]++;
+          }
+          if (lum < 52) darkPx++;
+          if (mx - mn < 14) grayPx++;
+          if (sat >= 0.35 && mx > 60) vividPx++;
+          satSum += sat;
+
+          if (y < 3 || y >= ch - 3 || x < 3 || x >= cw - 3) {
+            borderSamples.push([rC, gC, bC]);
+          }
+        }
+      }
+
+      const opaqueTot = tot - transparentPx;
+      if (opaqueTot < 120) return { rejected: true, reason: "empty", scoreDelta: -180 };
+
+      const whiteFrac = whitePx / opaqueTot;
+      const darkFrac = darkPx / opaqueTot;
+      const grayFrac = grayPx / opaqueTot;
+      const vividFrac = vividPx / opaqueTot;
+      const avgSat = satSum / opaqueTot;
+      const transpFrac = transparentPx / tot;
+
+      let hGutterBands = 0, inHGutter = false;
+      for (let y = 4; y < ch - 4; y++) {
+        const isGutter = rowOpaque[y] >= cw * 0.45 && (rowBright[y] / rowOpaque[y]) >= 0.88;
+        if (isGutter && !inHGutter) { hGutterBands++; inHGutter = true; }
+        else if (!isGutter) inHGutter = false;
+      }
+      let vGutterBands = 0, inVGutter = false;
+      for (let x = 4; x < cw - 4; x++) {
+        const isGutter = colOpaque[x] >= ch * 0.45 && (colBright[x] / colOpaque[x]) >= 0.88;
+        if (isGutter && !inVGutter) { vGutterBands++; inVGutter = true; }
+        else if (!isGutter) inVGutter = false;
+      }
+
+      // فحص تجانس ألوان الحواف الأربع: يرفض الخلفيات المصمتة (أبيض/أصفر/رمادي) وصور علب Funko POP والمجسمات
+      let solidBorderFrac = 0;
+      if (transpFrac < 0.12 && borderSamples.length >= 24) {
+        const buckets = new Map();
+        borderSamples.forEach(([r, g, b]) => {
+          const bk = `${r >> 5}_${g >> 5}_${b >> 5}`;
+          const prev = buckets.get(bk) || { count: 0, r: 0, g: 0, b: 0 };
+          prev.count++; prev.r += r; prev.g += g; prev.b += b;
+          buckets.set(bk, prev);
+        });
+        let topBucket = null;
+        buckets.forEach((v) => { if (!topBucket || v.count > topBucket.count) topBucket = v; });
+        if (topBucket) {
+          const dr = topBucket.r / topBucket.count;
+          const dg = topBucket.g / topBucket.count;
+          const db = topBucket.b / topBucket.count;
+          let matched = 0;
+          borderSamples.forEach(([r, g, b]) => {
+            if (Math.abs(r - dr) + Math.abs(g - dg) + Math.abs(b - db) <= 44) matched++;
+          });
+          solidBorderFrac = matched / borderSamples.length;
+        }
+      }
+
+      if (avgSat < 0.13 || grayFrac > 0.76) {
+        return { rejected: true, reason: "monochrome", scoreDelta: -220, avgSat, grayFrac };
+      }
+      if ((transpFrac < 0.12 && whiteFrac > 0.28) || hGutterBands >= 2 || vGutterBands >= 2) {
+        return { rejected: true, reason: "white_or_manga", scoreDelta: -200, whiteFrac };
+      }
+      if (transpFrac < 0.12 && solidBorderFrac >= 0.62) {
+        return { rejected: true, reason: "solid_cutout", scoreDelta: -195, solidBorderFrac };
+      }
+
+      let scoreDelta = 0;
+      if (transpFrac < 0.12 && whiteFrac > 0.20) scoreDelta -= Math.round((whiteFrac - 0.20) * 110);
+      if (avgSat >= 0.25) scoreDelta += 18;
+      if (vividFrac >= 0.22) scoreDelta += 16;
+      if (darkFrac >= 0.14 && avgSat >= 0.22) scoreDelta += 14;
+      if (transpFrac >= 0.15 && vividFrac >= 0.20) scoreDelta += 14;
+      return { rejected: false, reason: "ok", scoreDelta, avgSat, whiteFrac, solidBorderFrac, vividFrac, transpFrac };
+    }
+
     async function scoreCandidatePortrait(url, galleryIdx = 0, curUrl = "", charObj = null) {
       const base = await probePortraitNoCors(url, galleryIdx, curUrl, charObj);
       if (!base || base.score < -15) return base;
-      // فحص البكسل الحقيقي مع تجاهل البكسلات الشفافة (Alpha < 40) لعدم إقصاء بطاقات DBL و Dokkan الشفافة
+      // فحص سريع عبر مصغّرة wsrv.nl (96px ~2KB بدلاً من تنزيل صورة 2MB كاملة)
       if (/anilist\.co|kitsu\.io|kitsu\.app|myanimelist\.net|static\.wikia\.nocookie\.net|wikimedia\.org|donmai\.us/i.test(url)) {
-        const fetchBlobFast = async (targetU, timeoutMs = 3800) => {
-          const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-          const tId = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs) : null;
+        const fetchBlobFast = async (targetU, timeoutMs = 1900) => {
           try {
-            const r = await fetch(targetU, ctrl
-              ? { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal }
-              : { mode: "cors", referrerPolicy: "no-referrer" });
+            const r = await fetchWithTimeout(targetU, { mode: "cors", referrerPolicy: "no-referrer" }, timeoutMs);
             return r.ok ? await r.blob() : null;
           } catch (_) {
             return null;
-          } finally {
-            if (tId) clearTimeout(tId);
           }
         };
         try {
-          let blob = await fetchBlobFast(url, 3800);
-          if (!blob && !/wsrv\.nl/i.test(url)) {
-            blob = await fetchBlobFast(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=240&output=webp`, 3800);
+          let blob = !/wsrv\.nl/i.test(url)
+            ? await fetchBlobFast(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=96&output=webp`, 1900)
+            : await fetchBlobFast(url, 1800);
+          if (!blob) {
+            blob = await fetchBlobFast(url, 1700);
           }
-          if (blob && blob.size > 1000) {
+          if (blob && blob.size > 400) {
             const objU = URL.createObjectURL(blob);
             await new Promise((res) => {
               const cim = new Image();
               cim.onload = () => {
                 try {
-                  const cw = 48, ch = 64;
+                  const cw = 40, ch = 54;
                   const cvs = document.createElement("canvas");
                   cvs.width = cw;
                   cvs.height = ch;
                   const ctx = cvs.getContext("2d", { willReadFrequently: true });
                   ctx.drawImage(cim, 0, 0, cw, ch);
                   const px = ctx.getImageData(0, 0, cw, ch).data;
-                  let transparentPx = 0;
-                  let whitePx = 0;
-                  let darkPx = 0;
-                  let grayPx = 0;
-                  let vividPx = 0;
-                  let satSum = 0;
-                  const rowBright = new Array(ch).fill(0);
-                  const rowOpaque = new Array(ch).fill(0);
-                  const colBright = new Array(cw).fill(0);
-                  const colOpaque = new Array(cw).fill(0);
-                  const tot = cw * ch;
-                  for (let y = 0; y < ch; y++) {
-                    for (let x = 0; x < cw; x++) {
-                      const idx = (y * cw + x) * 4;
-                      const aC = px[idx + 3];
-                      if (aC < 40) {
-                        transparentPx++;
-                        continue;
-                      }
-                      const rC = px[idx], gC = px[idx + 1], bC = px[idx + 2];
-                      const mx = Math.max(rC, gC, bC);
-                      const mn = Math.min(rC, gC, bC);
-                      const lum = 0.299 * rC + 0.587 * gC + 0.114 * bC;
-                      const sat = mx > 0 ? (mx - mn) / mx : 0;
-                      rowOpaque[y]++;
-                      colOpaque[x]++;
-                      if (lum > 236 && (mx - mn) < 22) {
-                        whitePx++;
-                        rowBright[y]++;
-                        colBright[x]++;
-                      }
-                      if (lum < 52) darkPx++;
-                      if (mx - mn < 14) grayPx++;
-                      if (sat >= 0.35 && mx > 60) vividPx++;
-                      satSum += sat;
-                    }
-                  }
-                  const opaqueTot = tot - transparentPx;
-                  if (opaqueTot < 120) {
-                    base.score = -180;
-                  } else {
-                    const whiteFrac = whitePx / opaqueTot;
-                    const darkFrac = darkPx / opaqueTot;
-                    const grayFrac = grayPx / opaqueTot;
-                    const vividFrac = vividPx / opaqueTot;
-                    const avgSat = satSum / opaqueTot;
-                    const transpFrac = transparentPx / tot;
-
-                    let hGutterBands = 0, inHGutter = false;
-                    for (let y = 4; y < ch - 4; y++) {
-                      const isGutter = rowOpaque[y] >= cw * 0.45 && (rowBright[y] / rowOpaque[y]) >= 0.88;
-                      if (isGutter && !inHGutter) { hGutterBands++; inHGutter = true; }
-                      else if (!isGutter) inHGutter = false;
-                    }
-                    let vGutterBands = 0, inVGutter = false;
-                    for (let x = 4; x < cw - 4; x++) {
-                      const isGutter = colOpaque[x] >= ch * 0.45 && (colBright[x] / colOpaque[x]) >= 0.88;
-                      if (isGutter && !inVGutter) { vGutterBands++; inVGutter = true; }
-                      else if (!isGutter) inVGutter = false;
-                    }
-
-                    if (avgSat < 0.13 || grayFrac > 0.78) {
-                      base.score = -220;
-                    } else if ((transpFrac < 0.12 && whiteFrac > 0.34) || hGutterBands >= 2 || vGutterBands >= 2) {
-                      base.score = -200;
-                    } else {
-                      if (transpFrac < 0.12 && whiteFrac > 0.24) base.score -= Math.round((whiteFrac - 0.24) * 110);
-                      if (avgSat >= 0.25) base.score += 18;
-                      if (vividFrac >= 0.22) base.score += 14;
-                      if (darkFrac >= 0.14 && avgSat >= 0.22) base.score += 14;
-                      if (transpFrac >= 0.15 && vividFrac >= 0.20) base.score += 12;
-                    }
-                  }
+                  const stats = analyzePortraitPixels(px, cw, ch);
+                  if (stats.rejected) base.score = stats.scoreDelta;
+                  else base.score += stats.scoreDelta;
                 } catch (_) {}
                 URL.revokeObjectURL(objU);
                 res();
@@ -17746,14 +17983,14 @@ function classifyStrictRarity(ch) {
       for (let i = 0; i < ids.length; i += 45) {
         const chunk = ids.slice(i, i + 45);
         try {
-          const res = await fetch("https://graphql.anilist.co", {
+          const res = await fetchWithTimeout("https://graphql.anilist.co", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify({
               query: `query ($ids: [Int]) { Page(perPage: 50) { characters(id_in: $ids) { id name { full native alternative } image { large } description(asHtml: false) } } }`,
               variables: { ids: chunk }
             })
-          });
+          }, 2600);
           if (!res.ok) continue;
           const list = (await res.json())?.data?.Page?.characters || [];
           list.forEach((c) => {
@@ -17879,13 +18116,12 @@ function classifyStrictRarity(ch) {
       const activeQueries = queries.slice(0, searchRound > 0 ? 4 : 3);
       const offset = searchRound * 4;
 
-      // 1) Dragon Ball Legends (UL / SP official full arts like DBL66-04U.png / DBL47-01S.png)
-      for (let qi = 0; qi < activeQueries.length; qi++) {
+      // 1) Dragon Ball Legends & Dokkan Battle بالتوازي لسرعة فائقة
+      const dblTasks = activeQueries.map(async (q) => {
         try {
-          const q = activeQueries[qi];
-          const url = `https://dragon-ball-legends.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&gsroffset=${offset}&prop=pageimages|images&piprop=original|thumbnail&pithumbsize=750&imlimit=12&format=json&origin=*`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
+          const url = `https://dragon-ball-legends.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&gsroffset=${offset}&prop=pageimages|images&piprop=original|thumbnail&pithumbsize=750&imlimit=10&format=json&origin=*`;
+          const res = await fetchWithTimeout(url, {}, 2600);
+          if (!res.ok) return;
           const json = await res.json();
           const pages = Object.values(json?.query?.pages || {})
             .filter((p) => {
@@ -17911,7 +18147,7 @@ function classifyStrictRarity(ch) {
             });
           });
           if (dblTitles.length) {
-            const iRes = await fetch(`https://dragon-ball-legends.fandom.com/api.php?action=query&titles=${encodeURIComponent(dblTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`);
+            const iRes = await fetchWithTimeout(`https://dragon-ball-legends.fandom.com/api.php?action=query&titles=${encodeURIComponent(dblTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 2500);
             if (iRes.ok) {
               const iJson = await iRes.json();
               Object.values(iJson?.query?.pages || {}).forEach((fp) => {
@@ -17923,15 +18159,14 @@ function classifyStrictRarity(ch) {
             }
           }
         } catch (_) {}
-      }
+      });
 
-      // 2) DBZ Dokkan Battle (LR/UR high-res Card_..._artwork.png)
-      for (let qi = 0; qi < Math.min(2, activeQueries.length); qi++) {
+      const dokkanTasks = activeQueries.slice(0, 2).map(async (aq) => {
         try {
-          const q = `${activeQueries[qi]} LR`;
-          const url = `https://dbz-dokkanbattle.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&gsroffset=${offset}&prop=images&imlimit=24&format=json&origin=*`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
+          const q = `${aq} LR`;
+          const url = `https://dbz-dokkanbattle.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&gsroffset=${offset}&prop=images&imlimit=20&format=json&origin=*`;
+          const res = await fetchWithTimeout(url, {}, 2600);
+          if (!res.ok) return;
           const json = await res.json();
           const artTitles = [];
           Object.values(json?.query?.pages || {}).forEach((p) => {
@@ -17948,7 +18183,7 @@ function classifyStrictRarity(ch) {
             });
           });
           if (artTitles.length) {
-            const iRes = await fetch(`https://dbz-dokkanbattle.fandom.com/api.php?action=query&titles=${encodeURIComponent(artTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`);
+            const iRes = await fetchWithTimeout(`https://dbz-dokkanbattle.fandom.com/api.php?action=query&titles=${encodeURIComponent(artTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 2500);
             if (iRes.ok) {
               const iJson = await iRes.json();
               Object.values(iJson?.query?.pages || {}).forEach((fp) => {
@@ -17960,8 +18195,9 @@ function classifyStrictRarity(ch) {
             }
           }
         } catch (_) {}
-      }
+      });
 
+      await Promise.allSettled([...dblTasks, ...dokkanTasks]);
       return found;
     }
 
@@ -17982,14 +18218,15 @@ function classifyStrictRarity(ch) {
       const rawFileSearchTitles = [];
       let verifiedWikiChar = false;
 
-      // 1) التحقق من صفحة الشخصية الرئيسية على نفس الويكي (بحث + استدعاء مباشر للعنوان كبديل عند تعطل بحث الويكي)
+      // 1) التحقق من صفحة الشخصية الرئيسية على نفس الويكي
+      const normVarAll = variants.map((v) => normRomaji(v)).join(" ");
       for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
         try {
           const q = variants[vi];
           let pages = [];
           try {
-            const url = `https://${sub}.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages|extracts|images&exintro=1&explaintext=1&exchars=600&piprop=original|thumbnail&pithumbsize=750&imlimit=40&format=json&origin=*`;
-            const res = await fetch(url);
+            const url = `https://${sub}.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=pageimages|extracts|images&exintro=1&explaintext=1&exchars=500&piprop=original|thumbnail&pithumbsize=750&imlimit=30&format=json&origin=*`;
+            const res = await fetchWithTimeout(url, {}, 2600);
             if (res.ok) {
               const json = await res.json();
               pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
@@ -17998,8 +18235,8 @@ function classifyStrictRarity(ch) {
 
           if (!pages.length) {
             try {
-              const tUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(variants.slice(0, 3).join("|"))}&redirects=1&prop=pageimages|extracts|images&exintro=1&explaintext=1&exchars=600&piprop=original|thumbnail&pithumbsize=750&imlimit=40&format=json&origin=*`;
-              const tRes = await fetch(tUrl);
+              const tUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(variants.slice(0, 3).join("|"))}&redirects=1&prop=pageimages|extracts|images&exintro=1&explaintext=1&exchars=500&piprop=original|thumbnail&pithumbsize=750&imlimit=30&format=json&origin=*`;
+              const tRes = await fetchWithTimeout(tUrl, {}, 2400);
               if (tRes.ok) {
                 const tJson = await tRes.json();
                 pages = Object.values(tJson?.query?.pages || {}).filter((p) => p && !p.missing);
@@ -18031,31 +18268,31 @@ function classifyStrictRarity(ch) {
           if (bestPage.thumbnail?.source) pushUrl(bestPage.thumbnail.source);
           (bestPage.images || []).forEach((im) => { if (im?.title) verifiedPageFiles.push(im.title); });
 
-          const subPages = [`${bestPage.title}/Gallery`, `${bestPage.title}/Image Gallery`, `${bestPage.title}/Abilities`];
-          for (let gi = 0; gi < subPages.length; gi++) {
+          const subPages = [`${bestPage.title}/Gallery`, `${bestPage.title}/Image Gallery`];
+          await Promise.allSettled(subPages.map(async (sp) => {
             try {
-              const gRes = await fetch(`https://${sub}.fandom.com/api.php?action=parse&page=${encodeURIComponent(subPages[gi])}&prop=images&format=json&origin=*`);
+              const gRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=parse&page=${encodeURIComponent(sp)}&prop=images&format=json&origin=*`, {}, 2300);
               if (gRes.ok) {
                 const gJson = await gRes.json();
                 const gImgs = gJson?.parse?.images;
                 if (Array.isArray(gImgs) && gImgs.length) {
-                  gImgs.slice().reverse().slice(0, 45).forEach((fn) => verifiedPageFiles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
+                  gImgs.slice().reverse().slice(0, 40).forEach((fn) => verifiedPageFiles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
                 }
               }
             } catch (_) {}
-          }
+          }));
           break;
         } catch (_) {}
       }
 
       if (!verifiedWikiChar) return found;
 
-      // 2) بحث مباشر في ملفات الويكي مع التصفّح العميق (sroffset) + بديل list=allimages الدقيق
+      // 2) بحث متوازٍ في ملفات الويكي + allimages لسرعة قصوى
       const epicQueries = getEpicFandomQueries(charObj, variants, searchRound);
       const srOffset = searchRound * 6;
-      for (let ei = 0; ei < epicQueries.length; ei++) {
+      const fileTasks = epicQueries.map(async (eq) => {
         try {
-          const fRes = await fetch(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(epicQueries[ei])}&srlimit=8&sroffset=${srOffset}&format=json&origin=*`);
+          const fRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(eq)}&srlimit=8&sroffset=${srOffset}&format=json&origin=*`, {}, 2400);
           if (fRes.ok) {
             const fJson = await fRes.json();
             (fJson?.query?.search || []).forEach((item) => {
@@ -18063,29 +18300,42 @@ function classifyStrictRarity(ch) {
             });
           }
         } catch (_) {}
-      }
+      });
 
       const prefixSeed = variants[searchRound % variants.length] || variants[0] || "";
       if (prefixSeed) {
-        try {
-          const aiPrefix = prefixSeed.replace(/\s+/g, "_");
-          const aiRes = await fetch(`https://${sub}.fandom.com/api.php?action=query&list=allimages&aiprefix=${encodeURIComponent(aiPrefix)}&ailimit=20&format=json&origin=*`);
-          if (aiRes.ok) {
-            const aiJson = await aiRes.json();
-            (aiJson?.query?.allimages || []).forEach((imgItem) => {
-              const tTitle = imgItem?.title || (imgItem?.name ? `File:${imgItem.name}` : "");
-              if (tTitle && doesStrictFilenameMatchChar(tTitle, variants, true) && !BORING_BAD_REGEX.test(tTitle) && (allowKid || !isKidArtUrl(tTitle))) {
-                rawFileSearchTitles.push(tTitle);
-              }
-            });
-          }
-        } catch (_) {}
+        fileTasks.push((async () => {
+          try {
+            const aiPrefix = prefixSeed.replace(/\s+/g, "_");
+            const aiRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=allimages&aiprefix=${encodeURIComponent(aiPrefix)}&ailimit=20&format=json&origin=*`, {}, 2300);
+            if (aiRes.ok) {
+              const aiJson = await aiRes.json();
+              (aiJson?.query?.allimages || []).forEach((imgItem) => {
+                const tTitle = imgItem?.title || (imgItem?.name ? `File:${imgItem.name}` : "");
+                if (tTitle && doesStrictFilenameMatchChar(tTitle, variants, true) && !BORING_BAD_REGEX.test(tTitle) && (allowKid || !isKidArtUrl(tTitle))) {
+                  rawFileSearchTitles.push(tTitle);
+                }
+              });
+            }
+          } catch (_) {}
+        })());
       }
+      await Promise.allSettled(fileTasks);
+
+      // حظر أسماء شخصيات أخرى مشهورة قد تتسلل من صفحات القتالات أو القوائم (مثل Blackbeard على Luffy)
+      const rivalMismatch = (rawTitle) => {
+        const lowT = normRomaji(String(rawTitle || "").replace(/^File:/i, "").replace(/\.[a-z0-9]{2,5}$/i, ""));
+        if (/\bluffy\b/.test(normVarAll) && /\b(blackbeard|teach|kurohige|kaido|kaidou|big mom|linlin|akainu|sakazuki|doflamingo|crocodile|katakuri|enel|eneru|zoro|sanji|nami|usopp|chopper|robin|franky|brook|jinbe|shanks)\b/.test(lowT) && !/\b(blackbeard|teach|zoro|sanji|shanks|kaido)\b/.test(normVarAll)) {
+          return true;
+        }
+        return false;
+      };
 
       const cleanTitleCheck = (t, allowSingle) => {
         if (!t || !/\.(png|jpe?g|webp)$/i.test(t)) return false;
         const nt = normRomaji(t);
-        if (BORING_BAD_REGEX.test(t) || /site-|logo|icon|badge|flag|stub|arrow|button|wiki|\bvs\b|_vs_| and |episode|stat|infocard/i.test(nt)) return false;
+        if (BORING_BAD_REGEX.test(t) || /site-|logo|icon|badge|flag|stub|arrow|button|wiki|\bvs\b|_vs_| and |episode|stat|infocard|crew|group|lineup|comparison|merch|product|box/i.test(nt)) return false;
+        if (rivalMismatch(t)) return false;
         if (!allowKid && isKidArtUrl(t)) return false;
         return doesStrictFilenameMatchChar(t, variants, allowSingle);
       };
@@ -18093,16 +18343,15 @@ function classifyStrictRarity(ch) {
       const singleWordName = normRomaji(variants[0] || charObj?.name || "").split(" ").filter(Boolean).length <= 1;
       const prioritizedTitles = Array.from(new Set([
         ...rawFileSearchTitles.filter((t) => cleanTitleCheck(t, singleWordName)),
-        ...verifiedPageFiles.filter((t) => cleanTitleCheck(t, true))
+        ...verifiedPageFiles.filter((t) => cleanTitleCheck(t, singleWordName))
       ]))
         .sort((a, b) => (EPIC_FORM_REGEX.test(b) ? 1 : 0) - (EPIC_FORM_REGEX.test(a) ? 1 : 0))
-        .slice(0, 26);
+        .slice(0, 20);
 
-      for (let start = 0; start < prioritizedTitles.length; start += 20) {
+      if (prioritizedTitles.length) {
         try {
-          const chunk = prioritizedTitles.slice(start, start + 20);
-          const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(chunk.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
-          const iRes = await fetch(infoUrl);
+          const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(prioritizedTitles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
+          const iRes = await fetchWithTimeout(infoUrl, {}, 2500);
           if (iRes.ok) {
             const iJson = await iRes.json();
             Object.values(iJson?.query?.pages || {}).forEach((fp) => {
@@ -18126,7 +18375,7 @@ function classifyStrictRarity(ch) {
       const targetAnime = String(charObj?.anime || "").trim();
       if (!targetAnime || /^anime legend$/i.test(targetAnime)) return found;
       try {
-        const waitMs = Math.max(0, 600 - (Date.now() - lastSafebooruAt));
+        const waitMs = Math.max(0, 180 - (Date.now() - lastSafebooruAt));
         if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
         lastSafebooruAt = Date.now();
 
@@ -18149,24 +18398,25 @@ function classifyStrictRarity(ch) {
 
         const pageNum = Math.max(1, searchRound + 1);
         const collectedPosts = [];
-        for (let ti = 0; ti < tagCandidates.slice(0, 4).length; ti++) {
-          const cTag = tagCandidates[ti];
-          const queries = [buildSafebooruQuery(cTag, "favcount"), buildSafebooruQuery(cTag, "solo")];
-          for (let qi = 0; qi < queries.length; qi++) {
-            const qStr = queries[qi];
-            if (!qStr) continue;
-            const url = `https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(qStr)}&page=${pageNum}&limit=20`;
-            const res = await fetch(url);
-            if (!res.ok) continue;
+        const sbUrls = [];
+        tagCandidates.slice(0, 2).forEach((cTag) => {
+          const q1 = buildSafebooruQuery(cTag, "favcount");
+          const q2 = buildSafebooruQuery(cTag, "solo");
+          if (q1) sbUrls.push(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(q1)}&page=${pageNum}&limit=20`);
+          if (q2) sbUrls.push(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(q2)}&page=${pageNum}&limit=20`);
+        });
+
+        await Promise.allSettled(sbUrls.map(async (url) => {
+          try {
+            const res = await fetchWithTimeout(url, {}, 2500);
+            if (!res.ok) return;
             const posts = await res.json();
-            if (!Array.isArray(posts) || !posts.length) continue;
+            if (!Array.isArray(posts) || !posts.length) return;
             posts.forEach((p) => {
               if (filterSafebooruPost(p, charObj)) collectedPosts.push(p);
             });
-            if (collectedPosts.length >= 8) break;
-          }
-          if (collectedPosts.length >= 8) break;
-        }
+          } catch (_) {}
+        }));
 
         collectedPosts
           .sort((a, b) => (((b.fav_count || 0) * 3) + (b.score || 0)) - (((a.fav_count || 0) * 3) + (a.score || 0)))
@@ -18185,14 +18435,14 @@ function classifyStrictRarity(ch) {
       try {
         const q = variants[0];
         if (!q) return out;
-        const res = await fetch("https://graphql.anilist.co", {
+        const res = await fetchWithTimeout("https://graphql.anilist.co", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             query: `query ($search: String) { Page(page: 1, perPage: 8) { characters(search: $search, sort: FAVOURITES_DESC) { id name { full native alternative } description(asHtml: false) image { large } media(perPage: 5) { nodes { title { english romaji } } } } } }`,
             variables: { search: q }
           })
-        });
+        }, 2500);
         if (!res.ok) return out;
         const list = (await res.json())?.data?.Page?.characters || [];
         list.forEach((c) => {
@@ -18216,9 +18466,8 @@ function classifyStrictRarity(ch) {
       const found = [];
       for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
         try {
-          const qRes = await fetch(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(variants[vi])}&order_by=favorites&sort=desc&limit=8`);
+          const qRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(variants[vi])}&order_by=favorites&sort=desc&limit=8`, {}, 2500);
           if (qRes.status === 429) {
-            await new Promise((r) => setTimeout(r, 950));
             break;
           }
           if (!qRes.ok) continue;
@@ -18233,10 +18482,9 @@ function classifyStrictRarity(ch) {
           for (let ci = 0; ci < nameMatched.length; ci++) {
             const c = nameMatched[ci];
             if (!c?.mal_id) continue;
-            await new Promise((r) => setTimeout(r, 380));
-            const fullRes = await fetch(`https://api.jikan.moe/v4/characters/${c.mal_id}/full`);
+            await new Promise((r) => setTimeout(r, 180));
+            const fullRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/full`, {}, 2400);
             if (fullRes.status === 429) {
-              await new Promise((r) => setTimeout(r, 950));
               break;
             }
             if (!fullRes.ok) continue;
@@ -18263,8 +18511,8 @@ function classifyStrictRarity(ch) {
               found.push(malMain);
             }
 
-            await new Promise((r) => setTimeout(r, 380));
-            const pRes = await fetch(`https://api.jikan.moe/v4/characters/${c.mal_id}/pictures`);
+            await new Promise((r) => setTimeout(r, 180));
+            const pRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/pictures`, {}, 2400);
             if (pRes.ok) {
               const pJson = await pRes.json();
               const pics = Array.isArray(pJson?.data) ? pJson.data : [];
@@ -18284,7 +18532,7 @@ function classifyStrictRarity(ch) {
       const found = [];
       for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
         try {
-          const kRes = await fetch(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(variants[vi])}&include=mediaCharacters.media&page[limit]=5`);
+          const kRes = await fetchWithTimeout(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(variants[vi])}&include=mediaCharacters.media&page[limit]=5`, {}, 2400);
           if (!kRes.ok) continue;
           const kJson = await kRes.json();
           const incMedia = new Map();
@@ -18330,7 +18578,7 @@ function classifyStrictRarity(ch) {
       try {
         const searchQ = `${variants[0]} ${String(charObj.anime || "").replace(/^Anime Legend$/i, "")}`.trim();
         const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchQ)}&gsrlimit=4&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=650&piprop=original|thumbnail&pithumbsize=700&format=json&origin=*`;
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url, {}, 2400);
         if (!res.ok) return found;
         const json = await res.json();
         const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
@@ -18398,7 +18646,7 @@ function classifyStrictRarity(ch) {
       if (!charObj || !charObj.id || isBlockedFranchiseChar(charObj)) return [];
       const cid = Number(charObj.id);
       const cached = epicArtMap[cid];
-      if (!forceRefresh && cached && cached.v === 8 && Array.isArray(cached.gallery) && cached.gallery.length >= 2) {
+      if (!forceRefresh && cached && cached.v === 9 && Array.isArray(cached.gallery) && cached.gallery.length >= 2) {
         const ttl = 1000 * 60 * 60 * 24 * 14;
         if (Date.now() - (cached.at || 0) < ttl) return cached.gallery.slice(0, MAX_EPIC_GALLERY);
       }
@@ -18407,9 +18655,24 @@ function classifyStrictRarity(ch) {
 
       const job = (async () => {
         try {
-          // 1) تأكيد القصة الحقيقية والصورة الأصلية الحقيقية من AniList
-          const canonicalMap = await fetchCanonicalAniListBatch([cid]);
-          const canonical = canonicalMap.get(cid);
+          const variants = buildSearchVariants(charObj);
+          if (!variants.length) return charObj.origImage ? [charObj.origImage] : [];
+
+          const fallbackCur = (charObj.origImage && /anilist\.co/i.test(charObj.origImage) ? upgradeImageUrl(charObj.origImage) : "")
+            || (/anilist\.co/i.test(charObj.image || "") ? upgradeImageUrl(charObj.image) : "")
+            || upgradeImageUrl(charObj.image || "");
+
+          // جلب جميع المصادر الرئيسية بالتوازي لسرعة استجابة مضاعفة عدة مرات
+          const primaryTasks = [
+            fetchCanonicalAniListBatch([cid]),
+            isDragonBallChar(charObj) ? fetchDragonBallLegendsAndDokkanArt(charObj, variants, searchRound) : Promise.resolve([]),
+            fetchDanbooruEpicPortraits(charObj, variants, searchRound),
+            fetchFandomPortraits(charObj, variants, searchRound),
+            fetchVerifiedKitsuPortraits(charObj, variants, fallbackCur)
+          ];
+          const [canonRes, dbRes, sbRes, fandomRes, kitsuRes] = await Promise.allSettled(primaryTasks);
+
+          const canonical = canonRes.status === "fulfilled" ? canonRes.value?.get(cid) : null;
           if (canonical?.bioEn && (!charObj.bioEn || canonical.bioEn.length > String(charObj.bioEn).length)) {
             charObj.bioEn = canonical.bioEn;
           }
@@ -18421,43 +18684,24 @@ function classifyStrictRarity(ch) {
             const catRef = characterCatalog.get(cid);
             if (catRef) catRef.origImage = origAnchor;
           }
-          const curImg = origAnchor || upgradeImageUrl(charObj.image || "");
-
-          const variants = buildSearchVariants(charObj);
-          if (!variants.length) return origAnchor ? [origAnchor] : [];
+          const curImg = origAnchor || fallbackCur;
 
           const rawCandidates = [];
+          if (dbRes.status === "fulfilled" && Array.isArray(dbRes.value)) dbRes.value.forEach((u) => rawCandidates.push(u));
+          if (sbRes.status === "fulfilled" && Array.isArray(sbRes.value)) sbRes.value.forEach((u) => rawCandidates.push(u));
+          if (fandomRes.status === "fulfilled" && Array.isArray(fandomRes.value)) fandomRes.value.forEach((u) => rawCandidates.push(u));
+          if (kitsuRes.status === "fulfilled" && Array.isArray(kitsuRes.value)) kitsuRes.value.forEach((u) => rawCandidates.push(u));
 
-          // 2) لشخصيات دراغون بول: أولوية قصوى لبطاقات Dragon Ball Legends (UL/SP) و Dokkan Battle (LR)
-          if (isDragonBallChar(charObj)) {
-            const dbLegendImgs = await fetchDragonBallLegendsAndDokkanArt(charObj, variants, searchRound);
-            dbLegendImgs.forEach((u) => rawCandidates.push(u));
-          }
-
-          // 3) بحث Safebooru للرسوم الملوّنة الأعلى تصويتاً (بحد أقصى وسمين في الاستعلام)
-          const sbImgs = await fetchDanbooruEpicPortraits(charObj, variants, searchRound);
-          sbImgs.forEach((u) => rawCandidates.push(u));
-
-          // 4) بحث Fandom عن التحولات الأسطورية + التعمق في الصفحات التالية عند التحديث
-          const fandomImgs = await fetchFandomPortraits(charObj, variants, searchRound);
-          fandomImgs.forEach((u) => rawCandidates.push(u));
-
-          // 5) MyAnimeList / AniList / Kitsu / Wikipedia كدعم إضافي
-          if (searchRound === 0 || rawCandidates.length < 10) {
-            const malImgs = await fetchVerifiedMalPortraits(charObj, variants, curImg);
-            malImgs.forEach((u) => rawCandidates.push(u));
-          }
-          if (rawCandidates.length < 12) {
-            const alAlts = await fetchAniListAltPortraits(charObj, variants);
-            alAlts.forEach((u) => rawCandidates.push(u));
-          }
-          if (rawCandidates.length < 12) {
-            const kitsuImgs = await fetchVerifiedKitsuPortraits(charObj, variants, curImg);
-            kitsuImgs.forEach((u) => rawCandidates.push(u));
-          }
-          if (rawCandidates.length < 12 && searchRound === 0) {
-            const wikiImgs = await fetchVerifiedWikipediaPortraits(charObj, variants);
-            wikiImgs.forEach((u) => rawCandidates.push(u));
+          // مصادر احتياطية بالتوازي فقط عند قلة النتائج
+          if (rawCandidates.length < 6) {
+            const extraRes = await Promise.allSettled([
+              fetchVerifiedMalPortraits(charObj, variants, curImg),
+              fetchAniListAltPortraits(charObj, variants),
+              searchRound === 0 ? fetchVerifiedWikipediaPortraits(charObj, variants) : Promise.resolve([])
+            ]);
+            extraRes.forEach((r) => {
+              if (r.status === "fulfilled" && Array.isArray(r.value)) r.value.forEach((u) => rawCandidates.push(u));
+            });
           }
 
           const origKey = canonicalImgKey(origAnchor || curImg);
@@ -18468,16 +18712,16 @@ function classifyStrictRarity(ch) {
           ]).filter((u) => !origKey || canonicalImgKey(u) !== origKey);
 
           const existingKeySet = new Set((Array.isArray(existingGallery) ? existingGallery : []).map(canonicalImgKey));
+          // فحص أعلى 14 صورة مرشحة بالتوازي عبر مصغّرات سريعة جداً
           const freshScored = mergedPool.length
-            ? await Promise.all(mergedPool.slice(0, 28).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
+            ? await Promise.all(mergedPool.slice(0, 14).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
             : [];
 
-          // الحفاظ على الصور المجربة سابقاً التي لم تُفحص مجدداً لتفادي فقدانها عند التحديث
-          const remainderScored = mergedPool.slice(28).map((u, idx) => ({
+          const remainderScored = mergedPool.slice(14).map((u, idx) => ({
             url: u,
             score: existingKeySet.has(canonicalImgKey(u))
-              ? (32 + scoreEpicUrlHeuristics(u, idx + 28, curImg, charObj))
-              : (16 + scoreEpicUrlHeuristics(u, idx + 28, curImg, charObj))
+              ? (32 + scoreEpicUrlHeuristics(u, idx + 14, curImg, charObj))
+              : (16 + scoreEpicUrlHeuristics(u, idx + 14, curImg, charObj))
           }));
 
           const orderedGallery = selectTopEpicGallery([...freshScored, ...remainderScored], origAnchor || curImg, MAX_EPIC_GALLERY);
@@ -18488,7 +18732,7 @@ function classifyStrictRarity(ch) {
           const curIdx = matchedActiveIdx >= 0 ? matchedActiveIdx : 0;
 
           epicArtMap[cid] = {
-            v: 8,
+            v: 9,
             gallery: orderedGallery,
             idx: curIdx,
             round: Math.max(searchRound, Number(cached?.round || 0)),
@@ -18586,7 +18830,7 @@ function classifyStrictRarity(ch) {
       const safeIdx = ((Number(nextIdx) % gallery.length) + gallery.length) % gallery.length;
       const chosenUrl = gallery[safeIdx];
       epicArtMap[cid] = {
-        v: 8,
+        v: 9,
         gallery,
         idx: safeIdx,
         round: Number(rec?.round || 0),
@@ -18609,10 +18853,10 @@ function classifyStrictRarity(ch) {
       showToast(`✨ ${charObj.name} (${safeIdx + 1}/${gallery.length})`);
     }
 
-    // تنظيف بيانات v2..v7 القديمة عند الإقلاع مع الحفاظ التام على اختيارات اللاعب اليدوية
+    // تنظيف بيانات v2..v8 القديمة عند الإقلاع مع الحفاظ التام على اختيارات اللاعب اليدوية
     async function repairCorruptedPortraitsOnce() {
       try {
-        ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_epic_art_v7", "monarch_settled_chars_v1"].forEach((k) => {
+        ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_epic_art_v7", "monarch_epic_art_v8", "monarch_settled_chars_v1"].forEach((k) => {
           localStorage.removeItem(k);
         });
       } catch (_) {}
@@ -18663,7 +18907,7 @@ function classifyStrictRarity(ch) {
     const epicArtQueue = [];
     const newArrivalEpicQueue = [];
     let activeWorkers = 0;
-    const MAX_CONCURRENT_WORKERS = 3;
+    const MAX_CONCURRENT_WORKERS = 5;
     let schedulerArmed = false;
 
     function queueNewCharEpicUpgrade(charObj) {
@@ -18685,7 +18929,7 @@ function classifyStrictRarity(ch) {
         .filter((c) => c && !isBlockedFranchiseChar(c))
         .filter((c) => {
           const rec = epicArtMap[c.id];
-          return !rec || rec.v !== 8 || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
+          return !rec || rec.v !== 9 || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
         })
         .sort((a, b) => {
           const ownDiff = (ownedIds.has(Number(b.id)) ? 1 : 0) - (ownedIds.has(Number(a.id)) ? 1 : 0);
@@ -18738,7 +18982,7 @@ function classifyStrictRarity(ch) {
         processOneEpicChar(target, Boolean(arrivalChar)).finally(() => {
           activeWorkers = Math.max(0, activeWorkers - 1);
           if (newArrivalEpicQueue.length || (!document.hidden && epicArtQueue.length)) {
-            setTimeout(pumpEpicWorkers, 120);
+            setTimeout(pumpEpicWorkers, 40);
           }
         });
       }
@@ -18782,7 +19026,7 @@ function classifyStrictRarity(ch) {
         const prevRec = epicArtMap[cid];
         const prevGallery = Array.isArray(prevRec?.gallery) ? prevRec.gallery.slice() : (Array.isArray(charObj.epicGallery) ? charObj.epicGallery.slice() : []);
         const prevKeySet = new Set(prevGallery.map(canonicalImgKey));
-        const nextRound = (prevRec && prevRec.v === 8 ? Number(prevRec.round || 0) + 1 : 0);
+        const nextRound = (prevRec && prevRec.v === 9 ? Number(prevRec.round || 0) + 1 : 0);
 
         const gal = await fetchVerifiedEpicGallery(charObj, true, nextRound, prevGallery);
         const origKey = canonicalImgKey(charObj.origImage || prevRec?.origImage || "");
@@ -18794,7 +19038,7 @@ function classifyStrictRarity(ch) {
         if (bestNewOrTop) {
           const pickedIdx = Math.max(0, gal.findIndex((u) => canonicalImgKey(u) === canonicalImgKey(bestNewOrTop)));
           epicArtMap[cid] = {
-            v: 8,
+            v: 9,
             gallery: gal,
             idx: pickedIdx,
             round: nextRound,
@@ -18847,28 +19091,42 @@ function classifyStrictRarity(ch) {
 
       try {
         let rec = epicArtMap[cid];
-        const needsFetch = !rec || rec.v !== 8 || !Array.isArray(rec.gallery) || rec.gallery.length < 2;
-        if (needsFetch && navigator.onLine) {
-          await fetchVerifiedEpicGallery(charObj, true, 0, Array.isArray(rec?.gallery) ? rec.gallery : []);
+        const hasGallery = rec && Array.isArray(rec.gallery) && rec.gallery.length >= 2;
+        const activeClean = upgradeImageUrl(charObj.image || "");
+        const idxMatch = hasGallery ? rec.gallery.findIndex((u) => upgradeImageUrl(u) === activeClean) : -1;
+
+        // إذا كانت هذه هي الصورة الأخيرة في المعرض أو ليس لدينا معرض كافٍ، نقوم تلقائياً بالبحث والتعمق لجلب صور أسطورية جديدة!
+        if (!hasGallery || (idxMatch >= 0 && idxMatch >= rec.gallery.length - 1)) {
+          if (navigator.onLine && typeof window._monarchFindBetterEpicArt === "function") {
+            await window._monarchFindBetterEpicArt(charObj, modal, btn, btn);
+            return;
+          }
+        }
+
+        if (!hasGallery && navigator.onLine) {
+          await fetchVerifiedEpicGallery(charObj, true, 0, []);
           rec = epicArtMap[cid];
         }
 
-        if (!rec || !Array.isArray(rec.gallery) || rec.gallery.length < 2) {
+        const gallery = (Array.isArray(rec?.gallery) && rec.gallery.length) ? rec.gallery.slice(0, MAX_EPIC_GALLERY) : [];
+        if (gallery.length < 2) {
           syncEpicBtnLabel(charObj, btn);
           renderEpicStrip(charObj, modal, btn);
           const singleMsg = pickLang({
-            ar: `🖼️ ${charObj.name}: تتوفر صورة موثقة واحدة حالياً؛ اضغط تحديث للبحث عن المزيد (1/1)`,
-            en: `🖼️ ${charObj.name}: 1 verified portrait now; tap refresh to search deeper (1/1)`,
-            fr: `🖼️ ${charObj.name} : 1 image vérifiée ; appuyez sur Actualiser (1/1)`,
-            ja: `🖼️ ${charObj.name}: 現在1枚のみです。更新ボタンで再検索できます (1/1)`
+            ar: `🖼️ ${charObj.name}: تتوفر صورة موثقة حالياً؛ جاري البحث عن المزيد (1/1)`,
+            en: `🖼️ ${charObj.name}: 1 verified portrait; searching for more (1/1)`,
+            fr: `🖼️ ${charObj.name} : 1 image vérifiée ; recherche en cours (1/1)`,
+            ja: `🖼️ ${charObj.name}: 確認済み画像1枚。さらに検索中 (1/1)`
           });
-          return showToast(singleMsg);
+          showToast(singleMsg);
+          if (navigator.onLine && typeof window._monarchFindBetterEpicArt === "function") {
+            await window._monarchFindBetterEpicArt(charObj, modal, btn, btn);
+          }
+          return;
         }
 
-        const activeClean = upgradeImageUrl(charObj.image || "");
-        const idxMatch = rec.gallery.findIndex((u) => upgradeImageUrl(u) === activeClean);
         const baseIdx = idxMatch >= 0 ? idxMatch : Number(rec.idx || 0);
-        const nextIdx = (baseIdx + 1) % rec.gallery.length;
+        const nextIdx = (baseIdx + 1) % gallery.length;
         await selectEpicArtAt(charObj, nextIdx, modal, btn);
       } finally {
         if (btn) btn.disabled = false;
@@ -18890,9 +19148,9 @@ function classifyStrictRarity(ch) {
       return ret;
     };
 
-    // تنظيف فوري لمفاتيح v2..v7 القديمة عند الإقلاع
+    // تنظيف فوري لمفاتيح v2..v8 القديمة عند الإقلاع
     try {
-      ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_epic_art_v7", "monarch_settled_chars_v1"].forEach((k) => {
+      ["monarch_epic_art_v2", "monarch_epic_art_v3", "monarch_epic_art_v4", "monarch_epic_art_v5", "monarch_epic_art_v6", "monarch_epic_art_v7", "monarch_epic_art_v8", "monarch_settled_chars_v1"].forEach((k) => {
         localStorage.removeItem(k);
       });
     } catch (_) {}
