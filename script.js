@@ -134,36 +134,58 @@
         color: #7dd3fc !important;
       }
       .epic-thumb-del {
-        position: absolute !important; top: 3px !important; inset-inline-end: 3px !important;
-        width: 20px !important; height: 20px !important; padding: 0 !important;
-        border-radius: 999px !important; border: 1px solid rgba(255,255,255,0.32) !important;
-        background: rgba(220,38,38,0.92) !important; color: #fff !important;
-        font-size: 0.66rem !important; font-weight: 900 !important; line-height: 1 !important;
-        display: flex !important; align-items: center !important; justify-content: center !important;
+        position: absolute !important; top: 4px !important; inset-inline-end: 4px !important;
+        width: 18px !important; height: 18px !important; padding: 0 !important;
+        border-radius: 6px !important; border: 1px solid rgba(248,113,113,0.42) !important;
+        background: rgba(15,23,42,0.86) !important; color: #fca5a5 !important;
+        display: none !important; align-items: center !important; justify-content: center !important;
         cursor: pointer !important; z-index: 4 !important;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.55) !important;
-        transition: transform 0.14s ease, background 0.14s ease !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.45) !important;
+        transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease !important;
       }
-      .epic-thumb-del:hover { transform: scale(1.12) !important; background: #ef4444 !important; }
+      .epic-thumb-item.is-active .epic-thumb-del,
+      .epic-thumb-item:hover .epic-thumb-del {
+        display: inline-flex !important;
+      }
+      .epic-thumb-del:hover { transform: scale(1.08) !important; background: rgba(220,38,38,0.92) !important; color: #fff !important; }
+      .dossier-poster-wrap {
+        position: relative !important; display: inline-flex !important; flex-shrink: 0 !important;
+        align-self: flex-start !important;
+      }
+      .dossier-poster-del {
+        position: absolute !important; top: 6px !important; inset-inline-end: 6px !important;
+        width: 28px !important; height: 28px !important; padding: 0 !important;
+        border-radius: 9px !important; border: 1px solid rgba(248,113,113,0.38) !important;
+        background: rgba(9,13,26,0.78) !important; color: #fda4af !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        cursor: pointer !important; z-index: 5 !important;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.45) !important;
+        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease !important;
+      }
+      .dossier-poster-del:hover {
+        background: rgba(225,29,72,0.88) !important; border-color: rgba(251,113,133,0.85) !important;
+        color: #fff !important; transform: scale(1.05) !important;
+      }
+      .dossier-poster-del:disabled { opacity: 0.45 !important; cursor: not-allowed !important; }
       .dossier-art-actions {
         display: flex !important; flex-wrap: wrap !important; gap: 7px !important;
         margin-top: 8px !important; align-items: stretch !important;
       }
       .dossier-art-actions #btnCycleEpicArt {
-        flex: 1 1 180px !important; margin-top: 0 !important;
+        flex: 1 1 175px !important; margin-top: 0 !important;
       }
       .btn-delete-art {
-        flex: 0 1 auto !important; min-height: 40px !important; padding: 8px 12px !important;
-        border-radius: 12px !important; border: 1px solid rgba(244,63,94,0.48) !important;
-        background: rgba(225,29,72,0.14) !important; color: #fda4af !important;
-        font-weight: 800 !important; font-size: 0.79rem !important; cursor: pointer !important;
+        flex: 0 1 auto !important; min-height: 40px !important; padding: 8px 13px !important;
+        border-radius: 12px !important; border: 1px solid rgba(244,63,94,0.35) !important;
+        background: rgba(15,23,42,0.85) !important; color: #fda4af !important;
+        font-weight: 700 !important; font-size: 0.78rem !important; cursor: pointer !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        gap: 5px !important; transition: background 0.16s ease, border-color 0.16s ease !important;
+        gap: 6px !important; transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
       }
       .btn-delete-art:hover {
-        background: rgba(225,29,72,0.28) !important; border-color: rgba(244,63,94,0.8) !important; color: #fff !important;
+        background: rgba(225,29,72,0.22) !important; border-color: rgba(244,63,94,0.72) !important; color: #fff !important;
       }
-      .btn-delete-art:disabled { opacity: 0.5 !important; cursor: not-allowed !important; }
+      .btn-delete-art:disabled { opacity: 0.45 !important; cursor: not-allowed !important; }
       .mpro-more-btn {
         width: 100%; padding: 10px 14px; margin-top: 6px; border-radius: 11px;
         border: 1px solid rgba(56,189,248,0.42); background: rgba(30,41,59,0.92);
@@ -797,11 +819,11 @@ function classifyStrictRarity(ch) {
       btn_epic_loading: "⏳ جارٍ جلب أفخم الصور...",
       btn_refresh_art: "🔄 تحديث والبحث عن صور أفخم",
       btn_refresh_loading: "⏳ جارٍ البحث عن صور أفضل...",
-      btn_delete_art: "🗑️ حذف هذه الصورة",
-      btn_delete_thumb: "حذف الصورة الخاطئة أو المملة",
-      art_deleted_switched: "🗑️ تم حذف الصورة واستبدالها بأخرى ولن تظهر مجدداً",
-      art_deleted_gallery: "🗑️ تم حذف الصورة من المعرض نهائياً",
-      art_deleted_searching: "🗑️ تم حذف الصورة؛ جارٍ جلب بديل أفضل...",
+      btn_delete_art: "حذف الصورة",
+      btn_delete_thumb: "إزالة هذه الصورة",
+      art_deleted_switched: "تمت إزالة الصورة واستبدالها بأخرى ولن تظهر مجدداً",
+      art_deleted_gallery: "تمت إزالة الصورة من المعرض نهائياً",
+      art_deleted_searching: "تمت إزالة الصورة؛ جارٍ جلب بديل أفضل...",
       art_nothing_left: "⚠️ لا توجد صور أخرى محفوظة حالياً؛ اتصل بالإنترنت لجلب بدائل",
       albums_show_more: "⬇️ عرض المزيد من الألبومات",
       online_tab_chat: "💬 الدردشة",
@@ -821,7 +843,9 @@ function classifyStrictRarity(ch) {
       chat_offline_note: "📡 أوفلاين — يمكنك قراءة الرسائل المحفوظة، ويلزم الإنترنت للإرسال.",
       chat_no_msgs: "ابدأ المحادثة بأول رسالة!",
       chat_clear_btn: "🗑️",
-      chat_you: "أنت"
+      chat_you: "أنت",
+      notif_open_chat: "رد 💬",
+      chat_notif_title: "💬 رسالة جديدة من"
     },
     en: {
       app_title: "Anime Card Legends", app_subtitle: "Collect Rares • Duel Online • Claim the Throne",
@@ -931,11 +955,11 @@ function classifyStrictRarity(ch) {
       btn_epic_loading: "⏳ Fetching epic art...",
       btn_refresh_art: "🔄 Search & Load Better Art",
       btn_refresh_loading: "⏳ Searching for better art...",
-      btn_delete_art: "🗑️ Delete Image",
-      btn_delete_thumb: "Delete boring or wrong image",
-      art_deleted_switched: "🗑️ Image deleted & switched; it won't appear again",
-      art_deleted_gallery: "🗑️ Image permanently removed from gallery",
-      art_deleted_searching: "🗑️ Image deleted; searching for a better replacement...",
+      btn_delete_art: "Remove Art",
+      btn_delete_thumb: "Remove this portrait",
+      art_deleted_switched: "Portrait removed & replaced; it won't appear again",
+      art_deleted_gallery: "Portrait permanently removed from gallery",
+      art_deleted_searching: "Portrait removed; searching for a better replacement...",
       art_nothing_left: "⚠️ No other saved portrait left; go online to fetch alternatives",
       albums_show_more: "⬇️ Load More Albums",
       online_tab_chat: "💬 Chat",
@@ -955,7 +979,9 @@ function classifyStrictRarity(ch) {
       chat_offline_note: "📡 Offline — you can view saved messages; internet required to send.",
       chat_no_msgs: "Start the conversation with your first message!",
       chat_clear_btn: "🗑️",
-      chat_you: "You"
+      chat_you: "You",
+      notif_open_chat: "Reply 💬",
+      chat_notif_title: "💬 New message from"
     },
     fr: {
       app_title: "Légendes des Cartes Anime", app_subtitle: "Collectionne les Rares • Duel en Ligne",
@@ -1057,11 +1083,11 @@ function classifyStrictRarity(ch) {
       btn_epic_loading: "⏳ Recherche d'images...",
       btn_refresh_art: "🔄 Chercher de Meilleures Images",
       btn_refresh_loading: "⏳ Recherche d'images plus épiques...",
-      btn_delete_art: "🗑️ Supprimer l'image",
+      btn_delete_art: "Retirer l'image",
       btn_delete_thumb: "Supprimer cette image",
-      art_deleted_switched: "🗑️ Image supprimée et remplacée définitivement",
-      art_deleted_gallery: "🗑️ Image supprimée de la galerie définitivement",
-      art_deleted_searching: "🗑️ Image supprimée ; recherche d'une meilleure...",
+      art_deleted_switched: "Image retirée et remplacée définitivement",
+      art_deleted_gallery: "Image supprimée de la galerie définitivement",
+      art_deleted_searching: "Image retirée ; recherche d'une meilleure...",
       art_nothing_left: "⚠️ Plus d'image enregistrée ; connectez-vous pour en chercher",
       albums_show_more: "⬇️ Afficher plus d'albums",
       online_tab_chat: "💬 Chat",
@@ -1081,7 +1107,9 @@ function classifyStrictRarity(ch) {
       chat_offline_note: "📡 Hors ligne — lecture locale disponible ; connexion requise pour envoyer.",
       chat_no_msgs: "Commencez la discussion avec un premier message !",
       chat_clear_btn: "🗑️",
-      chat_you: "Vous"
+      chat_you: "Vous",
+      notif_open_chat: "Répondre 💬",
+      chat_notif_title: "💬 Nouveau message de"
     },
     ja: {
       app_title: "アニメカード・レジェンド", app_subtitle: "限定レア収集 • オンライン対戦",
@@ -1183,11 +1211,11 @@ function classifyStrictRarity(ch) {
       btn_epic_loading: "⏳ 画像を検索中...",
       btn_refresh_art: "🔄 より良い画像を検索・更新",
       btn_refresh_loading: "⏳ より良い画像を検索中...",
-      btn_delete_art: "🗑️ この画像を削除",
-      btn_delete_thumb: "不要・誤った画像を削除",
-      art_deleted_switched: "🗑️ 画像を削除し切り替えました（再表示されません）",
-      art_deleted_gallery: "🗑️ ギャラリーから画像を完全削除しました",
-      art_deleted_searching: "🗑️ 画像を削除しました。より良い代替を検索中...",
+      btn_delete_art: "画像を削除",
+      btn_delete_thumb: "この画像を削除",
+      art_deleted_switched: "画像を削除し切り替えました（再表示されません）",
+      art_deleted_gallery: "ギャラリーから画像を完全削除しました",
+      art_deleted_searching: "画像を削除しました。より良い代替を検索中...",
       art_nothing_left: "⚠️ 他に保存画像がありません。オンラインで再検索してください",
       albums_show_more: "⬇️ さらに表示",
       online_tab_chat: "💬 チャット",
@@ -1207,7 +1235,9 @@ function classifyStrictRarity(ch) {
       chat_offline_note: "📡 オフライン — 保存された会話は閲覧できます（送信には通信が必要です）。",
       chat_no_msgs: "最初のメッセージを送ってみましょう！",
       chat_clear_btn: "🗑️",
-      chat_you: "あなた"
+      chat_you: "あなた",
+      notif_open_chat: "返信 💬",
+      chat_notif_title: "💬 新着メッセージ:"
     }
   };
 
@@ -1662,6 +1692,7 @@ function classifyStrictRarity(ch) {
 
   function warmOfflineImageCache() {
     if (offlineWarmupStarted || !isRealOnline()) return;
+    if (navigator.connection?.saveData) return;
     offlineWarmupStarted = true;
     const targets = [];
     const seen = new Set();
@@ -1671,53 +1702,49 @@ function classifyStrictRarity(ch) {
       seen.add(clean);
       targets.push(clean);
     };
-    const pushActiveImageOnly = (c) => {
-      if (!c) return;
-      pushUrl(c.image);
-    };
     if (state.avatar) pushUrl(state.avatar);
-    state.inventory.slice(0, 45).forEach((c) => {
-      pushActiveImageOnly(c);
-      const cat = characterCatalog.get(Number(c?.charId || c?.id));
-      if (cat && cat.image !== c?.image) pushActiveImageOnly(cat);
+    state.inventory.slice(0, 14).forEach((c) => {
+      if (c?.image) pushUrl(c.image);
     });
     const topCat = Array.from(characterCatalog.values())
       .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)))
-      .slice(0, 12);
-    topCat.forEach(pushActiveImageOnly);
+      .slice(0, 4);
+    topCat.forEach((c) => { if (c?.image) pushUrl(c.image); });
 
     let idx = 0;
     const runNext = async () => {
       if (!isRealOnline()) { offlineWarmupStarted = false; return; }
       while (idx < targets.length) {
         if (document.hidden || isGameplayBusy() || document.querySelector(".mpro-overlay")) {
-          setTimeout(runNext, 6000);
+          setTimeout(runNext, 7000);
           return;
         }
         const url = targets[idx++];
         if (!offlineBlobUrlMap.has(url)) {
           await getCachedImageBlob(url).catch(() => {});
-          await new Promise((r) => setTimeout(r, 450));
+          await new Promise((r) => setTimeout(r, 1100));
         }
       }
       offlineWarmupStarted = false;
     };
-    setTimeout(runNext, 5500);
+    setTimeout(runNext, 7500);
   }
 
   async function hydrateFromOfflineVault() {
     try {
-      const [catItems, transItems, imgItems] = await Promise.all([
+      const [catItems, transItems] = await Promise.all([
         idbGetAll("catalog"),
-        idbGetAll("trans"),
-        idbGetAll("images")
+        idbGetAll("trans")
       ]);
       let newCatalog = 0;
-      imgItems.forEach((rec) => {
-        if (rec?.url && rec?.blob && rec.blob.size > 0 && !offlineBlobUrlMap.has(rec.url)) {
-          try { offlineBlobUrlMap.set(rec.url, URL.createObjectURL(rec.blob)); } catch (_) {}
-        }
-      });
+      if (!navigator.onLine) {
+        const imgItems = await idbGetAll("images");
+        imgItems.slice(0, 220).forEach((rec) => {
+          if (rec?.url && rec?.blob && rec.blob.size > 0 && !offlineBlobUrlMap.has(rec.url)) {
+            try { offlineBlobUrlMap.set(rec.url, URL.createObjectURL(rec.blob)); } catch (_) {}
+          }
+        });
+      }
       transItems.forEach((rec) => {
         if (rec?.k && rec?.v && !transCache[rec.k]) transCache[rec.k] = rec.v;
       });
@@ -1730,7 +1757,7 @@ function classifyStrictRarity(ch) {
         }
         const prev = characterCatalog.get(Number(c.id));
         if (!prev) {
-          if (registerCharacter(c, false)) newCatalog++;
+          if (registerCharacter(c, false, true)) newCatalog++;
         } else {
           if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
           if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
@@ -1758,7 +1785,7 @@ function classifyStrictRarity(ch) {
           } catch (_) {}
         }
       }
-      if (newCatalog > 0 || imgItems.length > 0) {
+      if (newCatalog > 0) {
         cachedRarityPools = null;
         if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
         if (typeof updateHud === "function") updateHud();
@@ -1798,7 +1825,7 @@ function classifyStrictRarity(ch) {
         state = { ...state, ...saved };
       }
       const cachedChars = JSON.parse(localStorage.getItem(CACHE_CHARS_KEY) || "[]");
-      if (Array.isArray(cachedChars)) cachedChars.forEach((c) => registerCharacter(c, false));
+      if (Array.isArray(cachedChars)) cachedChars.forEach((c) => registerCharacter(c, false, true));
       transCache = JSON.parse(localStorage.getItem(CACHE_TRANS_KEY) || "{}");
     } catch (_) {}
 
@@ -1838,6 +1865,12 @@ function classifyStrictRarity(ch) {
 
   let charCacheTimer = null;
   let charCacheDirty = false;
+  const dirtyCatalogIds = new Set();
+
+  function markCatalogCharDirty(cid) {
+    const n = Number(cid || 0);
+    if (n > 0) dirtyCatalogIds.add(n);
+  }
 
   function flushCharCacheNow() {
     if (charCacheTimer) {
@@ -1846,18 +1879,36 @@ function classifyStrictRarity(ch) {
     }
     charCacheDirty = false;
     const arr = Array.from(characterCatalog.values());
+    const compactForStorage = arr.map((c) => ({
+      id: c.id,
+      name: c.name,
+      nativeName: c.nativeName || "",
+      altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 5) : undefined,
+      anime: c.anime || "Anime Legend",
+      genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 5) : undefined,
+      favorites: Number(c.favorites || 0),
+      rarity: c.rarity || "R",
+      image: c.image || "",
+      origImage: c.origImage || undefined,
+      bioEn: c.bioEn ? c.bioEn.slice(0, 220) : ""
+    }));
     try {
-      localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(arr));
+      localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage));
       localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
     } catch (_) {
       try {
-        const compact = arr.map((c) => ({
-          ...c, bioEn: c.bioEn ? c.bioEn.slice(0, 260) : ""
-        }));
-        localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compact));
+        localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 1800)));
       } catch (__) {}
     }
-    saveCatalogItemsToVault(arr);
+    if (dirtyCatalogIds.size > 0) {
+      const dirtyItems = [];
+      dirtyCatalogIds.forEach((cid) => {
+        const item = characterCatalog.get(cid);
+        if (item) dirtyItems.push(item);
+      });
+      dirtyCatalogIds.clear();
+      if (dirtyItems.length) saveCatalogItemsToVault(dirtyItems);
+    }
     cachedRarityPools = null;
     const el = document.getElementById("settingsCatalogCount");
     if (el) el.textContent = characterCatalog.size;
@@ -1878,7 +1929,7 @@ function classifyStrictRarity(ch) {
     charCacheTimer = setTimeout(() => {
       charCacheTimer = null;
       if (charCacheDirty) flushCharCacheNow();
-    }, 1200);
+    }, 2400);
   }
 
   function getCachedPoolsByRarity() {
@@ -2000,7 +2051,7 @@ function classifyStrictRarity(ch) {
       ? incomingBio
       : (prevBio || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`);
 
-    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isRejectedFn(id, u)).slice(0, 60) : undefined;
+    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isRejectedFn(id, u)).slice(0, 16) : undefined;
     const prevGallery = Array.isArray(prev?.epicGallery) && prev.epicGallery.length ? prev.epicGallery.filter((u) => u && !isRejectedFn(id, u)) : undefined;
     const rawOrig = raw.origImage ? upgradeImageUrl(raw.origImage) : "";
     const prevOrigSafe = prev?.origImage && !isRejectedFn(id, prev.origImage) ? prev.origImage : "";
@@ -2028,6 +2079,7 @@ function classifyStrictRarity(ch) {
     if (skipAutoEpic) suppressAutoEpicQueue = true;
     try {
       characterCatalog.set(id, obj);
+      if (shouldSave) markCatalogCharDirty(id);
       if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
     } finally {
       suppressAutoEpicQueue = prevSuppress;
@@ -3587,17 +3639,22 @@ function classifyStrictRarity(ch) {
       document.getElementById("monarchLivePushBanner")?.remove();
       clearTimeout(livePushTimer);
 
-      const iconUrl = (ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || "";
+      const isChat = ch?.kind === "chat";
+      const iconUrl = isChat
+        ? (ch?.peerAvatar || "")
+        : ((ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || "");
       const banner = document.createElement("div");
       banner.id = "monarchLivePushBanner";
       banner.style.direction = (state.lang || "ar") === "ar" ? "rtl" : "ltr";
-      const safeTitle = escapeToastHtml(title || t("notif_ch_title"));
+      const safeTitle = escapeToastHtml(title || (isChat ? t("chat_notif_title") : t("notif_ch_title")));
       const safeBody = escapeToastHtml(body || "");
       const thumbHtml = iconUrl
         ? `<img class="mpush-thumb" referrerpolicy="no-referrer" src="${resolveImgForOffline(iconUrl)}" alt="" onerror="this.style.display='none'" />`
-        : `<div class="mpush-thumb" style="display:flex;align-items:center;justify-content:center;background:#1e293b;font-size:1.1rem;">🔔</div>`;
+        : `<div class="mpush-thumb" style="display:flex;align-items:center;justify-content:center;background:#1e293b;font-size:1.1rem;">${isChat ? "💬" : "🔔"}</div>`;
 
-      const canViewChallenge = Boolean(ch && ch.roomCode);
+      const canOpenChat = Boolean(isChat && ch?.peerUid);
+      const canViewChallenge = Boolean(!isChat && ch && ch.roomCode);
+      const actLabel = canOpenChat ? t("notif_open_chat") : t("notif_open_ch");
       banner.innerHTML = `
         ${thumbHtml}
         <div class="mpush-meta">
@@ -3605,15 +3662,19 @@ function classifyStrictRarity(ch) {
           <div class="mpush-body">${safeBody}</div>
         </div>
         <div class="mpush-act">
-          ${canViewChallenge ? `<button type="button" class="mpro-btn mpush-view" style="padding:6px 10px;font-size:0.74rem;">${t("notif_open_ch")}</button>` : ""}
+          ${(canOpenChat || canViewChallenge) ? `<button type="button" class="mpro-btn mpush-view" style="padding:6px 10px;font-size:0.74rem;">${actLabel}</button>` : ""}
           <button type="button" class="mpro-close mpush-close" aria-label="Close" style="font-size:1rem;padding:4px 6px;">✕</button>
         </div>
       `;
       banner.querySelector(".mpush-close")?.addEventListener("click", () => banner.remove());
       banner.querySelector(".mpush-view")?.addEventListener("click", () => {
         banner.remove();
-        switchMainTab("viewOnline");
-        switchOnlineSubTab("challenges");
+        if (canOpenChat && typeof window._monarchOpenChatWithPeer === "function") {
+          window._monarchOpenChatWithPeer({ uid: ch.peerUid, name: ch.peerName || "Player", avatar: ch.peerAvatar || "" });
+        } else {
+          switchMainTab("viewOnline");
+          switchOnlineSubTab("challenges");
+        }
       });
       document.body.appendChild(banner);
       livePushTimer = setTimeout(() => banner.remove(), 7500);
@@ -3623,7 +3684,10 @@ function classifyStrictRarity(ch) {
   function dispatchSystemPhoneNotification(title, body, ch) {
     if (state.phoneNotifEnabled === false) return false;
     let deliveredNativeOrOs = false;
-    const iconUrl = (ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || undefined;
+    const isChat = ch?.kind === "chat";
+    const iconUrl = isChat
+      ? (ch?.peerAvatar || state.avatar || undefined)
+      : ((ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || undefined);
 
     try {
       const capLocal = window.Capacitor?.Plugins?.LocalNotifications;
@@ -3650,11 +3714,12 @@ function classifyStrictRarity(ch) {
 
     try {
       const payloadJson = JSON.stringify({
-        type: "challenge",
+        type: isChat ? "chat" : "challenge",
         id: ch?.id || "",
         roomCode: ch?.roomCode || "",
-        fromName: ch?.fromName || "",
-        charName: ch?.charName || ""
+        fromName: ch?.fromName || ch?.peerName || "",
+        charName: ch?.charName || "",
+        peerUid: ch?.peerUid || ""
       });
       const bridges = [window.Android, window.AndroidInterface, window.NativeBridge];
       for (let i = 0; i < bridges.length; i++) {
@@ -3671,11 +3736,21 @@ function classifyStrictRarity(ch) {
       }
     } catch (_) {}
 
+    const handleNotifClick = () => {
+      try { window.focus(); } catch (_) {}
+      if (isChat && ch?.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
+        window._monarchOpenChatWithPeer({ uid: ch.peerUid, name: ch.peerName || "Player", avatar: ch.peerAvatar || "" });
+      } else {
+        switchMainTab("viewOnline");
+        switchOnlineSubTab("challenges");
+      }
+    };
+
     try {
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
         const opts = {
           body,
-          tag: `monarch_ch_${ch?.id || Date.now()}`,
+          tag: `${isChat ? "monarch_chat_" : "monarch_ch_"}${ch?.id || Date.now()}`,
           renotify: true,
           ...(iconUrl ? { icon: iconUrl } : {})
         };
@@ -3685,22 +3760,14 @@ function classifyStrictRarity(ch) {
               return reg.showNotification(title, opts);
             }
             const n = new Notification(title, opts);
-            n.onclick = () => {
-              try { window.focus(); } catch (_) {}
-              switchMainTab("viewOnline");
-              switchOnlineSubTab("challenges");
-            };
+            n.onclick = handleNotifClick;
           }).catch(() => {
             try { new Notification(title, opts); } catch (_) {}
           });
           deliveredNativeOrOs = true;
         } else {
           const n = new Notification(title, opts);
-          n.onclick = () => {
-            try { window.focus(); } catch (_) {}
-            switchMainTab("viewOnline");
-            switchOnlineSubTab("challenges");
-          };
+          n.onclick = handleNotifClick;
           deliveredNativeOrOs = true;
         }
       }
@@ -3778,16 +3845,24 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  function refreshOnlineNavDot() {
+    const dot = document.getElementById("navOnlineDot");
+    if (!dot) return;
+    const chCount = Array.isArray(incomingChallengesCache) ? incomingChallengesCache.length : 0;
+    const chatUnread = Number(window._monarchChatUnreadCount || 0);
+    dot.classList.toggle("hidden", chCount + chatUnread === 0);
+  }
+  window._monarchRefreshOnlineNavDot = refreshOnlineNavDot;
+
   function processIncomingChallengesList(rawObj) {
     const list = Object.values(rawObj || {}).filter((c) => c && c.status === "pending");
     incomingChallengesCache = list;
     const badge = document.getElementById("incomingBadge");
-    const dot = document.getElementById("navOnlineDot");
     if (badge) {
       badge.textContent = list.length;
       badge.classList.toggle("hidden", list.length === 0);
     }
-    if (dot) dot.classList.toggle("hidden", list.length === 0);
+    refreshOnlineNavDot();
     renderIncomingChallenges(list);
     if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
     notifyIncomingChallenges(list);
@@ -4023,6 +4098,7 @@ function classifyStrictRarity(ch) {
     });
 
     bindIncomingChallengesListener(db);
+    if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox();
 
     // لوحة المتصدرين العالمية Top 50
     db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
@@ -4369,10 +4445,12 @@ function classifyStrictRarity(ch) {
       ownersSectionHtml = `<div class="field-label" style="margin-top:8px;">${t("lbl_owners")}</div><div class="dossier-owners-section">${rowsHtml}</div>`;
     }
 
+    const trashIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
+
     let footerActionHtml = `
       <div class="dossier-art-actions">
         <button id="btnCycleEpicArt" type="button" class="secondary-btn" style="border-color:rgba(168,85,247,0.45);">${t("btn_epic_art")}</button>
-        <button id="btnDeleteEpicArt" type="button" class="btn-delete-art">${t("btn_delete_art")}</button>
+        <button id="btnDeleteEpicArt" type="button" class="btn-delete-art" title="${t("btn_delete_thumb")}">${trashIconSvg}<span>${t("btn_delete_art")}</span></button>
       </div>`;
     if (isOwnedCard) {
       footerActionHtml += `<button id="btnSetCardAvatar" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,197,66,0.45);">🖼️ ${t("profile_avatar")}</button>`;
@@ -4388,7 +4466,10 @@ function classifyStrictRarity(ch) {
     const dossierImgSrc = resolveImgForOffline(catalogChar.image);
     body.innerHTML = `
       <div class="dossier-hero">
-        <img class="dossier-poster" referrerpolicy="no-referrer" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+        <div class="dossier-poster-wrap">
+          <img class="dossier-poster" referrerpolicy="no-referrer" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" />
+          <button id="btnPosterDeleteArt" type="button" class="dossier-poster-del" title="${t("btn_delete_thumb")}" aria-label="${t("btn_delete_thumb")}">${trashIconSvg}</button>
+        </div>
         <div class="dossier-side">
           <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
           ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
@@ -4405,6 +4486,19 @@ function classifyStrictRarity(ch) {
       ${ownersSectionHtml}
       ${footerActionHtml}
     `;
+
+    const mainPosterEl = body.querySelector(".dossier-poster");
+    if (mainPosterEl) {
+      mainPosterEl.addEventListener("error", () => {
+        const origSrc = upgradeImageUrl(mainPosterEl.dataset?.origSrc || "");
+        if (origSrc && !mainPosterEl.dataset.wsrvTried && navigator.onLine && !/wsrv\.nl/i.test(origSrc) && !/^data:|^blob:/i.test(origSrc)) {
+          mainPosterEl.dataset.wsrvTried = "1";
+          mainPosterEl.src = `https://wsrv.nl/?url=${encodeURIComponent(origSrc)}&w=560&output=webp`;
+          return;
+        }
+        mainPosterEl.src = fallback;
+      });
+    }
 
     body.querySelectorAll(".btn-dossier-ch").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4429,18 +4523,20 @@ function classifyStrictRarity(ch) {
 
     const cycleBtn = document.getElementById("btnCycleEpicArt");
     const deleteArtBtn = document.getElementById("btnDeleteEpicArt");
-    if (deleteArtBtn) {
-      deleteArtBtn.addEventListener("click", async () => {
-        if (typeof window._monarchDeleteCharPortrait === "function") {
-          deleteArtBtn.disabled = true;
-          try {
-            await window._monarchDeleteCharPortrait(catalogChar, catalogChar.image, modal, cycleBtn);
-          } finally {
-            if (document.body.contains(deleteArtBtn)) deleteArtBtn.disabled = false;
-          }
-        }
-      });
-    }
+    const posterDeleteBtn = document.getElementById("btnPosterDeleteArt");
+    const handleDeleteCurrentArt = async () => {
+      if (typeof window._monarchDeleteCharPortrait !== "function") return;
+      if (deleteArtBtn) deleteArtBtn.disabled = true;
+      if (posterDeleteBtn) posterDeleteBtn.disabled = true;
+      try {
+        await window._monarchDeleteCharPortrait(catalogChar, "", modal, cycleBtn);
+      } finally {
+        if (deleteArtBtn && document.body.contains(deleteArtBtn)) deleteArtBtn.disabled = false;
+        if (posterDeleteBtn && document.body.contains(posterDeleteBtn)) posterDeleteBtn.disabled = false;
+      }
+    };
+    if (deleteArtBtn) deleteArtBtn.addEventListener("click", handleDeleteCurrentArt);
+    if (posterDeleteBtn) posterDeleteBtn.addEventListener("click", handleDeleteCurrentArt);
     if (cycleBtn) {
       if (typeof window._monarchSyncEpicBtnLabel === "function") window._monarchSyncEpicBtnLabel(catalogChar, cycleBtn);
       if (typeof window._monarchRenderEpicStrip === "function") window._monarchRenderEpicStrip(catalogChar, modal, cycleBtn);
@@ -9211,8 +9307,8 @@ function classifyStrictRarity(ch) {
   }
 
   setInterval(() => {
-    if (currentUser && !isBusy) uploadProgress(false);
-  }, 60000);
+    if (currentUser && !isBusy && !document.hidden && typeof isGameplayBusy === "function" && !isGameplayBusy()) uploadProgress(false);
+  }, 120000);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden" && currentUser) {
@@ -9937,18 +10033,6 @@ function classifyStrictRarity(ch) {
       },
       true
     );
-
-    // في حال ظهر إشعار 3000 / 3000 لأي سبب، نفعّل صياد الأساطير فوراً ونخفي الإشعار
-    const toastEl = document.getElementById("toastBanner");
-    if (toastEl && typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => {
-        const txt = toastEl.textContent || "";
-        if (/3000\s*\/\s*3000/.test(txt)) {
-          try { localStorage.setItem(CAP_FLAG_KEY, "1"); } catch (_) {}
-          if (!isHunting) huntOnlyLegends(lastCodexBtn);
-        }
-      }).observe(toastEl, { childList: true, characterData: true, subtree: true });
-    }
 
     restoreExtraLegendsToCatalog();
     setTimeout(restoreExtraLegendsToCatalog, 1600);
@@ -17027,8 +17111,10 @@ function classifyStrictRarity(ch) {
 
     setInterval(() => {
       const u = getAuthSafe()?.currentUser;
-      if (u && state.inventory.length > 0 && !document.hidden) secureUploadProgress(u, false);
-    }, 90000);
+      if (u && state.inventory.length > 0 && navigator.onLine && !document.hidden && !(typeof isGameplayBusy === "function" && isGameplayBusy())) {
+        secureUploadProgress(u, false);
+      }
+    }, 120000);
 
     // استرجاع النوادر تلقائياً فقط إذا كان مخزون اللاعب فارغاً تماماً (وإلا يبقى يدوياً من زر الحساب لتخفيف اللعب)
     setTimeout(() => {
@@ -17599,7 +17685,7 @@ function classifyStrictRarity(ch) {
         return;
       }
       if (busy) return;
-      if (!manual && (document.hidden || isGameplayBusy())) return;
+      if (!manual && (characterCatalog.size >= 1400 || document.hidden || isGameplayBusy() || document.querySelector(".mpro-overlay"))) return;
       if (Date.now() < cooldownUntil) {
         if (manual) showToast(`⏳ ${Math.ceil((cooldownUntil - Date.now()) / 1000)}s`);
         return;
@@ -17810,8 +17896,8 @@ function classifyStrictRarity(ch) {
     };
 
     renderWorldBtnV9();
-    setTimeout(() => runWorldLegendsStep(false), 3000);
-    setInterval(() => runWorldLegendsStep(false), 42000);
+    setTimeout(() => runWorldLegendsStep(false), 4500);
+    setInterval(() => runWorldLegendsStep(false), 90000);
   })();
   /* === الإصلاح 10: منع هبوط أساطير AniList (Romaji) إلى N + ترقية المخزون وحفظ altNames === */
   (function fixRomajiLegendsDowngradeV10() {
@@ -17883,14 +17969,21 @@ function classifyStrictRarity(ch) {
 
     // 1) حفظ altNames دائماً في registerCharacter وعدم حذفها عند إعادة التشغيل
     const prevReg = registerCharacter;
-    registerCharacter = function (raw, shouldSave = true) {
-      const obj = prevReg.call(this, raw, false);
+    registerCharacter = function (raw, shouldSave = true, skipAutoEpic = false) {
+      const obj = prevReg.call(this, raw, false, skipAutoEpic);
       if (!obj) return null;
       if (Array.isArray(raw?.altNames) && raw.altNames.length) {
         obj.altNames = raw.altNames.filter(Boolean).slice(0, 6);
       }
       obj.rarity = classifyStrictRarity(obj);
-      characterCatalog.set(obj.id, obj);
+      const prevSup = suppressAutoEpicQueue;
+      if (skipAutoEpic) suppressAutoEpicQueue = true;
+      try {
+        characterCatalog.set(obj.id, obj);
+        if (shouldSave && typeof markCatalogCharDirty === "function") markCatalogCharDirty(obj.id);
+      } finally {
+        suppressAutoEpicQueue = prevSup;
+      }
       if (shouldSave) saveCharCache();
       return obj;
     };
@@ -18338,6 +18431,7 @@ function classifyStrictRarity(ch) {
           const r = classifyStrictRarity(c);
           if (c.rarity !== r) {
             c.rarity = r;
+            if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
             changedCatalog = true;
           }
         });
@@ -18434,7 +18528,6 @@ function classifyStrictRarity(ch) {
       }
 
       repairCatalogAndInventoryV11();
-      setTimeout(repairCatalogAndInventoryV11, 2000);
     })();
 
     // ==================== محرّك الصور الأسطورية السريع والمُتحقق منه v9 (بدون مجسمات/فانكو/خلفيات سادة) ====================
@@ -18443,7 +18536,7 @@ function classifyStrictRarity(ch) {
     const REJECTED_ART_KEY = "monarch_rejected_art_v1";
     const KNOWN_SETTLED_CHAR_KEY = "monarch_settled_chars_v2";
     const V7_CLEAN_DONE_KEY = "monarch_v9_clean_done";
-    const MAX_EPIC_GALLERY = 60;
+    const MAX_EPIC_GALLERY = 16;
 
     async function fetchWithTimeout(url, options = {}, timeoutMs = 2600) {
       const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -19915,6 +20008,7 @@ function classifyStrictRarity(ch) {
         if (!cat.origImage && oldImg && !isRejectedCharImg(cid, oldImg)) cat.origImage = oldImg;
         cat.image = cleanBest;
         cat.epicGallery = cleanGallery;
+        if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
         saveCatalogItemsToVault([cat]);
       }
       let invUpdated = false;
@@ -20029,19 +20123,20 @@ function classifyStrictRarity(ch) {
           ]).filter((u) => !isRejectedCharImg(cid, u) && (!origKey || canonicalImgKey(u) !== origKey));
 
           const existingKeySet = new Set((Array.isArray(existingGallery) ? existingGallery : []).map(canonicalImgKey));
-          // فحص أعلى 8 صور مرشحة بالتوازي لتسريع الأداء ومنع ثقل الجهاز
+          // فحص حتى 10 صور مرشحة بالتوازي والاحتفاظ بالصور الموثقة فقط لمنع امتلاء الشريط بصور معطوبة
           const freshScored = mergedPool.length
-            ? await Promise.all(mergedPool.slice(0, 8).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
+            ? await Promise.all(mergedPool.slice(0, 10).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
             : [];
 
-          const remainderScored = mergedPool.slice(8).map((u, idx) => ({
-            url: u,
-            score: existingKeySet.has(canonicalImgKey(u))
-              ? (32 + scoreEpicUrlHeuristics(u, idx + 8, curImg, charObj))
-              : (16 + scoreEpicUrlHeuristics(u, idx + 8, curImg, charObj))
-          }));
+          const unprobedExtras = mergedPool.slice(10)
+            .filter((u) => existingKeySet.has(canonicalImgKey(u)))
+            .slice(0, 4)
+            .map((u, idx) => ({
+              url: u,
+              score: 32 + scoreEpicUrlHeuristics(u, idx + 10, curImg, charObj)
+            }));
 
-          const orderedGallery = selectTopEpicGallery([...freshScored, ...remainderScored], origAnchor || curImg, MAX_EPIC_GALLERY, cid);
+          const orderedGallery = selectTopEpicGallery([...freshScored, ...unprobedExtras], origAnchor || curImg, MAX_EPIC_GALLERY, cid);
           if (!orderedGallery.length && curImg && !isRejectedCharImg(cid, curImg)) orderedGallery.push(curImg);
 
           const activeClean = upgradeImageUrl(charObj.image || "");
@@ -20062,6 +20157,7 @@ function classifyStrictRarity(ch) {
           if (catObj) {
             if (origAnchor) catObj.origImage = origAnchor;
             catObj.epicGallery = orderedGallery;
+            if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
             saveCatalogItemsToVault([catObj]);
           }
           // حفظ الصورة النشطة فقط محلياً لتفادي تنزيل عشرات الصور دفعة واحدة وإثقال الهاتف
@@ -20104,20 +20200,34 @@ function classifyStrictRarity(ch) {
       const fb = makeFallbackSvg(charObj.name, charObj.rarity || "SSR");
       const origLabel = pickLang({ ar: "الأصل", en: "Orig", fr: "Orig", ja: "元画像" });
       const delLabel = t("btn_delete_thumb");
+      const miniCloseSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
 
       strip.style.display = "grid";
       strip.innerHTML = gallery.map((u, idx) => {
         const isOrig = Boolean(origClean && canonicalImgKey(u) === canonicalImgKey(origClean));
         const tagText = isOrig ? origLabel : `#${idx + 1}`;
+        const isActive = idx === recIdx;
         return `
-        <div class="epic-thumb-item">
-          <button type="button" class="epic-thumb-btn${idx === recIdx ? " active" : ""}" data-epic-idx="${idx}" title="${tagText}">
-            <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${resolveImgForOffline(u)}" data-orig-src="${upgradeImageUrl(u)}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+        <div class="epic-thumb-item${isActive ? " is-active" : ""}">
+          <button type="button" class="epic-thumb-btn${isActive ? " active" : ""}" data-epic-idx="${idx}" title="${tagText}">
+            <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${resolveImgForOffline(u)}" data-orig-src="${upgradeImageUrl(u)}" alt="" />
             <span class="epic-thumb-num${isOrig ? " orig-tag" : ""}">${tagText}</span>
           </button>
-          <button type="button" class="epic-thumb-del" data-epic-del="${idx}" title="${delLabel}" aria-label="${delLabel} (${tagText})">✕</button>
+          <button type="button" class="epic-thumb-del" data-epic-del="${idx}" title="${delLabel}" aria-label="${delLabel} (${tagText})">${miniCloseSvg}</button>
         </div>`;
       }).join("");
+
+      strip.querySelectorAll("img[data-orig-src]").forEach((imgEl) => {
+        imgEl.addEventListener("error", () => {
+          const origSrc = upgradeImageUrl(imgEl.dataset?.origSrc || "");
+          if (origSrc && !imgEl.dataset.wsrvTried && navigator.onLine && !/wsrv\.nl/i.test(origSrc) && !/^data:|^blob:/i.test(origSrc)) {
+            imgEl.dataset.wsrvTried = "1";
+            imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(origSrc)}&w=240&output=webp`;
+            return;
+          }
+          imgEl.src = fb;
+        }, { once: false });
+      });
 
       strip.querySelectorAll("[data-epic-idx]").forEach((tBtn) => {
         tBtn.addEventListener("click", () => {
@@ -20272,6 +20382,7 @@ function classifyStrictRarity(ch) {
           if (cat) {
             cat.image = nextUrl;
             cat.epicGallery = [];
+            if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
             saveCatalogItemsToVault([cat]);
           }
           if (charObj && charObj !== cat) {
@@ -20326,8 +20437,11 @@ function classifyStrictRarity(ch) {
           at: Date.now()
         };
         persistEpicArtCache();
+        if (cat) {
+          if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
+          saveCatalogItemsToVault([cat]);
+        }
         saveCharCache();
-        if (cat) saveCatalogItemsToVault([cat]);
         const cBtn = btnEl || document.getElementById("btnCycleEpicArt");
         syncEpicBtnLabel(cat || charObj, cBtn);
         renderEpicStrip(cat || charObj, modal, cBtn);
@@ -20391,10 +20505,10 @@ function classifyStrictRarity(ch) {
     const epicArtQueue = [];
     const newArrivalEpicQueue = [];
     let activeWorkers = 0;
-    const MAX_CONCURRENT_WORKERS = 2;
+    const MAX_CONCURRENT_WORKERS = 1;
     let schedulerArmed = false;
     if (typeof globalThis !== "undefined") {
-      globalThis.__monarchGetEpicWorkerConfig = () => ({ MAX_CONCURRENT_WORKERS, bgCap: 35, delayMs: 450 });
+      globalThis.__monarchGetEpicWorkerConfig = () => ({ MAX_CONCURRENT_WORKERS, bgCap: 12, delayMs: 1400 });
     }
 
     function queueNewCharEpicUpgrade(charObj) {
@@ -20423,7 +20537,7 @@ function classifyStrictRarity(ch) {
           if (ownDiff !== 0) return ownDiff;
           return ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0));
         })
-        .slice(0, 35);
+        .slice(0, 12);
       candidates.forEach((c) => {
         if (!epicArtQueue.some((x) => x.id === c.id)) epicArtQueue.push(c);
       });
@@ -20456,14 +20570,14 @@ function classifyStrictRarity(ch) {
       if (!isRealOnline()) {
         if (!schedulerArmed) {
           schedulerArmed = true;
-          setTimeout(() => { schedulerArmed = false; pumpEpicWorkers(); }, 5000);
+          setTimeout(() => { schedulerArmed = false; pumpEpicWorkers(); }, 6000);
         }
         return;
       }
       if (document.hidden || isGameplayBusy() || document.querySelector(".mpro-overlay")) {
         if (!schedulerArmed && (newArrivalEpicQueue.length || epicArtQueue.length)) {
           schedulerArmed = true;
-          setTimeout(() => { schedulerArmed = false; pumpEpicWorkers(); }, 3500);
+          setTimeout(() => { schedulerArmed = false; pumpEpicWorkers(); }, 4500);
         }
         return;
       }
@@ -20476,7 +20590,7 @@ function classifyStrictRarity(ch) {
         processOneEpicChar(target, Boolean(arrivalChar)).finally(() => {
           activeWorkers = Math.max(0, activeWorkers - 1);
           if (newArrivalEpicQueue.length || (!document.hidden && epicArtQueue.length)) {
-            setTimeout(pumpEpicWorkers, 450);
+            setTimeout(pumpEpicWorkers, 1400);
           }
         });
       }
@@ -20698,9 +20812,10 @@ function classifyStrictRarity(ch) {
     }, 2200);
   })();
 
-  /* === التحديث 11: نظام الدردشة المباشرة بين اللاعبين + البحث بالاسم + تخزين المحادثات === */
+  /* === التحديث 11: نظام الدردشة المباشرة بين اللاعبين + البحث بالاسم + تخزين المحادثات + الإشعارات الفورية === */
   (function initOnlineChatSystem() {
     const CHAT_STORE_KEY = "monarch_saved_chats_v1";
+    const CHAT_NOTIFIED_KEY = "monarch_notified_chat_msgs_v1";
     const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
 
     let savedChats = {};
@@ -20708,9 +20823,23 @@ function classifyStrictRarity(ch) {
     let searchQuery = "";
     let searchResults = [];
     let searchDone = false;
-    let inboxBound = false;
+    let boundInboxUid = "";
+    let boundInboxRef = null;
+    let boundInboxCb = null;
     let activeRoomRef = null;
     let activeRoomCb = null;
+    const notifiedChatMsgIds = new Set();
+
+    try {
+      const prevNotified = JSON.parse(localStorage.getItem(CHAT_NOTIFIED_KEY) || "[]");
+      if (Array.isArray(prevNotified)) prevNotified.slice(-150).forEach((id) => { if (id) notifiedChatMsgIds.add(String(id)); });
+    } catch (_) {}
+
+    function persistNotifiedChatIds() {
+      try {
+        localStorage.setItem(CHAT_NOTIFIED_KEY, JSON.stringify(Array.from(notifiedChatMsgIds).slice(-150)));
+      } catch (_) {}
+    }
 
     const escHtml = (val) => String(val ?? "")
       .replace(/&/g, "&amp;")
@@ -20748,10 +20877,15 @@ function classifyStrictRarity(ch) {
     }
 
     function refreshChatTabBadge() {
-      const btn = document.getElementById("btnOnlineTabChat");
-      if (!btn) return;
       const unread = totalUnreadCount();
-      btn.innerHTML = `${t("online_tab_chat")}${unread > 0 ? ` <span style="display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:0.68rem;font-weight:900;margin-inline-start:4px;">${unread > 99 ? "99+" : unread}</span>` : ""}`;
+      if (typeof window !== "undefined") window._monarchChatUnreadCount = unread;
+      const btn = document.getElementById("btnOnlineTabChat");
+      if (btn) {
+        btn.innerHTML = `${t("online_tab_chat")}${unread > 0 ? ` <span class="chat-unread-badge" style="display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:0.68rem;font-weight:900;margin-inline-start:4px;">${unread > 99 ? "99+" : unread}</span>` : ""}`;
+      }
+      if (typeof window !== "undefined" && typeof window._monarchRefreshOnlineNavDot === "function") {
+        window._monarchRefreshOnlineNavDot();
+      }
     }
 
     function ensureOnlineChatUi() {
@@ -20930,7 +21064,15 @@ function classifyStrictRarity(ch) {
           .filter((m) => m.text)
           .sort((a, b) => a.ts - b.ts);
 
-        arr.forEach((m) => saveChatThread(peer, m, true));
+        let notifiedAdded = false;
+        arr.forEach((m) => {
+          saveChatThread(peer, m, true);
+          if (m.id && !notifiedChatMsgIds.has(String(m.id))) {
+            notifiedChatMsgIds.add(String(m.id));
+            notifiedAdded = true;
+          }
+        });
+        if (notifiedAdded) persistNotifiedChatIds();
         if (savedChats[peer.uid]) {
           savedChats[peer.uid].unread = 0;
           persistSavedChats();
@@ -20945,35 +21087,114 @@ function classifyStrictRarity(ch) {
     }
 
     function bindInboxListener() {
-      if (inboxBound) return;
       const database = getRtDb();
-      if (!database || !state?.uid) return;
-      inboxBound = true;
-      database.ref(`userChats/${state.uid}`).on("value", (snap) => {
+      const myUid = String(state?.uid || "").trim();
+      if (!database || !myUid) return;
+      if (boundInboxUid === myUid && boundInboxRef) return;
+
+      if (boundInboxRef && boundInboxCb && typeof boundInboxRef.off === "function") {
+        try { boundInboxRef.off("value", boundInboxCb); } catch (_) {}
+      }
+      boundInboxUid = myUid;
+      boundInboxRef = database.ref(`userChats/${myUid}`);
+      boundInboxCb = (snap) => {
         if (!snap || (typeof snap.exists === "function" && !snap.exists())) return;
         const val = typeof snap.val === "function" ? (snap.val() || {}) : {};
+        const paneActive = Boolean(document.getElementById("onlineChatPane")?.classList.contains("active"));
+        const pendingNotifs = [];
+        let newlyNotified = false;
+
         Object.entries(val).forEach(([peerUid, info]) => {
           if (!info || !peerUid) return;
-          const prev = savedChats[peerUid] || {
-            peerUid,
-            peerName: info.peerName || "Player",
-            peerAvatar: info.peerAvatar || "",
-            messages: []
+          const peerObj = {
+            uid: peerUid,
+            name: String(info.peerName || savedChats[peerUid]?.peerName || "Player"),
+            avatar: String(info.peerAvatar || savedChats[peerUid]?.peerAvatar || "")
           };
-          prev.peerName = info.peerName || prev.peerName || "Player";
-          prev.peerAvatar = info.peerAvatar || prev.peerAvatar || "";
-          if (info.lastText) prev.lastText = String(info.lastText);
-          if (info.lastSenderUid) prev.lastSenderUid = String(info.lastSenderUid);
-          if (info.updatedAt) prev.updatedAt = Math.max(Number(prev.updatedAt || 0), Number(info.updatedAt || 0));
-          prev.unread = (activeChatPeer?.uid === peerUid) ? 0 : Math.max(0, Number(info.unread || 0));
-          savedChats[peerUid] = prev;
+          const isViewingThreadNow = Boolean(activeChatPeer?.uid === peerUid && paneActive);
+          const incomingText = String(info.lastText || "").trim();
+          const lastSenderUid = String(info.lastSenderUid || "");
+          const isFromPeer = Boolean(incomingText && lastSenderUid && lastSenderUid !== myUid);
+          const msgKey = String(info.lastMsgId || (info.updatedAt ? `ts_${peerUid}_${info.updatedAt}` : ""));
+
+          let cur = savedChats[peerUid];
+          if (incomingText && msgKey) {
+            cur = saveChatThread(peerObj, {
+              id: msgKey,
+              senderUid: lastSenderUid || peerUid,
+              senderName: isFromPeer ? peerObj.name : String(state?.name || "You"),
+              text: incomingText,
+              ts: Number(info.updatedAt || Date.now())
+            }, isViewingThreadNow);
+          } else {
+            cur = cur || {
+              peerUid,
+              peerName: peerObj.name,
+              peerAvatar: peerObj.avatar,
+              lastText: "",
+              lastSenderUid: "",
+              updatedAt: Number(info.updatedAt || Date.now()),
+              unread: 0,
+              messages: []
+            };
+            cur.peerName = peerObj.name;
+            cur.peerAvatar = peerObj.avatar;
+            if (info.updatedAt) cur.updatedAt = Math.max(Number(cur.updatedAt || 0), Number(info.updatedAt || 0));
+            savedChats[peerUid] = cur;
+          }
+
+          if (isViewingThreadNow) {
+            cur.unread = 0;
+            if (msgKey && !notifiedChatMsgIds.has(msgKey)) {
+              notifiedChatMsgIds.add(msgKey);
+              newlyNotified = true;
+            }
+            if (Number(info.unread || 0) > 0) {
+              database.ref(`userChats/${myUid}/${peerUid}/unread`).set(0).catch(() => {});
+            }
+          } else {
+            const nextUnread = Number(info.unread || 0);
+            cur.unread = Math.max(0, nextUnread);
+            const isRecent = !info.updatedAt || (Date.now() - Number(info.updatedAt)) < (1000 * 60 * 60 * 24);
+            if (isFromPeer && nextUnread > 0 && msgKey && !notifiedChatMsgIds.has(msgKey) && isRecent) {
+              notifiedChatMsgIds.add(msgKey);
+              newlyNotified = true;
+              pendingNotifs.push({ peerObj, text: incomingText, msgId: msgKey });
+            }
+          }
+          savedChats[peerUid] = cur;
         });
+
         persistSavedChats();
         refreshChatTabBadge();
-        if (document.getElementById("onlineChatPane")?.classList.contains("active") && !activeChatPeer) {
+        if (newlyNotified) persistNotifiedChatIds();
+
+        if (pendingNotifs.length > 0 && state?.phoneNotifEnabled !== false) {
+          const latest = pendingNotifs[pendingNotifs.length - 1];
+          const title = pendingNotifs.length > 1
+            ? `💬 ${latest.peerObj.name} (+${pendingNotifs.length - 1})`
+            : `💬 ${latest.peerObj.name}`;
+          if (typeof playSfx === "function") playSfx("summon");
+          if (typeof vibrate === "function") vibrate([60, 40, 80]);
+          if (typeof pushInboxLog === "function") {
+            pushInboxLog(`💬 ${latest.peerObj.name}: ${latest.text.slice(0, 60)}`);
+          }
+          if (typeof dispatchSystemPhoneNotification === "function") {
+            dispatchSystemPhoneNotification(title, latest.text, {
+              kind: "chat",
+              id: latest.msgId,
+              peerUid: latest.peerObj.uid,
+              peerName: latest.peerObj.name,
+              peerAvatar: latest.peerObj.avatar
+            });
+          }
+        }
+
+        if (paneActive) {
           renderChatPane();
         }
-      });
+      };
+      boundInboxRef.on("value", boundInboxCb);
     }
 
     function openPeerConversation(peer) {
@@ -20998,9 +21219,10 @@ function classifyStrictRarity(ch) {
       const txt = String(rawText || "").trim().slice(0, 400);
       if (!txt) return false;
       const now = Date.now();
+      const myUid = String(state?.uid || "me");
       const msgObj = {
         id: `m_${now}_${Math.random().toString(36).slice(2, 7)}`,
-        senderUid: String(state?.uid || "me"),
+        senderUid: myUid,
         senderName: String(state?.name || "Player"),
         text: txt,
         ts: now
@@ -21009,27 +21231,47 @@ function classifyStrictRarity(ch) {
 
       const database = getRtDb();
       if (database && navigator.onLine && state?.uid) {
-        const pairId = getChatPairId(state.uid, activeChatPeer.uid);
+        const pairId = getChatPairId(myUid, activeChatPeer.uid);
         if (pairId) {
-          database.ref(`chats/${pairId}/messages`).push(msgObj).catch(() => {});
-          database.ref(`userChats/${state.uid}/${activeChatPeer.uid}`).set({
-            peerUid: activeChatPeer.uid,
-            peerName: activeChatPeer.name,
-            peerAvatar: activeChatPeer.avatar || "",
-            lastText: txt,
-            lastSenderUid: state.uid,
-            updatedAt: now,
-            unread: 0
-          }).catch(() => {});
-          database.ref(`userChats/${activeChatPeer.uid}/${state.uid}`).transaction((cur) => ({
-            peerUid: state.uid,
+          const writes = [];
+          writes.push(
+            database.ref(`chats/${pairId}/messages/${msgObj.id}`).set(msgObj).catch(() =>
+              database.ref(`chats/${pairId}/messages`).push(msgObj).catch(() => {})
+            )
+          );
+          writes.push(
+            database.ref(`userChats/${myUid}/${activeChatPeer.uid}`).set({
+              peerUid: activeChatPeer.uid,
+              peerName: activeChatPeer.name,
+              peerAvatar: activeChatPeer.avatar || "",
+              lastMsgId: msgObj.id,
+              lastText: txt,
+              lastSenderUid: myUid,
+              updatedAt: now,
+              unread: 0
+            }).catch(() => {})
+          );
+          const recipRef = database.ref(`userChats/${activeChatPeer.uid}/${myUid}`);
+          const recipPayload = {
+            peerUid: myUid,
             peerName: state.name || "Player",
             peerAvatar: state.avatar || "",
+            lastMsgId: msgObj.id,
             lastText: txt,
-            lastSenderUid: state.uid,
-            updatedAt: now,
-            unread: Number(cur?.unread || 0) + 1
-          })).catch(() => {});
+            lastSenderUid: myUid,
+            updatedAt: now
+          };
+          if (typeof recipRef.transaction === "function") {
+            writes.push(
+              recipRef.transaction((cur) => ({
+                ...recipPayload,
+                unread: Number(cur?.unread || 0) + 1
+              })).catch(() => recipRef.set({ ...recipPayload, unread: 1 }).catch(() => {}))
+            );
+          } else {
+            writes.push(recipRef.set({ ...recipPayload, unread: 1 }).catch(() => {}));
+          }
+          await Promise.allSettled(writes);
         }
       }
       renderChatPane();
@@ -21231,6 +21473,7 @@ function classifyStrictRarity(ch) {
     loadSavedChats();
     window._monarchEnsureOnlineChatUi = ensureOnlineChatUi;
     window._monarchRenderOnlineChatPane = renderChatPane;
+    window._monarchBindChatInbox = bindInboxListener;
     window._monarchRefreshChatUi = () => {
       refreshChatTabBadge();
       if (document.getElementById("onlineChatPane")?.classList.contains("active")) {
@@ -21253,9 +21496,21 @@ function classifyStrictRarity(ch) {
         saveChatThread,
         deleteSavedChat,
         openPeerConversation,
+        closeActiveConversation: () => {
+          detachActiveRoom();
+          activeChatPeer = null;
+          renderChatPane();
+        },
         sendChatMessage,
         getActivePeer: () => activeChatPeer,
-        ensureOnlineChatUi
+        ensureOnlineChatUi,
+        bindInboxListener,
+        totalUnreadCount,
+        refreshChatTabBadge,
+        clearNotifiedIdsForTest: () => {
+          notifiedChatMsgIds.clear();
+          try { localStorage.removeItem(CHAT_NOTIFIED_KEY); } catch (_) {}
+        }
       };
     }
 
