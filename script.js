@@ -4447,15 +4447,18 @@ function classifyStrictRarity(ch) {
       let rowsHtml = `<div class="dossier-owner-row"><span>🛒 ${t("lbl_free_slots")}</span><b dir="ltr" style="color:${freeCount > 0 ? "#4ade80" : "#fb7185"};">${freeCount} / ${maxCopies}</b></div>`;
       ownersMap.forEach((ow, slot) => {
         const isMe = ow.uid === state.uid;
-        const btnHtml = !isMe
-          ? `<div style="display:flex;gap:5px;">
-              ${hasChCard ? `<button class="mpro-btn btn-dossier-chcard" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">🎟️ ${rarity}</button>` : ""}
-              <button class="danger-btn-sm btn-dossier-ch" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">${t("btn_challenge")}</button>
-            </div>`
-          : `<span class="status-badge">👑 ${t("lbl_you")}</span>`;
+        const isMarket = ow.uid === "__market__";
+        const btnHtml = isMarket
+          ? `<span class="status-badge">🏪 ${t("nav_shop")}</span>`
+          : (!isMe
+            ? `<div style="display:flex;gap:5px;">
+                ${hasChCard ? `<button class="mpro-btn btn-dossier-chcard" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">🎟️ ${rarity}</button>` : ""}
+                <button class="danger-btn-sm btn-dossier-ch" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">${t("btn_challenge")}</button>
+              </div>`
+            : `<span class="status-badge">👑 ${t("lbl_you")}</span>`);
         rowsHtml += `
           <div class="dossier-owner-row">
-            <span>${isMe ? "👑 " + ow.name : "👤 " + ow.name} <small dir="ltr" style="color:var(--gold);">#${slot}/${maxCopies}</small></span>
+            <span>${isMarket ? ow.name : isMe ? "👑 " + ow.name : "👤 " + ow.name} <small dir="ltr" style="color:var(--gold);">#${slot}/${maxCopies}</small></span>
             ${btnHtml}
           </div>`;
       });
@@ -13348,10 +13351,17 @@ function classifyStrictRarity(ch) {
 
     function isOwnerActive(ow, rarity) {
       if (!isValidOwner(ow)) return false;
-      if (ow.uid === state.uid) return true;
+      if (ow.uid === state.uid || ow.uid === "__market__") return true;
       const maxIdleMs = (INACTIVITY_DAYS[rarity] || 30) * DAY_MS;
       if (ow.lastActiveAt && srvNow() - Number(ow.lastActiveAt) > maxIdleMs) return false;
       return true;
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchRemoveOfflineClaim = removeOfflineClaim;
+      window._monarchSaveRegistryCache = saveRegistryCache;
+      window._monarchSetRegistrySynced = (v) => { registrySynced = Boolean(v); };
+      window._monarchIsRegistrySynced = () => Boolean(registrySynced);
     }
 
     /* -------------------------------------------------------
@@ -13420,6 +13430,9 @@ function classifyStrictRarity(ch) {
       }
       return map;
     };
+    if (typeof window !== "undefined") {
+      window._monarchGetCleanOwnersForChar = (cid, maxCopies) => getCleanOwnersForChar(cid, maxCopies);
+    }
 
     function convertSlotToChallengeCard(charId, slot, rarity, cardName, grantChallenge = false) {
       const numCid = Number(charId);
@@ -13730,6 +13743,7 @@ function classifyStrictRarity(ch) {
 
       // 2) مطابقة جميع البطاقات النادرة في المخزون مع السيرفر
       const offlineMap = new Set(readOfflineClaims().map((x) => `${x.charId}_${x.slot}`));
+      const blockedMarket = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
       let changed = false;
 
       for (let i = state.inventory.length - 1; i >= 0; i--) {
@@ -13751,6 +13765,12 @@ function classifyStrictRarity(ch) {
           const s = localSlots[k];
           if (finalSlots.has(s)) continue;
           const sk = `${cid}_${s}`;
+          const mBlk = blockedMarket ? (blockedMarket.get(sk) || blockedMarket.get(`${cid}_any`)) : null;
+          if (mBlk && Number(mBlk.at || 0) >= Number(card.acquiredAt || 0) - 5000) {
+            removeOfflineClaim(cid, s);
+            changed = true;
+            continue;
+          }
           if (pendingSlotKeys.has(sk) || offlineMap.has(sk)) {
             finalSlots.add(s);
             continue;
@@ -14069,6 +14089,9 @@ function classifyStrictRarity(ch) {
         clearTimeout(recTimer);
         recTimer = setTimeout(() => {
           reconcileMultiSlotRares();
+          if (typeof window._monarchCheckMissingOwnedRares === "function") {
+            window._monarchCheckMissingOwnedRares();
+          }
           if (document.getElementById("viewCodex")?.classList.contains("active")) {
             renderCodex();
           }
@@ -14076,8 +14099,17 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    if (typeof window !== "undefined") {
+      window._monarchReconcileRares = (forceNow = false) => reconcileMultiSlotRares(forceNow);
+    }
+
     window.addEventListener("online", () => {
-      if (registrySynced) reconcileMultiSlotRares();
+      if (registrySynced) {
+        reconcileMultiSlotRares();
+        if (typeof window._monarchCheckMissingOwnedRares === "function") {
+          window._monarchCheckMissingOwnedRares();
+        }
+      }
     });
   })();
   /* === التحديث 7 (الجزء 1): سقف الحزم SSR + ندرة شظايا التحدي (1/150) + التحدي الاختياري +1000 جوهرة === */
@@ -14947,6 +14979,11 @@ function classifyStrictRarity(ch) {
     const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
     const getSvTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now());
 
+    const marketBlockedSlots = new Map();
+    if (typeof window !== "undefined") {
+      window._monarchGetBlockedMarketMap = () => marketBlockedSlots;
+    }
+
     function getOwnedSlots(card) {
       const cap = LIMITED_CAPS[card?.rarity];
       if (!cap) return [];
@@ -14957,7 +14994,8 @@ function classifyStrictRarity(ch) {
     }
 
     function removeOneCardFromInventory(card, targetSerial = null) {
-      const idx = state.inventory.findIndex((c) => c.uidCard === card.uidCard || Number(c.charId) === Number(card.charId));
+      const cidTarget = Number(card.charId || card.id || 0);
+      const idx = state.inventory.findIndex((c) => (card.uidCard && c.uidCard === card.uidCard) || (cidTarget && Number(c.charId || c.id) === cidTarget));
       if (idx === -1) return null;
       const item = state.inventory[idx];
       const cap = LIMITED_CAPS[item.rarity];
@@ -14971,29 +15009,39 @@ function classifyStrictRarity(ch) {
           item.serials = remaining; item.serial = remaining[0];
           item.copies = remaining.length; item.count = remaining.length;
         }
-        return { ...item, serial: chosenSlot, serials: [chosenSlot], copies: 1, count: 1, maxCopies: cap };
+        return { ...item, charId: Number(item.charId || item.id), serial: chosenSlot, serials: [chosenSlot], copies: 1, count: 1, maxCopies: cap };
       }
 
       const copies = Math.max(1, Number(item.copies || item.count || 1));
       if (copies > 1) { item.copies = copies - 1; item.count = copies - 1; }
       else state.inventory.splice(idx, 1);
-      return { ...item, serial: null, maxCopies: null, copies: 1, count: 1 };
+      return { ...item, charId: Number(item.charId || item.id), serial: null, maxCopies: null, copies: 1, count: 1 };
     }
 
-    function addPurchasedCardToInventory(listing) {
-      const cid = Number(listing.charId);
+    function addPurchasedCardToInventory(listing, expectedPrevSellerUid = null) {
+      const cid = Number(listing.charId || listing.id);
       const rarity = listing.rarity || "R";
       const cap = LIMITED_CAPS[rarity] || null;
-      const existing = state.inventory.find((c) => Number(c.charId) === cid);
+      const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
 
       if (cap) {
-        const slot = Math.min(cap, Math.max(1, Number(listing.serial) || 1));
+        const slot = rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(listing.serial) || 1));
+        marketBlockedSlots.delete(`${cid}_${slot}`);
+        marketBlockedSlots.delete(`${cid}_any`);
+        if (typeof window._monarchRemoveOfflineClaim === "function") {
+          window._monarchRemoveOfflineClaim(cid, slot);
+        }
         if (existing) {
           const slots = getOwnedSlots(existing);
           if (!slots.includes(slot)) slots.push(slot);
           slots.sort((a, b) => a - b);
-          existing.serials = slots; existing.serial = slots[0];
-          existing.copies = slots.length; existing.count = slots.length; existing.maxCopies = cap;
+          existing.rarity = rarity;
+          existing.serials = rarity === "SP" ? [1] : slots;
+          existing.serial = existing.serials[0];
+          existing.copies = existing.serials.length;
+          existing.count = existing.serials.length;
+          existing.maxCopies = cap;
+          existing.acquiredAt = Date.now();
         } else {
           state.inventory.push({
             uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -15003,14 +15051,35 @@ function classifyStrictRarity(ch) {
             rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1, acquiredAt: Date.now()
           });
         }
+        if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
+        if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
+        limitedRegistry[cid].owners[slot] = {
+          uid: state.uid,
+          name: state.name || "Player",
+          claimedAt: Date.now(),
+          lastActiveAt: Date.now()
+        };
+        if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+
         const database = getRtDb();
         if (database && navigator.onLine) {
-          const safeSlot = rarity === "SP" ? 1 : slot;
-          database.ref(`limitedCards/${cid}/owners/${safeSlot}`).transaction((cur) => {
-            if (cur && cur.uid && cur.uid !== state.uid && rarity === "SP") return;
+          database.ref(`limitedCards/${cid}/owners/${slot}`).transaction((cur) => {
+            const validCur = cur && typeof cur === "object" && cur.uid && typeof cur.name === "string" && cur.name.trim();
+            const canClaim = !validCur ||
+              cur.uid === state.uid ||
+              cur.uid === "__market__" ||
+              (expectedPrevSellerUid && cur.uid === expectedPrevSellerUid);
+            if (!canClaim) return;
             return {
-              uid: state.uid, name: state.name, claimedAt: getSvTs(), lastActiveAt: getSvTs()
+              uid: state.uid, name: state.name || "Player", claimedAt: getSvTs(), lastActiveAt: getSvTs()
             };
+          }, (err, committed, snap) => {
+            if (!err && committed && snap?.exists()) {
+              if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
+              if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
+              limitedRegistry[cid].owners[slot] = snap.val();
+              if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+            }
           }).catch(() => {});
         }
         return;
@@ -15235,21 +15304,28 @@ function classifyStrictRarity(ch) {
         const removed = removeOneCardFromInventory(card, card.serial);
         if (!removed) return overlay.remove();
 
-        if (LIMITED_CAPS[removed.rarity] && removed.serial) {
+        const cid = Number(removed.charId || removed.id);
+        const cap = LIMITED_CAPS[removed.rarity];
+        if (cap && (removed.serial || removed.rarity === "SP")) {
+          const safeSlot = removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1));
+          marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "sold", at: Date.now() });
+          if (typeof window._monarchRemoveOfflineClaim === "function") window._monarchRemoveOfflineClaim(cid, safeSlot);
           const database = getRtDb();
           if (database && navigator.onLine) {
-            const ref = database.ref(`limitedCards/${removed.charId}/owners/${removed.serial}`);
+            const ref = database.ref(`limitedCards/${cid}/owners/${safeSlot}`);
             const snap = await ref.get().catch(() => null);
             if (snap && snap.exists() && snap.val()?.uid === state.uid) await ref.remove().catch(() => {});
           }
-          if (limitedRegistry[removed.charId]?.owners?.[removed.serial]?.uid === state.uid) {
-            delete limitedRegistry[removed.charId].owners[removed.serial];
+          if (limitedRegistry[cid]?.owners?.[safeSlot]?.uid === state.uid) {
+            delete limitedRegistry[cid].owners[safeSlot];
+            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
           }
         }
 
         state.gems = Number(state.gems || 0) + shopPrice;
         pushInboxLog(`🏪 ${removed.name}: +${shopPrice} 💎`);
         flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+        if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
         document.getElementById("cardModal")?.classList.add("hidden");
         overlay.remove();
         if (typeof playSfx === "function") playSfx("win");
@@ -15268,25 +15344,60 @@ function classifyStrictRarity(ch) {
         if (!removed) return overlay.remove();
 
         const listingId = "mkt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const cid = Number(removed.charId || removed.id);
+        const cap = LIMITED_CAPS[removed.rarity] || null;
+        const safeSlot = cap ? (removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1))) : null;
+        const prevOwnerSnapshot = (cap && safeSlot && limitedRegistry[cid]?.owners?.[safeSlot])
+          ? { ...limitedRegistry[cid].owners[safeSlot] }
+          : null;
+
         try {
+          if (cap && safeSlot) {
+            const escrowOwner = {
+              uid: "__market__",
+              name: "🏪 " + (state.name || "Player"),
+              sellerUid: state.uid,
+              listingId,
+              claimedAt: getSvTs(),
+              lastActiveAt: getSvTs()
+            };
+            marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "active", at: Date.now(), listingId });
+            if (typeof window._monarchRemoveOfflineClaim === "function") window._monarchRemoveOfflineClaim(cid, safeSlot);
+            if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
+            if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
+            limitedRegistry[cid].owners[safeSlot] = { ...escrowOwner, claimedAt: Date.now(), lastActiveAt: Date.now() };
+            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+            await database.ref(`limitedCards/${cid}/owners/${safeSlot}`).set(escrowOwner);
+          }
+
           await database.ref(`playerMarket/listings/${listingId}`).set({
             id: listingId, sellerUid: state.uid, sellerName: state.name || "Player",
-            priceGems: price, charId: Number(removed.charId || removed.id),
+            priceGems: price, charId: cid,
             name: removed.name, nativeName: removed.nativeName || "",
             anime: removed.anime || "Anime Legend", image: removed.image || "",
             bioEn: removed.bioEn || "", favorites: Number(removed.favorites || 0),
-            rarity: removed.rarity, serial: removed.serial || null, maxCopies: removed.maxCopies || null,
+            rarity: removed.rarity, serial: safeSlot || removed.serial || null, maxCopies: cap || removed.maxCopies || null,
             status: "active", createdAt: getSvTs()
           });
           pushInboxLog(`🏪 ${removed.name} → ${price} 💎`);
           flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+          if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
           document.getElementById("cardModal")?.classList.add("hidden");
           overlay.remove();
           if (typeof playSfx === "function") playSfx("win");
           showToast(ml("listedToast", removed.name, price));
         } catch (_) {
-          addPurchasedCardToInventory(removed);
+          if (cap && safeSlot) {
+            marketBlockedSlots.delete(`${cid}_${safeSlot}`);
+            const restoreOwner = (prevOwnerSnapshot && prevOwnerSnapshot.uid === state.uid)
+              ? prevOwnerSnapshot
+              : { uid: state.uid, name: state.name || "Player", claimedAt: getSvTs(), lastActiveAt: getSvTs() };
+            await database.ref(`limitedCards/${cid}/owners/${safeSlot}`).set(restoreOwner).catch(() => {});
+          }
+          addPurchasedCardToInventory({ ...removed, serial: safeSlot || removed.serial }, "__market__");
           flushSaveNow();
+          renderInventory(false);
+          renderCodex();
           showToast(ml("listErrToast"));
         }
       };
@@ -15390,6 +15501,7 @@ function classifyStrictRarity(ch) {
           const item = marketListings.find((x) => x.id === b.dataset.mktBuy);
           const database = getRtDb();
           if (!item || !database || !navigator.onLine) return;
+          if (item.sellerUid === state.uid) return;
           const cost = Number(item.priceGems || 0);
           if (state.gems < cost) return showToast(t("msg_no_gems"));
 
@@ -15405,12 +15517,24 @@ function classifyStrictRarity(ch) {
                 return;
               }
               state.gems -= cost;
-              addPurchasedCardToInventory(item);
+              addPurchasedCardToInventory(item, item.sellerUid);
+              const cid = Number(item.charId || item.id);
+              const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
               await database.ref(`playerMarket/payouts/${item.sellerUid}/${item.id}`).set({
-                gems: cost, buyerName: state.name || "Player", cardName: item.name, rarity: item.rarity, claimed: false, at: getSvTs()
+                gems: cost,
+                buyerName: state.name || "Player",
+                buyerUid: state.uid,
+                sellerUid: item.sellerUid,
+                cardName: item.name,
+                charId: cid,
+                serial: safeSlot,
+                rarity: item.rarity,
+                claimed: false,
+                at: getSvTs()
               }).catch(() => {});
               pushInboxLog(`🛒 ${item.name} (-${cost} 💎)`);
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               if (typeof playSfx === "function") playSfx("summon");
               showToast(ml("boughtToast", item.name));
             }
@@ -15431,8 +15555,13 @@ function classifyStrictRarity(ch) {
             },
             (err, committed) => {
               if (err || !committed) return;
-              addPurchasedCardToInventory(item);
+              const cid = Number(item.charId || item.id);
+              const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
+              marketBlockedSlots.delete(`${cid}_${safeSlot}`);
+              marketBlockedSlots.delete(`${cid}_any`);
+              addPurchasedCardToInventory(item, "__market__");
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               showToast(ml("cancelledToast"));
             }
           );
@@ -15673,7 +15802,81 @@ function classifyStrictRarity(ch) {
       }
     };
 
-    // 6) تشغيل مستمعي سوق اللاعبين + استلام أرباح الجواهر تلقائياً
+    // 6) تشغيل مستمعي سوق اللاعبين + استلام أرباح الجواهر تلقائياً وتنظيف البطاقة المباعة من البائع
+    function scrubSoldCardFromSeller(pay) {
+      if (!pay) return false;
+      const database = getRtDb();
+      const cid = Number(pay.charId || 0);
+      const soldAt = Number(pay.at || Date.now());
+      const slot = pay.rarity === "SP" ? 1 : Number(pay.serial || 1);
+      let invTouched = false;
+
+      if (cid) {
+        marketBlockedSlots.set(`${cid}_${slot || 1}`, { type: "sold", at: soldAt });
+        if (typeof window._monarchRemoveOfflineClaim === "function") {
+          window._monarchRemoveOfflineClaim(cid, slot || 1);
+        }
+
+        for (let i = state.inventory.length - 1; i >= 0; i--) {
+          const c = state.inventory[i];
+          if (!c || Number(c.charId || c.id) !== cid) continue;
+          if (Number(c.acquiredAt || 0) > soldAt + 5000) continue;
+          const cap = LIMITED_CAPS[c.rarity];
+          if (cap) {
+            const slots = getOwnedSlots(c).filter((s) => s !== slot);
+            if (slots.length === 0 || c.rarity === "SP") {
+              state.inventory.splice(i, 1);
+            } else {
+              c.serials = slots; c.serial = slots[0];
+              c.copies = slots.length; c.count = slots.length;
+            }
+          } else {
+            const copies = Math.max(1, Number(c.copies || c.count || 1));
+            if (copies > 1) { c.copies = copies - 1; c.count = copies - 1; }
+            else state.inventory.splice(i, 1);
+          }
+          invTouched = true;
+        }
+
+        const regOw = limitedRegistry[cid]?.owners?.[slot];
+        if (regOw && (regOw.uid === state.uid || regOw.uid === "__market__") && Number(regOw.claimedAt || 0) <= soldAt + 5000) {
+          if (pay.buyerUid) {
+            limitedRegistry[cid].owners[slot] = {
+              uid: pay.buyerUid,
+              name: pay.buyerName || "Player",
+              claimedAt: soldAt,
+              lastActiveAt: soldAt
+            };
+          } else {
+            delete limitedRegistry[cid].owners[slot];
+          }
+          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+        }
+
+        if (database && navigator.onLine && slot) {
+          const slotRef = database.ref(`limitedCards/${cid}/owners/${slot}`);
+          slotRef.get().then((s) => {
+            if (!s.exists()) return;
+            const cur = s.val();
+            if (!cur) return;
+            if (cur.uid === state.uid && Number(cur.claimedAt || 0) <= soldAt + 5000) {
+              if (pay.buyerUid) {
+                slotRef.set({
+                  uid: pay.buyerUid,
+                  name: pay.buyerName || "Player",
+                  claimedAt: soldAt,
+                  lastActiveAt: soldAt
+                }).catch(() => {});
+              } else {
+                slotRef.remove().catch(() => {});
+              }
+            }
+          }).catch(() => {});
+        }
+      }
+      return invTouched;
+    }
+
     function bindMarketFirebase() {
       if (marketListenersBound) return;
       const database = getRtDb();
@@ -15681,27 +15884,52 @@ function classifyStrictRarity(ch) {
       marketListenersBound = true;
 
       database.ref("playerMarket/listings").on("value", (snap) => {
-        marketListings = Object.values(snap.val() || {}).filter((x) => x && x.status === "active");
+        const all = Object.values(snap.val() || {});
+        marketListings = all.filter((x) => x && x.status === "active");
+        all.forEach((x) => {
+          if (!x || x.sellerUid !== state.uid || !x.charId) return;
+          const slot = x.rarity === "SP" ? 1 : Number(x.serial || 1);
+          const key = `${Number(x.charId)}_${slot}`;
+          if (x.status === "active") {
+            marketBlockedSlots.set(key, { type: "active", at: Number(x.createdAt || Date.now()), listingId: x.id });
+          } else if (x.status === "sold" && x.buyerUid !== state.uid) {
+            marketBlockedSlots.set(key, { type: "sold", at: Number(x.soldAt || x.createdAt || Date.now()), listingId: x.id });
+          }
+        });
         renderMarketListingsGrid();
       });
 
       database.ref(`playerMarket/payouts/${state.uid}`).on("value", (snap) => {
         if (!snap.exists()) return;
+        let preScrubbed = false;
         Object.entries(snap.val() || {}).forEach(([pid, pay]) => {
-          if (!pay || pay.claimed === true) return;
+          if (!pay) return;
+          if (pay.claimed === true) {
+            if (scrubSoldCardFromSeller(pay)) preScrubbed = true;
+            return;
+          }
           database.ref(`playerMarket/payouts/${state.uid}/${pid}/claimed`).transaction(
             (cur) => { if (cur === true) return; return true; },
             (err, committed) => {
               if (err || !committed) return;
               const g = Number(pay.gems || 0);
               state.gems = Number(state.gems || 0) + g;
+              scrubSoldCardFromSeller(pay);
               pushInboxLog(`💰 ${pay.buyerName} → ${pay.cardName}: +${g} 💎`);
               flushSaveNow(); updateHud();
+              if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
+              if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               if (typeof playSfx === "function") playSfx("win");
               showToast(ml("payoutToast", pay.buyerName, pay.cardName, g));
             }
           );
         });
+        if (preScrubbed) {
+          flushSaveNow(); updateHud();
+          if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
+          if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+        }
       });
     }
 
@@ -15836,8 +16064,12 @@ function classifyStrictRarity(ch) {
       // تحرير خانات SSR و UR المباعة من السيرفر ومن السجل المحلي
       for (let i = 0; i < slotsToRelease.length; i++) {
         const { charId, slot } = slotsToRelease[i];
+        if (typeof window._monarchRemoveOfflineClaim === "function") {
+          window._monarchRemoveOfflineClaim(charId, slot);
+        }
         if (limitedRegistry[charId]?.owners?.[slot]?.uid === state.uid) {
           delete limitedRegistry[charId].owners[slot];
+          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
         }
         if (database && navigator.onLine && charId && slot) {
           const ref = database.ref(`limitedCards/${charId}/owners/${slot}`);
@@ -16896,6 +17128,43 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    async function fetchCharsByIdsBatchFromAniList(charIds) {
+      const ids = Array.from(new Set((charIds || []).map(Number).filter((n) => n > 0 && !characterCatalog.has(n))));
+      for (let i = 0; i < ids.length; i += 25) {
+        const chunk = ids.slice(i, i + 25);
+        try {
+          const res = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              query: `query ($ids: [Int]) { Page(perPage: 50) { characters(id_in: $ids) { id name { full native } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { english romaji } genres } } } } }`,
+              variables: { ids: chunk }
+            })
+          });
+          if (!res.ok) continue;
+          const list = (await res.json())?.data?.Page?.characters || [];
+          list.forEach((nd) => {
+            if (!nd?.id || !nd?.image?.large) return;
+            const m = nd.media?.nodes?.[0];
+            const anime = m?.title?.english || m?.title?.romaji || "Anime Legend";
+            const obj = {
+              id: Number(nd.id), name: nd.name.full.trim(), nativeName: nd.name.native || "",
+              anime, image: nd.image.large, favorites: Number(nd.favourites || 0),
+              genres: Array.isArray(m?.genres) ? m.genres : ["Action"],
+              bioEn: cleanDescription(nd.description) || `${nd.name.full} from ${anime}.`
+            };
+            obj.rarity = classifyStrictRarity(obj);
+            characterCatalog.set(obj.id, obj);
+          });
+        } catch (_) {}
+      }
+      for (let i = 0; i < ids.length; i++) {
+        if (!characterCatalog.has(ids[i])) {
+          await fetchCharByIdFromAniList(ids[i]);
+        }
+      }
+    }
+
     function shouldAutoRecoverRaresOnBoot(invList, regObj, uid) {
       const inv = Array.isArray(invList) ? invList : [];
       if (inv.length > 0) return false;
@@ -16908,91 +17177,338 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchShouldAutoRecoverOnBoot = shouldAutoRecoverRaresOnBoot;
     }
 
+    function findMissingOwnedRareIds(invList, regObj, uid) {
+      if (!regObj || typeof regObj !== "object" || !uid) return [];
+      const invMap = new Map();
+      (Array.isArray(invList) ? invList : []).forEach((c) => {
+        const cid = Number(c?.charId || c?.id || 0);
+        if (cid) invMap.set(cid, c);
+      });
+      const getOwnersFn = typeof window._monarchGetCleanOwnersForChar === "function"
+        ? window._monarchGetCleanOwnersForChar
+        : getCleanOwnersForChar;
+      const blocked = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+
+      const missing = [];
+      Object.entries(regObj).forEach(([cidStr, entry]) => {
+        const cid = Number(cidStr);
+        if (!cid || !entry?.owners) return;
+        const rawMatch = Object.values(entry.owners).some((ow) => ow && ow.uid === uid);
+        if (!rawMatch) return;
+
+        const ch = characterCatalog.get(cid);
+        const existing = invMap.get(cid);
+        const rarity = ch ? (ch.rarity || classifyStrictRarity(ch)) : (existing?.rarity || null);
+        if (rarity && !LIMITED_CAPS[rarity]) return;
+        const cap = rarity ? LIMITED_CAPS[rarity] : 1;
+
+        const cleanOwners = getOwnersFn(cid, cap);
+        const myCleanSlots = [];
+        cleanOwners.forEach((ow, slotStr) => {
+          if (!ow || ow.uid !== uid) return;
+          const slotNum = Number(slotStr);
+          const blk = blocked ? (blocked.get(`${cid}_${slotNum}`) || blocked.get(`${cid}_any`)) : null;
+          if (blk && (blk.type === "active" || Number(ow.claimedAt || 0) <= Number(blk.at || 0) + 5000)) return;
+          myCleanSlots.push(slotNum);
+        });
+        if (!myCleanSlots.length) return;
+
+        if (!existing) {
+          missing.push(cid);
+          return;
+        }
+        const curSlots = Array.isArray(existing.serials) && existing.serials.length
+          ? existing.serials.map(Number)
+          : [Number(existing.serial || 0)].filter(Boolean);
+        const missingSlot = myCleanSlots.some((s) => !curSlots.includes(s));
+        if (missingSlot || (rarity && existing.rarity !== rarity)) {
+          missing.push(cid);
+        }
+      });
+      return missing;
+    }
+
+    let recoverInFlight = false;
     async function recoverOwnedLimitedCardsFromServer(showNotice = false) {
+      if (recoverInFlight) return 0;
       const database = getDbSafe();
       if (!database || !navigator.onLine) {
         if (showNotice) showToast(sl("needNet"));
         return 0;
       }
 
-      let reg = limitedRegistry;
-      const hasCachedReg = reg && typeof reg === "object" && Object.keys(reg).length > 0;
-      if (showNotice || !hasCachedReg) {
-        try {
-          const snap = await database.ref("limitedCards").once("value");
-          if (snap.exists()) {
-            reg = snap.val() || {};
-            limitedRegistry = reg;
-          }
-        } catch (_) {}
-      }
+      recoverInFlight = true;
+      try {
+        let reg = limitedRegistry;
+        const hasCachedReg = reg && typeof reg === "object" && Object.keys(reg).length > 0;
+        const isSynced = typeof window._monarchIsRegistrySynced === "function" ? window._monarchIsRegistrySynced() : false;
+        const shouldFetchLimited = showNotice || !hasCachedReg || !isSynced;
 
-      const ownedByChar = new Map();
-      let recoveredName = "";
+        const [limRes, listingsRes, payoutsRes] = await Promise.allSettled([
+          shouldFetchLimited ? database.ref("limitedCards").once("value") : Promise.resolve(null),
+          database.ref("playerMarket/listings").once("value"),
+          database.ref(`playerMarket/payouts/${state.uid}`).once("value")
+        ]);
 
-      Object.entries(reg || {}).forEach(([cidStr, entry]) => {
-        const cid = Number(cidStr);
-        if (!cid || !entry?.owners) return;
-        Object.entries(entry.owners).forEach(([slotStr, ow]) => {
-          if (ow && ow.uid === state.uid) {
-            const s = Number(slotStr);
-            if (!ownedByChar.has(cid)) ownedByChar.set(cid, []);
-            if (s > 0 && !ownedByChar.get(cid).includes(s)) ownedByChar.get(cid).push(s);
-            if (ow.name && !recoveredName) recoveredName = ow.name;
-          }
-        });
-      });
-
-      let restoredCount = 0;
-      for (const [cid, slots] of ownedByChar.entries()) {
-        slots.sort((a, b) => a - b);
-        const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
-        if (existing) {
-          const curSlots = Array.isArray(existing.serials) ? existing.serials.map(Number).filter((n) => n > 0) : [Number(existing.serial) || slots[0]];
-          const merged = Array.from(new Set([...curSlots, ...slots])).sort((a, b) => a - b);
-          if (merged.length > curSlots.length) {
-            existing.serials = merged;
-            existing.serial = merged[0];
-            existing.copies = merged.length;
-            existing.count = merged.length;
-            restoredCount += merged.length - curSlots.length;
-          }
-          continue;
+        if (limRes.status === "fulfilled" && limRes.value && limRes.value.exists()) {
+          reg = limRes.value.val() || {};
+          limitedRegistry = reg;
+          if (typeof window._monarchSetRegistrySynced === "function") window._monarchSetRegistrySynced(true);
+          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
         }
 
-        let ch = characterCatalog.get(cid);
-        if (!ch) ch = await fetchCharByIdFromAniList(cid);
-        if (!ch) continue;
+        const activeMarketKeys = new Set();
+        const activeMarketCids = new Set();
+        const soldAtByKey = new Map();
+        const soldAtByCid = new Map();
+        const buyerBySoldKey = new Map();
 
-        const rarity = classifyStrictRarity(ch);
-        if (!LIMITED_CAPS[rarity]) continue;
-        const cap = LIMITED_CAPS[rarity] || 1;
-        const validSlots = slots.filter((s) => s >= 1 && s <= cap);
-        if (!validSlots.length) continue;
-        state.inventory.push({
-          uidCard: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          charId: cid, name: ch.name, nativeName: ch.nativeName || "",
-          altNames: Array.isArray(ch.altNames) ? ch.altNames : [],
-          anime: ch.anime || "Anime Legend",
-          genres: Array.isArray(ch.genres) ? ch.genres : [],
-          image: ch.image, bioEn: ch.bioEn || "",
-          favorites: Number(ch.favorites || 0), rarity,
-          serial: validSlots[0], serials: validSlots, maxCopies: cap,
-          copies: validSlots.length, count: validSlots.length, acquiredAt: Date.now()
+        const regBlocked = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+        if (regBlocked) {
+          regBlocked.forEach((info, key) => {
+            if (!info) return;
+            const cidNum = Number(String(key).split("_")[0] || 0);
+            if (info.type === "active") {
+              activeMarketKeys.add(key);
+              if (cidNum) activeMarketCids.add(cidNum);
+            } else if (info.type === "sold") {
+              const sat = Number(info.at || Date.now());
+              soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
+              if (cidNum) soldAtByCid.set(cidNum, Math.max(Number(soldAtByCid.get(cidNum) || 0), sat));
+            }
+          });
+        }
+
+        if (listingsRes.status === "fulfilled" && listingsRes.value && listingsRes.value.exists()) {
+          Object.values(listingsRes.value.val() || {}).forEach((l) => {
+            if (!l || l.sellerUid !== state.uid || !l.charId) return;
+            const cid = Number(l.charId);
+            const slot = l.rarity === "SP" ? 1 : Number(l.serial || 1);
+            const key = `${cid}_${slot}`;
+            if (l.status === "active") {
+              activeMarketKeys.add(key);
+              activeMarketCids.add(cid);
+            } else if (l.status === "sold" && l.buyerUid !== state.uid) {
+              const sat = Number(l.soldAt || l.createdAt || Date.now());
+              soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
+              soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
+              if (l.buyerUid) buyerBySoldKey.set(key, { uid: l.buyerUid, name: l.buyerName || "Player", at: sat });
+            }
+          });
+        }
+
+        if (payoutsRes.status === "fulfilled" && payoutsRes.value && payoutsRes.value.exists()) {
+          Object.values(payoutsRes.value.val() || {}).forEach((p) => {
+            if (!p || !p.charId) return;
+            const cid = Number(p.charId);
+            const slot = p.rarity === "SP" ? 1 : Number(p.serial || 1);
+            const key = `${cid}_${slot}`;
+            const sat = Number(p.at || Date.now());
+            soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
+            soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
+            if (p.buyerUid) buyerBySoldKey.set(key, { uid: p.buyerUid, name: p.buyerName || "Player", at: sat });
+          });
+        }
+
+        // تنظيف أي بطاقات مباعة في سوق اللاعبين ما زالت عالقة في المخزون أو السجل باسم البائع
+        let invChanged = false;
+        soldAtByKey.forEach((sat, key) => {
+          const [cidStr, slotStr] = key.split("_");
+          const cid = Number(cidStr);
+          const slot = Number(slotStr);
+          if (!cid || !slot) return;
+          const regOw = reg?.[cid]?.owners?.[slot];
+          if (regOw && regOw.uid === state.uid && Number(regOw.claimedAt || 0) <= sat + 5000) {
+            const bInfo = buyerBySoldKey.get(key);
+            if (bInfo && bInfo.uid) {
+              reg[cid].owners[slot] = { uid: bInfo.uid, name: bInfo.name, claimedAt: bInfo.at, lastActiveAt: bInfo.at };
+              database.ref(`limitedCards/${cid}/owners/${slot}`).set(reg[cid].owners[slot]).catch(() => {});
+            } else {
+              delete reg[cid].owners[slot];
+              database.ref(`limitedCards/${cid}/owners/${slot}`).remove().catch(() => {});
+            }
+            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+          }
         });
-        restoredCount += validSlots.length;
-      }
 
-      if (restoredCount > 0) {
-        flushSaveNow();
-        updateHud();
-        if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(true);
-        if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
-        if (showNotice) showToast(sl("recoveredRaresToast", restoredCount));
-      } else if (showNotice) {
-        showToast(sl("allRaresPresent"));
+        for (let i = state.inventory.length - 1; i >= 0; i--) {
+          const c = state.inventory[i];
+          if (!c) continue;
+          const cid = Number(c.charId || c.id || 0);
+          if (!cid) continue;
+          const cap = LIMITED_CAPS[c.rarity];
+          if (!cap) {
+            const sat = Number(soldAtByCid.get(cid) || 0);
+            if (activeMarketCids.has(cid) || (sat > 0 && Number(c.acquiredAt || 0) <= sat + 5000)) {
+              const liveOwners = reg?.[cid]?.owners || {};
+              const reOwned = Object.values(liveOwners).some((ow) => ow && ow.uid === state.uid && Number(ow.claimedAt || 0) > sat + 5000);
+              if (!reOwned || activeMarketCids.has(cid)) {
+                const copies = Math.max(1, Number(c.copies || c.count || 1));
+                if (copies > 1) {
+                  c.copies = copies - 1;
+                  c.count = copies - 1;
+                } else {
+                  state.inventory.splice(i, 1);
+                }
+                invChanged = true;
+              }
+            }
+            continue;
+          }
+          const curSlots = Array.isArray(c.serials) && c.serials.length
+            ? c.serials.map(Number)
+            : [Number(c.serial || 1)];
+          const keptSlots = curSlots.filter((s) => {
+            const key = `${cid}_${s}`;
+            const activeBlk = activeMarketKeys.has(key);
+            const sat = Number(soldAtByKey.get(key) || 0);
+            if (!activeBlk && !(sat > 0 && Number(c.acquiredAt || 0) <= sat + 5000)) return true;
+            // إذا كان هناك حجز أحدث في السجل لنفس اللاعب، نبقيه؛ وإلا نزيله
+            const liveOw = reg?.[cid]?.owners?.[s];
+            return Boolean(liveOw && liveOw.uid === state.uid && !activeBlk && Number(liveOw.claimedAt || 0) > sat + 5000);
+          });
+          if (keptSlots.length === 0) {
+            state.inventory.splice(i, 1);
+            invChanged = true;
+          } else if (keptSlots.length < curSlots.length) {
+            c.serials = keptSlots;
+            c.serial = keptSlots[0];
+            c.copies = keptSlots.length;
+            c.count = keptSlots.length;
+            invChanged = true;
+          }
+        }
+
+        // تحديد الشخصيات التي يظهر فيها اللاعب في limitedRegistry وجلب المفقودة من الكتالوج بدفعة سريعة
+        const candidateCids = [];
+        Object.entries(reg || {}).forEach(([cidStr, entry]) => {
+          const cid = Number(cidStr);
+          if (!cid || !entry?.owners) return;
+          if (Object.values(entry.owners).some((ow) => ow && ow.uid === state.uid)) {
+            candidateCids.push(cid);
+          }
+        });
+
+        const missingCatalogIds = candidateCids.filter((cid) => !characterCatalog.has(cid));
+        if (missingCatalogIds.length > 0) {
+          await fetchCharsByIdsBatchFromAniList(missingCatalogIds);
+        }
+
+        const getOwnersFn = typeof window._monarchGetCleanOwnersForChar === "function"
+          ? window._monarchGetCleanOwnersForChar
+          : getCleanOwnersForChar;
+
+        let restoredCount = 0;
+        for (let idx = 0; idx < candidateCids.length; idx++) {
+          const cid = candidateCids[idx];
+          const ch = characterCatalog.get(cid);
+          const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
+          if (!ch && !existing) continue;
+
+          const rarity = ch ? (classifyStrictRarity(ch) || ch.rarity) : (existing.rarity || "N");
+          if (ch && ch.rarity !== rarity) ch.rarity = rarity;
+          const cap = LIMITED_CAPS[rarity];
+          if (!cap) continue;
+
+          // استخدام دالة المُلّاك المعيارية نفسها لمنع استرجاع أي بطاقات مملوكة للاعب آخر أو مكررة ثم اختفائها
+          const cleanOwners = getOwnersFn(cid, cap);
+          const validSlots = [];
+          cleanOwners.forEach((ow, slotStr) => {
+            if (!ow || ow.uid !== state.uid) return;
+            const s = Number(slotStr);
+            if (!Number.isInteger(s) || s < 1 || s > cap) return;
+            const key = `${cid}_${s}`;
+            if (activeMarketKeys.has(key)) return;
+            const sat = Number(soldAtByKey.get(key) || 0);
+            if (sat > 0 && Number(ow.claimedAt || 0) <= sat + 5000) return;
+            validSlots.push(s);
+          });
+          validSlots.sort((a, b) => a - b);
+          if (!validSlots.length) continue;
+
+          if (existing) {
+            const curSlots = (Array.isArray(existing.serials) && existing.serials.length
+              ? existing.serials.map(Number)
+              : [Number(existing.serial) || validSlots[0]])
+              .filter((n) => n >= 1 && n <= cap && (!cleanOwners.has(String(n)) || cleanOwners.get(String(n)).uid === state.uid));
+            const addedSlots = validSlots.filter((s) => !curSlots.includes(s));
+            const nextSlots = Array.from(new Set([...curSlots, ...validSlots])).filter((s) => s >= 1 && s <= cap).sort((a, b) => a - b);
+            const nextFav = Math.max(Number(existing.favorites || 0), Number(ch?.favorites || 0));
+
+            if (existing.rarity !== rarity || existing.maxCopies !== cap || addedSlots.length > 0 || nextSlots.length !== curSlots.length || existing.favorites !== nextFav) {
+              existing.rarity = rarity;
+              existing.maxCopies = cap;
+              existing.favorites = nextFav;
+              if (ch?.name) existing.name = ch.name;
+              if (ch?.anime) existing.anime = ch.anime;
+              if (ch?.image && !existing.image) existing.image = ch.image;
+              existing.serials = rarity === "SP" ? [1] : nextSlots;
+              existing.serial = existing.serials[0];
+              existing.copies = existing.serials.length;
+              existing.count = existing.serials.length;
+              restoredCount += addedSlots.length;
+              invChanged = true;
+            }
+            continue;
+          }
+
+          const firstOwner = cleanOwners.get(String(validSlots[0]));
+          state.inventory.push({
+            uidCard: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            charId: cid,
+            name: ch.name,
+            nativeName: ch.nativeName || "",
+            altNames: Array.isArray(ch.altNames) ? ch.altNames : [],
+            anime: ch.anime || "Anime Legend",
+            genres: Array.isArray(ch.genres) ? ch.genres : [],
+            image: ch.image,
+            bioEn: ch.bioEn || "",
+            favorites: Number(ch.favorites || 0),
+            rarity,
+            serial: validSlots[0],
+            serials: validSlots,
+            maxCopies: cap,
+            copies: validSlots.length,
+            count: validSlots.length,
+            acquiredAt: Number(firstOwner?.claimedAt || Date.now())
+          });
+          restoredCount += validSlots.length;
+          invChanged = true;
+        }
+
+        if (restoredCount > 0 || invChanged) {
+          flushSaveNow();
+          updateHud();
+          if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
+          if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
+          if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+          if (showNotice) showToast(sl("recoveredRaresToast", Math.max(1, restoredCount)));
+        } else if (showNotice) {
+          showToast(sl("allRaresPresent"));
+        }
+        return restoredCount;
+      } finally {
+        recoverInFlight = false;
       }
-      return restoredCount;
+    }
+
+    let lastMissingCheckAt = 0;
+    async function checkAndSyncMissingOwnedRares() {
+      if (!navigator.onLine || recoverInFlight) return 0;
+      const now = Date.now();
+      if (now - lastMissingCheckAt < 25000) return 0;
+      const isSynced = typeof window._monarchIsRegistrySynced === "function" ? window._monarchIsRegistrySynced() : false;
+      if (!isSynced) return 0;
+      lastMissingCheckAt = now;
+      const missingIds = findMissingOwnedRareIds(state.inventory, limitedRegistry, state.uid);
+      if (!missingIds.length) return 0;
+      return recoverOwnedLimitedCardsFromServer(false);
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchRecoverOwnedRares = recoverOwnedLimitedCardsFromServer;
+      window._monarchCheckMissingOwnedRares = checkAndSyncMissingOwnedRares;
+      window._monarchFindMissingOwnedRareIds = findMissingOwnedRareIds;
     }
 
     // 3) حفظ سحابي محمي ضد الكتابة بحساب فارغ (Anti-Wipe) وتجنب الرفع المتكرر بدون تغيير
@@ -17228,12 +17744,14 @@ function classifyStrictRarity(ch) {
       }
     }, 120000);
 
-    // استرجاع النوادر تلقائياً فقط إذا كان مخزون اللاعب فارغاً تماماً (وإلا يبقى يدوياً من زر الحساب لتخفيف اللعب)
+    // استرجاع النوادر تلقائياً عند فراغ المخزون أو عند وجود بطاقة نادرة مسجلة باسم اللاعب على السيرفر وغير ظاهرة في بطاقاته
     setTimeout(() => {
       if (shouldAutoRecoverRaresOnBoot(state.inventory, limitedRegistry, state.uid)) {
         recoverOwnedLimitedCardsFromServer(false);
+      } else {
+        checkAndSyncMissingOwnedRares();
       }
-    }, 4500);
+    }, 3600);
   })();
   /* === التحديث 9 (الجزء 1): تصنيف عالمي ذكي (الاسم + البديل + الياباني) لجميع أساطير الأنمي والمانغا === */
   (function initGlobalLegendsClassifierV9() {
