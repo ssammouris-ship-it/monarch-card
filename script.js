@@ -845,7 +845,8 @@ function classifyStrictRarity(ch) {
       chat_clear_btn: "🗑️",
       chat_you: "أنت",
       notif_open_chat: "رد 💬",
-      chat_notif_title: "💬 رسالة جديدة من"
+      chat_notif_title: "💬 رسالة جديدة من",
+      chat_send_err: "📡 تعذر توصيل الرسالة — تحقق من الإنترنت وحاول مجدداً."
     },
     en: {
       app_title: "Anime Card Legends", app_subtitle: "Collect Rares • Duel Online • Claim the Throne",
@@ -981,7 +982,8 @@ function classifyStrictRarity(ch) {
       chat_clear_btn: "🗑️",
       chat_you: "You",
       notif_open_chat: "Reply 💬",
-      chat_notif_title: "💬 New message from"
+      chat_notif_title: "💬 New message from",
+      chat_send_err: "📡 Failed to deliver message — check your connection and try again."
     },
     fr: {
       app_title: "Légendes des Cartes Anime", app_subtitle: "Collectionne les Rares • Duel en Ligne",
@@ -1109,7 +1111,8 @@ function classifyStrictRarity(ch) {
       chat_clear_btn: "🗑️",
       chat_you: "Vous",
       notif_open_chat: "Répondre 💬",
-      chat_notif_title: "💬 Nouveau message de"
+      chat_notif_title: "💬 Nouveau message de",
+      chat_send_err: "📡 Échec d'envoi du message — vérifiez votre connexion."
     },
     ja: {
       app_title: "アニメカード・レジェンド", app_subtitle: "限定レア収集 • オンライン対戦",
@@ -1237,7 +1240,8 @@ function classifyStrictRarity(ch) {
       chat_clear_btn: "🗑️",
       chat_you: "あなた",
       notif_open_chat: "返信 💬",
-      chat_notif_title: "💬 新着メッセージ:"
+      chat_notif_title: "💬 新着メッセージ:",
+      chat_send_err: "📡 メッセージの送信に失敗しました。接続を確認してください。"
     }
   };
 
@@ -20949,9 +20953,12 @@ function classifyStrictRarity(ch) {
           msgs.sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
           cur.messages = msgs.slice(-120);
         }
-        cur.lastText = String(msgObj.text || "");
-        cur.lastSenderUid = String(msgObj.senderUid || "");
-        cur.updatedAt = Math.max(Number(cur.updatedAt || 0), Number(msgObj.ts || Date.now()));
+        const latestMsg = Array.isArray(cur.messages) && cur.messages.length ? cur.messages[cur.messages.length - 1] : null;
+        if (latestMsg) {
+          cur.lastText = String(latestMsg.text || "");
+          cur.lastSenderUid = String(latestMsg.senderUid || "");
+          cur.updatedAt = Math.max(Number(cur.updatedAt || 0), Number(latestMsg.ts || 0));
+        }
       }
       if (markRead) cur.unread = 0;
       savedChats[pid] = cur;
@@ -20972,7 +20979,8 @@ function classifyStrictRarity(ch) {
       refreshChatTabBadge();
       const database = getRtDb();
       if (database && navigator.onLine && state?.uid) {
-        database.ref(`userChats/${state.uid}/${pid}`).remove().catch(() => {});
+        database.ref(`challenges/${state.uid}/_chat/${pid}`).remove().catch(() => {});
+        database.ref(`challenges/${state.uid}/_chatMsgs/${pid}`).remove().catch(() => {});
       }
       renderChatPane();
     }
@@ -21046,10 +21054,8 @@ function classifyStrictRarity(ch) {
       detachActiveRoom();
       const database = getRtDb();
       if (!database || !state?.uid || !peer?.uid) return;
-      const pairId = getChatPairId(state.uid, peer.uid);
-      if (!pairId) return;
 
-      activeRoomRef = database.ref(`chats/${pairId}/messages`).limitToLast(60);
+      activeRoomRef = database.ref(`challenges/${state.uid}/_chatMsgs/${peer.uid}`).limitToLast(60);
       activeRoomCb = (snap) => {
         if (!snap || typeof snap.exists !== "function" || !snap.exists()) return;
         const raw = snap.val() || {};
@@ -21077,7 +21083,7 @@ function classifyStrictRarity(ch) {
           savedChats[peer.uid].unread = 0;
           persistSavedChats();
         }
-        database.ref(`userChats/${state.uid}/${peer.uid}/unread`).set(0).catch(() => {});
+        database.ref(`challenges/${state.uid}/_chat/${peer.uid}/unread`).set(0).catch(() => {});
         refreshChatTabBadge();
         if (activeChatPeer?.uid === peer.uid && document.getElementById("onlineChatPane")?.classList.contains("active")) {
           renderChatPane();
@@ -21096,7 +21102,7 @@ function classifyStrictRarity(ch) {
         try { boundInboxRef.off("value", boundInboxCb); } catch (_) {}
       }
       boundInboxUid = myUid;
-      boundInboxRef = database.ref(`userChats/${myUid}`);
+      boundInboxRef = database.ref(`challenges/${myUid}/_chat`);
       boundInboxCb = (snap) => {
         if (!snap || (typeof snap.exists === "function" && !snap.exists())) return;
         const val = typeof snap.val === "function" ? (snap.val() || {}) : {};
@@ -21116,6 +21122,12 @@ function classifyStrictRarity(ch) {
           const lastSenderUid = String(info.lastSenderUid || "");
           const isFromPeer = Boolean(incomingText && lastSenderUid && lastSenderUid !== myUid);
           const msgKey = String(info.lastMsgId || (info.updatedAt ? `ts_${peerUid}_${info.updatedAt}` : ""));
+
+          const hadMsgAlready = Boolean(
+            msgKey &&
+            Array.isArray(savedChats[peerUid]?.messages) &&
+            savedChats[peerUid].messages.some((m) => String(m.id) === msgKey)
+          );
 
           let cur = savedChats[peerUid];
           if (incomingText && msgKey) {
@@ -21143,6 +21155,33 @@ function classifyStrictRarity(ch) {
             savedChats[peerUid] = cur;
           }
 
+          // سحب الرسائل المتتالية من صندوق اللاعب حتى لا تضيع أي رسالة أُرسلت أثناء انقطاع الاتصال
+          if (!hadMsgAlready && navigator.onLine && typeof database.ref === "function") {
+            const msgsQuery = database.ref(`challenges/${myUid}/_chatMsgs/${peerUid}`).limitToLast(25);
+            if (typeof msgsQuery.once === "function") {
+              msgsQuery.once("value").then((msnap) => {
+                if (!msnap || (typeof msnap.exists === "function" && !msnap.exists())) return;
+                const mval = typeof msnap.val === "function" ? (msnap.val() || {}) : {};
+                Object.entries(mval)
+                  .map(([k, mv]) => ({
+                    id: mv?.id || k,
+                    senderUid: String(mv?.senderUid || ""),
+                    senderName: String(mv?.senderName || ""),
+                    text: String(mv?.text || ""),
+                    ts: Number(mv?.ts || 0)
+                  }))
+                  .filter((m) => m.text)
+                  .sort((a, b) => a.ts - b.ts)
+                  .forEach((m) => {
+                    saveChatThread(peerObj, m, Boolean(activeChatPeer?.uid === peerUid && document.getElementById("onlineChatPane")?.classList.contains("active")));
+                  });
+                if (activeChatPeer?.uid === peerUid && document.getElementById("onlineChatPane")?.classList.contains("active")) {
+                  renderChatPane();
+                }
+              }).catch(() => {});
+            }
+          }
+
           if (isViewingThreadNow) {
             cur.unread = 0;
             if (msgKey && !notifiedChatMsgIds.has(msgKey)) {
@@ -21150,7 +21189,7 @@ function classifyStrictRarity(ch) {
               newlyNotified = true;
             }
             if (Number(info.unread || 0) > 0) {
-              database.ref(`userChats/${myUid}/${peerUid}/unread`).set(0).catch(() => {});
+              database.ref(`challenges/${myUid}/_chat/${peerUid}/unread`).set(0).catch(() => {});
             }
           } else {
             const nextUnread = Number(info.unread || 0);
@@ -21208,7 +21247,7 @@ function classifyStrictRarity(ch) {
       saveChatThread(cleanPeer, null, true);
       const database = getRtDb();
       if (database && navigator.onLine && state?.uid) {
-        database.ref(`userChats/${state.uid}/${cleanPeer.uid}/unread`).set(0).catch(() => {});
+        database.ref(`challenges/${state.uid}/_chat/${cleanPeer.uid}/unread`).set(0).catch(() => {});
         bindActiveRoom(cleanPeer);
       }
       renderChatPane();
@@ -21228,54 +21267,62 @@ function classifyStrictRarity(ch) {
         ts: now
       };
       saveChatThread(activeChatPeer, msgObj, true);
+      renderChatPane();
 
       const database = getRtDb();
+      let delivered = false;
       if (database && navigator.onLine && state?.uid) {
-        const pairId = getChatPairId(myUid, activeChatPeer.uid);
-        if (pairId) {
-          const writes = [];
-          writes.push(
-            database.ref(`chats/${pairId}/messages/${msgObj.id}`).set(msgObj).catch(() =>
-              database.ref(`chats/${pairId}/messages`).push(msgObj).catch(() => {})
-            )
-          );
-          writes.push(
-            database.ref(`userChats/${myUid}/${activeChatPeer.uid}`).set({
-              peerUid: activeChatPeer.uid,
-              peerName: activeChatPeer.name,
-              peerAvatar: activeChatPeer.avatar || "",
-              lastMsgId: msgObj.id,
-              lastText: txt,
-              lastSenderUid: myUid,
-              updatedAt: now,
-              unread: 0
-            }).catch(() => {})
-          );
-          const recipRef = database.ref(`userChats/${activeChatPeer.uid}/${myUid}`);
-          const recipPayload = {
-            peerUid: myUid,
-            peerName: state.name || "Player",
-            peerAvatar: state.avatar || "",
-            lastMsgId: msgObj.id,
-            lastText: txt,
-            lastSenderUid: myUid,
-            updatedAt: now
-          };
-          if (typeof recipRef.transaction === "function") {
-            writes.push(
-              recipRef.transaction((cur) => ({
-                ...recipPayload,
-                unread: Number(cur?.unread || 0) + 1
-              })).catch(() => recipRef.set({ ...recipPayload, unread: 1 }).catch(() => {}))
-            );
-          } else {
-            writes.push(recipRef.set({ ...recipPayload, unread: 1 }).catch(() => {}));
-          }
-          await Promise.allSettled(writes);
-        }
+        const recipUid = String(activeChatPeer.uid);
+        const mySummaryWrite = database.ref(`challenges/${myUid}/_chat/${recipUid}`).set({
+          peerUid: recipUid,
+          peerName: activeChatPeer.name,
+          peerAvatar: activeChatPeer.avatar || "",
+          lastMsgId: msgObj.id,
+          lastText: txt,
+          lastSenderUid: myUid,
+          updatedAt: now,
+          unread: 0
+        }).catch(() => {});
+
+        const myMsgWrite = database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${msgObj.id}`).set(msgObj).catch(() => {});
+
+        const recipMsgWrite = database.ref(`challenges/${recipUid}/_chatMsgs/${myUid}/${msgObj.id}`).set(msgObj)
+          .then(() => true)
+          .catch(() => false);
+
+        const recipRef = database.ref(`challenges/${recipUid}/_chat/${myUid}`);
+        const recipPayload = {
+          peerUid: myUid,
+          peerName: state.name || "Player",
+          peerAvatar: state.avatar || "",
+          lastMsgId: msgObj.id,
+          lastText: txt,
+          lastSenderUid: myUid,
+          updatedAt: now
+        };
+        const recipInboxWrite = (typeof recipRef.transaction === "function")
+          ? recipRef.transaction((cur) => ({
+              ...recipPayload,
+              unread: Number(cur?.unread || 0) + 1
+            }))
+            .then(() => true)
+            .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
+          : recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false);
+
+        const [, , recipMsgOk, recipInboxOk] = await Promise.all([
+          mySummaryWrite,
+          myMsgWrite,
+          recipMsgWrite,
+          recipInboxWrite
+        ]);
+        delivered = Boolean(recipMsgOk && recipInboxOk);
+      }
+
+      if (!delivered) {
+        if (typeof showToast === "function") showToast(t("chat_send_err"));
       }
       renderChatPane();
-      return true;
+      return delivered;
     }
 
     function fmtChatTime(ts) {
