@@ -1869,6 +1869,7 @@ function classifyStrictRarity(ch) {
 
   let charCacheTimer = null;
   let charCacheDirty = false;
+  let lastFlushedCatalogCount = -1;
   const dirtyCatalogIds = new Set();
 
   function markCatalogCharDirty(cid) {
@@ -1876,33 +1877,37 @@ function classifyStrictRarity(ch) {
     if (n > 0) dirtyCatalogIds.add(n);
   }
 
-  function flushCharCacheNow() {
+  function flushCharCacheNow(force = false) {
     if (charCacheTimer) {
       clearTimeout(charCacheTimer);
       charCacheTimer = null;
     }
     charCacheDirty = false;
-    const arr = Array.from(characterCatalog.values());
-    const compactForStorage = arr.map((c) => ({
-      id: c.id,
-      name: c.name,
-      nativeName: c.nativeName || "",
-      altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 5) : undefined,
-      anime: c.anime || "Anime Legend",
-      genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 5) : undefined,
-      favorites: Number(c.favorites || 0),
-      rarity: c.rarity || "R",
-      image: c.image || "",
-      origImage: c.origImage || undefined,
-      bioEn: c.bioEn ? c.bioEn.slice(0, 220) : ""
-    }));
-    try {
-      localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage));
-      localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
-    } catch (_) {
+    const needJsonWrite = force || lastFlushedCatalogCount !== characterCatalog.size || dirtyCatalogIds.size > 0;
+    if (needJsonWrite) {
+      lastFlushedCatalogCount = characterCatalog.size;
+      const arr = Array.from(characterCatalog.values());
+      const compactForStorage = arr.map((c) => ({
+        id: c.id,
+        name: c.name,
+        nativeName: c.nativeName || "",
+        altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 4) : undefined,
+        anime: c.anime || "Anime Legend",
+        genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 4) : undefined,
+        favorites: Number(c.favorites || 0),
+        rarity: c.rarity || "R",
+        image: c.image || "",
+        origImage: c.origImage || undefined,
+        bioEn: c.bioEn ? c.bioEn.slice(0, 180) : ""
+      }));
       try {
-        localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 1800)));
-      } catch (__) {}
+        localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage));
+        localStorage.setItem("monarch_anilist_cursor_v1", String(codexPageCursor));
+      } catch (_) {
+        try {
+          localStorage.setItem(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 1800)));
+        } catch (__) {}
+      }
     }
     if (dirtyCatalogIds.size > 0) {
       const dirtyItems = [];
@@ -1920,20 +1925,20 @@ function classifyStrictRarity(ch) {
 
   window.addEventListener("pagehide", () => {
     if (saveDirty) flushSaveNow();
-    if (charCacheDirty) flushCharCacheNow();
+    if (charCacheDirty) flushCharCacheNow(true);
   });
 
   function saveCharCache(immediate = false) {
     cachedRarityPools = null;
     const el = document.getElementById("settingsCatalogCount");
     if (el) el.textContent = characterCatalog.size;
-    if (immediate) return flushCharCacheNow();
+    if (immediate) return flushCharCacheNow(true);
     charCacheDirty = true;
     if (charCacheTimer) return;
     charCacheTimer = setTimeout(() => {
       charCacheTimer = null;
-      if (charCacheDirty) flushCharCacheNow();
-    }, 2400);
+      if (charCacheDirty) flushCharCacheNow(false);
+    }, 2600);
   }
 
   function getCachedPoolsByRarity() {
@@ -1969,14 +1974,20 @@ function classifyStrictRarity(ch) {
 
   function trimCatalogToCap() {
     if (characterCatalog.size <= MAX_CATALOG_SIZE) return;
+    const ownedSet = new Set((state.inventory || []).map((c) => Number(c?.charId || c?.id)).filter(Boolean));
+    const fetchedSeries = typeof fetchedAlbumSeriesSet !== "undefined" ? fetchedAlbumSeriesSet : null;
+    const normFn = typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries : (s) => s;
     const all = Array.from(characterCatalog.values());
     all.sort((a, b) => {
+      const aPinned = (ownedSet.has(Number(a.id)) || (fetchedSeries && fetchedSeries.has(normFn(a.anime)))) ? 1 : 0;
+      const bPinned = (ownedSet.has(Number(b.id)) || (fetchedSeries && fetchedSeries.has(normFn(b.anime)))) ? 1 : 0;
+      if (aPinned !== bPinned) return bPinned - aPinned;
       const aLim = LIMITED_CAPS[a.rarity] ? 1 : 0;
       const bLim = LIMITED_CAPS[b.rarity] ? 1 : 0;
       if (aLim !== bLim) return bLim - aLim;
       return Number(b.favorites || 0) - Number(a.favorites || 0);
     });
-    const kept = all.slice(0, MAX_CATALOG_SIZE);
+    const kept = all.slice(0, Math.max(MAX_CATALOG_SIZE, all.filter((x) => ownedSet.has(Number(x.id)) || (fetchedSeries && fetchedSeries.has(normFn(x.anime)))).length));
     characterCatalog.clear();
     for (let i = 0; i < kept.length; i++) {
       characterCatalog.set(kept[i].id, kept[i]);
@@ -2037,6 +2048,8 @@ function classifyStrictRarity(ch) {
     }, 350);
   }
 
+  let suppressAlbumBatchRefresh = false;
+
   function registerCharacter(raw, shouldSave = true, skipAutoEpic = false) {
     const id = Number(raw.id);
     const imgUrl = upgradeImageUrl(raw.image);
@@ -2083,13 +2096,13 @@ function classifyStrictRarity(ch) {
     if (skipAutoEpic) suppressAutoEpicQueue = true;
     try {
       characterCatalog.set(id, obj);
-      if (shouldSave) markCatalogCharDirty(id);
-      if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+      if (shouldSave || raw.allowAlbumImport) markCatalogCharDirty(id);
+      if (!suppressAlbumBatchRefresh && typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
     } finally {
       suppressAutoEpicQueue = prevSuppress;
     }
     if (shouldSave) saveCharCache();
-    scheduleAlbumsAutoRefresh();
+    if (!suppressAlbumBatchRefresh) scheduleAlbumsAutoRefresh();
     if (wasNew && !skipAutoEpic && !suppressAutoEpicQueue && typeof window._monarchQueueNewCharEpic === "function") {
       window._monarchQueueNewCharEpic(obj);
     }
@@ -3433,7 +3446,7 @@ function classifyStrictRarity(ch) {
        const now = getServerNow();
         playersSnap.forEach((child) => {
          const p = child.val();
-        if (p && p.uid && p.lastActive && (now - Number(p.lastActive) < 120000)) {
+        if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && (now - Number(p.lastActive) < 120000)) {
          onlineUids.add(p.uid);
           }
         });
@@ -4109,7 +4122,7 @@ function classifyStrictRarity(ch) {
       const players = [];
       snap.forEach((child) => {
         const v = child.val();
-        if (v && v.name) players.push(v);
+        if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
       });
       leaderboardPlayersCache = players;
       renderLeaderboard(players);
@@ -4485,11 +4498,15 @@ function classifyStrictRarity(ch) {
         </div>
       </div>
       <div id="epicGalleryStrip" class="epic-gallery-strip" style="display:none;"></div>
+      <div id="ownerModDossierSlot"></div>
       <div class="field-label">${t("lbl_bio")}</div>
       <div id="dossierBioText" class="dossier-lore-box">${t("msg_loading_bio")}</div>
       ${ownersSectionHtml}
       ${footerActionHtml}
     `;
+    if (typeof window._monarchRenderOwnerDossierControls === "function") {
+      window._monarchRenderOwnerDossierControls(catalogChar, modal);
+    }
 
     const mainPosterEl = body.querySelector(".dossier-poster");
     if (mainPosterEl) {
@@ -7261,6 +7278,15 @@ function classifyStrictRarity(ch) {
     else if (/^sweet home\b/.test(low)) res = "Sweet Home";
     else if (/^leveling with the gods\b/.test(low)) res = "Leveling With the Gods";
     else if (/^star[- ]embracing swordmaster\b/.test(low)) res = "Star-Embracing Swordmaster";
+    else if (/^(i'?m the max[- ]level newbie|solo max[- ]level newbie|na honja manrep newbie)\b/.test(low)) res = "I'm the Max-Level Newbie";
+    else if (/^(your throne|i want to be you, just for a day|haruman nega doego sipeo)\b/.test(low)) res = "Your Throne";
+    else if (/^beware (the|of the) villainess!?\b|geu aknyeoreul josimhaseyo/.test(low)) res = "Beware the Villainess!";
+    else if (/^the greatest estate developer\b|yeokdaegeup yeongjiseolgyesa/.test(low)) res = "The Greatest Estate Developer";
+    else if (/^bastard\b|hurejasik/.test(low)) res = "Bastard";
+    else if (/^leviathan\b|simhaesu/.test(low)) res = "Leviathan";
+    else if (/^(boundless necromancer|boundless ascension)\b/.test(low)) res = "Boundless Necromancer";
+    else if (/^player who can'?t level up\b/.test(low)) res = "Player Who Can't Level Up";
+    else if (/^(questism|quest supremacy)\b/.test(low)) res = "Questism";
     else if (/^black clover\b/.test(low)) res = "Black Clover";
     else if (/^chainsaw man\b/.test(low)) res = "Chainsaw Man";
     else if (/^one[- ]?punch man\b|wanpanman/.test(low)) res = "One-Punch Man";
@@ -7362,7 +7388,16 @@ function classifyStrictRarity(ch) {
     "Manager Kim",
     "Sweet Home",
     "Leveling With the Gods",
-    "Star-Embracing Swordmaster"
+    "Star-Embracing Swordmaster",
+    "I'm the Max-Level Newbie",
+    "Your Throne",
+    "Beware the Villainess!",
+    "The Greatest Estate Developer",
+    "Bastard",
+    "Leviathan",
+    "Boundless Necromancer",
+    "Player Who Can't Level Up",
+    "Questism"
   ]);
 
   function isManhwaSeries(seriesName, sampleChars = null) {
@@ -7385,7 +7420,17 @@ function classifyStrictRarity(ch) {
     globalThis.__monarchIsManhwaSeries = isManhwaSeries;
   }
 
+  const FETCHED_ALBUMS_KEY = "monarch_fetched_albums_v1";
   const fetchedAlbumSeriesSet = new Set();
+  try {
+    const savedAlb = JSON.parse(localStorage.getItem(FETCHED_ALBUMS_KEY) || "[]");
+    if (Array.isArray(savedAlb)) savedAlb.forEach((s) => { if (s) fetchedAlbumSeriesSet.add(String(s)); });
+  } catch (_) {}
+  function persistFetchedAlbumsSet() {
+    try {
+      localStorage.setItem(FETCHED_ALBUMS_KEY, JSON.stringify(Array.from(fetchedAlbumSeriesSet).slice(-400)));
+    } catch (_) {}
+  }
   const albumSeriesInflights = new Map();
   let testServerMarketCardsOverride = null;
   let hydratedServerLimitedOnce = false;
@@ -7453,23 +7498,40 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  const MANHWA_SEARCH_ALIASES = {
+    "Your Throne": ["I Want to Be You, Just for a Day", "Your Throne"],
+    "Beware the Villainess!": ["Beware of the Villainess!", "Beware the Villainess!"],
+    "I'm the Max-Level Newbie": ["Solo Max-Level Newbie", "I'm the Max-Level Newbie"],
+    "Omniscient Reader's Viewpoint": ["Omniscient Reader", "Omniscient Reader's Viewpoint"],
+    "Return of the Blossoming Blade": ["Return of the Mount Hua Sect", "Return of the Blossoming Blade"],
+    "SSS-Class Revival Hunter": ["SSS-Class Suicide Hunter", "SSS-Class Revival Hunter"],
+    "Trash of the Count's Family": ["Lout of the Count's Family", "Trash of the Count's Family"],
+    "Demonic Emperor": ["Magic Emperor", "Demonic Emperor"],
+    "Teenage Mercenary": ["Mercenary Enrollment", "Teenage Mercenary"],
+    "Second Life Ranker": ["Ranker Who Lives a Second Time", "Second Life Ranker"],
+    "Latna Saga": ["Survival Story of a Sword King in a Fantasy World", "Latna Saga"]
+  };
+
   async function fetchFullAlbumSeriesFromServer(seriesName, force = false) {
     const cleanSeries = String(seriesName || "").trim();
     if (!cleanSeries || !isRealOnline() || typeof fetch !== "function") return 0;
     const normTarget = normalizeAlbumSeries(cleanSeries);
     if (!normTarget) return 0;
-    if (!force && fetchedAlbumSeriesSet.has(normTarget)) return 0;
+    const existingCount = typeof getAlbumCharactersForSeries === "function" ? getAlbumCharactersForSeries(normTarget).length : 0;
+    if (!force && fetchedAlbumSeriesSet.has(normTarget) && existingCount >= 4) return 0;
     if (albumSeriesInflights.has(normTarget)) return albumSeriesInflights.get(normTarget);
 
     const job = (async () => {
       try {
+        const wantManhwa = isManhwaSeries(normTarget) || normTarget === "Wind Breaker";
         const query = `
-          query ($search: String) {
-            Page(page: 1, perPage: 8) {
-              media(search: $search, sort: POPULARITY_DESC) {
+          query ($search: String, $type: MediaType) {
+            Page(page: 1, perPage: 6) {
+              media(search: $search, type: $type, sort: POPULARITY_DESC) {
                 id
                 type
                 format
+                countryOfOrigin
                 isAdult
                 title { romaji english }
                 genres
@@ -7479,133 +7541,160 @@ function classifyStrictRarity(ch) {
                 c2: characters(sort: FAVOURITES_DESC, page: 2, perPage: 25) {
                   nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
                 }
+                c3: characters(sort: FAVOURITES_DESC, page: 3, perPage: 25) {
+                  nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
+                }
               }
             }
           }
         `;
         const searchTerms = normTarget === "Dragon Ball"
           ? ["Dragon Ball", "Dragon Ball Super", "Super Dragon Ball Heroes", "Dragon Ball GT", "Dragon Ball Daima"]
-          : [cleanSeries];
+          : (MANHWA_SEARCH_ALIASES[normTarget] || [cleanSeries]);
 
         const before = characterCatalog.size;
+        const importedVaultBatch = [];
+        suppressAlbumBatchRefresh = true;
 
-        for (let tIdx = 0; tIdx < searchTerms.length; tIdx++) {
-          const term = searchTerms[tIdx];
-          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
-          let json = null;
-          try {
-            const res = await fetch(ANILIST_ENDPOINT, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify({ query, variables: { search: term } }),
-              signal: ctrl?.signal
-            });
-            if (!res.ok) continue;
-            json = await res.json();
-          } catch (_) {
-            continue;
-          } finally {
-            if (timer) clearTimeout(timer);
-          }
-
-          const medias = (json?.data?.Page?.media || []).filter((m) => {
-            if (!m || m.format === "MUSIC" || m.format === "PV") return false;
-            if (m.isAdult === true) return false;
-            const gList = Array.isArray(m.genres) ? m.genres : [];
-            if (gList.some((g) => BLOCKED_GENRES_SET.has(String(g || "").trim().toLowerCase()))) return false;
-            const rawT = `${m?.title?.english || ""} ${m?.title?.romaji || ""}`;
-            if (BLOCKED_IMMORAL_SERIES_RE.test(rawT)) return false;
-            return true;
-          });
-          const exactMedias = medias.filter((m) => {
-            const tEng = normalizeAlbumSeries(m?.title?.english || "");
-            const tRom = normalizeAlbumSeries(m?.title?.romaji || "");
-            return tEng === normTarget || tRom === normTarget;
-          });
-          const pickedMedias = exactMedias.length ? exactMedias : medias.slice(0, 1);
-
-          pickedMedias.forEach((m) => {
-            const animeTitle = m?.title?.english || m?.title?.romaji || term;
-            const genres = Array.isArray(m?.genres) ? m.genres : [];
-            const charsList = [
-              ...(Array.isArray(m?.c1?.nodes) ? m.c1.nodes : []),
-              ...(Array.isArray(m?.c2?.nodes) ? m.c2.nodes : [])
-            ];
-            charsList.forEach((nd) => {
-              const img = upgradeImageUrl(nd?.image?.large || "");
-              if (!nd?.id || !img || img.includes("default.jpg")) return;
-              const prev = characterCatalog.get(Number(nd.id));
-              const useAnime = (normTarget === "Dragon Ball")
-                ? "Dragon Ball"
-                : ((prev && normalizeAlbumSeries(prev.anime) === normTarget) ? prev.anime : (exactMedias.length ? normTarget : (animeTitle || term)));
-              registerCharacter({
-                id: nd.id,
-                name: nd.name?.full,
-                nativeName: nd.name?.native || "",
-                altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
-                anime: useAnime,
-                genres,
-                isAdult: Boolean(m.isAdult),
-                favorites: nd.favourites || 0,
-                image: img,
-                bioEn: cleanDescription(nd.description) || `${nd.name?.full} from ${useAnime}.`,
-                allowAlbumImport: true
-              }, false, true);
-            });
-          });
-        }
-
-        // جلب إضافي لشخصيات العالم الموازي والأكوان في Dragon Ball إذا لزم
-        if (normTarget === "Dragon Ball") {
-          const parallelQ = `
-            query ($a: String, $b: String, $c: String, $d: String) {
-              p0: Page(page: 1, perPage: 8) { characters(search: $a) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
-              p1: Page(page: 1, perPage: 8) { characters(search: $b) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
-              p2: Page(page: 1, perPage: 8) { characters(search: $c) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
-              p3: Page(page: 1, perPage: 8) { characters(search: $d) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
+        try {
+          for (let tIdx = 0; tIdx < searchTerms.length; tIdx++) {
+            const term = searchTerms[tIdx];
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+            let json = null;
+            try {
+              const vars = wantManhwa ? { search: term, type: "MANGA" } : { search: term };
+              const res = await fetch(ANILIST_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ query, variables: vars }),
+                signal: ctrl?.signal
+              });
+              if (!res.ok) continue;
+              json = await res.json();
+            } catch (_) {
+              continue;
+            } finally {
+              if (timer) clearTimeout(timer);
             }
-          `;
-          try {
-            const pCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const pTimer = pCtrl ? setTimeout(() => pCtrl.abort(), 5000) : null;
-            const pRes = await fetch(ANILIST_ENDPOINT, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify({ query: parallelQ, variables: { a: "Xeno", b: "Aeos", c: "Chronoa", d: "Paikuhan" } }),
-              signal: pCtrl?.signal
+
+            let medias = (json?.data?.Page?.media || []).filter((m) => {
+              if (!m || m.format === "MUSIC" || m.format === "PV") return false;
+              if (m.isAdult === true) return false;
+              const gList = Array.isArray(m.genres) ? m.genres : [];
+              if (gList.some((g) => BLOCKED_GENRES_SET.has(String(g || "").trim().toLowerCase()))) return false;
+              const rawT = `${m?.title?.english || ""} ${m?.title?.romaji || ""}`;
+              if (BLOCKED_IMMORAL_SERIES_RE.test(rawT)) return false;
+              return true;
             });
-            if (pTimer) clearTimeout(pTimer);
-            if (pRes.ok) {
-              const pJson = await pRes.json();
-              ["p0", "p1", "p2", "p3"].forEach((pk) => {
-                (pJson?.data?.[pk]?.characters || []).forEach((nd) => {
-                  const img = upgradeImageUrl(nd?.image?.large || "");
-                  const nm = String(nd?.name?.full || "");
-                  if (!nd?.id || !img || img.includes("default.jpg")) return;
-                  if (!/goku|vegeta|gohan|trunks|gotenks|gogeta|vegetto|bardock|broly|aeos|chronoa|fu|fyuu|paikuhan|cumber|hearts|oob|uub|moro|granolah/i.test(nm)) return;
-                  registerCharacter({
-                    id: nd.id,
-                    name: nm,
-                    nativeName: nd.name?.native || "",
-                    altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
-                    anime: "Dragon Ball",
-                    genres: ["Action", "Adventure", "Fantasy"],
-                    favorites: nd.favourites || 0,
-                    image: img,
-                    bioEn: cleanDescription(nd.description) || `${nm} from Dragon Ball.`,
-                    allowAlbumImport: true
-                  }, false, true);
-                });
+
+            if (wantManhwa && medias.length > 1) {
+              medias.sort((a, b) => {
+                const aKr = (a.countryOfOrigin === "KR" || a.countryOfOrigin === "CN") ? 1 : 0;
+                const bKr = (b.countryOfOrigin === "KR" || b.countryOfOrigin === "CN") ? 1 : 0;
+                return bKr - aKr;
               });
             }
-          } catch (_) {}
+
+            const exactMedias = medias.filter((m) => {
+              const tEng = normalizeAlbumSeries(m?.title?.english || "");
+              const tRom = normalizeAlbumSeries(m?.title?.romaji || "");
+              return tEng === normTarget || tRom === normTarget;
+            });
+            const pickedMedias = exactMedias.length ? exactMedias : medias.slice(0, 1);
+
+            pickedMedias.forEach((m) => {
+              const animeTitle = m?.title?.english || m?.title?.romaji || term;
+              const genres = Array.isArray(m?.genres) ? m.genres : [];
+              const charsList = [
+                ...(Array.isArray(m?.c1?.nodes) ? m.c1.nodes : []),
+                ...(Array.isArray(m?.c2?.nodes) ? m.c2.nodes : []),
+                ...(Array.isArray(m?.c3?.nodes) ? m.c3.nodes : [])
+              ];
+              charsList.forEach((nd) => {
+                const img = upgradeImageUrl(nd?.image?.large || "");
+                if (!nd?.id || !img || img.includes("default.jpg")) return;
+                const prev = characterCatalog.get(Number(nd.id));
+                const useAnime = (normTarget === "Dragon Ball")
+                  ? "Dragon Ball"
+                  : ((prev && normalizeAlbumSeries(prev.anime) === normTarget) ? prev.anime : (exactMedias.length || wantManhwa ? normTarget : (animeTitle || term)));
+                const reg = registerCharacter({
+                  id: nd.id,
+                  name: nd.name?.full,
+                  nativeName: nd.name?.native || "",
+                  altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
+                  anime: useAnime,
+                  genres,
+                  isAdult: Boolean(m.isAdult),
+                  favorites: nd.favourites || 0,
+                  image: img,
+                  bioEn: cleanDescription(nd.description) || `${nd.name?.full} from ${useAnime}.`,
+                  allowAlbumImport: true
+                }, false, true);
+                if (reg) importedVaultBatch.push(reg);
+              });
+            });
+            if (wantManhwa && importedVaultBatch.length >= 10) break;
+          }
+
+          // جلب إضافي لشخصيات العالم الموازي والأكوان في Dragon Ball إذا لزم
+          if (normTarget === "Dragon Ball") {
+            const parallelQ = `
+              query ($a: String, $b: String, $c: String, $d: String) {
+                p0: Page(page: 1, perPage: 8) { characters(search: $a) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
+                p1: Page(page: 1, perPage: 8) { characters(search: $b) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
+                p2: Page(page: 1, perPage: 8) { characters(search: $c) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
+                p3: Page(page: 1, perPage: 8) { characters(search: $d) { id name { full native alternative } image { large } description(asHtml: false) favourites } }
+              }
+            `;
+            try {
+              const pCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+              const pTimer = pCtrl ? setTimeout(() => pCtrl.abort(), 5000) : null;
+              const pRes = await fetch(ANILIST_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ query: parallelQ, variables: { a: "Xeno", b: "Aeos", c: "Chronoa", d: "Paikuhan" } }),
+                signal: pCtrl?.signal
+              });
+              if (pTimer) clearTimeout(pTimer);
+              if (pRes.ok) {
+                const pJson = await pRes.json();
+                ["p0", "p1", "p2", "p3"].forEach((pk) => {
+                  (pJson?.data?.[pk]?.characters || []).forEach((nd) => {
+                    const img = upgradeImageUrl(nd?.image?.large || "");
+                    const nm = String(nd?.name?.full || "");
+                    if (!nd?.id || !img || img.includes("default.jpg")) return;
+                    if (!/goku|vegeta|gohan|trunks|gotenks|gogeta|vegetto|bardock|broly|aeos|chronoa|fu|fyuu|paikuhan|cumber|hearts|oob|uub|moro|granolah/i.test(nm)) return;
+                    const reg = registerCharacter({
+                      id: nd.id,
+                      name: nm,
+                      nativeName: nd.name?.native || "",
+                      altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
+                      anime: "Dragon Ball",
+                      genres: ["Action", "Adventure", "Fantasy"],
+                      favorites: nd.favourites || 0,
+                      image: img,
+                      bioEn: cleanDescription(nd.description) || `${nm} from Dragon Ball.`,
+                      allowAlbumImport: true
+                    }, false, true);
+                    if (reg) importedVaultBatch.push(reg);
+                  });
+                });
+              }
+            } catch (_) {}
+          }
+        } finally {
+          suppressAlbumBatchRefresh = false;
         }
 
         fetchedAlbumSeriesSet.add(normTarget);
-        const added = Math.max(0, characterCatalog.size - before);
-        if (added > 0) saveCharCache();
-        return added;
+        persistFetchedAlbumsSet();
+        if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+        if (importedVaultBatch.length > 0) {
+          saveCatalogItemsToVault(importedVaultBatch);
+          saveCharCache(true);
+        }
+        return Math.max(0, characterCatalog.size - before);
       } catch (_) {
         return 0;
       } finally {
@@ -8419,6 +8508,12 @@ function classifyStrictRarity(ch) {
 
     modal.querySelectorAll(".info-box").forEach((b) => b.classList.add("monarch-hide-in-settings"));
 
+    if (typeof window._monarchRenderOwnerSettingsBtn === "function") {
+      window._monarchRenderOwnerSettingsBtn(modal);
+    } else {
+      document.getElementById("monarchOwnerSettingsBtnRow")?.remove();
+    }
+
     let notifRow = document.getElementById("monarchPhoneNotifRow");
     const targetBox = modal.querySelector(".modal-body, .modal-card, .modal-content") || modal;
     if (!notifRow && targetBox) {
@@ -8487,7 +8582,7 @@ function classifyStrictRarity(ch) {
       const cid = Number(c.charId || c.id || 0);
       const cat = cid ? characterCatalog.get(cid) : null;
       const rawImg = upgradeImageUrl(cat?.image || c.image || "");
-      if (!rawImg || rawImg.includes("default.jpg")) return;
+      if (!rawImg || rawImg.includes("default.jpg") || /^data:image\/svg/i.test(rawImg)) return;
       const key = typeof canonicalImgKey === "function" ? (canonicalImgKey(rawImg) || rawImg) : rawImg;
       if (avatarsSeen.has(key)) return;
       avatarsSeen.add(key);
@@ -8516,10 +8611,14 @@ function classifyStrictRarity(ch) {
     overlay.style.zIndex = "10045";
     document.body.appendChild(overlay);
 
+    let avRenderLimit = 30;
+    let cachedAvatars = null;
+
     const draw = () => {
       const rk = getRankByTrophies(state.trophies);
       const titles = ["", ...(state.unlockedTitles || [])];
-      const avatars = getOwnedProfileAvatars();
+      if (!cachedAvatars) cachedAvatars = getOwnedProfileAvatars();
+      const avatars = cachedAvatars;
       const curKey = state.avatar && typeof canonicalImgKey === "function" ? (canonicalImgKey(state.avatar) || state.avatar) : state.avatar;
       const matchedOwned = avatars.find((a) => {
         const ak = typeof canonicalImgKey === "function" ? (canonicalImgKey(a.image) || a.image) : a.image;
@@ -8532,6 +8631,7 @@ function classifyStrictRarity(ch) {
         updateHud();
       }
       const curTitleText = state.title ? localizeTitle(state.title) : t("profile_no_title");
+      const visibleAvs = avatars.slice(0, avRenderLimit);
 
       overlay.innerHTML = `
         <div class="mpro-box" style="max-width:410px;">
@@ -8571,18 +8671,24 @@ function classifyStrictRarity(ch) {
               ${
                 avatars.length
                   ? `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:220px;overflow-y:auto;padding:2px;">
-                      ${avatars.slice(0, 60).map((c) => `
+                      ${visibleAvs.map((c) => `
                         <button type="button" data-pick-av="${c.image}" title="${String(c.name || "").replace(/"/g, "&quot;")}" style="padding:0;border-radius:50%;overflow:hidden;width:54px;height:54px;margin:auto;cursor:pointer;background:#0f172a;border:2.5px solid ${curAv === c.image ? "#fbbf24" : "#334155"};">
-                          <img src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
+                          <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
                         </button>
                       `).join("")}
-                    </div>`
+                    </div>
+                    ${avRenderLimit < avatars.length ? `<button type="button" id="btnMoreProfAvatars" class="mpro-more-btn" style="margin-top:8px;">${t("btn_load_more")} (${visibleAvs.length}/${avatars.length})</button>` : ""}`
                   : `<p class="muted-text" style="margin:0;font-size:0.78rem;">${t("msg_no_cards")}</p>`
               }
             </div>
           </div>
         </div>
       `;
+
+      overlay.querySelector("#btnMoreProfAvatars")?.addEventListener("click", () => {
+        avRenderLimit += 45;
+        draw();
+      });
 
       overlay.querySelector("#btnCloseProfileModal").onclick = () => overlay.remove();
       overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
@@ -11867,7 +11973,7 @@ function classifyStrictRarity(ch) {
           const now = chSrvNow();
           playersSnap.forEach((child) => {
             const p = child.val();
-            if (p && p.uid && p.lastActive && (now - Number(p.lastActive) < ONLINE_WINDOW_MS)) {
+            if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && (now - Number(p.lastActive) < ONLINE_WINDOW_MS)) {
               onlineUids.add(p.uid);
             }
           });
@@ -14314,7 +14420,7 @@ function classifyStrictRarity(ch) {
           const now = chNow();
           playersSnap.forEach((child) => {
             const p = child.val();
-            if (p && p.uid && p.lastActive && now - Number(p.lastActive) < ONLINE_WINDOW_MS) onlineUids.add(p.uid);
+            if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && now - Number(p.lastActive) < ONLINE_WINDOW_MS) onlineUids.add(p.uid);
           });
         }
       } catch (_) {}
@@ -15534,13 +15640,15 @@ function classifyStrictRarity(ch) {
             }
           };
 
-          const needFetch = isRealOnline() && !fetchedAlbumSeriesSet.has(normalizeAlbumSeries(animeName) || animeName);
+          const normAlbumKey = normalizeAlbumSeries(animeName) || animeName;
+          const curSeriesCount = getAlbumCharactersForSeries(normAlbumKey).length;
+          const needFetch = isRealOnline() && (!fetchedAlbumSeriesSet.has(normAlbumKey) || curSeriesCount < 4);
           renderAlbumModal(needFetch);
           document.body.appendChild(pop);
           pop.onclick = (e) => { if (e.target === pop) pop.remove(); };
 
           if (needFetch) {
-            fetchFullAlbumSeriesFromServer(animeName).then(() => {
+            fetchFullAlbumSeriesFromServer(animeName, curSeriesCount < 4).then(() => {
               if (document.body.contains(pop)) renderAlbumModal(false);
               if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
             }).catch(() => {
@@ -18282,7 +18390,47 @@ function classifyStrictRarity(ch) {
         { names: ["Han Islat", "Loki"], anime: /pick me up/i, rarity: "SP" },
         { names: ["Yang Kai"], anime: /martial peak/i, rarity: "SP" },
         { names: ["Xiao Yan", "Yan Xiao"], anime: /battle through the heavens|doupo/i, rarity: "SP" },
-        { names: ["Zhou Yuan", "Yuan Zhou"], anime: /yuan zun/i, rarity: "SP" }
+        { names: ["Zhou Yuan", "Yuan Zhou"], anime: /yuan zun/i, rarity: "SP" },
+
+        // Expanded Famous Manhwa & Webtoons (Fair Power & Popularity Tiers)
+        { names: ["Medea Solon", "Solon Medea", "Psyche Callista", "Callista Psyche"], anime: /your throne|want to be you/i, rarity: "SP" },
+        { names: ["Eros Ornan", "Ornan Eros", "Heli", "Heliott", "Perion"], anime: /your throne|want to be you/i, rarity: "UR" },
+        { names: ["Melissa Podebrat", "Podebrat Melissa", "Nine"], anime: /beware.*villainess/i, rarity: "SP" },
+        { names: ["Yuri Elizabeth", "Ian", "Peacock", "Jack"], anime: /beware.*villainess/i, rarity: "UR" },
+        { names: ["Desir Arman", "Arman Desir", "Adjest Kingscrown", "Azest Kingscrown", "Zod Exarion"], anime: /returner'?s magic/i, rarity: "SP" },
+        { names: ["Pram Schneider", "Romantica Eru", "Raphael", "Donovan"], anime: /returner'?s magic/i, rarity: "UR" },
+        { names: ["Jinhyuk Kang", "Kang Jinhyuk", "Jin-Hyuk Kang", "Alice Von Ataraxia", "Teresa Lorencia"], anime: /max[- ]?level newbie/i, rarity: "SP" },
+        { names: ["Yoo Yeon-Hwa", "Sung Il-Hoon", "Chun Yoo-Sung"], anime: /max[- ]?level newbie/i, rarity: "UR" },
+        { names: ["Jay Jo", "Ja-Hyeon Jo", "Jo Ja-Hyeon", "Owen Knight", "Maho Kaneda"], anime: /wind breaker/i, rarity: "SP" },
+        { names: ["Minu Yoon", "Vinny Hong", "Dom Kang", "Shelly Scott", "June Lee", "Kaneshiro"], anime: /wind breaker/i, rarity: "UR" },
+        { names: ["Lloyd Frontera", "Suho Kim", "Javier Asrahan"], anime: /greatest estate developer/i, rarity: "SP" },
+        { names: ["Alicia Termina Magentano", "Ppodong", "Bibeong"], anime: /greatest estate developer/i, rarity: "UR" },
+        { names: ["Jin Seon", "Seon Jin", "Kyun Yoon"], anime: /bastard/i, rarity: "SP" },
+        { names: ["Dongsoo Seon", "Manny", "Jae-Hyuk Kim"], anime: /bastard/i, rarity: "UR" },
+        { names: ["Bota", "Kana", "Lita"], anime: /leviathan/i, rarity: "SP" },
+        { names: ["Teo", "Sion"], anime: /leviathan/i, rarity: "UR" },
+        { names: ["Han Sung-Yeon", "Sung-Yeon Han"], anime: /boundless necromancer|boundless ascension/i, rarity: "SP" },
+        { names: ["Heo Chang-Hyeon"], anime: /boundless necromancer|boundless ascension/i, rarity: "UR" },
+        { names: ["Kim Gi-Gyu", "Gi-Gyu Kim", "Lou", "El"], anime: /can'?t level up/i, rarity: "SP" },
+        { names: ["Hwang Ji-Ho", "Seol-Ah"], anime: /can'?t level up/i, rarity: "UR" },
+        { names: ["Suhyeon Kim", "Kim Suhyeon", "Choyun"], anime: /questism|quest supremacy/i, rarity: "SP" },
+        { names: ["Hajun Gu", "Gukja Yang", "Daniel", "Jeongdu Ma"], anime: /questism|quest supremacy/i, rarity: "UR" },
+        { names: ["Yeon-Woo", "Cha Yeon-Woo", "Cha Jeong-Woo"], anime: /second life ranker|lives a second time/i, rarity: "SP" },
+        { names: ["Edora", "Phante", "Brahm", "Viera Dune"], anime: /second life ranker|lives a second time/i, rarity: "UR" },
+        { names: ["Suchan Jang", "Jang Suchan", "Huijin Park"], anime: /jungle juice/i, rarity: "SP" },
+        { names: ["Dowha Cheon", "Bom Han", "Professor Ji", "Breeder"], anime: /jungle juice/i, rarity: "UR" },
+        { names: ["Eugene Lionheart", "Hamel Dynas", "Vermouth Lionheart", "Sienna Merdein", "Anise"], anime: /damn reincarnation/i, rarity: "SP" },
+        { names: ["Kristina Rogeris", "Ciel Lionheart", "Cyan Lionheart", "Moron"], anime: /damn reincarnation/i, rarity: "UR" },
+        { names: ["Shirone", "Amy Karmis"], anime: /infinite mage/i, rarity: "SP" },
+        { names: ["Rian Ogent", "Miro"], anime: /infinite mage/i, rarity: "UR" },
+        { names: ["Ryu Han-Bin", "Han-Bin Ryu", "Barolt", "Garhan", "Zenovia"], anime: /latna saga|sword king/i, rarity: "SP" },
+        { names: ["Atisse", "Ephyr", "Kivier", "Leonhart"], anime: /latna saga|sword king/i, rarity: "UR" },
+        { names: ["Joo-Heon Seo", "Seo Joo-Heon"], anime: /tomb raider king/i, rarity: "SP" },
+        { names: ["Irene Holton", "Seol-Ah Lee"], anime: /tomb raider king/i, rarity: "UR" },
+        { names: ["Kim Yu-Won", "Yu-Won Kim", "Zeus", "Chronos"], anime: /leveling with the gods/i, rarity: "SP" },
+        { names: ["Son Oh-Gong", "Hades", "Hercules", "Hephaestus"], anime: /leveling with the gods/i, rarity: "UR" },
+        { names: ["Chun-Woo Han", "Han Chun-Woo", "Shioon Yi", "Yi Shi-Woon"], anime: /the breaker/i, rarity: "SP" },
+        { names: ["Sosul", "Sera Kang", "Kwon Jae-Kyu", "Elder Jeon"], anime: /the breaker/i, rarity: "UR" }
       ];
 
       const V11_MAP = new Map();
@@ -18351,11 +18499,11 @@ function classifyStrictRarity(ch) {
           const fav = Number(enriched.favorites || 0);
           const bio = String(enriched.bioEn || "");
           const strongRole = MAJOR_ROLE_STORY_RE.test(bio) || COMBAT_ROLE_STORY_RE.test(bio);
-          if (fav >= 300 || (fav >= 180 && strongRole)) {
+          if (fav >= 250 || (fav >= 140 && strongRole)) {
             if (RANK_POWER[base] < RANK_POWER.UR) base = "UR";
-          } else if (fav >= 75 || (fav >= 35 && strongRole)) {
+          } else if (fav >= 55 || (fav >= 25 && strongRole)) {
             if (RANK_POWER[base] < RANK_POWER.SSR) base = "SSR";
-          } else if (fav >= 15 || strongRole) {
+          } else if (fav >= 10 || strongRole) {
             if (RANK_POWER[base] < RANK_POWER.SR) base = "SR";
           }
         }
@@ -18375,16 +18523,21 @@ function classifyStrictRarity(ch) {
         globalThis.__monarchIsAllowedAnimeChar = isAllowedAnimeCharacter;
       }
 
-      // جلب تدريجي خفيف لأشهر أعمال المانهوا العالمية عند فتح الألبومات
+      // جلب تدريجي خفيف لأشهر أعمال المانهوا العالمية عند فتح الألبومات (يشمل الأعمال القليلة سابقاً)
       const FAMOUS_MANHWA_SEED_QUEUE = [
-        "Solo Leveling", "Tower of God", "Omniscient Reader", "The Beginning After the End",
-        "Eleceed", "Lookism", "Noblesse", "The God of High School",
-        "Legend of the Northern Blade", "Nano Machine", "Return of the Blossoming Blade",
-        "SSS-Class Revival Hunter", "Trash of the Count's Family", "Overgeared",
-        "Pick Me Up", "Tales of Demons and Gods", "Demonic Emperor",
+        "Your Throne", "Beware the Villainess!", "A Returner's Magic Should Be Special",
+        "I'm the Max-Level Newbie", "The Greatest Estate Developer", "Wind Breaker",
+        "Solo Leveling", "Tower of God", "Omniscient Reader's Viewpoint",
+        "The Beginning After the End", "Eleceed", "Lookism", "Noblesse",
+        "The God of High School", "Legend of the Northern Blade", "Nano Machine",
+        "Return of the Blossoming Blade", "SSS-Class Revival Hunter", "Trash of the Count's Family",
+        "Overgeared", "Pick Me Up", "Tales of Demons and Gods", "Demonic Emperor",
         "Swordmaster's Youngest Son", "Revenge of the Iron-Blooded Sword Hound",
         "Doom Breaker", "The World After the Fall", "Reaper of the Drifting Moon",
-        "Teenage Mercenary", "The Boxer", "Unordinary", "Murim Login"
+        "Teenage Mercenary", "The Boxer", "Unordinary", "Murim Login",
+        "Second Life Ranker", "Jungle Juice", "Damn Reincarnation", "Infinite Mage",
+        "Latna Saga", "The Breaker", "Bastard", "Leviathan", "Boundless Necromancer",
+        "Player Who Can't Level Up", "Questism", "Tomb Raider King", "Leveling With the Gods"
       ];
       let manhwaSeedingBusy = false;
       window._monarchEnsureFamousManhwaSeeded = async () => {
@@ -18392,21 +18545,28 @@ function classifyStrictRarity(ch) {
         manhwaSeedingBusy = true;
         try {
           let fetchedCount = 0;
-          for (let i = 0; i < FAMOUS_MANHWA_SEED_QUEUE.length && fetchedCount < 2; i++) {
+          let dirtyFetchedSet = false;
+          for (let i = 0; i < FAMOUS_MANHWA_SEED_QUEUE.length && fetchedCount < 4; i++) {
             const title = FAMOUS_MANHWA_SEED_QUEUE[i];
             const normT = normalizeAlbumSeries(title) || title;
-            if (fetchedAlbumSeriesSet.has(normT)) continue;
             const existingChars = getAlbumCharactersForSeries(normT);
+            if (fetchedAlbumSeriesSet.has(normT) && existingChars.length >= 4) continue;
             if (existingChars.length >= 6) {
-              fetchedAlbumSeriesSet.add(normT);
+              if (!fetchedAlbumSeriesSet.has(normT)) {
+                fetchedAlbumSeriesSet.add(normT);
+                dirtyFetchedSet = true;
+              }
               continue;
             }
-            const added = await fetchFullAlbumSeriesFromServer(title, false);
+            const added = await fetchFullAlbumSeriesFromServer(title, true);
             fetchedCount++;
             if (added > 0 && typeof window._monarchRefreshAlbumsUi === "function") {
               window._monarchRefreshAlbumsUi();
             }
-            await new Promise((r) => setTimeout(r, 140));
+            await new Promise((r) => setTimeout(r, 90));
+          }
+          if (dirtyFetchedSet && typeof persistFetchedAlbumsSet === "function") {
+            persistFetchedAlbumsSet();
           }
         } finally {
           manhwaSeedingBusy = false;
@@ -18573,9 +18733,12 @@ function classifyStrictRarity(ch) {
       const idNum = Number(cid || 0);
       const clean = upgradeImageUrl(url || "");
       if (!idNum || !clean) return false;
+      const key = canonicalImgKey(clean);
+      if (typeof window._monarchIsOwnerDeletedImg === "function" && window._monarchIsOwnerDeletedImg(idNum, clean, key)) {
+        return true;
+      }
       const list = rejectedArtMap[idNum];
       if (!Array.isArray(list) || !list.length) return false;
-      const key = canonicalImgKey(clean);
       return list.includes(clean) || (Boolean(key) && list.includes(key));
     }
 
@@ -20318,6 +20481,7 @@ function classifyStrictRarity(ch) {
         ...(Array.isArray(charObj?.epicGallery) ? charObj.epicGallery : [])
       ]);
 
+      let publishedGlobalDelete = false;
       if (!rawTarget || /^data:image\/svg/i.test(rawTarget)) {
         const hasRealAlt = existingPool.some((u) => !isRejectedCharImg(cid, u));
         if (!hasRealAlt) {
@@ -20326,6 +20490,9 @@ function classifyStrictRarity(ch) {
         }
       } else {
         addRejectedCharImg(cid, rawTarget);
+        if (typeof window._monarchOwnerPublishDeletedImage === "function") {
+          publishedGlobalDelete = Boolean(await window._monarchOwnerPublishDeletedImage(cid, rawTarget, canonicalImgKey(rawTarget)));
+        }
       }
 
       const targetKey = canonicalImgKey(rawTarget);
@@ -20425,7 +20592,14 @@ function classifyStrictRarity(ch) {
         const cBtn = btnEl || document.getElementById("btnCycleEpicArt");
         syncEpicBtnLabel(cat || charObj, cBtn);
         renderEpicStrip(cat || charObj, modal, cBtn);
-        showToast(remainingGallery.length >= 2 || !navigator.onLine ? t("art_deleted_switched") : t("art_deleted_searching"));
+        showToast(publishedGlobalDelete
+          ? pickLang({
+              ar: "🗑️👑 تم حذف الصورة نهائياً من السيرفر ولن تظهر لأي لاعب",
+              en: "🗑️👑 Image permanently deleted from server for all players",
+              fr: "🗑️👑 Image supprimée définitivement du serveur",
+              ja: "🗑️👑 画像をサーバーから完全に削除しました"
+            })
+          : (remainingGallery.length >= 2 || !navigator.onLine ? t("art_deleted_switched") : t("art_deleted_searching")));
 
         if (navigator.onLine && remainingGallery.length < 2 && typeof window._monarchFindBetterEpicArt === "function") {
           window._monarchFindBetterEpicArt(cat || charObj, modal, cBtn).catch(() => {});
@@ -20449,10 +20623,17 @@ function classifyStrictRarity(ch) {
         const cBtn = btnEl || document.getElementById("btnCycleEpicArt");
         syncEpicBtnLabel(cat || charObj, cBtn);
         renderEpicStrip(cat || charObj, modal, cBtn);
-        showToast(t("art_deleted_gallery"));
+        showToast(publishedGlobalDelete
+          ? pickLang({
+              ar: "🗑️👑 تم حذف الصورة نهائياً من السيرفر ولن تظهر لأي لاعب",
+              en: "🗑️👑 Image permanently deleted from server for all players",
+              fr: "🗑️👑 Image supprimée définitivement du serveur",
+              ja: "🗑️👑 画像をサーバーから完全に削除しました"
+            })
+          : t("art_deleted_gallery"));
       }
 
-      return { deleted: true, remaining: remainingGallery.length, nextUrl, rejected: rawTarget };
+      return { deleted: true, globalDeleted: publishedGlobalDelete, remaining: remainingGallery.length, nextUrl, rejected: rawTarget };
     }
 
     // تنظيف بيانات v2..v8 القديمة عند الإقلاع مع الحفاظ التام على اختيارات اللاعب اليدوية
@@ -21023,13 +21204,13 @@ function classifyStrictRarity(ch) {
           if (snap && typeof snap.forEach === "function") {
             snap.forEach((child) => {
               const v = typeof child.val === "function" ? child.val() : child;
-              if (v && (v.uid || child.key)) {
+              if (v && !v._isSystemNode && !String(child.key || "").startsWith("__") && (v.uid || child.key)) {
                 pushCandidate({ ...v, uid: v.uid || child.key });
               }
             });
           } else if (snap && typeof snap.val === "function" && snap.val()) {
             Object.entries(snap.val()).forEach(([k, v]) => {
-              if (v) pushCandidate({ ...v, uid: v.uid || k });
+              if (v && !v._isSystemNode && !String(k || "").startsWith("__")) pushCandidate({ ...v, uid: v.uid || k });
             });
           }
         } catch (_) {}
@@ -21566,6 +21747,813 @@ function classifyStrictRarity(ch) {
     }
     if (typeof window !== "undefined") {
       window.addEventListener("online", bindInboxListener);
+    }
+  })();
+
+  /* =========================================================
+     نظام السلطة الحصرية للمالك (MOURAD) ومزامنة التعديلات عالمياً على السيرفر
+  ========================================================= */
+  (function initOwnerModerationSystem() {
+    const OWNER_MOD_KEY = "monarch_owner_mod_v1";
+    const OWNER_MOD_RTDB_PATH = "players/__owner_moderation_v1";
+    const OWNER_ALLOWED_EMAILS = new Set([
+      "mourdessalouany@gmail.com",
+      "essalouanymourad@gmail.com"
+    ]);
+    const VALID_RARITIES = ["SP", "UR", "SSR", "SR", "R", "C", "N"];
+
+    const getRtDb = () => {
+      try {
+        if (typeof db !== "undefined" && db && typeof db.ref === "function") return db;
+        if (window.firebase && typeof window.firebase.database === "function") return window.firebase.database();
+      } catch (_) {}
+      return null;
+    };
+
+    const getAuthEmail = () => {
+      try {
+        if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+          return String(firebase.auth()?.currentUser?.email || "").trim().toLowerCase();
+        }
+        if (window.firebase && typeof window.firebase.auth === "function") {
+          return String(window.firebase.auth()?.currentUser?.email || "").trim().toLowerCase();
+        }
+      } catch (_) {}
+      return "";
+    };
+
+    function isOwnerAccount() {
+      const email = getAuthEmail();
+      const playerName = String(state?.name || "").trim().toLowerCase();
+      return OWNER_ALLOWED_EMAILS.has(email) && playerName === "mourad";
+    }
+
+    function emptyModerationState() {
+      return {
+        _isSystemNode: true,
+        rarityOverrides: {},
+        demotedFromRares: {},
+        bannedChars: {},
+        deletedImages: {},
+        updatedAt: 0
+      };
+    }
+
+    function sanitizeModerationPayload(raw) {
+      const out = emptyModerationState();
+      if (!raw || typeof raw !== "object") return out;
+      if (raw.rarityOverrides && typeof raw.rarityOverrides === "object") {
+        Object.keys(raw.rarityOverrides).forEach((k) => {
+          const cid = String(Number(k) || 0);
+          const r = String(raw.rarityOverrides[k] || "").toUpperCase();
+          if (cid !== "0" && VALID_RARITIES.includes(r)) out.rarityOverrides[cid] = r;
+        });
+      }
+      if (raw.demotedFromRares && typeof raw.demotedFromRares === "object") {
+        Object.keys(raw.demotedFromRares).forEach((k) => {
+          const cid = String(Number(k) || 0);
+          if (cid !== "0" && raw.demotedFromRares[k]) out.demotedFromRares[cid] = 1;
+        });
+      }
+      if (raw.bannedChars && typeof raw.bannedChars === "object") {
+        Object.keys(raw.bannedChars).forEach((k) => {
+          const cid = String(Number(k) || 0);
+          if (cid !== "0" && raw.bannedChars[k]) out.bannedChars[cid] = 1;
+        });
+      }
+      if (raw.deletedImages && typeof raw.deletedImages === "object") {
+        Object.keys(raw.deletedImages).forEach((k) => {
+          const cid = String(Number(k) || 0);
+          const list = Array.isArray(raw.deletedImages[k])
+            ? raw.deletedImages[k]
+            : (raw.deletedImages[k] && typeof raw.deletedImages[k] === "object" ? Object.values(raw.deletedImages[k]) : []);
+          const clean = Array.from(new Set(list.map((u) => String(u || "").trim()).filter(Boolean))).slice(-160);
+          if (cid !== "0" && clean.length) out.deletedImages[cid] = clean;
+        });
+      }
+      out.updatedAt = Number(raw.updatedAt || 0);
+      return out;
+    }
+
+    let modState = emptyModerationState();
+    try {
+      const cached = JSON.parse(localStorage.getItem(OWNER_MOD_KEY) || "null");
+      if (cached) modState = sanitizeModerationPayload(cached);
+    } catch (_) {}
+
+    function persistLocalMod() {
+      try {
+        localStorage.setItem(OWNER_MOD_KEY, JSON.stringify(modState));
+      } catch (_) {}
+    }
+
+    async function syncModerationToRtDb(subPath = "", value = null) {
+      if (!isOwnerAccount()) return false;
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      const database = getRtDb();
+      if (!database || (typeof navigator !== "undefined" && !navigator.onLine)) return false;
+      try {
+        if (!subPath) {
+          await database.ref(OWNER_MOD_RTDB_PATH).set({ ...modState, _isSystemNode: true });
+        } else {
+          await database.ref(`${OWNER_MOD_RTDB_PATH}/${subPath}`).set(value);
+          await database.ref(`${OWNER_MOD_RTDB_PATH}/updatedAt`).set(modState.updatedAt);
+          await database.ref(`${OWNER_MOD_RTDB_PATH}/_isSystemNode`).set(true);
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    window._monarchIsOwnerAccount = isOwnerAccount;
+    window._monarchIsOwnerDeletedImg = (cid, cleanUrl, imgKey) => {
+      const idStr = String(Number(cid) || 0);
+      if (idStr === "0") return false;
+      const list = modState.deletedImages[idStr];
+      if (!Array.isArray(list) || !list.length) return false;
+      return (Boolean(cleanUrl) && list.includes(cleanUrl)) || (Boolean(imgKey) && list.includes(imgKey));
+    };
+
+    // تغليف دوال الحظر والتصنيف بحيث تسري تعديلات المالك فوراً وفوق جميع القواعد
+    const prevBlockedBeforeOwner = isBlockedFranchiseChar;
+    isBlockedFranchiseChar = function (ch) {
+      if (ch) {
+        const cid = Number(ch.charId || ch.id || 0);
+        if (cid && modState.bannedChars[String(cid)]) return true;
+      }
+      return prevBlockedBeforeOwner.apply(this, arguments);
+    };
+
+    const prevAllowBeforeOwner = isAllowedAnimeCharacter;
+    isAllowedAnimeCharacter = function (ch) {
+      if (!ch) return false;
+      const cid = Number(ch.charId || ch.id || 0);
+      if (cid && modState.bannedChars[String(cid)]) return false;
+      return prevAllowBeforeOwner.apply(this, arguments);
+    };
+
+    const prevClassifyBeforeOwner = classifyStrictRarity;
+    classifyStrictRarity = function (ch) {
+      if (!ch) return "N";
+      const cid = Number(ch.charId || ch.id || 0);
+      const idStr = String(cid || "");
+      if (cid && modState.bannedChars[idStr]) return "N";
+      if (cid && modState.rarityOverrides[idStr] && VALID_RARITIES.includes(modState.rarityOverrides[idStr])) {
+        return modState.rarityOverrides[idStr];
+      }
+      const base = prevClassifyBeforeOwner.call(this, ch);
+      if (cid && modState.demotedFromRares[idStr] && (RANK_POWER[base] || 0) >= (RANK_POWER.SSR || 5)) {
+        return "SR";
+      }
+      return base;
+    };
+
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchIsBlockedFranchise = isBlockedFranchiseChar;
+      globalThis.__monarchIsAllowedAnimeChar = isAllowedAnimeCharacter;
+      globalThis.__monarchClassifyRarity = classifyStrictRarity;
+    }
+
+    function canonicalImgKeyOwner(url) {
+      const clean = upgradeImageUrl(url || "");
+      if (!clean) return "";
+      if (/static\.wikia\.nocookie\.net/i.test(clean)) {
+        return clean.replace(/\/revision\/latest.*$/i, "").split("?")[0].toLowerCase();
+      }
+      return clean.split("?")[0].split("#")[0].toLowerCase();
+    }
+
+    function scrubDeletedImgLocally(cidNum, deletedSet) {
+      const cat = characterCatalog.get(cidNum);
+      let touched = false;
+      const isBad = (u) => {
+        const clean = upgradeImageUrl(u || "");
+        const key = canonicalImgKeyOwner(clean);
+        return (clean && deletedSet.has(clean)) || (key && deletedSet.has(key));
+      };
+
+      if (cat) {
+        if (Array.isArray(cat.epicGallery)) {
+          const nextGal = cat.epicGallery.filter((u) => u && !isBad(u));
+          if (nextGal.length !== cat.epicGallery.length) {
+            cat.epicGallery = nextGal;
+            touched = true;
+          }
+        }
+        if (cat.origImage && isBad(cat.origImage)) {
+          cat.origImage = "";
+          touched = true;
+        }
+        if (cat.image && isBad(cat.image)) {
+          const repl = (cat.epicGallery || []).find((u) => !isBad(u))
+            || (cat.origImage && !isBad(cat.origImage) ? cat.origImage : "")
+            || makeFallbackSvg(cat.name || "Hero", cat.rarity || "SSR");
+          cat.image = repl;
+          touched = true;
+        }
+        if (touched && typeof markCatalogCharDirty === "function") markCatalogCharDirty(cidNum);
+      }
+
+      if (Array.isArray(state?.inventory)) {
+        state.inventory.forEach((it) => {
+          if (!it || Number(it.charId || it.id) !== cidNum) return;
+          if (Array.isArray(it.epicGallery)) {
+            it.epicGallery = it.epicGallery.filter((u) => u && !isBad(u));
+          }
+          if (it.origImage && isBad(it.origImage)) it.origImage = "";
+          if (it.image && isBad(it.image)) {
+            it.image = cat?.image || makeFallbackSvg(it.name || "Hero", it.rarity || "SSR");
+            touched = true;
+          }
+        });
+      }
+
+      if (state?.avatar && isBad(state.avatar)) {
+        const altOwned = (state.inventory || []).find((x) => x && Number(x.charId || x.id) !== cidNum && x.image && !/^data:image\/svg/i.test(x.image) && !isBad(x.image));
+        state.avatar = altOwned?.image || (cat?.image && !/^data:image\/svg/i.test(cat.image) ? cat.image : "");
+        touched = true;
+      }
+
+      try {
+        const epicRaw = JSON.parse(localStorage.getItem("monarch_epic_art_v9") || "{}");
+        const rec = epicRaw[cidNum];
+        if (rec && Array.isArray(rec.gallery)) {
+          const filtered = rec.gallery.filter((u) => u && !isBad(u));
+          if (filtered.length !== rec.gallery.length || (rec.origImage && isBad(rec.origImage))) {
+            rec.gallery = filtered;
+            if (rec.origImage && isBad(rec.origImage)) rec.origImage = "";
+            rec.idx = 0;
+            localStorage.setItem("monarch_epic_art_v9", JSON.stringify(epicRaw));
+          }
+        }
+      } catch (_) {}
+
+      return touched;
+    }
+
+    function applyOwnerModerationToGame(onlyCid = null) {
+      let catalogDirty = false;
+      let invDirty = false;
+      const database = getRtDb();
+      const svTs = window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now();
+
+      // 1. إزالة الشخصيات المحذوفة نهائياً من اللعبة من الكتالوج ومن localStorage
+      const bannedIds = Object.keys(modState.bannedChars).map(Number).filter((n) => n > 0);
+      if (bannedIds.length) {
+        bannedIds.forEach((cid) => {
+          if (characterCatalog.has(cid)) {
+            characterCatalog.delete(cid);
+            catalogDirty = true;
+          }
+        });
+        if (Array.isArray(state?.inventory)) {
+          const beforeLen = state.inventory.length;
+          state.inventory = state.inventory.filter((it) => it && !modState.bannedChars[String(Number(it.charId || it.id))]);
+          if (state.inventory.length !== beforeLen) invDirty = true;
+        }
+        try {
+          const extras = JSON.parse(localStorage.getItem("monarch_extra_legends_v1") || "[]");
+          if (Array.isArray(extras)) {
+            const cleanEx = extras.filter((ex) => ex && !modState.bannedChars[String(Number(ex.id))]);
+            if (cleanEx.length !== extras.length) localStorage.setItem("monarch_extra_legends_v1", JSON.stringify(cleanEx));
+          }
+        } catch (_) {}
+      }
+
+      // 2. تحديث الرتب المخصصة / المحذوفة من النوادر في الكتالوج والمخزون
+      const syncCatalogEntry = (cat, cid) => {
+        if (!cat) return;
+        const nextR = classifyStrictRarity(cat);
+        if (cat.rarity !== nextR) {
+          cat.rarity = nextR;
+          if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
+          catalogDirty = true;
+        }
+      };
+
+      if (onlyCid) {
+        const cNum = Number(onlyCid);
+        if (cNum && characterCatalog.has(cNum)) syncCatalogEntry(characterCatalog.get(cNum), cNum);
+      } else {
+        characterCatalog.forEach((cat, cid) => syncCatalogEntry(cat, cid));
+      }
+
+      if (Array.isArray(state?.inventory)) {
+        for (let i = 0; i < state.inventory.length; i++) {
+          const it = state.inventory[i];
+          if (!it) continue;
+          const cid = Number(it.charId || it.id || 0);
+          if (onlyCid && cid !== Number(onlyCid)) continue;
+          const cat = cid ? characterCatalog.get(cid) : null;
+          const realR = classifyStrictRarity(cat || it);
+          const wasLimited = Boolean(LIMITED_CAPS[it.rarity]);
+          if (it.rarity !== realR) {
+            it.rarity = realR;
+            invDirty = true;
+            if (LIMITED_CAPS[realR]) {
+              const cap = LIMITED_CAPS[realR];
+              const owners = getCleanOwnersForChar(cid, cap);
+              let slot = null;
+              owners.forEach((ow, s) => { if (ow.uid === state.uid && !slot) slot = Number(s); });
+              if (!slot) {
+                for (let s = 1; s <= cap; s++) if (!owners.has(String(s))) { slot = s; break; }
+              }
+              if (slot) {
+                it.maxCopies = cap;
+                it.serial = realR === "SP" ? 1 : slot;
+                it.serials = [it.serial];
+                it.copies = 1;
+                it.count = 1;
+                if (database && navigator.onLine && cid) {
+                  const claimSlot = realR === "SP" ? 1 : slot;
+                  database.ref(`limitedCards/${cid}/owners/${claimSlot}`).transaction((cur) => {
+                    if (cur && isValidOwner(cur) && cur.uid !== state.uid) return;
+                    return { uid: state.uid, name: state.name, claimedAt: svTs, lastActiveAt: svTs };
+                  }).catch(() => {});
+                }
+              } else {
+                it.maxCopies = cap;
+                it.serial = cap;
+                it.serials = [cap];
+              }
+            } else {
+              if (wasLimited && database && navigator.onLine && cid) {
+                database.ref(`limitedCards/${cid}/owners`).once("value").then((snap) => {
+                  if (!snap.exists()) return;
+                  snap.forEach((child) => {
+                    const v = child.val();
+                    if (v && v.uid === state.uid) child.ref.remove().catch(() => {});
+                  });
+                }).catch(() => {});
+              }
+              it.maxCopies = null;
+              it.serial = null;
+              it.serials = null;
+              it.copies = Math.max(1, Number(it.copies || it.count || 1));
+              it.count = it.copies;
+            }
+          } else if (!LIMITED_CAPS[realR] && (it.serial != null || it.maxCopies != null)) {
+            it.maxCopies = null;
+            it.serial = null;
+            it.serials = null;
+            invDirty = true;
+          }
+        }
+      }
+
+      // 3. مسح الصور المحذوفة عالمياً لدى كل اللاعبين
+      Object.keys(modState.deletedImages).forEach((k) => {
+        const cidNum = Number(k);
+        if (onlyCid && cidNum !== Number(onlyCid)) return;
+        const arr = modState.deletedImages[k];
+        if (!cidNum || !Array.isArray(arr) || !arr.length) return;
+        if (scrubDeletedImgLocally(cidNum, new Set(arr))) {
+          catalogDirty = true;
+          invDirty = true;
+        }
+      });
+
+      if (catalogDirty) {
+        cachedRarityPools = null;
+        if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+        saveCharCache(true);
+      }
+      if (invDirty) flushSaveNow();
+
+      if (typeof updateHud === "function") updateHud();
+      if (typeof document !== "undefined") {
+        if (document.getElementById("viewCards")?.classList.contains("active") && typeof renderInventory === "function") {
+          renderInventory(false);
+        }
+        if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") {
+          renderCodex();
+        }
+        if (document.getElementById("viewShop")?.classList.contains("active") && typeof renderShop === "function") {
+          renderShop();
+        }
+        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+        if (document.getElementById("settingsModal") && !document.getElementById("settingsModal").classList.contains("hidden")) {
+          renderOwnerSettingsButton(document.getElementById("settingsModal"));
+        }
+      }
+    }
+
+    // إجراءات المالك الحصرية (مقيدة بالكامل بـ isOwnerAccount)
+    async function ownerSetCharRarity(charOrId, targetRarity) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      const r = String(targetRarity || "").toUpperCase();
+      if (!cid || !VALID_RARITIES.includes(r)) return { ok: false, reason: "invalid" };
+      const idStr = String(cid);
+      modState.rarityOverrides[idStr] = r;
+      if ((RANK_POWER[r] || 0) >= (RANK_POWER.SSR || 5)) {
+        delete modState.demotedFromRares[idStr];
+      }
+      applyOwnerModerationToGame(cid);
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, cid, rarity: r };
+    }
+
+    async function ownerDemoteFromRares(charOrId) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      if (!cid) return { ok: false, reason: "invalid" };
+      const idStr = String(cid);
+      modState.demotedFromRares[idStr] = 1;
+      delete modState.rarityOverrides[idStr];
+      applyOwnerModerationToGame(cid);
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        database.ref(`limitedCards/${cid}/owners`).remove().catch(() => {});
+      }
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, cid };
+    }
+
+    async function ownerRestoreToRares(charOrId) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      if (!cid) return { ok: false, reason: "invalid" };
+      const idStr = String(cid);
+      delete modState.demotedFromRares[idStr];
+      delete modState.rarityOverrides[idStr];
+      applyOwnerModerationToGame(cid);
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, cid };
+    }
+
+    async function ownerBanCharFromGame(charOrId) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      if (!cid) return { ok: false, reason: "invalid" };
+      const idStr = String(cid);
+      modState.bannedChars[idStr] = 1;
+      delete modState.rarityOverrides[idStr];
+      delete modState.demotedFromRares[idStr];
+      applyOwnerModerationToGame(cid);
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        database.ref(`limitedCards/${cid}/owners`).remove().catch(() => {});
+      }
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, cid };
+    }
+
+    async function ownerUnbanCharFromGame(charOrId) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      if (!cid) return { ok: false, reason: "invalid" };
+      delete modState.bannedChars[String(cid)];
+      applyOwnerModerationToGame();
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, cid };
+    }
+
+    async function ownerPublishDeletedImage(cid, rawUrl, canonicalKey) {
+      if (!isOwnerAccount()) return false;
+      const idNum = Number(cid || 0);
+      const clean = upgradeImageUrl(rawUrl || "");
+      if (!idNum || !clean || /^data:image\/svg/i.test(clean)) return false;
+      const idStr = String(idNum);
+      const arr = Array.isArray(modState.deletedImages[idStr]) ? modState.deletedImages[idStr].slice() : [];
+      if (canonicalKey && !arr.includes(canonicalKey)) arr.push(canonicalKey);
+      if (!arr.includes(clean)) arr.push(clean);
+      modState.deletedImages[idStr] = arr.slice(-160);
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      await syncModerationToRtDb(`deletedImages/${idStr}`, modState.deletedImages[idStr]);
+      return true;
+    }
+
+    window._monarchOwnerPublishDeletedImage = ownerPublishDeletedImage;
+
+    function renderOwnerDossierControls(charObj, modal) {
+      const slotEl = modal?.querySelector("#ownerModDossierSlot") || document.getElementById("ownerModDossierSlot");
+      if (!slotEl) return;
+      if (!isOwnerAccount() || !charObj) {
+        slotEl.innerHTML = "";
+        return;
+      }
+      const cid = Number(charObj.charId || charObj.id || 0);
+      if (!cid) {
+        slotEl.innerHTML = "";
+        return;
+      }
+      const idStr = String(cid);
+      const curRarity = classifyStrictRarity(charObj);
+      const isDemoted = Boolean(modState.demotedFromRares[idStr]);
+
+      slotEl.innerHTML = `
+        <div class="mpro-card" style="margin:10px 0;padding:10px;border:1px solid rgba(251,191,36,0.45);background:linear-gradient(135deg,rgba(120,53,15,0.28),rgba(15,23,42,0.92));">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <span style="font-weight:900;font-size:0.8rem;color:#fbbf24;">👑 تحكم المالك الحصري (MOURAD)</span>
+            <button type="button" id="btnOwnerOpenFullPanelFromDossier" class="mpro-btn" style="padding:3px 9px;font-size:0.7rem;">⚙️ اللوحة</button>
+          </div>
+          <div style="font-size:0.72rem;color:#cbd5e1;margin-bottom:6px;">تغيير التصنيف عالمياً لكل اللاعبين:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;">
+            ${VALID_RARITIES.map((r) => `
+              <button type="button" data-owner-set-r="${r}" aria-label="تعيين تصنيف ${r}" class="mpro-btn" style="padding:4px 9px;font-size:0.72rem;${curRarity === r ? "background:#f59e0b;color:#0f172a;border-color:#fde68a;font-weight:900;" : "background:rgba(30,41,59,0.85);color:#e2e8f0;"}">${r}</button>
+            `).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            ${
+              isDemoted
+                ? `<button type="button" id="btnOwnerRestoreRares" class="mpro-btn" style="padding:6px 8px;font-size:0.73rem;">↩️ إعادة للنوادر</button>`
+                : `<button type="button" id="btnOwnerDemoteRares" class="danger-btn-sm" style="padding:6px 8px;font-size:0.73rem;border-color:rgba(251,146,60,0.6);color:#fdba74;">🚫 حذف من النوادر نهائياً</button>`
+            }
+            <button type="button" id="btnOwnerBanFromGame" class="danger-btn-sm" style="padding:6px 8px;font-size:0.73rem;">🗑️ حذف من اللعبة نهائياً</button>
+          </div>
+        </div>
+      `;
+
+      slotEl.querySelector("#btnOwnerOpenFullPanelFromDossier")?.addEventListener("click", openOwnerControlModal);
+
+      slotEl.querySelectorAll("[data-owner-set-r]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetR = btn.dataset.ownerSetR;
+          const res = await ownerSetCharRarity(charObj, targetR);
+          if (res.ok) {
+            showToast(`👑 تم تغيير تصنيف ${charObj.name} إلى ${targetR} على السيرفر`);
+            if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+          }
+        });
+      });
+
+      slotEl.querySelector("#btnOwnerDemoteRares")?.addEventListener("click", async () => {
+        const res = await ownerDemoteFromRares(charObj);
+        if (res.ok) {
+          showToast(`👑🚫 تم إزالة ${charObj.name} من النوادر نهائياً`);
+          if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+        }
+      });
+
+      slotEl.querySelector("#btnOwnerRestoreRares")?.addEventListener("click", async () => {
+        const res = await ownerRestoreToRares(charObj);
+        if (res.ok) {
+          showToast(`👑↩️ تم استعادة تصنيف ${charObj.name}`);
+          if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+        }
+      });
+
+      const banBtn = slotEl.querySelector("#btnOwnerBanFromGame");
+      banBtn?.addEventListener("click", async () => {
+        if (banBtn.dataset.confirming !== "1") {
+          banBtn.dataset.confirming = "1";
+          banBtn.textContent = "⚠️ اضغط للتأكيد (حذف نهائي)";
+          setTimeout(() => {
+            if (banBtn.isConnected && banBtn.dataset.confirming === "1") {
+              banBtn.dataset.confirming = "";
+              banBtn.textContent = "🗑️ حذف من اللعبة نهائياً";
+            }
+          }, 3500);
+          return;
+        }
+        const res = await ownerBanCharFromGame(charObj);
+        if (res.ok) {
+          document.getElementById("cardModal")?.classList.add("hidden");
+          showToast(`👑🗑️ تم حذف ${charObj.name} نهائياً من اللعبة للجميع`);
+        }
+      });
+    }
+
+    function openOwnerControlModal() {
+      if (!isOwnerAccount()) {
+        showToast("⛔ هذه اللوحة حصرية لحساب المالك فقط");
+        return;
+      }
+      document.getElementById("ownerControlOverlay")?.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "ownerControlOverlay";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "99999";
+      overlay.innerHTML = `
+        <div class="mpro-dialog" style="max-width:480px;max-height:88vh;display:flex;flex-direction:column;">
+          <div class="mpro-head">
+            <span style="color:#fbbf24;">👑 لوحة إدارة اللعبة الحصرية (MOURAD)</span>
+            <button type="button" class="mpro-close" id="btnCloseOwnerModal" aria-label="إغلاق">✕</button>
+          </div>
+          <div class="mpro-body" id="ownerControlBody" style="overflow-y:auto;padding:12px;"></div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseOwnerModal")?.addEventListener("click", () => overlay.remove());
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+
+      let qText = "";
+      function renderPanel() {
+        const body = overlay.querySelector("#ownerControlBody");
+        if (!body) return;
+        const ovIds = Object.keys(modState.rarityOverrides);
+        const demIds = Object.keys(modState.demotedFromRares);
+        const banIds = Object.keys(modState.bannedChars);
+        const delImgCount = Object.values(modState.deletedImages).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
+
+        const q = qText.trim().toLowerCase();
+        const matches = q.length >= 2
+          ? Array.from(characterCatalog.values())
+              .filter((c) => c && (String(c.name || "").toLowerCase().includes(q) || String(c.anime || "").toLowerCase().includes(q)))
+              .slice(0, 12)
+          : [];
+
+        body.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;">
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fbbf24;">${ovIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">تعديلات الرتب</div></div>
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fb923c;">${demIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">إزالة من النوادر</div></div>
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#f87171;">${banIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">محذوفة كلياً</div></div>
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#38bdf8;">${delImgCount}</div><div style="font-size:0.65rem;color:#94a3b8;">صور محذوفة</div></div>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <input type="text" id="ownerSearchCharInp" value="${String(qText).replace(/"/g, "&quot;")}" placeholder="ابحث عن شخصية أو أنمي/مانهوا لتعديلها..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:0.82rem;" />
+            <button type="button" id="btnOwnerSearchGo" class="mpro-btn">🔍</button>
+          </div>
+
+          ${
+            matches.length
+              ? matches.map((c) => `
+                  <div class="mpro-card" style="margin-bottom:7px;padding:8px 10px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                      <div>
+                        <div style="font-weight:800;font-size:0.84rem;color:#fff;">${c.name}</div>
+                        <div style="font-size:0.7rem;color:#94a3b8;">${c.anime || ""} • الرتبة: <b style="color:#fbbf24;">${c.rarity}</b></div>
+                      </div>
+                      <button type="button" data-ov-open="${c.id}" class="mpro-btn" style="padding:4px 8px;font-size:0.72rem;">فتح الملف</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                      ${VALID_RARITIES.map((r) => `<button type="button" data-ov-cid="${c.id}" data-ov-r="${r}" class="mpro-btn" style="padding:3px 7px;font-size:0.68rem;${c.rarity === r ? "background:#f59e0b;color:#0f172a;" : ""}">${r}</button>`).join("")}
+                      <button type="button" data-ov-dem="${c.id}" class="danger-btn-sm" style="padding:3px 7px;font-size:0.68rem;">🚫 من النوادر</button>
+                      <button type="button" data-ov-ban="${c.id}" class="danger-btn-sm" style="padding:3px 7px;font-size:0.68rem;">🗑️ حذف من اللعبة</button>
+                    </div>
+                  </div>
+                `).join("")
+              : (q.length >= 2 ? `<p class="muted-text" style="font-size:0.78rem;text-align:center;">لا توجد نتائج مطابقة في الكتالوج الحالي.</p>` : "")
+          }
+
+          ${
+            (ovIds.length || demIds.length || banIds.length)
+              ? `<div style="font-weight:900;font-size:0.8rem;color:#fbbf24;margin:10px 0 6px;">التعديلات النشطة على السيرفر:</div>`
+              : `<p class="muted-text" style="font-size:0.76rem;text-align:center;margin-top:8px;">افتح أي بطاقة أو ابحث أعلاه لتغيير تصنيفها أو حذف صورها غير المناسبة للجميع.</p>`
+          }
+          ${ovIds.map((id) => {
+            const c = characterCatalog.get(Number(id));
+            return `<div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;">
+              <span>⭐ ${c?.name || `#${id}`} → <b>${modState.rarityOverrides[id]}</b></span>
+              <button type="button" data-ov-res="${id}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
+            </div>`;
+          }).join("")}
+          ${demIds.map((id) => {
+            const c = characterCatalog.get(Number(id));
+            return `<div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;">
+              <span>🚫 ${c?.name || `#${id}`} (محذوف من النوادر)</span>
+              <button type="button" data-ov-res="${id}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
+            </div>`;
+          }).join("")}
+          ${banIds.map((id) => `
+            <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;border-color:rgba(239,68,68,0.4);">
+              <span>🗑️ شخصية #${id} (محذوفة نهائياً)</span>
+              <button type="button" data-ov-unban="${id}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">إلغاء الحذف</button>
+            </div>
+          `).join("")}
+        `;
+
+        const doSearch = () => {
+          qText = body.querySelector("#ownerSearchCharInp")?.value || "";
+          renderPanel();
+        };
+        body.querySelector("#btnOwnerSearchGo")?.addEventListener("click", doSearch);
+        body.querySelector("#ownerSearchCharInp")?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); doSearch(); }
+        });
+        body.querySelectorAll("[data-ov-open]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const c = characterCatalog.get(Number(b.dataset.ovOpen));
+            if (c && typeof openCardDossierModal === "function") {
+              overlay.remove();
+              openCardDossierModal(c, false);
+            }
+          });
+        });
+        body.querySelectorAll("[data-ov-cid]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerSetCharRarity(Number(b.dataset.ovCid), b.dataset.ovR);
+            renderPanel();
+          });
+        });
+        body.querySelectorAll("[data-ov-dem]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerDemoteFromRares(Number(b.dataset.ovDem));
+            renderPanel();
+          });
+        });
+        body.querySelectorAll("[data-ov-ban]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerBanCharFromGame(Number(b.dataset.ovBan));
+            renderPanel();
+          });
+        });
+        body.querySelectorAll("[data-ov-res]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerRestoreToRares(Number(b.dataset.ovRes));
+            renderPanel();
+          });
+        });
+        body.querySelectorAll("[data-ov-unban]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerUnbanCharFromGame(Number(b.dataset.ovUnban));
+            renderPanel();
+          });
+        });
+      }
+
+      renderPanel();
+    }
+
+    function renderOwnerSettingsButton(modal) {
+      const m = modal || document.getElementById("settingsModal");
+      if (!m) return;
+      document.getElementById("monarchOwnerSettingsBtnRow")?.remove();
+      if (!isOwnerAccount()) return;
+      const box = m.querySelector(".modal-body, .modal-card, .modal-content") || m;
+      const row = document.createElement("div");
+      row.id = "monarchOwnerSettingsBtnRow";
+      row.className = "mpro-card";
+      row.style.cssText = "margin-top:10px;padding:10px 12px;border:1px solid rgba(251,191,36,0.5);background:linear-gradient(135deg,rgba(120,53,15,0.3),rgba(15,23,42,0.92));display:flex;align-items:center;justify-content:space-between;gap:8px;";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:900;font-size:0.84rem;color:#fbbf24;">👑 سلطة المالك الحصرية (MOURAD)</div>
+          <div style="font-size:0.71rem;color:#cbd5e1;">إدارة التصنيفات وحذف النوادر أو الصور نهائياً</div>
+        </div>
+        <button type="button" id="btnOpenOwnerControlPanel" class="mpro-btn" style="padding:7px 12px;font-size:0.78rem;background:#f59e0b;color:#0f172a;font-weight:900;white-space:nowrap;">فتح اللوحة</button>
+      `;
+      const anchor = document.getElementById("cloudAuthBox") || box.firstElementChild;
+      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(row, anchor.nextSibling);
+      else box.appendChild(row);
+      row.querySelector("#btnOpenOwnerControlPanel")?.addEventListener("click", () => {
+        document.getElementById("settingsModal")?.classList.add("hidden");
+        openOwnerControlModal();
+      });
+    }
+
+    window._monarchRenderOwnerDossierControls = renderOwnerDossierControls;
+    window._monarchOpenOwnerControlModal = openOwnerControlModal;
+    window._monarchRenderOwnerSettingsBtn = renderOwnerSettingsButton;
+
+    let rtdbBound = false;
+    function bindGlobalOwnerModerationListener() {
+      const database = getRtDb();
+      if (!database || rtdbBound) return;
+      rtdbBound = true;
+      const ref = database.ref(OWNER_MOD_RTDB_PATH);
+      const handleSnap = (snap) => {
+        if (!snap || !snap.exists()) return;
+        modState = sanitizeModerationPayload(snap.val());
+        persistLocalMod();
+        applyOwnerModerationToGame();
+      };
+      ref.once("value").then(handleSnap).catch(() => {});
+      ref.on("value", handleSnap);
+    }
+
+    function applyRemoteModerationPayload(raw) {
+      modState = sanitizeModerationPayload(raw);
+      persistLocalMod();
+      applyOwnerModerationToGame();
+    }
+
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchOwnerApi = {
+        isOwnerAccount,
+        getModState: () => JSON.parse(JSON.stringify(modState)),
+        setCharRarity: ownerSetCharRarity,
+        demoteFromRares: ownerDemoteFromRares,
+        restoreToRares: ownerRestoreToRares,
+        banCharFromGame: ownerBanCharFromGame,
+        unbanCharFromGame: ownerUnbanCharFromGame,
+        publishDeletedImage: ownerPublishDeletedImage,
+        applyRemotePayload: applyRemoteModerationPayload,
+        renderDossierControls: renderOwnerDossierControls,
+        renderSettingsButton: renderOwnerSettingsButton,
+        openControlModal: openOwnerControlModal
+      };
+    }
+
+    applyOwnerModerationToGame();
+    if (typeof setTimeout === "function") {
+      setTimeout(bindGlobalOwnerModerationListener, 500);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", bindGlobalOwnerModerationListener);
+      try {
+        const auth = typeof firebase !== "undefined" && typeof firebase.auth === "function" ? firebase.auth() : null;
+        if (auth && typeof auth.onAuthStateChanged === "function") {
+          auth.onAuthStateChanged(() => {
+            const modal = document.getElementById("settingsModal");
+            if (modal && !modal.classList.contains("hidden")) renderOwnerSettingsButton(modal);
+          });
+        }
+      } catch (_) {}
     }
   })();
 
