@@ -594,14 +594,10 @@ const NON_CHARACTER_NAMES_RE = /^(narrator|storyteller|announcer|prolog(ue)?|epi
 
 function isBlockedFranchiseChar(ch) {
   if (!ch) return false;
-  if (ch.isAdult === true || ch.isAdultMedia === true) return true;
-  const genres = Array.isArray(ch.genres) ? ch.genres : [];
-  if (genres.some((g) => BLOCKED_GENRES_SET.has(String(g || "").trim().toLowerCase()))) return true;
   const anime = String(ch.anime || "").toLowerCase();
   const name = String(ch.name || "").toLowerCase();
   const native = String(ch.nativeName || "");
   if (NON_CHARACTER_NAMES_RE.test(name.trim())) return true;
-  if (BLOCKED_IMMORAL_SERIES_RE.test(anime)) return true;
   if (/one[- ]?punch/.test(anime)) return false;
   if (/\bsonic\b/i.test(anime) || /ソニック・ザ・ヘッジホッグ/.test(native)) return true;
   if (/^(sonic the hedgehog|shadow the hedgehog|miles prower|miles "tails" prower|tails the fox|knuckles the echidna|amy rose|dr\.?\s*eggman|ivo robotnik|rouge the bat|cream the rabbit|metal sonic|silver the hedgehog|blaze the cat|big the cat|vector the crocodile|espio the chameleon)$/i.test(name.trim())) {
@@ -2539,7 +2535,7 @@ function classifyStrictRarity(ch) {
       ? incomingBio
       : (prevBio || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`);
 
-    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isRejectedFn(id, u)).slice(0, 16) : undefined;
+    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isRejectedFn(id, u)) : undefined;
     const prevGallery = Array.isArray(prev?.epicGallery) && prev.epicGallery.length ? prev.epicGallery.filter((u) => u && !isRejectedFn(id, u)) : undefined;
     const rawOrig = raw.origImage ? upgradeImageUrl(raw.origImage) : "";
     const prevOrigSafe = prev?.origImage && !isRejectedFn(id, prev.origImage) ? prev.origImage : "";
@@ -2616,7 +2612,6 @@ function classifyStrictRarity(ch) {
       const img = upgradeImageUrl(item.image?.large || "");
       if (!img || img.includes("default.jpg")) return;
       const node = pickPrimaryMediaNode(item.media?.nodes || []);
-      if (node?.isAdult) return;
       const animeTitle = node?.title?.english || node?.title?.romaji || "Anime Legend";
       registerCharacter({
         id: item.id,
@@ -8511,11 +8506,6 @@ function classifyStrictRarity(ch) {
 
             let medias = (json?.data?.Page?.media || []).filter((m) => {
               if (!m || m.format === "MUSIC" || m.format === "PV") return false;
-              if (m.isAdult === true) return false;
-              const gList = Array.isArray(m.genres) ? m.genres : [];
-              if (gList.some((g) => BLOCKED_GENRES_SET.has(String(g || "").trim().toLowerCase()))) return false;
-              const rawT = `${m?.title?.english || ""} ${m?.title?.romaji || ""}`;
-              if (BLOCKED_IMMORAL_SERIES_RE.test(rawT)) return false;
               return true;
             });
 
@@ -19696,7 +19686,7 @@ function classifyStrictRarity(ch) {
     }
 
     function acceptCharNodeV9(nd, animeTitle, genres, outArr, acceptAnyRare = true, isAdult = false) {
-      if (!nd?.id || !nd?.name?.full || isAdult) return false;
+      if (!nd?.id || !nd?.name?.full) return false;
       const img = upgradeImageUrl(nd.image?.large || "");
       if (!img || img.includes("default.jpg")) return false;
 
@@ -19809,7 +19799,7 @@ function classifyStrictRarity(ch) {
           batch.forEach((b, i) => {
             const list = json?.data?.[`p${i}`]?.characters || [];
             list.forEach((nd) => {
-              const matchedM = (nd.media?.nodes || []).find((m) => !m?.isAdult && b.animeRe.test(String(m?.title?.english || m?.title?.romaji || "")));
+              const matchedM = (nd.media?.nodes || []).find((m) => b.animeRe.test(String(m?.title?.english || m?.title?.romaji || "")));
               if (matchedM) {
                 const title = matchedM.title?.english || matchedM.title?.romaji || "Anime Legend";
                 acceptCharNodeV9(nd, title, matchedM.genres || ["Action"], found, true, Boolean(matchedM.isAdult));
@@ -19839,7 +19829,7 @@ function classifyStrictRarity(ch) {
           const title = media?.title?.english || media?.title?.romaji || item.search;
           const genres = media?.genres || ["Action"];
           const cData = media?.characters;
-          if (!media?.isAdult && !BLOCKED_IMMORAL_SERIES_RE.test(title)) {
+          if (media) {
             (cData?.nodes || []).forEach((nd) => acceptCharNodeV9(nd, title, genres, found, true, Boolean(media?.isAdult)));
           }
 
@@ -19859,7 +19849,7 @@ function classifyStrictRarity(ch) {
             query ($page: Int, $type: MediaType) {
               Page(page: $page, perPage: 6) {
                 pageInfo { hasNextPage }
-                media(type: $type, isAdult: false, genre_in: ["Action", "Fantasy", "Supernatural"], sort: POPULARITY_DESC) {
+                media(type: $type, genre_in: ["Action", "Fantasy", "Supernatural"], sort: POPULARITY_DESC) {
                   isAdult
                   title { english romaji }
                   genres
@@ -19873,10 +19863,9 @@ function classifyStrictRarity(ch) {
           const json = await postAniV9(q, { page, type: mType });
           const pg = json?.data?.Page;
           (pg?.media || []).forEach((m) => {
-            if (!m || m.isAdult) return;
+            if (!m) return;
             const title = m?.title?.english || m?.title?.romaji || "Anime Legend";
-            if (BLOCKED_IMMORAL_SERIES_RE.test(title)) return;
-            (m?.characters?.nodes || []).forEach((nd) => acceptCharNodeV9(nd, title, m?.genres || ["Action"], found, true, false));
+            (m?.characters?.nodes || []).forEach((nd) => acceptCharNodeV9(nd, title, m?.genres || ["Action"], found, true, Boolean(m?.isAdult)));
           });
           stageNote = `${mType} #${page}`;
           if (isManga) meta.worldMangaPage = pg?.pageInfo?.hasNextPage ? meta.worldMangaPage + 1 : 1;
@@ -20628,7 +20617,7 @@ function classifyStrictRarity(ch) {
     const REJECTED_ART_KEY = "monarch_rejected_art_v1";
     const KNOWN_SETTLED_CHAR_KEY = "monarch_settled_chars_v2";
     const V7_CLEAN_DONE_KEY = "monarch_v9_clean_done";
-    const MAX_EPIC_GALLERY = 24;
+    const MAX_EPIC_GALLERY = Infinity;
     const isOwnerArtEditor = () => typeof window !== "undefined" && typeof window._monarchIsOwnerAccount === "function" && window._monarchIsOwnerAccount();
 
     async function fetchWithTimeout(url, options = {}, timeoutMs = 2600) {
@@ -21205,7 +21194,7 @@ function classifyStrictRarity(ch) {
       const cleanOrig = (rawOrig && (!cid || !isRejectedCharImg(cid, rawOrig))) ? rawOrig : "";
       const origKey = cleanOrig ? canonicalImgKey(cleanOrig) : "";
       const sortedEpic = (Array.isArray(scoredItems) ? scoredItems : [])
-        .filter((s) => s && s.url && s.score >= 12)
+        .filter((s) => s && s.url)
         .filter((s) => !cid || !isRejectedCharImg(cid, s.url))
         .filter((s) => !origKey || canonicalImgKey(s.url) !== origKey)
         .sort((a, b) => b.score - a.score);
@@ -21222,17 +21211,20 @@ function classifyStrictRarity(ch) {
     function buildSafebooruQuery(charTag, mode = "favcount") {
       const cleanTag = String(charTag || "").trim().replace(/\s+/g, "_");
       if (!cleanTag) return "";
-      // Safebooru/Danbooru بدون حساب يسمح بوسمين فقط كحد أقصى في البحث
-      return mode === "solo" ? `${cleanTag} solo` : `${cleanTag} order:favcount`;
+      if (mode === "solo") return `${cleanTag} solo`;
+      if (mode === "explicit") return `${cleanTag} rating:explicit`;
+      if (mode === "questionable") return `${cleanTag} rating:questionable`;
+      if (mode === "sensitive") return `${cleanTag} rating:sensitive`;
+      if (mode === "all") return cleanTag;
+      return `${cleanTag} order:favcount`;
     }
 
     function filterSafebooruPost(p, charObj) {
       if (!p || p.is_deleted) return false;
       const targetAnime = String(charObj?.anime || "").trim();
-      if (!targetAnime || /^anime legend$/i.test(targetAnime)) return false;
 
       const copyList = String(p.tag_string_copyright || "").split(/\s+/).filter(Boolean).map((x) => x.replace(/_/g, " "));
-      if (copyList.length && !doesSeriesMatch(copyList, targetAnime)) return false;
+      if (targetAnime && !/^anime legend$/i.test(targetAnime) && copyList.length && !doesSeriesMatch(copyList, targetAnime)) return false;
 
       const charTags = String(p.tag_string_character || "").split(/\s+/).filter(Boolean).map((x) => x.replace(/_\(.*\)$/g, "").replace(/_/g, " "));
       if (charTags.length && !charTags.some((ct) => doesCandidateNameMatch({ name: ct, sameWikiExact: true }, charObj).matched)) return false;
@@ -21241,18 +21233,16 @@ function classifyStrictRarity(ch) {
       const genTags = String(p.tag_string_general || "");
       const rawTagAll = String(p.tag_string || "");
       const combinedTags = `${fullCharTags} ${genTags} ${rawTagAll}`;
-      if (/(?:^|\s)(monochrome|greyscale|grayscale|sketch|chibi|comic|4koma|traditional_media|2boys|2girls|multiple_boys|multiple_girls|pixel_art|animated|video|meme|parody|text_focus|english_text|japanese_text|speech_bubble|word_balloon|cosplay)(?:\s|$)/i.test(combinedTags)) {
+      const postRating = String(p.rating || "").toLowerCase();
+      const isAdultPost = postRating === "e" || postRating === "q" || postRating === "s";
+      if (/(?:^|\s)(loli|shota|toddler|infant|underage|child_porn|cub)(?:\s|$)/i.test(combinedTags)) {
         return false;
       }
-      if (!isKidVariantName(charObj) && /(?:^|\s)(kid_goku|son_goku_\(kid\)|child|kid|young|loli|shota|dragon_ball_\(1986\)|dragon_ball_gt)(?:\s|$)/i.test(combinedTags)) {
+      if (isAdultPost && /(?:^|\s)(child|kid|young|baby|kid_goku|son_goku_\(kid\)|elementary_school|middle_school)(?:\s|$)/i.test(combinedTags)) {
         return false;
       }
-      const w = Number(p.image_width || 0);
-      const h = Number(p.image_height || 0);
-      const ratio = w / Math.max(1, h);
-      if (w < 380 || h < 450 || ratio < 0.40 || ratio > 1.10) return false;
       const imgU = upgradeImageUrl(p.large_file_url || p.file_url || "");
-      return Boolean(imgU && /\.(jpg|jpeg|png|webp)$/i.test(imgU) && !BORING_BAD_REGEX.test(imgU));
+      return Boolean(imgU && /\.(jpg|jpeg|png|webp|gif)$/i.test(imgU));
     }
 
     if (typeof globalThis !== "undefined") {
@@ -21319,9 +21309,8 @@ function classifyStrictRarity(ch) {
           clearTimeout(timer);
           const nw = im.naturalWidth || 0;
           const nh = im.naturalHeight || 0;
-          if (nw < 200 || nh < 240) return resolve({ url, score: -90 });
           const ratio = nw / Math.max(1, nh);
-          if (ratio < 0.36 || ratio > 1.12) return resolve({ url, score: -85 });
+          if (nw < 120 || nh < 120) return resolve({ url, score: -10 });
 
           let score = Math.min(34, (nw * nh) / 18000);
           if (ratio >= 0.42 && ratio <= 0.88) score += 38;
@@ -21637,14 +21626,14 @@ function classifyStrictRarity(ch) {
         queries = [variants[0] || charObj.name];
       }
 
-      const activeQueries = queries.slice(0, searchRound > 0 ? 4 : 3);
-      const offset = searchRound * 4;
+      const activeQueries = queries;
+      const offset = searchRound * 10;
 
       // 1) Dragon Ball Legends & Dokkan Battle بالتوازي لسرعة فائقة
       const dblTasks = activeQueries.map(async (q) => {
         try {
-          const url = `https://dragon-ball-legends.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&gsroffset=${offset}&prop=pageimages|images&piprop=original|thumbnail&pithumbsize=750&imlimit=10&format=json&origin=*`;
-          const res = await fetchWithTimeout(url, {}, 2600);
+          const url = `https://dragon-ball-legends.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=20&gsroffset=${offset}&prop=pageimages|images&piprop=original|thumbnail&pithumbsize=750&imlimit=50&format=json&origin=*`;
+          const res = await fetchWithTimeout(url, {}, 3200);
           if (!res.ok) return;
           const json = await res.json();
           const pages = Object.values(json?.query?.pages || {})
@@ -21652,7 +21641,6 @@ function classifyStrictRarity(ch) {
               const pt = String(p?.title || "");
               if (/step-?up|anniversary|summon|banner|rising|event|story|co-op|equipment|category:|template:/i.test(pt)) return false;
               if (!/\((UL|SP|EX)\)/i.test(pt)) return false;
-              if (!allowKid && /\b(kid|gt|child|youth|daima)\b/i.test(pt)) return false;
               if (/\b(goku black|zamasu)\b/i.test(pt) && !/black|zamasu/.test(cLow)) return false;
               if (/\b(gogeta|vegito)\b/i.test(pt) && !/gogeta|vegito/.test(cLow)) return false;
               return true;
@@ -21660,23 +21648,24 @@ function classifyStrictRarity(ch) {
             .sort((a, b) => (/\(UL\)/i.test(b.title) ? 1 : 0) - (/\(UL\)/i.test(a.title) ? 1 : 0) || ((a.index || 99) - (b.index || 99)));
 
           const dblTitles = [];
-          pages.slice(0, 3).forEach((p) => {
+          pages.forEach((p) => {
             const orig = p?.original?.source || "";
             const th = p?.thumbnail?.source || "";
             if (/DBL\d+/i.test(orig) || Number(p?.original?.height || 0) > Number(p?.original?.width || 0)) {
               pushDbUrl(th || orig);
             }
             (p?.images || []).forEach((im) => {
-              if (/File:DBL\d+/i.test(im?.title || "")) dblTitles.push(im.title);
+              if (/File:DBL\d+/i.test(im?.title || "") && !dblTitles.includes(im.title)) dblTitles.push(im.title);
             });
           });
-          if (dblTitles.length) {
-            const iRes = await fetchWithTimeout(`https://dragon-ball-legends.fandom.com/api.php?action=query&titles=${encodeURIComponent(dblTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 2500);
+          for (let ti = 0; ti < dblTitles.length; ti += 50) {
+            const chunk = dblTitles.slice(ti, ti + 50);
+            const iRes = await fetchWithTimeout(`https://dragon-ball-legends.fandom.com/api.php?action=query&titles=${encodeURIComponent(chunk.join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 3200);
             if (iRes.ok) {
               const iJson = await iRes.json();
               Object.values(iJson?.query?.pages || {}).forEach((fp) => {
                 const ii = fp?.imageinfo?.[0];
-                if (ii && Number(ii.height || 0) >= 320 && Number(ii.width || 0) <= Number(ii.height || 1) * 1.05) {
+                if (ii && (ii.thumburl || ii.url)) {
                   pushDbUrl(ii.thumburl || ii.url);
                 }
               });
@@ -21685,18 +21674,17 @@ function classifyStrictRarity(ch) {
         } catch (_) {}
       });
 
-      const dokkanTasks = activeQueries.slice(0, 2).map(async (aq) => {
+      const dokkanTasks = activeQueries.map(async (aq) => {
         try {
           const q = `${aq} LR`;
-          const url = `https://dbz-dokkanbattle.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&gsroffset=${offset}&prop=images&imlimit=20&format=json&origin=*`;
-          const res = await fetchWithTimeout(url, {}, 2600);
+          const url = `https://dbz-dokkanbattle.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=20&gsroffset=${offset}&prop=images&imlimit=50&format=json&origin=*`;
+          const res = await fetchWithTimeout(url, {}, 3200);
           if (!res.ok) return;
           const json = await res.json();
           const artTitles = [];
           Object.values(json?.query?.pages || {}).forEach((p) => {
             const pt = String(p?.title || "");
             if (/\+|&|category:|template:|disambiguation|campaign|summon|event/i.test(pt)) return;
-            if (!allowKid && /\b(kid|gt|child|youth|daima)\b/i.test(pt)) return;
             if (/\b(goku black|zamasu)\b/i.test(pt) && !/black|zamasu/.test(cLow)) return;
             if (/\b(gogeta|vegito)\b/i.test(pt) && !/gogeta|vegito/.test(cLow)) return;
             (p?.images || []).forEach((im) => {
@@ -21706,13 +21694,14 @@ function classifyStrictRarity(ch) {
               }
             });
           });
-          if (artTitles.length) {
-            const iRes = await fetchWithTimeout(`https://dbz-dokkanbattle.fandom.com/api.php?action=query&titles=${encodeURIComponent(artTitles.slice(0, 8).join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 2500);
+          for (let ai = 0; ai < artTitles.length; ai += 50) {
+            const chunk = artTitles.slice(ai, ai + 50);
+            const iRes = await fetchWithTimeout(`https://dbz-dokkanbattle.fandom.com/api.php?action=query&titles=${encodeURIComponent(chunk.join("|"))}&prop=imageinfo&iiprop=url|size&iiurlwidth=750&format=json&origin=*`, {}, 3200);
             if (iRes.ok) {
               const iJson = await iRes.json();
               Object.values(iJson?.query?.pages || {}).forEach((fp) => {
                 const ii = fp?.imageinfo?.[0];
-                if (ii && Number(ii.width || 0) >= 280 && Number(ii.height || 0) >= 340 && Number(ii.width || 0) <= Number(ii.height || 1) * 1.05) {
+                if (ii && (ii.thumburl || ii.url)) {
                   pushDbUrl(ii.thumburl || ii.url);
                 }
               });
@@ -21733,8 +21722,7 @@ function classifyStrictRarity(ch) {
       const pushUrl = (u) => {
         const clean = upgradeImageUrl(String(u || "").replace(/\/revision\/latest\/scale-to-width-down\/\d+[^?]*/i, "/revision/latest"));
         if (!clean || !/^https?:/i.test(clean)) return;
-        if (/\.svg($|\?)|\.gif($|\?)|site-logo|placeholder|stub|flag|badge|icon/i.test(clean) || BORING_BAD_REGEX.test(clean)) return;
-        if (!allowKid && isKidArtUrl(clean)) return;
+        if (/\.svg($|\?)|site-logo|placeholder|stub|flag|badge|icon/i.test(clean)) return;
         if (!found.some((x) => canonicalImgKey(x) === canonicalImgKey(clean))) found.push(clean);
       };
 
@@ -21800,7 +21788,7 @@ function classifyStrictRarity(ch) {
                 const gJson = await gRes.json();
                 const gImgs = gJson?.parse?.images;
                 if (Array.isArray(gImgs) && gImgs.length) {
-                  gImgs.slice().reverse().slice(0, 40).forEach((fn) => verifiedPageFiles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
+                  gImgs.slice().reverse().forEach((fn) => verifiedPageFiles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`));
                 }
               }
             } catch (_) {}
@@ -21813,10 +21801,10 @@ function classifyStrictRarity(ch) {
 
       // 2) بحث متوازٍ في ملفات الويكي + allimages لسرعة قصوى
       const epicQueries = getEpicFandomQueries(charObj, variants, searchRound);
-      const srOffset = searchRound * 6;
+      const srOffset = searchRound * 20;
       const fileTasks = epicQueries.map(async (eq) => {
         try {
-          const fRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(eq)}&srlimit=8&sroffset=${srOffset}&format=json&origin=*`, {}, 2400);
+          const fRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(eq)}&srlimit=50&sroffset=${srOffset}&format=json&origin=*`, {}, 3000);
           if (fRes.ok) {
             const fJson = await fRes.json();
             (fJson?.query?.search || []).forEach((item) => {
@@ -21831,12 +21819,12 @@ function classifyStrictRarity(ch) {
         fileTasks.push((async () => {
           try {
             const aiPrefix = prefixSeed.replace(/\s+/g, "_");
-            const aiRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=allimages&aiprefix=${encodeURIComponent(aiPrefix)}&ailimit=20&format=json&origin=*`, {}, 2300);
+            const aiRes = await fetchWithTimeout(`https://${sub}.fandom.com/api.php?action=query&list=allimages&aiprefix=${encodeURIComponent(aiPrefix)}&ailimit=100&format=json&origin=*`, {}, 3000);
             if (aiRes.ok) {
               const aiJson = await aiRes.json();
               (aiJson?.query?.allimages || []).forEach((imgItem) => {
                 const tTitle = imgItem?.title || (imgItem?.name ? `File:${imgItem.name}` : "");
-                if (tTitle && doesStrictFilenameMatchChar(tTitle, variants, true) && !BORING_BAD_REGEX.test(tTitle) && (allowKid || !isKidArtUrl(tTitle))) {
+                if (tTitle && doesStrictFilenameMatchChar(tTitle, variants, true)) {
                   rawFileSearchTitles.push(tTitle);
                 }
               });
@@ -21856,11 +21844,10 @@ function classifyStrictRarity(ch) {
       };
 
       const cleanTitleCheck = (t, allowSingle) => {
-        if (!t || !/\.(png|jpe?g|webp)$/i.test(t)) return false;
+        if (!t || !/\.(png|jpe?g|webp|gif)$/i.test(t)) return false;
         const nt = normRomaji(t);
-        if (BORING_BAD_REGEX.test(t) || /site-|logo|icon|badge|flag|stub|arrow|button|wiki|\bvs\b|_vs_| and |episode|stat|infocard|crew|group|lineup|comparison|merch|product|box/i.test(nt)) return false;
+        if (/site-|logo|icon|badge|flag|stub|arrow|button|wiki|\bvs\b|_vs_/i.test(nt)) return false;
         if (rivalMismatch(t)) return false;
-        if (!allowKid && isKidArtUrl(t)) return false;
         return doesStrictFilenameMatchChar(t, variants, allowSingle);
       };
 
@@ -21869,21 +21856,19 @@ function classifyStrictRarity(ch) {
         ...rawFileSearchTitles.filter((t) => cleanTitleCheck(t, singleWordName)),
         ...verifiedPageFiles.filter((t) => cleanTitleCheck(t, singleWordName))
       ]))
-        .sort((a, b) => (EPIC_FORM_REGEX.test(b) ? 1 : 0) - (EPIC_FORM_REGEX.test(a) ? 1 : 0))
-        .slice(0, 20);
+        .sort((a, b) => (EPIC_FORM_REGEX.test(b) ? 1 : 0) - (EPIC_FORM_REGEX.test(a) ? 1 : 0));
 
-      if (prioritizedTitles.length) {
+      for (let ti = 0; ti < prioritizedTitles.length; ti += 50) {
+        const chunk = prioritizedTitles.slice(ti, ti + 50);
         try {
-          const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(prioritizedTitles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
-          const iRes = await fetchWithTimeout(infoUrl, {}, 2500);
+          const infoUrl = `https://${sub}.fandom.com/api.php?action=query&titles=${encodeURIComponent(chunk.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=750&format=json&origin=*`;
+          const iRes = await fetchWithTimeout(infoUrl, {}, 3000);
           if (iRes.ok) {
             const iJson = await iRes.json();
             Object.values(iJson?.query?.pages || {}).forEach((fp) => {
               const ii = fp?.imageinfo?.[0];
               if (!ii) return;
-              const w = Number(ii.thumbwidth || ii.width || 0);
-              const h = Number(ii.thumbheight || ii.height || 0);
-              if (w >= 240 && h >= 280 && w <= h * 1.12) {
+              if (ii.thumburl || ii.url) {
                 pushUrl(ii.thumburl || ii.url);
               }
             });
@@ -21897,16 +21882,15 @@ function classifyStrictRarity(ch) {
     async function fetchDanbooruEpicPortraits(charObj, variants, searchRound = 0) {
       const found = [];
       const targetAnime = String(charObj?.anime || "").trim();
-      if (!targetAnime || /^anime legend$/i.test(targetAnime)) return found;
       try {
         const waitMs = Math.max(0, 180 - (Date.now() - lastSafebooruAt));
         if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
         lastSafebooruAt = Date.now();
 
         const tagCandidates = [];
-        variants.slice(0, 4).forEach((v) => {
+        variants.forEach((v) => {
           const cleaned = String(v || "").toLowerCase().replace(/[^a-z0-9\s._-]/g, "").trim().replace(/\s+/g, "_");
-          if (cleaned && cleaned.length >= 3 && !tagCandidates.includes(cleaned)) tagCandidates.push(cleaned);
+          if (cleaned && cleaned.length >= 2 && !tagCandidates.includes(cleaned)) tagCandidates.push(cleaned);
           const parts = cleaned.split("_").filter(Boolean);
           if (parts.length === 2) {
             const rev = `${parts[1]}_${parts[0]}`;
@@ -21920,28 +21904,90 @@ function classifyStrictRarity(ch) {
           tagCandidates.unshift("sung_jin-woo");
         }
 
+        // جلب الوسوم الرسمية الدقيقة من Danbooru و AIBooru (مثل nami_(one_piece) أو hinata_hyuuga) مع الحفاظ على الترتيب الأعلى منشورات
+        const primarySeed = tagCandidates[0];
+        if (primarySeed) {
+          const tagUrls = [
+            `https://aibooru.online/tags.json?search[name_matches]=*${encodeURIComponent(primarySeed)}*&search[category]=4&search[order]=count&limit=10`,
+            `https://danbooru.donmai.us/tags.json?search[name_matches]=*${encodeURIComponent(primarySeed)}*&search[category]=4&search[order]=count&limit=10`
+          ];
+          const resolvedTags = [];
+          await Promise.allSettled(tagUrls.map(async (tUrl) => {
+            try {
+              const tRes = await fetchWithTimeout(tUrl, {}, 2800);
+              if (!tRes.ok) return;
+              const tList = await tRes.json();
+              if (Array.isArray(tList)) {
+                tList.forEach((tObj) => {
+                  const tName = String(tObj?.name || "");
+                  if (!tName || Number(tObj?.post_count || 0) <= 0) return;
+                  const cleanChar = tName.replace(/_\(.*\)$/g, "").replace(/_/g, " ");
+                  if (doesCandidateNameMatch({ name: cleanChar, sameWikiExact: true }, charObj).matched && !tagCandidates.includes(tName) && !resolvedTags.includes(tName)) {
+                    resolvedTags.push(tName);
+                  }
+                });
+              }
+            } catch (_) {}
+          }));
+          if (resolvedTags.length) tagCandidates.unshift(...resolvedTags);
+        }
+
         const pageNum = Math.max(1, searchRound + 1);
         const collectedPosts = [];
-        const sbUrls = [];
-        tagCandidates.slice(0, 2).forEach((cTag) => {
-          const q1 = buildSafebooruQuery(cTag, "favcount");
-          const q2 = buildSafebooruQuery(cTag, "solo");
-          if (q1) {
-            sbUrls.push(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(q1)}&page=${pageNum}&limit=20`);
-            sbUrls.push(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(q1)}&page=${pageNum}&limit=20`);
+        const sbUrlSet = new Set();
+        tagCandidates.slice(0, 3).forEach((cTag) => {
+          const qAll = buildSafebooruQuery(cTag, "all");
+          const qFav = buildSafebooruQuery(cTag, "favcount");
+          const qExp = buildSafebooruQuery(cTag, "explicit");
+          const qQue = buildSafebooruQuery(cTag, "questionable");
+          const qSen = buildSafebooruQuery(cTag, "sensitive");
+          if (qAll) {
+            sbUrlSet.add(`https://aibooru.online/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://e621.net/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=200`);
           }
-          if (q2) {
-            sbUrls.push(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(q2)}&page=${pageNum}&limit=20`);
+          if (qFav) {
+            sbUrlSet.add(`https://aibooru.online/posts.json?tags=${encodeURIComponent(qFav)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(qFav)}&page=${pageNum}&limit=200`);
+          }
+          if (qExp) {
+            sbUrlSet.add(`https://aibooru.online/posts.json?tags=${encodeURIComponent(qExp)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://e621.net/posts.json?tags=${encodeURIComponent(qExp)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(qExp)}&page=${pageNum}&limit=200`);
+          }
+          if (qQue) {
+            sbUrlSet.add(`https://aibooru.online/posts.json?tags=${encodeURIComponent(qQue)}&page=${pageNum}&limit=200`);
+            sbUrlSet.add(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(qQue)}&page=${pageNum}&limit=200`);
+          }
+          if (qSen) {
+            sbUrlSet.add(`https://aibooru.online/posts.json?tags=${encodeURIComponent(qSen)}&page=${pageNum}&limit=200`);
           }
         });
+        const sbUrls = Array.from(sbUrlSet);
 
         await Promise.allSettled(sbUrls.map(async (url) => {
           try {
-            const res = await fetchWithTimeout(url, {}, 2500);
+            const res = await fetchWithTimeout(url, {}, 4500);
             if (!res.ok) return;
-            const posts = await res.json();
-            if (!Array.isArray(posts) || !posts.length) return;
-            posts.forEach((p) => {
+            const json = await res.json();
+            const rawPosts = Array.isArray(json) ? json : (Array.isArray(json?.posts) ? json.posts : []);
+            if (!rawPosts.length) return;
+            const isE621 = /e621\.net/i.test(url);
+            rawPosts.forEach((rawP) => {
+              const p = isE621 && rawP && !rawP.file_url
+                ? {
+                    is_deleted: Boolean(rawP.flags?.deleted),
+                    rating: rawP.rating || "",
+                    tag_string_copyright: Array.isArray(rawP.tags?.copyright) ? rawP.tags.copyright.join(" ") : "",
+                    tag_string_character: Array.isArray(rawP.tags?.character) ? rawP.tags.character.join(" ") : "",
+                    tag_string_general: Array.isArray(rawP.tags?.general) ? rawP.tags.general.join(" ") : "",
+                    large_file_url: rawP.files?.sample?.jpg || rawP.files?.sample?.webp || rawP.sample?.url || rawP.files?.original?.url || rawP.file?.url || "",
+                    file_url: rawP.files?.original?.url || rawP.file?.url || rawP.files?.sample?.jpg || "",
+                    fav_count: Number(rawP.fav_count || 0),
+                    score: Number(rawP.stats?.score?.total ?? rawP.score?.total ?? 0)
+                  }
+                : rawP;
               if (filterSafebooruPost(p, charObj)) collectedPosts.push(p);
             });
           } catch (_) {}
@@ -21993,9 +22039,9 @@ function classifyStrictRarity(ch) {
 
     async function fetchVerifiedMalPortraits(charObj, variants, curImg) {
       const found = [];
-      for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
+      for (let vi = 0; vi < variants.length; vi++) {
         try {
-          const qRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(variants[vi])}&order_by=favorites&sort=desc&limit=8`, {}, 2500);
+          const qRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(variants[vi])}&order_by=favorites&sort=desc&limit=10`, {}, 2800);
           if (qRes.status === 429) {
             break;
           }
@@ -22006,13 +22052,13 @@ function classifyStrictRarity(ch) {
             name: c?.name || "",
             nativeName: c?.name_kanji || "",
             nicknames: Array.isArray(c?.nicknames) ? c.nicknames : []
-          }, charObj).matched).slice(0, 2);
+          }, charObj).matched).slice(0, 5);
 
           for (let ci = 0; ci < nameMatched.length; ci++) {
             const c = nameMatched[ci];
             if (!c?.mal_id) continue;
             await new Promise((r) => setTimeout(r, 180));
-            const fullRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/full`, {}, 2400);
+            const fullRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/full`, {}, 2800);
             if (fullRes.status === 429) {
               break;
             }
@@ -22041,16 +22087,15 @@ function classifyStrictRarity(ch) {
             }
 
             await new Promise((r) => setTimeout(r, 180));
-            const pRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/pictures`, {}, 2400);
+            const pRes = await fetchWithTimeout(`https://api.jikan.moe/v4/characters/${c.mal_id}/pictures`, {}, 2800);
             if (pRes.ok) {
               const pJson = await pRes.json();
               const pics = Array.isArray(pJson?.data) ? pJson.data : [];
-              pics.slice().reverse().slice(0, 12).forEach((p) => {
+              pics.slice().reverse().forEach((p) => {
                 const u = upgradeImageUrl(p?.jpg?.image_url || p?.webp?.image_url || "");
                 if (u && !u.includes("questionmark") && !found.includes(u)) found.push(u);
               });
             }
-            if (found.length >= 10) return found;
           }
         } catch (_) {}
       }
@@ -22059,9 +22104,9 @@ function classifyStrictRarity(ch) {
 
     async function fetchVerifiedKitsuPortraits(charObj, variants, curImg) {
       const found = [];
-      for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
+      for (let vi = 0; vi < variants.length; vi++) {
         try {
-          const kRes = await fetchWithTimeout(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(variants[vi])}&include=mediaCharacters.media&page[limit]=5`, {}, 2400);
+          const kRes = await fetchWithTimeout(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(variants[vi])}&include=mediaCharacters.media&page[limit]=20`, {}, 2800);
           if (!kRes.ok) continue;
           const kJson = await kRes.json();
           const incMedia = new Map();
@@ -22095,7 +22140,6 @@ function classifyStrictRarity(ch) {
             const ku = upgradeImageUrl(attr.image?.original || attr.image?.large || "");
             if (ku && ku !== curImg && !found.includes(ku)) found.push(ku);
           });
-          if (found.length >= 4) break;
         } catch (_) {}
       }
       return found;
@@ -22106,8 +22150,8 @@ function classifyStrictRarity(ch) {
       if (!variants.length) return found;
       try {
         const searchQ = `${variants[0]} ${String(charObj.anime || "").replace(/^Anime Legend$/i, "")}`.trim();
-        const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchQ)}&gsrlimit=4&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=650&piprop=original|thumbnail&pithumbsize=700&format=json&origin=*`;
-        const res = await fetchWithTimeout(url, {}, 2400);
+        const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchQ)}&gsrlimit=10&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=650&piprop=original|thumbnail&pithumbsize=700&format=json&origin=*`;
+        const res = await fetchWithTimeout(url, {}, 2800);
         if (!res.ok) return found;
         const json = await res.json();
         const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
@@ -22119,7 +22163,7 @@ function classifyStrictRarity(ch) {
           }, charObj);
           if (!check.verified) return;
           const img = upgradeImageUrl(p?.original?.source || p?.thumbnail?.source || "");
-          if (img && !/\.svg($|\?)/i.test(img) && !BORING_BAD_REGEX.test(img) && !found.includes(img)) found.push(img);
+          if (img && !/\.svg($|\?)/i.test(img) && !found.includes(img)) found.push(img);
         });
       } catch (_) {}
       return found;
@@ -22185,7 +22229,7 @@ function classifyStrictRarity(ch) {
       if (!charObj || !charObj.id || isBlockedFranchiseChar(charObj)) return [];
       const cid = Number(charObj.id);
       const cached = epicArtMap[cid];
-      if (!forceRefresh && cached && cached.v === 9 && Array.isArray(cached.gallery)) {
+      if (!forceRefresh && cached && cached.v === 9 && cached.unrestricted === true && Array.isArray(cached.gallery)) {
         const cleanCached = cached.gallery.filter((u) => u && !isRejectedCharImg(cid, u));
         if (cleanCached.length !== cached.gallery.length) {
           cached.gallery = cleanCached;
@@ -22240,17 +22284,15 @@ function classifyStrictRarity(ch) {
           if (fandomRes.status === "fulfilled" && Array.isArray(fandomRes.value)) fandomRes.value.forEach((u) => rawCandidates.push(u));
           if (kitsuRes.status === "fulfilled" && Array.isArray(kitsuRes.value)) kitsuRes.value.forEach((u) => rawCandidates.push(u));
 
-          // مصادر احتياطية بالتوازي فقط عند قلة النتائج
-          if (rawCandidates.length < 6) {
-            const extraRes = await Promise.allSettled([
-              fetchVerifiedMalPortraits(charObj, variants, curImg),
-              fetchAniListAltPortraits(charObj, variants),
-              searchRound === 0 ? fetchVerifiedWikipediaPortraits(charObj, variants) : Promise.resolve([])
-            ]);
-            extraRes.forEach((r) => {
-              if (r.status === "fulfilled" && Array.isArray(r.value)) r.value.forEach((u) => rawCandidates.push(u));
-            });
-          }
+          // جلب بقية المصادر دائماً بالتوازي دون حدود
+          const extraRes = await Promise.allSettled([
+            fetchVerifiedMalPortraits(charObj, variants, curImg),
+            fetchAniListAltPortraits(charObj, variants),
+            fetchVerifiedWikipediaPortraits(charObj, variants)
+          ]);
+          extraRes.forEach((r) => {
+            if (r.status === "fulfilled" && Array.isArray(r.value)) r.value.forEach((u) => rawCandidates.push(u));
+          });
 
           const origKey = origAnchor ? canonicalImgKey(origAnchor) : "";
           const mergedPool = dedupeImageUrls([
@@ -22259,17 +22301,14 @@ function classifyStrictRarity(ch) {
             ...(Array.isArray(cached?.gallery) ? cached.gallery : [])
           ]).filter((u) => !isRejectedCharImg(cid, u) && (!origKey || canonicalImgKey(u) !== origKey));
 
-          const existingKeySet = new Set((Array.isArray(existingGallery) ? existingGallery : []).map(canonicalImgKey));
           const freshScored = mergedPool.length
-            ? await Promise.all(mergedPool.slice(0, 14).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
+            ? await Promise.all(mergedPool.slice(0, 16).map((u, idx) => scoreCandidatePortrait(u, idx, curImg, charObj)))
             : [];
 
-          const unprobedExtras = mergedPool.slice(14)
-            .filter((u) => existingKeySet.has(canonicalImgKey(u)))
-            .slice(0, 6)
+          const unprobedExtras = mergedPool.slice(16)
             .map((u, idx) => ({
               url: u,
-              score: 32 + scoreEpicUrlHeuristics(u, idx + 14, curImg, charObj)
+              score: 32 + scoreEpicUrlHeuristics(u, idx + 16, curImg, charObj)
             }));
 
           const orderedGallery = selectTopEpicGallery([...freshScored, ...unprobedExtras], origAnchor || curImg, MAX_EPIC_GALLERY, cid);
@@ -22281,6 +22320,7 @@ function classifyStrictRarity(ch) {
 
           epicArtMap[cid] = {
             v: 9,
+            unrestricted: true,
             gallery: orderedGallery,
             idx: curIdx,
             round: Math.max(searchRound, Number(cached?.round || 0)),
@@ -22421,6 +22461,7 @@ function classifyStrictRarity(ch) {
       const chosenUrl = gallery[safeIdx];
       epicArtMap[cid] = {
         v: 9,
+        unrestricted: Boolean(rec?.unrestricted),
         gallery,
         idx: safeIdx,
         round: Number(rec?.round || 0),
@@ -22515,6 +22556,7 @@ function classifyStrictRarity(ch) {
 
         epicArtMap[cid] = {
           v: 9,
+          unrestricted: Boolean(rec?.unrestricted),
           gallery: remainingGallery,
           idx: nextIdx,
           round: Number(rec?.round || 0) + (remainingGallery.length < 2 ? 1 : 0),
@@ -22584,6 +22626,7 @@ function classifyStrictRarity(ch) {
         const activeIdx = Math.max(0, remainingGallery.findIndex((u) => canonicalImgKey(u) === canonicalImgKey(currentActive)));
         epicArtMap[cid] = {
           v: 9,
+          unrestricted: Boolean(rec?.unrestricted),
           gallery: remainingGallery,
           idx: activeIdx,
           round: Number(rec?.round || 0),
@@ -22822,6 +22865,7 @@ function classifyStrictRarity(ch) {
           const pickedIdx = Math.max(0, gal.findIndex((u) => canonicalImgKey(u) === canonicalImgKey(bestNewOrTop)));
           epicArtMap[cid] = {
             v: 9,
+            unrestricted: true,
             gallery: gal,
             idx: pickedIdx,
             round: nextRound,
@@ -24172,7 +24216,7 @@ function classifyStrictRarity(ch) {
               if (!cat.origImage && oldCatClean && !/^data:image\/svg/i.test(oldCatClean)) cat.origImage = oldCatClean;
               cat.image = cleanUrl;
               const curGal = Array.isArray(cat.epicGallery) ? cat.epicGallery.filter((u) => canonicalImgKeyOwner(u) !== canonicalImgKeyOwner(cleanUrl)) : [];
-              cat.epicGallery = [cleanUrl, ...curGal].slice(0, 24);
+              cat.epicGallery = [cleanUrl, ...curGal];
               if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cidNum);
               catalogDirty = true;
             }
