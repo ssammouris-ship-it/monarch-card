@@ -21227,13 +21227,12 @@ function classifyStrictRarity(ch) {
     }
 
     function filterSafebooruPost(p, charObj) {
-      if (!p || p.is_deleted || (p.rating !== "g" && p.rating !== "s")) return false;
-      if (Number(p.tag_count_character || 1) > 1) return false;
+      if (!p || p.is_deleted) return false;
       const targetAnime = String(charObj?.anime || "").trim();
       if (!targetAnime || /^anime legend$/i.test(targetAnime)) return false;
 
       const copyList = String(p.tag_string_copyright || "").split(/\s+/).filter(Boolean).map((x) => x.replace(/_/g, " "));
-      if (!doesSeriesMatch(copyList, targetAnime)) return false;
+      if (copyList.length && !doesSeriesMatch(copyList, targetAnime)) return false;
 
       const charTags = String(p.tag_string_character || "").split(/\s+/).filter(Boolean).map((x) => x.replace(/_\(.*\)$/g, "").replace(/_/g, " "));
       if (charTags.length && !charTags.some((ct) => doesCandidateNameMatch({ name: ct, sameWikiExact: true }, charObj).matched)) return false;
@@ -21242,9 +21241,6 @@ function classifyStrictRarity(ch) {
       const genTags = String(p.tag_string_general || "");
       const rawTagAll = String(p.tag_string || "");
       const combinedTags = `${fullCharTags} ${genTags} ${rawTagAll}`;
-      if (/(?:^|\s)(explicit|hentai|nsfw|uncensored|nude|completely_nude|topless|bottomless|nipples|areolae|pussy|vaginal|penis|testicles|cum|semen|sex|rape|fellatio|cunnilingus|masturbation|erection|pubic_hair|cameltoe)(?:\s|$)/i.test(combinedTags)) {
-        return false;
-      }
       if (/(?:^|\s)(monochrome|greyscale|grayscale|sketch|chibi|comic|4koma|traditional_media|2boys|2girls|multiple_boys|multiple_girls|pixel_art|animated|video|meme|parody|text_focus|english_text|japanese_text|speech_bubble|word_balloon|cosplay)(?:\s|$)/i.test(combinedTags)) {
         return false;
       }
