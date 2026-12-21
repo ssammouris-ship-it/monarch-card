@@ -1403,7 +1403,148 @@ function classifyStrictRarity(ch) {
     if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
   }
 
-  // دمج المكررات + حماية الندرة من الانخفاض + تحويل فائض النوادر إلى بطاقات تحدي
+  const DUEL_LOST_BLOCKS_KEY = "monarch_duel_lost_blocks_v1";
+  function readDuelLostBlocks() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(DUEL_LOST_BLOCKS_KEY) || "{}");
+      return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function writeDuelLostBlocks(obj) {
+    try { localStorage.setItem(DUEL_LOST_BLOCKS_KEY, JSON.stringify(obj || {})); } catch (_) {}
+  }
+  function recordDuelLossBlock(cid, slot, rarity, atTs = Date.now()) {
+    const numCid = Number(cid || 0);
+    if (!numCid) return;
+    const store = readDuelLostBlocks();
+    const s = rarity === "SP" ? 1 : Math.max(1, Number(slot || 1));
+    const ts = Number(atTs || Date.now());
+    store[`${numCid}_${s}`] = Math.max(Number(store[`${numCid}_${s}`] || 0), ts);
+    if (rarity === "SP") store[`${numCid}_any`] = Math.max(Number(store[`${numCid}_any`] || 0), ts);
+    const keys = Object.keys(store);
+    if (keys.length > 400) {
+      keys.sort((a, b) => Number(store[a] || 0) - Number(store[b] || 0)).slice(0, keys.length - 300).forEach((k) => delete store[k]);
+    }
+    writeDuelLostBlocks(store);
+  }
+  function clearDuelLossBlock(cid, slot) {
+    const numCid = Number(cid || 0);
+    if (!numCid) return;
+    const store = readDuelLostBlocks();
+    let dirty = false;
+    const k = `${numCid}_${Math.max(1, Number(slot || 1))}`;
+    if (store[k]) { delete store[k]; dirty = true; }
+    if (store[`${numCid}_any`]) { delete store[`${numCid}_any`]; dirty = true; }
+    if (dirty) writeDuelLostBlocks(store);
+  }
+  function getDuelLostBlockAt(cid, slot) {
+    const numCid = Number(cid || 0);
+    if (!numCid) return 0;
+    const store = readDuelLostBlocks();
+    const s = Math.max(1, Number(slot || 1));
+    return Math.max(Number(store[`${numCid}_${s}`] || 0), Number(store[`${numCid}_any`] || 0));
+  }
+
+  const activeTransferWinLocks = new Map();
+  function recordTransferWinLock(cid, slot, atTs = Date.now()) {
+    const numCid = Number(cid || 0);
+    if (!numCid) return;
+    const s = Math.max(1, Number(slot || 1));
+    const now = Date.now();
+    const payload = { at: Number(atTs || now), until: now + 20000 };
+    activeTransferWinLocks.set(`${numCid}_${s}`, payload);
+    activeTransferWinLocks.set(`${numCid}_any`, payload);
+  }
+  function isTransferWinLocked(cid, slot) {
+    const numCid = Number(cid || 0);
+    if (!numCid) return false;
+    const now = Date.now();
+    const s = Math.max(1, Number(slot || 1));
+    const rec = activeTransferWinLocks.get(`${numCid}_${s}`) || activeTransferWinLocks.get(`${numCid}_any`);
+    if (!rec) return false;
+    if (now > rec.until) {
+      activeTransferWinLocks.delete(`${numCid}_${s}`);
+      activeTransferWinLocks.delete(`${numCid}_any`);
+      return false;
+    }
+    return true;
+  }
+
+  const DUPLICATE_CHAR_REMAP = new Map();
+  function canonCharNameTokens(name) {
+    const clean = String(name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/ou/g, "o")
+      .replace(/uu/g, "u")
+      .replace(/freeza/g, "frieza")
+      .replace(/brolly/g, "broly")
+      .replace(/vegeta\s+iv/g, "vegeta")
+      .replace(/['’`.,\-_:()]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!clean) return "";
+    const parts = clean.split(" ").filter(Boolean);
+    const hasVariantMarker = parts.some((p) => /^(xeno|black|dark|future|kid|gt|cc|super|crimson|fused|young|old|jr|ii|iii|iv|saiyan|god|mega)$/.test(p));
+    if (parts.length === 2 && !hasVariantMarker) {
+      return [...parts].sort().join(" ");
+    }
+    return clean;
+  }
+  function canonCharFranchiseRoot(anime) {
+    const raw = String(anime || "").trim().toLowerCase();
+    if (!raw || raw === "anime legend") return "";
+    if (/dragon\s*ball|\bsdbh\b|xenoverse/i.test(raw)) return "dragon ball";
+    if (/tower of god|kami no to|sinui tap/i.test(raw)) return "tower of god";
+    if (/solo leveling|ore dake level up/i.test(raw)) return "solo leveling";
+    if (/omniscient reader/i.test(raw)) return "omniscient reader";
+    if (/beginning after the end/i.test(raw)) return "beginning after the end";
+    if (/blossoming blade|mount hua|hwasan/i.test(raw)) return "return of the blossoming blade";
+    if (/tales of demons? and gods?|yaoshenji/i.test(raw)) return "tales of demons and gods";
+    if (/immortal king|xian wang/i.test(raw)) return "daily life of the immortal king";
+    if (/one piece/i.test(raw)) return "one piece";
+    if (/naruto|boruto/i.test(raw)) return "naruto";
+    if (/bleach/i.test(raw)) return "bleach";
+    if (/jujutsu kaisen/i.test(raw)) return "jujutsu kaisen";
+    if (/kimetsu|demon slayer/i.test(raw)) return "demon slayer";
+    if (/chainsaw man/i.test(raw)) return "chainsaw man";
+    if (/one[- ]?punch/i.test(raw)) return "one punch man";
+    if (/hunter x hunter/i.test(raw)) return "hunter x hunter";
+    if (/black clover/i.test(raw)) return "black clover";
+    if (/demonic emperor|magic emperor|mo huang/i.test(raw)) return "demonic emperor";
+    const norm = typeof normalizeAlbumSeries === "function" ? String(normalizeAlbumSeries(anime) || "").toLowerCase() : raw;
+    return norm || raw;
+  }
+  function getCanonCharIdentityKey(ch) {
+    if (!ch) return "";
+    const nm = canonCharNameTokens(ch.name || "");
+    if (!nm) return "";
+    const root = canonCharFranchiseRoot(ch.anime || "");
+    return root ? `${root}::${nm}` : `any::${nm}`;
+  }
+  function resolveCanonicalCharId(cid) {
+    let cur = Number(cid || 0);
+    const guard = new Set();
+    while (cur && DUPLICATE_CHAR_REMAP.has(cur) && !guard.has(cur)) {
+      guard.add(cur);
+      cur = Number(DUPLICATE_CHAR_REMAP.get(cur) || cur);
+    }
+    return cur;
+  }
+
+  if (typeof window !== "undefined") {
+    window._monarchRecordDuelLoss = recordDuelLossBlock;
+    window._monarchClearDuelLoss = clearDuelLossBlock;
+    window._monarchGetDuelLossAt = getDuelLostBlockAt;
+    window._monarchRecordTransferWin = recordTransferWinLock;
+    window._monarchIsTransferWinLocked = isTransferWinLocked;
+    window._monarchCanonCharIdentityKey = getCanonCharIdentityKey;
+    window._monarchResolveCanonicalCharId = resolveCanonicalCharId;
+  }
+
+  // دمج المكررات + حماية الندرة من الانخفاض + فرض حدود النسخ الصارمة (SP=1, UR=3, SSR=10)
   let isNormalizingInv = false;
   function normalizeAndDedupeInventory(notifyConversion = false) {
     if (isNormalizingInv) return { SP: 0, UR: 0, SSR: 0 };
@@ -1415,8 +1556,12 @@ function classifyStrictRarity(ch) {
     const gainedCh = { SP: 0, UR: 0, SSR: 0 };
     try {
       const catByName = new Map();
+      const catByCanon = new Map();
       characterCatalog.forEach((c) => {
-        if (c && c.name) catByName.set(String(c.name).trim().toLowerCase(), c);
+        if (!c || !c.name) return;
+        catByName.set(String(c.name).trim().toLowerCase(), c);
+        const ck = getCanonCharIdentityKey(c);
+        if (ck && !catByCanon.has(ck)) catByCanon.set(ck, c);
       });
 
       const merged = new Map();
@@ -1424,13 +1569,13 @@ function classifyStrictRarity(ch) {
         const item = list[i];
         if (!item || typeof item !== "object") continue;
 
+        const rawCid = resolveCanonicalCharId(Number(item.charId || item.id || 0));
         const normName = String(item.name || "").trim().toLowerCase();
-        const cat = characterCatalog.get(Number(item.charId || item.id)) || catByName.get(normName) || null;
-        const uniqueKey = String(cat?.id || item.charId || item.id || normName || "");
-        if (!uniqueKey) continue;
-
+        const ckItem = getCanonCharIdentityKey(item);
+        const cat = (rawCid && characterCatalog.get(rawCid)) || catByName.get(normName) || (ckItem ? catByCanon.get(ckItem) : null) || null;
+        const primaryCid = Number(cat?.id || rawCid || 0);
         const strictR = classifyStrictRarity({
-          id: cat?.id || item.charId || item.id,
+          id: primaryCid,
           name: cat?.name || item.name,
           nativeName: cat?.nativeName || item.nativeName || "",
           altNames: cat?.altNames || item.altNames || [],
@@ -1439,13 +1584,32 @@ function classifyStrictRarity(ch) {
           favorites: cat?.favorites || item.favorites || 0,
           genres: cat?.genres || item.genres || []
         });
-        const bestR = strictR || item.rarity || "N";
-        const cnt = Math.max(1, Number(item.copies || item.count || 1));
+        const rawRank = item.rarity || "N";
+        const bestR = cat
+          ? (strictR || rawRank)
+          : ((RANK_POWER[rawRank] || 0) > (RANK_POWER[strictR] || 0) ? rawRank : (strictR || rawRank));
+        const canonKey = (bestR === "SP" && ckItem) ? `sp_${ckItem}` : String(primaryCid || ckItem || normName || "");
+        if (!canonKey) continue;
 
-        if (!merged.has(uniqueKey)) {
+        const cap = LIMITED_CAPS[bestR] || null;
+        let itemSlots = [];
+        if (cap) {
+          if (bestR === "SP") {
+            itemSlots = [1];
+          } else {
+            itemSlots = Array.isArray(item.serials) && item.serials.length
+              ? item.serials.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= cap)
+              : [Math.min(cap, Math.max(1, Number(item.serial) || 1))];
+            itemSlots = Array.from(new Set(itemSlots)).sort((a, b) => a - b).slice(0, cap);
+            if (!itemSlots.length) itemSlots = [1];
+          }
+        }
+        const cnt = cap ? itemSlots.length : Math.max(1, Number(item.copies || item.count || 1));
+
+        if (!merged.has(canonKey)) {
           const obj = {
             ...item,
-            charId: cat?.id || item.charId || item.id,
+            charId: primaryCid || item.charId || item.id,
             name: cat?.name || item.name,
             nativeName: cat?.nativeName || item.nativeName || "",
             altNames: (Array.isArray(cat?.altNames) && cat.altNames.length) ? cat.altNames : (item.altNames || []),
@@ -1459,25 +1623,47 @@ function classifyStrictRarity(ch) {
             count: cnt,
             acquiredAt: item.acquiredAt || Date.now()
           };
-          if (LIMITED_CAPS[bestR]) {
-            const cap = LIMITED_CAPS[bestR];
+          if (cap) {
             obj.maxCopies = cap;
-            obj.serial = Math.min(cap, Math.max(1, Number(obj.serial) || 1));
-            if (Array.isArray(obj.serials)) {
-              obj.serials = Array.from(new Set(obj.serials.map(Number).filter((s) => s >= 1 && s <= cap)));
-              if (!obj.serials.length) obj.serials = [obj.serial];
-            }
+            obj.serials = itemSlots;
+            obj.serial = itemSlots[0];
           } else {
             obj.maxCopies = null;
             obj.serial = null;
             obj.serials = null;
           }
-          merged.set(uniqueKey, obj);
+          merged.set(canonKey, obj);
         } else {
-          const ex = merged.get(uniqueKey);
+          const ex = merged.get(canonKey);
           ex.rarity = bestR;
-          ex.copies = Math.max(1, Number(ex.copies || 1)) + cnt;
-          ex.count = ex.copies;
+          if (cap) {
+            if (bestR === "SP") {
+              ex.serials = [1];
+              ex.serial = 1;
+              ex.maxCopies = 1;
+              ex.copies = 1;
+              ex.count = 1;
+            } else {
+              const exSlots = Array.isArray(ex.serials) && ex.serials.length
+                ? ex.serials.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= cap)
+                : [Math.min(cap, Math.max(1, Number(ex.serial) || 1))];
+              const combined = Array.from(new Set([...exSlots, ...itemSlots])).filter((s) => s >= 1 && s <= cap).sort((a, b) => a - b);
+              for (let s = 1; s <= cap && combined.length < Math.min(cap, exSlots.length + itemSlots.length); s++) {
+                if (!combined.includes(s)) combined.push(s);
+              }
+              combined.sort((a, b) => a - b);
+              const capped = combined.slice(0, cap);
+              ex.serials = capped;
+              ex.serial = capped[0];
+              ex.maxCopies = cap;
+              ex.copies = capped.length;
+              ex.count = capped.length;
+            }
+            ex.acquiredAt = Math.max(Number(ex.acquiredAt || 0), Number(item.acquiredAt || 0)) || Date.now();
+          } else {
+            ex.copies = Math.max(1, Number(ex.copies || 1)) + cnt;
+            ex.count = ex.copies;
+          }
         }
       }
 
@@ -1486,10 +1672,14 @@ function classifyStrictRarity(ch) {
         const cap = LIMITED_CAPS[card.rarity];
         if (cap) {
           card.maxCopies = cap;
-          if (card.copies > cap) {
-            card.copies = cap;
-            card.count = cap;
-          }
+          const valid = (Array.isArray(card.serials) && card.serials.length ? card.serials : [card.serial || 1])
+            .map(Number)
+            .filter((s) => Number.isInteger(s) && s >= 1 && s <= cap);
+          const uniqueSlots = Array.from(new Set(valid)).sort((a, b) => a - b).slice(0, cap);
+          card.serials = card.rarity === "SP" ? [1] : (uniqueSlots.length ? uniqueSlots : [1]);
+          card.serial = card.serials[0];
+          card.copies = card.serials.length;
+          card.count = card.serials.length;
         } else {
           card.maxCopies = null;
           card.serial = null;
@@ -1503,6 +1693,144 @@ function classifyStrictRarity(ch) {
       isNormalizingInv = false;
     }
     return gainedCh;
+  }
+
+  function dedupeCharacterCatalog() {
+    if (!characterCatalog || characterCatalog.size === 0) return 0;
+    const invIds = new Set();
+    if (Array.isArray(state?.inventory)) {
+      state.inventory.forEach((c) => {
+        const cid = Number(c?.charId || c?.id || 0);
+        if (cid) invIds.add(cid);
+      });
+    }
+
+    const groups = new Map();
+    characterCatalog.forEach((ch, mapKey) => {
+      if (!ch) return;
+      const numId = Number(ch.id || mapKey || 0);
+      if (!numId) return;
+      if (ch.id !== numId) ch.id = numId;
+      const ck = getCanonCharIdentityKey(ch);
+      if (!ck) return;
+      if (!groups.has(ck)) groups.set(ck, []);
+      groups.get(ck).push(ch);
+    });
+
+    const hasActiveOwnerScore = (cid) => {
+      const owners = limitedRegistry?.[cid]?.owners;
+      if (!owners || typeof owners !== "object") return 0;
+      return Object.values(owners).some((ow) => ow && ow.uid && ow.name) ? 1 : 0;
+    };
+
+    let removedCount = 0;
+    groups.forEach((arr) => {
+      if (arr.length <= 1) return;
+      arr.sort((a, b) => {
+        const ownDiff = hasActiveOwnerScore(b.id) - hasActiveOwnerScore(a.id);
+        if (ownDiff !== 0) return ownDiff;
+        const invDiff = (invIds.has(b.id) ? 1 : 0) - (invIds.has(a.id) ? 1 : 0);
+        if (invDiff !== 0) return invDiff;
+        const realA = a.id < 9000000 ? 1 : 0;
+        const realB = b.id < 9000000 ? 1 : 0;
+        if (realB !== realA) return realB - realA;
+        const favDiff = Number(b.favorites || 0) - Number(a.favorites || 0);
+        if (favDiff !== 0) return favDiff;
+        return a.id - b.id;
+      });
+
+      const primary = arr[0];
+      const mergedAlt = new Set(Array.isArray(primary.altNames) ? primary.altNames.filter(Boolean) : []);
+      const mergedGenres = new Set(Array.isArray(primary.genres) ? primary.genres.filter(Boolean) : []);
+      const mergedGallery = [];
+      const seenGal = new Set();
+      const pushGal = (u) => {
+        const nu = upgradeImageUrl(u || "");
+        if (!nu || seenGal.has(nu)) return;
+        seenGal.add(nu);
+        mergedGallery.push(nu);
+      };
+      if (Array.isArray(primary.epicGallery)) primary.epicGallery.forEach(pushGal);
+
+      for (let i = 1; i < arr.length; i++) {
+        const dup = arr[i];
+        if (!dup || dup.id === primary.id) continue;
+        DUPLICATE_CHAR_REMAP.set(Number(dup.id), Number(primary.id));
+        primary.favorites = Math.max(Number(primary.favorites || 0), Number(dup.favorites || 0));
+        if (!primary.nativeName && dup.nativeName) primary.nativeName = dup.nativeName;
+        if ((!primary.anime || primary.anime === "Anime Legend") && dup.anime && dup.anime !== "Anime Legend") {
+          primary.anime = dup.anime;
+        }
+        const dupBio = String(dup.bioEn || "").trim();
+        const priBio = String(primary.bioEn || "").trim();
+        if (dupBio && (!priBio || (dupBio.length > priBio.length && !/is a character from/i.test(dupBio)))) {
+          primary.bioEn = dupBio;
+        }
+        if ((!primary.origImage || primary.origImage.includes("data:image/svg")) && dup.origImage) {
+          primary.origImage = dup.origImage;
+        }
+        if ((!primary.image || primary.image.includes("data:image/svg")) && dup.image) {
+          primary.image = dup.image;
+        }
+        if (Array.isArray(dup.altNames)) dup.altNames.forEach((a) => { if (a) mergedAlt.add(a); });
+        if (Array.isArray(dup.genres)) dup.genres.forEach((g) => { if (g) mergedGenres.add(g); });
+        if (Array.isArray(dup.epicGallery)) dup.epicGallery.forEach(pushGal);
+
+        // Migrate orphaned registry owner entries from duplicate ID onto primary ID
+        const dupOwners = limitedRegistry?.[dup.id]?.owners;
+        if (dupOwners && typeof dupOwners === "object") {
+          if (!limitedRegistry[primary.id]) limitedRegistry[primary.id] = { owners: {} };
+          if (!limitedRegistry[primary.id].owners) limitedRegistry[primary.id].owners = {};
+          const priRarity = classifyStrictRarity(primary);
+          if (priRarity === "SP") {
+            const p1 = limitedRegistry[primary.id].owners["1"];
+            const candList = Object.entries(dupOwners).filter(([, ow]) => ow && ow.uid && ow.name);
+            if (!p1 && candList.length) {
+              candList.sort((x, y) => Number(x[1].claimedAt || 0) - Number(y[1].claimedAt || 0));
+              limitedRegistry[primary.id].owners["1"] = candList[0][1];
+            }
+          } else {
+            const cap = LIMITED_CAPS[priRarity] || 10;
+            Object.entries(dupOwners).forEach(([slotKey, ow]) => {
+              const sNum = Number(slotKey);
+              if (sNum >= 1 && sNum <= cap && ow && ow.uid && !limitedRegistry[primary.id].owners[slotKey]) {
+                limitedRegistry[primary.id].owners[slotKey] = ow;
+              }
+            });
+          }
+          delete limitedRegistry[dup.id];
+        }
+
+        characterCatalog.delete(dup.id);
+        removedCount++;
+      }
+
+      if (mergedAlt.size) primary.altNames = Array.from(mergedAlt).slice(0, 8);
+      if (mergedGenres.size) primary.genres = Array.from(mergedGenres);
+      if (mergedGallery.length) primary.epicGallery = mergedGallery.slice(0, 16);
+      primary.rarity = classifyStrictRarity(primary);
+    });
+
+    if (removedCount > 0) {
+      cachedRarityPools = null;
+      if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+      try {
+        const extras = JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]");
+        if (Array.isArray(extras)) {
+          const cleanExtras = extras.filter((ex) => ex && !DUPLICATE_CHAR_REMAP.has(Number(ex.id)));
+          if (cleanExtras.length !== extras.length) {
+            localStorage.setItem(EXTRA_KEY, JSON.stringify(cleanExtras));
+          }
+        }
+      } catch (_) {}
+      normalizeAndDedupeInventory(false);
+    }
+    return removedCount;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchDedupeCatalog = dedupeCharacterCatalog;
+    globalThis.__monarchReadDuelLostBlocks = readDuelLostBlocks;
   }
 
   /* --- خزنة التخزين أوفلاين على الهاتف (IndexedDB للصور والسير والترجمات) --- */
@@ -2051,9 +2379,26 @@ function classifyStrictRarity(ch) {
   let suppressAlbumBatchRefresh = false;
 
   function registerCharacter(raw, shouldSave = true, skipAutoEpic = false) {
-    const id = Number(raw.id);
+    const rawId = Number(raw.id);
     const imgUrl = upgradeImageUrl(raw.image);
-    if (!id || !imgUrl || imgUrl.includes("default.jpg")) return null;
+    if (!rawId || !imgUrl || imgUrl.includes("default.jpg")) return null;
+    if (isBlockedFranchiseChar(raw)) return null;
+    if (!raw.allowAlbumImport && typeof isAllowedAnimeCharacter === "function" && !isAllowedAnimeCharacter(raw)) return null;
+
+    let id = resolveCanonicalCharId(rawId) || rawId;
+    if (!characterCatalog.has(id)) {
+      const candKey = getCanonCharIdentityKey(raw);
+      if (candKey) {
+        for (const existingEntry of characterCatalog.values()) {
+          if (existingEntry && getCanonCharIdentityKey(existingEntry) === candKey) {
+            DUPLICATE_CHAR_REMAP.set(rawId, Number(existingEntry.id));
+            id = Number(existingEntry.id);
+            break;
+          }
+        }
+      }
+    }
+
     const isRejectedFn = typeof window !== "undefined" && typeof window._monarchIsRejectedCharImg === "function"
       ? window._monarchIsRejectedCharImg
       : () => false;
@@ -2077,11 +2422,11 @@ function classifyStrictRarity(ch) {
         : ((/anilist\.co/i.test(imgUrl) && !isRejectedFn(id, imgUrl)) ? imgUrl : (rawOrig && !isRejectedFn(id, rawOrig) ? rawOrig : rawImgSafe)));
     const obj = {
       id,
-      name: raw.name || prev?.name || "Anime Hero",
-      nativeName: raw.nativeName || prev?.nativeName || "",
-      altNames: (Array.isArray(raw.altNames) && raw.altNames.length) ? raw.altNames : (prev?.altNames || []),
-      anime: (raw.anime && raw.anime !== "Anime Legend") ? raw.anime : (prev?.anime || "Anime Legend"),
-      genres: (Array.isArray(raw.genres) && raw.genres.length) ? raw.genres : (prev?.genres || []),
+      name: (prev?.name && prev.id === id) ? prev.name : (raw.name || prev?.name || "Anime Hero"),
+      nativeName: prev?.nativeName || raw.nativeName || "",
+      altNames: Array.from(new Set([...(prev?.altNames || []), ...(Array.isArray(raw.altNames) ? raw.altNames : [])].filter(Boolean))).slice(0, 8),
+      anime: (prev?.anime && prev.anime !== "Anime Legend") ? prev.anime : ((raw.anime && raw.anime !== "Anime Legend") ? raw.anime : "Anime Legend"),
+      genres: (Array.isArray(prev?.genres) && prev.genres.length) ? prev.genres : (Array.isArray(raw.genres) ? raw.genres : []),
       isAdult: Boolean(raw.isAdult || raw.isAdultMedia),
       favorites: Math.max(Number(raw.favorites || raw.favourites || 0), Number(prev?.favorites || 0)),
       image: preservedEpic,
@@ -2090,7 +2435,6 @@ function classifyStrictRarity(ch) {
       bioEn: bestBio.slice(0, 420)
     };
     if (isBlockedFranchiseChar(obj)) return null;
-    if (!raw.allowAlbumImport && typeof isAllowedAnimeCharacter === "function" && !isAllowedAnimeCharacter(obj)) return null;
     obj.rarity = classifyStrictRarity(obj);
     const prevSuppress = suppressAutoEpicQueue;
     if (skipAutoEpic) suppressAutoEpicQueue = true;
@@ -4072,10 +4416,20 @@ function classifyStrictRarity(ch) {
         pushInboxLog(`💎 -${penalty} | ${ch.charName}`);
         showToast(`${t("ch_cards_paid")} (-${penalty} 💎)`);
       } else {
-        state.inventory = state.inventory.filter(
-          (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
-        );
-        await rt.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
+        if (typeof window._monarchApplyDuelCardLoss === "function") {
+          await window._monarchApplyDuelCardLoss({
+            charId: ch.charId,
+            serial: ch.slot || 1,
+            rarity: ch.rarity,
+            at: Date.now(),
+            dbRef: rt
+          });
+        } else {
+          state.inventory = state.inventory.filter(
+            (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
+          );
+          await rt.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`).remove().catch(() => {});
+        }
         pushInboxLog(`💔 ${ch.charName} (${ch.rarity})`);
         showToast(t("ch_cards_forfeit"));
       }
@@ -4083,6 +4437,7 @@ function classifyStrictRarity(ch) {
       updateHud();
       renderInventory(true);
       renderCodex();
+      if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
     }
     await rt.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
     if (ch.roomCode) await rt.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
@@ -4102,6 +4457,241 @@ function classifyStrictRarity(ch) {
     });
   }
 
+  let activeDuelSettlementsRef = null;
+  let activeDuelSettlementsUid = "";
+  const processingSettlementRooms = new Set();
+  async function applyDuelCardLossLocally(opts = {}) {
+    const database = opts.dbRef || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    const rawCid = Number(opts.charId || 0);
+    const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+    const rarity = opts.rarity || (cid && characterCatalog.get(cid)?.rarity) || "N";
+    const cap = LIMITED_CAPS[rarity] || null;
+    const lostSlot = cap ? (rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(opts.serial || 1)))) : null;
+    const atTs = Number(opts.at || Date.now());
+    const respectAcquiredAt = Boolean(opts.respectAcquiredAt);
+    const targetCanonKey = (typeof getCanonCharIdentityKey === "function" && cid && characterCatalog.get(cid))
+      ? getCanonCharIdentityKey(characterCatalog.get(cid))
+      : "";
+
+    if (cid && typeof recordDuelLossBlock === "function") {
+      recordDuelLossBlock(cid, lostSlot || 1, rarity, atTs);
+    }
+    if (rawCid && rawCid !== cid && typeof recordDuelLossBlock === "function") {
+      recordDuelLossBlock(rawCid, lostSlot || 1, rarity, atTs);
+    }
+    const blkMap = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+    if (blkMap && cid) {
+      blkMap.set(`${cid}_${lostSlot || 1}`, { type: "sold", at: atTs });
+      if (rarity === "SP") blkMap.set(`${cid}_any`, { type: "sold", at: atTs });
+      if (rawCid && rawCid !== cid) blkMap.set(`${rawCid}_${lostSlot || 1}`, { type: "sold", at: atTs });
+    }
+
+    let invRemoved = false;
+    for (let i = state.inventory.length - 1; i >= 0; i--) {
+      const c = state.inventory[i];
+      if (!c) continue;
+      const itemRawCid = Number(c.charId || c.id || 0);
+      const itemCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(itemRawCid) : itemRawCid) || itemRawCid;
+      const sameUidCard = Boolean(opts.uidCard && c.uidCard === opts.uidCard);
+      const sameCid = Boolean(cid && (itemCid === cid || itemRawCid === rawCid || itemRawCid === cid));
+      const sameCanonSp = Boolean(
+        rarity === "SP" &&
+        targetCanonKey &&
+        typeof getCanonCharIdentityKey === "function" &&
+        getCanonCharIdentityKey(c) === targetCanonKey
+      );
+      if (!sameUidCard && !sameCid && !sameCanonSp) continue;
+      if (respectAcquiredAt && Number(c.acquiredAt || 0) > atTs + 5000) continue;
+
+      const itemCap = LIMITED_CAPS[c.rarity] || cap;
+      if (itemCap) {
+        if (c.rarity === "SP" || rarity === "SP") {
+          state.inventory.splice(i, 1);
+          invRemoved = true;
+        } else {
+          const curSlots = Array.isArray(c.serials) && c.serials.length
+            ? c.serials.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= itemCap)
+            : [Math.min(itemCap, Math.max(1, Number(c.serial || 1)))];
+          let remaining = curSlots.filter((s) => s !== lostSlot);
+          if (remaining.length === curSlots.length && sameUidCard && curSlots.length > 0) {
+            remaining = curSlots.slice(0, -1);
+          }
+          if (remaining.length === 0) {
+            state.inventory.splice(i, 1);
+            invRemoved = true;
+          } else if (remaining.length !== curSlots.length) {
+            c.serials = remaining;
+            c.serial = remaining[0];
+            c.copies = remaining.length;
+            c.count = remaining.length;
+            c.maxCopies = itemCap;
+            invRemoved = true;
+          }
+        }
+      } else {
+        const copies = Math.max(1, Number(c.copies || c.count || 1));
+        if (copies > 1) {
+          c.copies = copies - 1;
+          c.count = copies - 1;
+        } else {
+          state.inventory.splice(i, 1);
+        }
+        invRemoved = true;
+      }
+    }
+
+    if (typeof window._monarchRemoveOfflineClaim === "function") {
+      if (cid) {
+        window._monarchRemoveOfflineClaim(cid, lostSlot || 1);
+        if (rarity === "SP") {
+          for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(cid, s);
+        }
+      }
+      if (rawCid && rawCid !== cid) {
+        window._monarchRemoveOfflineClaim(rawCid, lostSlot || 1);
+        if (rarity === "SP") {
+          for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(rawCid, s);
+        }
+      }
+    }
+
+    const idsToClean = Array.from(new Set([cid, rawCid].filter(Boolean)));
+    let regChanged = false;
+    idsToClean.forEach((cleanId) => {
+      const ownersObj = limitedRegistry?.[cleanId]?.owners;
+      if (ownersObj && typeof ownersObj === "object") {
+        if (rarity === "SP") {
+          Object.keys(ownersObj).forEach((sKey) => {
+            const ow = ownersObj[sKey];
+            if (ow && ow.uid === state.uid && (!respectAcquiredAt || Number(ow.claimedAt || 0) <= atTs + 5000)) {
+              delete ownersObj[sKey];
+              regChanged = true;
+            }
+          });
+        } else if (lostSlot && ownersObj[lostSlot]?.uid === state.uid) {
+          if (!respectAcquiredAt || Number(ownersObj[lostSlot].claimedAt || 0) <= atTs + 5000) {
+            delete ownersObj[lostSlot];
+            regChanged = true;
+          }
+        }
+      }
+    });
+    if (regChanged && typeof window._monarchSaveRegistryCache === "function") {
+      window._monarchSaveRegistryCache();
+    }
+
+    if (database && navigator.onLine && idsToClean.length) {
+      for (const cleanId of idsToClean) {
+        if (rarity === "SP") {
+          const snap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
+          if (snap && snap.exists()) {
+            const jobs = [];
+            snap.forEach((child) => {
+              const v = child.val();
+              if (v && v.uid === state.uid && (!respectAcquiredAt || Number(v.claimedAt || 0) <= atTs + 5000)) {
+                const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
+                jobs.push(cRef.remove().catch(() => {}));
+              }
+            });
+            if (jobs.length) await Promise.allSettled(jobs);
+          }
+        } else if (lostSlot) {
+          const slotRef = database.ref(`limitedCards/${cleanId}/owners/${lostSlot}`);
+          const snap = await slotRef.get().catch(() => null);
+          if (snap && snap.exists()) {
+            const v = snap.val();
+            if (v && v.uid === state.uid && (!respectAcquiredAt || Number(v.claimedAt || 0) <= atTs + 5000)) {
+              await slotRef.remove().catch(() => {});
+            }
+          }
+        }
+      }
+    }
+
+    return invRemoved;
+  }
+
+  function bindDuelSettlementsListener(database = null) {
+    const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
+    if (!rt || !state?.uid) return;
+    if (activeDuelSettlementsRef && activeDuelSettlementsUid === state.uid) return;
+    if (activeDuelSettlementsRef) activeDuelSettlementsRef.off("value");
+    activeDuelSettlementsUid = state.uid;
+    activeDuelSettlementsRef = rt.ref(`duelSettlements/${state.uid}`);
+    activeDuelSettlementsRef.on("value", async (snap) => {
+      if (!snap || !snap.exists()) return;
+      const all = snap.val() || {};
+      let anyChanged = false;
+      for (const [roomCode, s] of Object.entries(all)) {
+        if (!s || !s.charId) continue;
+        if (s.winnerUid && s.winnerUid === state.uid) continue;
+        const ts = Number(s.at || Date.now());
+        const removed = await applyDuelCardLossLocally({
+          charId: s.charId,
+          serial: s.serial || 1,
+          rarity: s.rarity || "N",
+          uidCard: s.uidCard || "",
+          at: ts,
+          respectAcquiredAt: true,
+          dbRef: rt
+        });
+        if (removed) anyChanged = true;
+        if (s.rawCharId && Number(s.rawCharId) !== Number(s.charId)) {
+          const removedRaw = await applyDuelCardLossLocally({
+            charId: s.rawCharId,
+            serial: s.serial || 1,
+            rarity: s.rarity || "N",
+            uidCard: s.uidCard || "",
+            at: ts,
+            respectAcquiredAt: true,
+            dbRef: rt
+          });
+          if (removedRaw) anyChanged = true;
+        }
+        if (s.settled !== true && !processingSettlementRooms.has(roomCode)) {
+          processingSettlementRooms.add(roomCode);
+          rt.ref(`duelSettlements/${state.uid}/${roomCode}/settled`).transaction(
+            (cur) => {
+              if (cur === true) return;
+              return true;
+            },
+            (err, committed) => {
+              processingSettlementRooms.delete(roomCode);
+              if (err || !committed) return;
+              if (!rewardedRooms.has(roomCode)) {
+                rewardedRooms.add(roomCode);
+                state.trophies = Math.max(0, Number(state.trophies || 0) - 10);
+                pushInboxLog(`❌ 💔 ${s.charName || "Card"} (${s.rarity || ""})`);
+                showToast(`💔 ${s.charName || "Card"} (${s.rarity || ""})`);
+              }
+              if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
+              flushSaveNow();
+              updateHud();
+              renderInventory(false);
+              renderCodex();
+              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+            }
+          ).catch(() => {
+            processingSettlementRooms.delete(roomCode);
+          });
+        }
+      }
+      if (anyChanged) {
+        if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
+        flushSaveNow();
+        updateHud();
+        renderInventory(false);
+        renderCodex();
+        if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+      }
+    });
+  }
+
+  if (typeof window !== "undefined") {
+    window._monarchApplyDuelCardLoss = applyDuelCardLossLocally;
+    window._monarchBindDuelSettlements = bindDuelSettlementsListener;
+  }
+
   function initFirebaseListeners() {
     if (!db) return;
     rtDbUiReady = true;
@@ -4115,6 +4705,7 @@ function classifyStrictRarity(ch) {
     });
 
     bindIncomingChallengesListener(db);
+    bindDuelSettlementsListener(db);
     if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox();
 
     // لوحة المتصدرين العالمية Top 50
@@ -4405,8 +4996,9 @@ function classifyStrictRarity(ch) {
 
     lastDossierArgs = { cardOrChar, isOwnedCard };
     const mySeq = ++dossierOpenSeq;
-    const cid = Number(cardOrChar.charId || cardOrChar.id);
-    const catalogChar = characterCatalog.get(cid) || cardOrChar;
+    const rawCid = Number(cardOrChar.charId || cardOrChar.id || 0);
+    const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+    const catalogChar = characterCatalog.get(cid) || characterCatalog.get(rawCid) || cardOrChar;
     const rarity = classifyStrictRarity(catalogChar) || catalogChar.rarity || cardOrChar.rarity || "R";
     if (catalogChar && catalogChar.rarity !== rarity) catalogChar.rarity = rarity;
     const isLimited = Boolean(LIMITED_CAPS[rarity]);
@@ -4663,9 +5255,16 @@ function classifyStrictRarity(ch) {
     const counterEl = document.getElementById("codexDiscoveredCount");
     if (!grid) return;
 
+    const seenCodexCanon = new Set();
     const allLegends = Array.from(characterCatalog.values())
       .filter((ch) => ch && LIMITED_CAPS[ch.rarity])
-      .sort((a, b) => (RANK_POWER[b.rarity] - RANK_POWER[a.rarity]) || ((b.favorites || 0) - (a.favorites || 0)));
+      .sort((a, b) => (RANK_POWER[b.rarity] - RANK_POWER[a.rarity]) || ((b.favorites || 0) - (a.favorites || 0)) || (a.id - b.id))
+      .filter((ch) => {
+        const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(ch) : String(ch.id);
+        if (ck && seenCodexCanon.has(ck)) return false;
+        if (ck) seenCodexCanon.add(ck);
+        return true;
+      });
 
     if (counterEl) {
       const pill = counterEl.parentElement;
@@ -4841,6 +5440,7 @@ function classifyStrictRarity(ch) {
     const out = [];
     const seenIds = new Set();
     const seenNames = new Set();
+    const seenCanon = new Set();
     const regObj = (typeof limitedRegistry === "object" && limitedRegistry) ? limitedRegistry : {};
     const hasRegistryData = Object.keys(regObj).length > 0;
 
@@ -4864,23 +5464,31 @@ function classifyStrictRarity(ch) {
 
     const pushSp = (entry) => {
       if (!entry) return;
-      const cid = Number(entry.charId || entry.id || 0);
-      const cat = cid ? characterCatalog.get(cid) : null;
-      const name = String(entry.name || cat?.name || "").trim();
-      const image = entry.image || cat?.image || "";
+      const rawCid = Number(entry.charId || entry.id || 0);
+      const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+      const cat = (cid && characterCatalog.get(cid)) || (rawCid && characterCatalog.get(rawCid)) || null;
+      const name = String(cat?.name || entry.name || "").trim();
+      const image = cat?.image || entry.image || "";
       if (!name && !cid) return;
       const normNm = name.toLowerCase().replace(/\s+/g, " ");
+      const canonKey = typeof getCanonCharIdentityKey === "function"
+        ? getCanonCharIdentityKey(cat || { ...entry, id: cid, name })
+        : normNm;
       if (cid && seenIds.has(cid)) return;
       if (normNm && seenNames.has(normNm)) return;
+      if (canonKey && seenCanon.has(canonKey)) return;
 
       // عند وجود سجل السيرفر، يُعتمد المالك الوحيد الأقدم فقط لكل بطاقة SP لمنع أي تكرار أو رقم تسلسلي خاطئ
       if (hasRegistryData && cid && player?.uid) {
-        const winnerUid = getSingleSpWinnerUid(cid);
+        const cleanSp = getCleanOwnersForChar(cid, 1);
+        const owner1 = cleanSp?.get("1");
+        const winnerUid = owner1?.uid || getSingleSpWinnerUid(cid) || (rawCid !== cid ? getSingleSpWinnerUid(rawCid) : "");
         if (winnerUid && winnerUid !== player.uid) return;
       }
 
       if (cid) seenIds.add(cid);
       if (normNm) seenNames.add(normNm);
+      if (canonKey) seenCanon.add(canonKey);
       out.push({
         id: cid,
         name: name || "SP Legend",
@@ -6692,12 +7300,25 @@ function classifyStrictRarity(ch) {
 
     // نزال بطاقة التحدي: المدافع يراهن تلقائياً ببطاقته المستهدفة ويدخل مباشرة للمعاينة
     if (room.duelType === "challenge_card") {
-      const defendedCard =
+      const targetCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(room.targetCharId || 0)) : Number(room.targetCharId || 0)) || Number(room.targetCharId || 0);
+      const defendedRaw =
         state.inventory.find(
-          (c) => Number(c.charId) === Number(room.targetCharId) && Number(c.serial || 1) === Number(room.targetSlot || 1)
+          (c) => (Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) &&
+            Number(c.serial || 1) === Number(room.targetSlot || 1)
         ) ||
-        state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId)) ||
+        state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) ||
         null;
+      const defendedSlot = defendedRaw
+        ? (defendedRaw.rarity === "SP" ? 1 : Math.min(LIMITED_CAPS[defendedRaw.rarity] || 10, Math.max(1, Number(room.targetSlot || defendedRaw.serial || 1))))
+        : null;
+      const defendedCard = defendedRaw ? {
+        ...defendedRaw,
+        charId: targetCid || Number(defendedRaw.charId || defendedRaw.id),
+        serial: defendedSlot,
+        serials: defendedSlot ? [defendedSlot] : null,
+        copies: 1,
+        count: 1
+      } : null;
       await proceedJoin(defendedCard, true);
       return;
     }
@@ -6733,7 +7354,9 @@ function classifyStrictRarity(ch) {
     if (activeShuffleInterval) { clearInterval(activeShuffleInterval); activeShuffleInterval = null; }
     if (ensureFaceUpInterval) { clearInterval(ensureFaceUpInterval); ensureFaceUpInterval = null; }
     if (roomListenerRef) { roomListenerRef.off(); roomListenerRef = null; }
-    if (removeFromDb && currentRoomCode && db) db.ref(`duels/${currentRoomCode}`).remove().catch(() => {});
+    if (removeFromDb && currentRoomCode && db && lastOnlineRoomSnapshot?.status !== "finished") {
+      db.ref(`duels/${currentRoomCode}`).remove().catch(() => {});
+    }
     currentRoomCode = null;
     currentRole = null;
     onlinePreviewStartedFor = null;
@@ -6945,7 +7568,7 @@ function classifyStrictRarity(ch) {
   }
 
   async function finalizeOnlineMatchRewards(room) {
-    if (rewardedRooms.has(room.code)) return;
+    if (!room || !room.code || rewardedRooms.has(room.code)) return;
     rewardedRooms.add(room.code);
 
     const picked = room.picked || [];
@@ -6958,11 +7581,13 @@ function classifyStrictRarity(ch) {
     });
 
     const winnerRole = p1Score >= p2Score ? "p1" : "p2";
+    const loserRole = winnerRole === "p1" ? "p2" : "p1";
     const iWon = winnerRole === currentRole;
     const statusBanner = document.getElementById("onlineDuelStatus");
     const gStake = Number(room.goldStake) || 0;
     const gemStake = Number(room.gemsStake) || 30;
     const oppName = currentRole === "p1" ? room.p2?.name || "P2" : room.p1?.name || "P1";
+    const loserUid = room[loserRole]?.uid || "";
 
     if (iWon) {
       state.trophies += 25;
@@ -6973,22 +7598,145 @@ function classifyStrictRarity(ch) {
       if (room.duelType === "stake_gems") {
         state.gems += gemStake;
       } else if (room.duelType === "stake_card" || (room.duelType === "challenge_card" && currentRole === "p1")) {
-        const wonCard = currentRole === "p1" ? room.p2?.stakeCard : room.p1?.stakeCard;
-        if (wonCard) {
-          wonCard.acquiredAt = Date.now();
-          state.inventory.push(wonCard);
-          state.shieldUntil = Date.now() + DAY_MS;
-          if (db && navigator.onLine && wonCard.charId && wonCard.serial) {
-            const winSlot = wonCard.rarity === "SP" ? 1 : wonCard.serial;
-            wonCard.serial = winSlot;
-            await db.ref(`limitedCards/${wonCard.charId}/owners/${winSlot}`).set({
+        const rawWon = currentRole === "p1" ? room.p2?.stakeCard : room.p1?.stakeCard;
+        if (rawWon) {
+          const nowTs = Date.now();
+          const rawCid = Number(rawWon.charId || rawWon.id || 0);
+          const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+          const cat = cid ? characterCatalog.get(cid) : null;
+          const rarity = rawWon.rarity || cat?.rarity || "R";
+          const cap = LIMITED_CAPS[rarity] || null;
+          const winSlot = cap
+            ? (rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(rawWon.serial || room.targetSlot || 1))))
+            : null;
+
+          if (cid && typeof clearDuelLossBlock === "function") clearDuelLossBlock(cid, winSlot || 1);
+          if (rawCid && rawCid !== cid && typeof clearDuelLossBlock === "function") clearDuelLossBlock(rawCid, winSlot || 1);
+          if (cid && typeof recordTransferWinLock === "function") recordTransferWinLock(cid, winSlot || 1, nowTs);
+          const blkMap = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+          if (blkMap && cid) {
+            blkMap.delete(`${cid}_${winSlot || 1}`);
+            blkMap.delete(`${cid}_any`);
+          }
+          if (typeof window._monarchRemoveOfflineClaim === "function" && cid) {
+            window._monarchRemoveOfflineClaim(cid, winSlot || 1);
+          }
+
+          const wonCanonKey = (typeof getCanonCharIdentityKey === "function" && cid)
+            ? getCanonCharIdentityKey(cat || { ...rawWon, id: cid })
+            : "";
+          const existingIdx = state.inventory.findIndex((c) => {
+            if (!c) return false;
+            const cRaw = Number(c.charId || c.id || 0);
+            const cCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(cRaw) : cRaw) || cRaw;
+            if (cid && cCid === cid) return true;
+            if (rarity === "SP" && wonCanonKey && typeof getCanonCharIdentityKey === "function") {
+              return getCanonCharIdentityKey(c) === wonCanonKey;
+            }
+            return false;
+          });
+
+          if (existingIdx !== -1) {
+            const ex = state.inventory[existingIdx];
+            ex.charId = cid || ex.charId;
+            ex.rarity = rarity;
+            ex.acquiredAt = nowTs;
+            if (cap) {
+              if (rarity === "SP") {
+                ex.serials = [1];
+                ex.serial = 1;
+                ex.maxCopies = 1;
+                ex.copies = 1;
+                ex.count = 1;
+              } else {
+                const slots = Array.isArray(ex.serials) && ex.serials.length
+                  ? ex.serials.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= cap)
+                  : [Math.min(cap, Math.max(1, Number(ex.serial || 1)))];
+                if (!slots.includes(winSlot)) slots.push(winSlot);
+                slots.sort((a, b) => a - b);
+                ex.serials = slots.slice(0, cap);
+                ex.serial = ex.serials[0];
+                ex.maxCopies = cap;
+                ex.copies = ex.serials.length;
+                ex.count = ex.serials.length;
+              }
+            } else {
+              ex.copies = Math.max(1, Number(ex.copies || ex.count || 1)) + 1;
+              ex.count = ex.copies;
+            }
+          } else {
+            state.inventory.push({
+              ...rawWon,
+              uidCard: rawWon.uidCard || ("c_" + nowTs + "_" + Math.random().toString(36).slice(2, 6)),
+              charId: cid || rawCid,
+              name: cat?.name || rawWon.name,
+              anime: cat?.anime || rawWon.anime || "Anime Legend",
+              image: cat?.image || rawWon.image || "",
+              rarity,
+              serial: winSlot,
+              serials: winSlot ? [winSlot] : null,
+              maxCopies: cap,
+              copies: 1,
+              count: 1,
+              acquiredAt: nowTs
+            });
+          }
+
+          state.shieldUntil = nowTs + DAY_MS;
+
+          if (cap && cid && winSlot) {
+            if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
+            if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
+            limitedRegistry[cid].owners[winSlot] = {
               uid: state.uid,
-              name: state.name,
-              claimedAt: Date.now(),
-              lastActiveAt: Date.now()
+              name: state.name || "Player",
+              claimedAt: nowTs,
+              lastActiveAt: nowTs
+            };
+            if (rarity === "SP") {
+              Object.keys(limitedRegistry[cid].owners).forEach((sKey) => {
+                if (String(sKey) !== "1") delete limitedRegistry[cid].owners[sKey];
+              });
+            }
+            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+
+            if (db && navigator.onLine) {
+              await db.ref(`limitedCards/${cid}/owners/${winSlot}`).set({
+                uid: state.uid,
+                name: state.name || "Player",
+                claimedAt: nowTs,
+                lastActiveAt: nowTs
+              }).catch(() => {});
+              if (rarity === "SP") {
+                const spOwnersSnap = await db.ref(`limitedCards/${cid}/owners`).get().catch(() => null);
+                if (spOwnersSnap && spOwnersSnap.exists()) {
+                  spOwnersSnap.forEach((child) => {
+                    if (String(child.key) !== "1") child.ref.remove().catch(() => {});
+                  });
+                }
+                if (rawCid && rawCid !== cid) {
+                  await db.ref(`limitedCards/${rawCid}/owners`).remove().catch(() => {});
+                }
+              }
+            }
+          }
+
+          if (db && navigator.onLine && loserUid) {
+            await db.ref(`duelSettlements/${loserUid}/${room.code}`).set({
+              roomCode: room.code,
+              duelType: room.duelType,
+              winnerUid: state.uid,
+              charId: cid,
+              rawCharId: rawCid,
+              charName: cat?.name || rawWon.name || "",
+              rarity,
+              serial: winSlot || 1,
+              uidCard: rawWon.uidCard || "",
+              at: nowTs,
+              settled: false
             }).catch(() => {});
           }
-          showToast(`👑 +${wonCard.name}`);
+          showToast(`👑 +${cat?.name || rawWon.name}`);
         }
       } else if (room.duelType === "challenge_card" && currentRole === "p2") {
         // المدافع نجح في حماية بطاقته النادرة
@@ -7007,16 +7755,21 @@ function classifyStrictRarity(ch) {
         state.gems = Math.max(0, state.gems - gemStake);
       } else if (room.duelType === "stake_card" || (room.duelType === "challenge_card" && currentRole === "p2")) {
         const lostCard = currentRole === "p1" ? room.p1?.stakeCard : room.p2?.stakeCard;
-        if (lostCard) {
-          state.inventory = state.inventory.filter(
-            (c) => c.uidCard !== lostCard.uidCard && !(Number(c.charId) === Number(lostCard.charId) && Number(c.serial || 1) === Number(lostCard.serial || 1))
-          );
-          if (db && navigator.onLine && lostCard.charId && lostCard.serial) {
-            const snap = await db.ref(`limitedCards/${lostCard.charId}/owners/${lostCard.serial}`).get();
-            if (snap.exists() && snap.val()?.uid === state.uid) {
-              await db.ref(`limitedCards/${lostCard.charId}/owners/${lostCard.serial}`).remove().catch(() => {});
-            }
-          }
+        const lostCid = Number(lostCard?.charId || lostCard?.id || room.targetCharId || 0);
+        const lostRarity = lostCard?.rarity || room.challengeTier || (lostCid && characterCatalog.get(lostCid)?.rarity) || "N";
+        const lostSlot = lostRarity === "SP" ? 1 : Number(lostCard?.serial || room.targetSlot || 1);
+        if (lostCid || lostCard?.uidCard) {
+          await applyDuelCardLossLocally({
+            charId: lostCid,
+            serial: lostSlot,
+            rarity: lostRarity,
+            uidCard: lostCard?.uidCard || "",
+            at: Date.now(),
+            dbRef: db
+          });
+        }
+        if (db && navigator.onLine && state?.uid && room.code) {
+          db.ref(`duelSettlements/${state.uid}/${room.code}/settled`).set(true).catch(() => {});
         }
       }
       pushInboxLog(`❌ ${t("msg_lose")} vs ${oppName} (${p1Score}-${p2Score})`);
@@ -7029,6 +7782,7 @@ function classifyStrictRarity(ch) {
     renderInventory(true);
     renderCodex();
     populateMyStakeCardsRow();
+    if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
   }
 
   /* --- البحث التلقائي السريع (Quick Match) بمهلة 35 ثانية --- */
@@ -7758,9 +8512,11 @@ function classifyStrictRarity(ch) {
         mapForSeries = new Map();
         seriesCharMaps.set(series, mapForSeries);
       }
-      const cid = Number(ch.charId || ch.id || 0);
+      const rawCid = Number(ch.charId || ch.id || 0);
+      const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
       const normNm = String(ch.name || "").trim().toLowerCase();
-      const key = cid ? `id_${cid}` : `nm_${normNm}`;
+      const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(ch) : "";
+      const key = ck ? `ck_${ck}` : (cid ? `id_${cid}` : `nm_${normNm}`);
       if (mapForSeries.has(key)) return;
       const rawImg = upgradeImageUrl(ch.image || "");
       mapForSeries.set(key, {
@@ -9000,6 +9756,7 @@ function classifyStrictRarity(ch) {
       if (document.getElementById("shopPacksGrid") && typeof renderShop === "function") renderShop();
       ensureRichCatalog();
       bindIncomingChallengesListener(db);
+      if (typeof bindDuelSettlementsListener === "function") bindDuelSettlementsListener(db);
       if (db && state?.uid) {
         db.ref(`challenges/${state.uid}`).once("value").then((s) => {
           if (s.exists()) processIncomingChallengesList(s.val());
@@ -9400,6 +10157,7 @@ function classifyStrictRarity(ch) {
       injectAuthBox();
       renderAuthBox();
       if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
+      if (typeof bindDuelSettlementsListener === "function") bindDuelSettlementsListener();
 
       if (currentUser && !isBusy) {
         const savedUid = localStorage.getItem("monarch_auth_uid");
@@ -11602,8 +12360,13 @@ function classifyStrictRarity(ch) {
         return cachedRarityPools;
       }
       const pools = { SP: [], UR: [], SSR: [], SR: [], S: [], R: [], C: [], N: [] };
+      const seenCanon = new Set();
       characterCatalog.forEach((c) => {
-        if (c && pools[c.rarity]) pools[c.rarity].push(c);
+        if (!c || !pools[c.rarity]) return;
+        const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(c) : String(c.id);
+        if (ck && seenCanon.has(ck)) return;
+        if (ck) seenCanon.add(ck);
+        pools[c.rarity].push(c);
       });
       cachedRarityPools = pools;
       cachedPoolSize = characterCatalog.size;
@@ -11809,15 +12572,20 @@ function classifyStrictRarity(ch) {
 
     async function forfeitDefendedCardToShop(ch, reasonToast) {
       const database = getChDb();
-      state.inventory = state.inventory.filter(
-        (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
-      );
+      if (typeof window._monarchApplyDuelCardLoss === "function") {
+        await window._monarchApplyDuelCardLoss({
+          charId: ch.charId,
+          serial: ch.slot || 1,
+          rarity: ch.rarity,
+          at: Date.now(),
+          dbRef: database
+        });
+      } else {
+        state.inventory = state.inventory.filter(
+          (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
+        );
+      }
       if (database && navigator.onLine) {
-        const slotRef = database.ref(`limitedCards/${ch.charId}/owners/${ch.slot}`);
-        const snap = await slotRef.get().catch(() => null);
-        if (snap && snap.exists() && snap.val()?.uid === state.uid) {
-          await slotRef.remove().catch(() => {});
-        }
         await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "forfeited_timeout" }).catch(() => {});
         if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
       }
@@ -11826,6 +12594,7 @@ function classifyStrictRarity(ch) {
       updateHud();
       renderInventory(true);
       renderCodex();
+      if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
       if (reasonToast) showToast(reasonToast);
     }
 
@@ -13383,38 +14152,58 @@ function classifyStrictRarity(ch) {
     ------------------------------------------------------- */
     getCleanOwnersForChar = function (cid, maxCopies) {
       const map = new Map();
-      const numCid = Number(cid);
-      const remote = limitedRegistry[numCid]?.owners || limitedRegistry[String(numCid)]?.owners || {};
-      const ch = characterCatalog.get(numCid);
+      const rawCid = Number(cid);
+      const numCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+      const ch = characterCatalog.get(numCid) || characterCatalog.get(rawCid);
       const rarity = ch?.rarity || (maxCopies === 1 ? "SP" : maxCopies === 3 ? "UR" : "SSR");
+      const cap = LIMITED_CAPS[rarity] || Number(maxCopies || 1);
 
-      if (maxCopies === 1) {
+      const idSet = new Set([numCid, rawCid].filter(Boolean));
+      if (typeof DUPLICATE_CHAR_REMAP !== "undefined") {
+        DUPLICATE_CHAR_REMAP.forEach((targetId, dupId) => {
+          if (Number(targetId) === numCid) idSet.add(Number(dupId));
+        });
+      }
+
+      if (cap === 1) {
         const spCandidates = [];
-        Object.entries(remote).forEach(([slot, ow]) => {
-          if (!isOwnerActive(ow, rarity)) return;
-          spCandidates.push({
-            slot: Number(slot) || 1,
-            ow,
-            claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+        idSet.forEach((lookupId) => {
+          const remote = limitedRegistry[lookupId]?.owners || limitedRegistry[String(lookupId)]?.owners || {};
+          Object.entries(remote).forEach(([slot, ow]) => {
+            if (!isOwnerActive(ow, rarity)) return;
+            spCandidates.push({
+              slot: Number(slot) || 1,
+              isPrimaryId: lookupId === numCid ? 1 : 0,
+              ow,
+              claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+            });
           });
         });
         if (spCandidates.length) {
-          spCandidates.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
+          spCandidates.sort((a, b) => (a.claimedAt - b.claimedAt) || (b.isPrimaryId - a.isPrimaryId) || (a.slot - b.slot));
           map.set("1", spCandidates[0].ow);
         }
       } else {
-        Object.entries(remote).forEach(([slot, ow]) => {
-          const slotNum = Number(slot);
-          if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > maxCopies) return;
-          if (!isOwnerActive(ow, rarity)) return;
-          map.set(String(slotNum), ow);
+        idSet.forEach((lookupId) => {
+          const remote = limitedRegistry[lookupId]?.owners || limitedRegistry[String(lookupId)]?.owners || {};
+          Object.entries(remote).forEach(([slot, ow]) => {
+            const slotNum = Number(slot);
+            if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > cap) return;
+            if (!isOwnerActive(ow, rarity)) return;
+            if (!map.has(String(slotNum)) || lookupId === numCid) {
+              map.set(String(slotNum), ow);
+            }
+          });
         });
       }
 
       if (!registrySynced) {
         state.inventory.forEach((c) => {
-          if (Number(c.charId) === numCid && LIMITED_CAPS[c.rarity]) {
-            const slots = getCardSerials(c, maxCopies);
+          const cCid = (typeof resolveCanonicalCharId === "function"
+            ? resolveCanonicalCharId(Number(c.charId || c.id || 0))
+            : Number(c.charId || c.id || 0)) || Number(c.charId || c.id || 0);
+          if (cCid === numCid && LIMITED_CAPS[c.rarity]) {
+            const slots = getCardSerials(c, cap);
             slots.forEach((s) => {
               if (!map.has(String(s))) {
                 map.set(String(s), {
@@ -13435,15 +14224,16 @@ function classifyStrictRarity(ch) {
     }
 
     function convertSlotToChallengeCard(charId, slot, rarity, cardName, grantChallenge = false) {
-      const numCid = Number(charId);
+      const rawCid = Number(charId);
+      const numCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
       const idx = state.inventory.findIndex(
-        (c) => Number(c.charId) === numCid && LIMITED_CAPS[c.rarity]
+        (c) => ((typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(c.charId || c.id || 0)) : Number(c.charId || c.id || 0)) === numCid) && LIMITED_CAPS[c.rarity]
       );
       if (idx === -1) return false;
 
       const card = state.inventory[idx];
       const cap = LIMITED_CAPS[card.rarity] || 1;
-      const slots = getCardSerials(card, cap).filter((s) => s !== Number(slot));
+      const slots = card.rarity === "SP" ? [] : getCardSerials(card, cap).filter((s) => s !== Number(slot));
 
       if (slots.length === 0) {
         state.inventory.splice(idx, 1);
@@ -13482,9 +14272,12 @@ function classifyStrictRarity(ch) {
 
     function claimSlotAtomic(charId, slot, rarity, cardName, onFailConvert, grantChallenge = false) {
       const database = getRealtimeDb();
-      const numCid = Number(charId);
-      const numSlot = Number(slot);
-      if (!database || !navigator.onLine) {
+      const rawCid = Number(charId);
+      const numCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+      const maxCopies = LIMITED_CAPS[rarity] || 1;
+      const numSlot = rarity === "SP" ? 1 : Math.min(maxCopies, Math.max(1, Number(slot) || 1));
+      const online = typeof isRealOnline === "function" ? isRealOnline() : navigator.onLine;
+      if (!database || !online) {
         queueOfflineClaim({ charId: numCid, slot: numSlot, rarity, name: cardName, at: Date.now() });
         return;
       }
@@ -13522,7 +14315,10 @@ function classifyStrictRarity(ch) {
             saveRegistryCache();
           } else if (onFailConvert) {
             removeOfflineClaim(numCid, numSlot);
-            const maxCopies = LIMITED_CAPS[rarity] || 1;
+            if (rarity === "SP") {
+              convertSlotToChallengeCard(numCid, 1, rarity, cardName, grantChallenge);
+              return;
+            }
             const owners = getCleanOwnersForChar(numCid, maxCopies);
             let altSlot = null;
             for (let s = 1; s <= maxCopies; s++) {
@@ -13533,12 +14329,12 @@ function classifyStrictRarity(ch) {
               const card = state.inventory.find((c) => Number(c.charId) === numCid);
               if (card) {
                 const slots = getCardSerials(card, maxCopies).filter((s) => s !== numSlot);
-                if (!slots.includes(altSlot)) slots.push(altSlot);
+                if (!slots.includes(altSlot) && slots.length < maxCopies) slots.push(altSlot);
                 slots.sort((a, b) => a - b);
-                card.serials = slots;
-                card.serial = slots[0];
-                card.copies = slots.length;
-                card.count = slots.length;
+                card.serials = slots.slice(0, maxCopies);
+                card.serial = card.serials[0];
+                card.copies = card.serials.length;
+                card.count = card.serials.length;
                 flushSaveNow();
               }
               claimSlotAtomic(numCid, altSlot, rarity, cardName, true, grantChallenge);
@@ -13557,34 +14353,57 @@ function classifyStrictRarity(ch) {
       const maxCopies = LIMITED_CAPS[rarity] || null;
       if (!maxCopies) return prevGrant.apply(this, arguments);
 
-      const numCid = Number(chosen.id);
-      const normName = String(chosen.name || "").trim().toLowerCase();
-      const existing = state.inventory.find(
-        (c) => Number(c.charId) === numCid || String(c.name || "").trim().toLowerCase() === normName
-      );
+      const rawCid = Number(chosen.id || 0);
+      const numCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+      const canonChosen = characterCatalog.get(numCid) || chosen;
+      const chosenCanonKey = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(canonChosen) : "";
+      const normName = String(canonChosen.name || "").trim().toLowerCase();
+      const existing = state.inventory.find((c) => {
+        if (!c) return false;
+        const cRaw = Number(c.charId || c.id || 0);
+        const cCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(cRaw) : cRaw) || cRaw;
+        if (numCid && cCid === numCid) return true;
+        if (chosenCanonKey && typeof getCanonCharIdentityKey === "function" && getCanonCharIdentityKey(c) === chosenCanonKey) return true;
+        return String(c.name || "").trim().toLowerCase() === normName;
+      });
 
+      const realOnline = typeof isRealOnline === "function" ? isRealOnline() : navigator.onLine;
       // فرض الاتصال والمزامنة لأي بطاقة SP لمنع امتلاك لاعبين لنفس البطاقة #1/1 نهائياً
-      if (rarity === "SP" && (!navigator.onLine || !registrySynced || !getRealtimeDb())) {
+      if (rarity === "SP" && (!realOnline || !registrySynced || !getRealtimeDb())) {
         state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
-        return { card: chosen, rarity, status: "challenge_card", serial: null, maxCopies };
+        return { card: canonChosen, rarity, status: "challenge_card", serial: null, maxCopies };
       }
 
-      // البحث عن أول خانة متاحة (سواء أونلاين أو أوفلاين للرتب غير SP من السجل المحفوظ)
+      // منع تجاوز الحد الصارم للنسخ لدى اللاعب الواحد (SP=1, UR=3, SSR=10)
+      if (existing) {
+        const curOwnedSlots = rarity === "SP" ? [1] : getCardSerials(existing, maxCopies);
+        if (curOwnedSlots.length >= maxCopies) {
+          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+          return { card: canonChosen, rarity, status: "challenge_card", serial: null, maxCopies };
+        }
+      }
+
+      // البحث عن أول خانة متاحة
       const owners = getCleanOwnersForChar(numCid, maxCopies);
+      const alreadySlots = existing ? new Set(getCardSerials(existing, maxCopies)) : new Set();
       let freeSlot = null;
       for (let s = 1; s <= maxCopies; s++) {
-        if (!owners.has(String(s))) {
+        if (!owners.has(String(s)) && !alreadySlots.has(s)) {
           freeSlot = s;
           break;
         }
       }
 
-      // تتحول إلى شظية تحدي فقط عند السحب الفعلي عندما تمتلئ جميع الخانات المتاحة
       if (!freeSlot) {
-        return { card: chosen, rarity, status: "challenge_card", serial: null, maxCopies };
+        state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+        return { card: canonChosen, rarity, status: "challenge_card", serial: null, maxCopies };
       }
 
-      // حجز فوري محلياً (يمنع تكرار نفس الخانة عند الشراء بالجملة أو أوفلاين)
+      const nowTs = Date.now();
+      if (typeof clearDuelLossBlock === "function") clearDuelLossBlock(numCid, freeSlot);
+      if (typeof recordTransferWinLock === "function") recordTransferWinLock(numCid, freeSlot, nowTs);
+
+      // حجز فوري محلياً
       if (!limitedRegistry[numCid]) limitedRegistry[numCid] = { owners: {} };
       if (!limitedRegistry[numCid].owners) limitedRegistry[numCid].owners = {};
       limitedRegistry[numCid].owners[freeSlot] = {
@@ -13598,40 +14417,42 @@ function classifyStrictRarity(ch) {
       let targetCard = existing;
       if (existing) {
         const slots = getCardSerials(existing, maxCopies);
-        if (!slots.includes(freeSlot)) slots.push(freeSlot);
+        if (!slots.includes(freeSlot) && slots.length < maxCopies) slots.push(freeSlot);
         slots.sort((a, b) => a - b);
-        existing.serials = slots;
-        existing.serial = slots[0];
+        existing.charId = numCid;
+        existing.serials = rarity === "SP" ? [1] : slots.slice(0, maxCopies);
+        existing.serial = existing.serials[0];
         existing.maxCopies = maxCopies;
-        existing.copies = slots.length;
-        existing.count = slots.length;
+        existing.copies = existing.serials.length;
+        existing.count = existing.serials.length;
+        existing.acquiredAt = nowTs;
       } else {
         targetCard = {
-          uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          uidCard: "c_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
           charId: numCid,
-          name: chosen.name,
-          nativeName: chosen.nativeName || "",
-          altNames: Array.isArray(chosen.altNames) ? chosen.altNames : [],
-          anime: chosen.anime || "Anime Legend",
-          genres: Array.isArray(chosen.genres) ? chosen.genres : [],
-          image: chosen.image,
-          bioEn: chosen.bioEn || "",
-          favorites: Number(chosen.favorites || 0),
+          name: canonChosen.name,
+          nativeName: canonChosen.nativeName || "",
+          altNames: Array.isArray(canonChosen.altNames) ? canonChosen.altNames : [],
+          anime: canonChosen.anime || "Anime Legend",
+          genres: Array.isArray(canonChosen.genres) ? canonChosen.genres : [],
+          image: canonChosen.image,
+          bioEn: canonChosen.bioEn || "",
+          favorites: Number(canonChosen.favorites || 0),
           rarity,
           serial: freeSlot,
           serials: [freeSlot],
           maxCopies,
           copies: 1,
           count: 1,
-          acquiredAt: Date.now()
+          acquiredAt: nowTs
         };
         state.inventory.push(targetCard);
       }
 
-      if (navigator.onLine && registrySynced && getRealtimeDb()) {
-        claimSlotAtomic(numCid, freeSlot, rarity, chosen.name, true, true);
+      if (realOnline && registrySynced && getRealtimeDb()) {
+        claimSlotAtomic(numCid, freeSlot, rarity, canonChosen.name, true, true);
       } else {
-        queueOfflineClaim({ charId: numCid, slot: freeSlot, rarity, name: chosen.name, at: Date.now() });
+        queueOfflineClaim({ charId: numCid, slot: freeSlot, rarity, name: canonChosen.name, at: nowTs });
       }
 
       return {
@@ -13643,46 +14464,55 @@ function classifyStrictRarity(ch) {
       };
     };
 
-    // تحديث المزامنة السحابية لتشمل جميع النسخ التي يملكها اللاعب من نفس UR/SSR
+    // تحديث المزامنة السحابية لتشمل جميع النسخ التي يملكها اللاعب من نفس UR/SSR بدون تكرارات SP
     let lastMultiSyncAt = 0;
     syncPlayerToCloud = async function (forceLimited = false) {
       const database = getRealtimeDb();
       if (!database || !navigator.onLine) return;
       const now = srvNow();
       const rankObj = getRankByTrophies(state.trophies);
-      const spCount = state.inventory.filter((c) => c.rarity === "SP").length;
-      const rareCount = state.inventory.reduce(
-        (sum, c) => sum + (LIMITED_CAPS[c.rarity] ? Math.max(1, Number(c.copies || 1)) : 0),
-        0
-      );
 
       const spSeenIds = new Set();
       const spSeenNames = new Set();
+      const spSeenCanon = new Set();
       const spCardsPayload = state.inventory
         .filter((c) => {
           if (!c || c.rarity !== "SP") return false;
-          const cid = Number(c.charId || c.id || 0);
+          const rawCid = Number(c.charId || c.id || 0);
+          const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
           const nm = String(c.name || "").trim().toLowerCase();
+          const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(c) : nm;
           if (cid && spSeenIds.has(cid)) return false;
           if (nm && spSeenNames.has(nm)) return false;
+          if (ck && spSeenCanon.has(ck)) return false;
           if (registrySynced && cid) {
             const spOwners = getCleanOwnersForChar(cid, 1);
             const owner1 = spOwners.get("1");
-            if (owner1 && owner1.uid !== state.uid) return false;
-            if (!owner1) return false;
+            if (owner1 && owner1.uid !== state.uid && !(typeof isTransferWinLocked === "function" && isTransferWinLocked(cid, 1))) return false;
+            if (!owner1 && !(typeof isTransferWinLocked === "function" && isTransferWinLocked(cid, 1))) return false;
           }
           if (cid) spSeenIds.add(cid);
           if (nm) spSeenNames.add(nm);
+          if (ck) spSeenCanon.add(ck);
           return true;
         })
         .slice(0, 40)
-        .map((c) => ({
-          id: Number(c.charId || c.id || 0),
-          name: c.name || "",
-          anime: c.anime || "",
-          image: c.image || "",
-          serial: 1
-        }));
+        .map((c) => {
+          const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(c.charId || c.id || 0)) : Number(c.charId || c.id || 0)) || Number(c.charId || c.id || 0);
+          return {
+            id: cid,
+            name: c.name || "",
+            anime: c.anime || "",
+            image: c.image || "",
+            serial: 1
+          };
+        });
+
+      const spCount = spCardsPayload.length;
+      const rareCount = state.inventory.reduce(
+        (sum, c) => sum + (LIMITED_CAPS[c.rarity] ? Math.min(LIMITED_CAPS[c.rarity], Math.max(1, Number(c.copies || 1))) : 0),
+        0
+      );
 
       database.ref(`players/${state.uid}`).update({
         uid: state.uid,
@@ -13708,11 +14538,12 @@ function classifyStrictRarity(ch) {
         const card = state.inventory[i];
         const max = LIMITED_CAPS[card.rarity];
         if (!max || !card.charId) continue;
-        const slots = getCardSerials(card, max);
+        const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(card.charId)) : Number(card.charId)) || Number(card.charId);
+        const slots = card.rarity === "SP" ? [1] : getCardSerials(card, max);
         slots.forEach((slot) => {
-          const remoteOwner = limitedRegistry[card.charId]?.owners?.[slot];
+          const remoteOwner = limitedRegistry[cid]?.owners?.[slot];
           if (remoteOwner && remoteOwner.uid === state.uid) {
-            database.ref(`limitedCards/${card.charId}/owners/${slot}`).update({
+            database.ref(`limitedCards/${cid}/owners/${slot}`).update({
               name: state.name,
               lastActiveAt: srvTs()
             }).catch(() => {});
@@ -13721,7 +14552,7 @@ function classifyStrictRarity(ch) {
       }
     };
 
-    // مطابقة النسخ المتعددة مع السيرفر بدون أي منح تلقائي لبطاقات التحدي أو الشظايا
+    // مطابقة النسخ المتعددة مع السيرفر مع منع أي عودة لبطاقات مفقودة أو مباعة أو تجاوز لحدود الندرة
     let lastReconcileAt = 0;
     function reconcileMultiSlotRares(forceNow = false) {
       if (!registrySynced || !navigator.onLine) return;
@@ -13731,19 +14562,34 @@ function classifyStrictRarity(ch) {
       }
       lastReconcileAt = Date.now();
 
-      // 1) تأكيد حجز البطاقات التي ربحها اللاعب أثناء اللعب أوفلاين (بدون تحويل تلقائي لبطاقات تحدي)
+      normalizeAndDedupeInventory(false);
+
+      const duelLossAtFn = typeof window._monarchGetDuelLossAt === "function" ? window._monarchGetDuelLossAt : () => 0;
+      const isWinLockedFn = typeof isTransferWinLocked === "function" ? isTransferWinLocked : () => false;
+
+      // 1) تأكيد حجز البطاقات التي ربحها اللاعب أثناء اللعب أوفلاين (بعد استبعاد المفقودة بنزال أو المباعة)
       if (pendingOffline.length > 0) {
         pendingOffline.forEach((item) => {
-          const key = `${item.charId}_${item.slot}`;
+          const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(item.charId)) : Number(item.charId)) || Number(item.charId);
+          const cap = LIMITED_CAPS[item.rarity] || 1;
+          const slot = item.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(item.slot || 1)));
+          const lostAt = duelLossAtFn(cid, slot);
+          if (lostAt > 0 && Number(item.at || 0) <= lostAt + 5000) {
+            removeOfflineClaim(item.charId, item.slot);
+            removeOfflineClaim(cid, slot);
+            return;
+          }
+          const key = `${cid}_${slot}`;
           if (!pendingSlotKeys.has(key)) {
-            claimSlotAtomic(item.charId, item.slot, item.rarity, item.name, true, false);
+            claimSlotAtomic(cid, slot, item.rarity, item.name, true, false);
           }
         });
       }
 
       // 2) مطابقة جميع البطاقات النادرة في المخزون مع السيرفر
-      const offlineMap = new Set(readOfflineClaims().map((x) => `${x.charId}_${x.slot}`));
+      const offlineMap = new Set(readOfflineClaims().map((x) => `${Number(resolveCanonicalCharId(x.charId) || x.charId)}_${Number(x.slot)}`));
       const blockedMarket = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+      const database = getRealtimeDb();
       let changed = false;
 
       for (let i = state.inventory.length - 1; i >= 0; i--) {
@@ -13751,23 +14597,74 @@ function classifyStrictRarity(ch) {
         const max = LIMITED_CAPS[card.rarity];
         if (!max || !card.charId) continue;
 
-        const cid = Number(card.charId);
+        const rawCid = Number(card.charId);
+        const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+        if (cid !== rawCid) {
+          card.charId = cid;
+          changed = true;
+        }
         const owners = getCleanOwnersForChar(cid, max);
         const remoteMySlots = [];
         owners.forEach((ow, s) => {
-          if (ow.uid === state.uid) remoteMySlots.push(Number(s));
+          const sNum = Number(s);
+          if (ow.uid === state.uid && sNum >= 1 && sNum <= max) {
+            const lostAt = Math.max(Number(duelLossAtFn(cid, sNum) || 0), Number(duelLossAtFn(rawCid, sNum) || 0));
+            const mBlk = blockedMarket ? (blockedMarket.get(`${cid}_${sNum}`) || blockedMarket.get(`${cid}_any`)) : null;
+            const blkAt = mBlk ? Number(mBlk.at || 0) : 0;
+            const maxBlk = Math.max(lostAt, blkAt);
+            if (!isWinLockedFn(cid, sNum) && maxBlk > 0 && Number(ow.claimedAt || 0) <= maxBlk + 5000 && (mBlk?.type === "active" || maxBlk >= Number(card.acquiredAt || 0) - 5000)) {
+              // الخانة مبيوعة/خاسرة حديثاً -> لا نستعيدها
+              return;
+            }
+            remoteMySlots.push(sNum);
+          }
         });
 
-        const localSlots = getCardSerials(card, max);
+        // تنظيف أي خانات زائدة > cap أو خانات SP !== "1" يملكها اللاعب في السيرفر
+        const rawOwnersObj = limitedRegistry?.[cid]?.owners;
+        if (rawOwnersObj && typeof rawOwnersObj === "object") {
+          Object.keys(rawOwnersObj).forEach((sKey) => {
+            const sNum = Number(sKey);
+            const ow = rawOwnersObj[sKey];
+            if (!ow || ow.uid !== state.uid) return;
+            const invalidSpSlot = max === 1 && String(sKey) !== "1" && owners.get("1")?.uid === state.uid;
+            const overCapSlot = sNum < 1 || sNum > max;
+            if (invalidSpSlot || overCapSlot) {
+              delete rawOwnersObj[sKey];
+              if (database && navigator.onLine) {
+                database.ref(`limitedCards/${cid}/owners/${sKey}`).remove().catch(() => {});
+              }
+            }
+          });
+        }
+
+        const localSlots = max === 1 ? [1] : getCardSerials(card, max);
         const finalSlots = new Set(remoteMySlots);
 
         for (let k = 0; k < localSlots.length; k++) {
           const s = localSlots[k];
           if (finalSlots.has(s)) continue;
           const sk = `${cid}_${s}`;
-          const mBlk = blockedMarket ? (blockedMarket.get(sk) || blockedMarket.get(`${cid}_any`)) : null;
-          if (mBlk && Number(mBlk.at || 0) >= Number(card.acquiredAt || 0) - 5000) {
+          const mBlk = blockedMarket ? (blockedMarket.get(sk) || blockedMarket.get(`${cid}_any`) || blockedMarket.get(`${rawCid}_${s}`)) : null;
+          const lostAt = Math.max(Number(duelLossAtFn(cid, s) || 0), Number(duelLossAtFn(rawCid, s) || 0));
+          const blkAt = Math.max(mBlk ? Number(mBlk.at || 0) : 0, lostAt);
+          if (!isWinLockedFn(cid, s) && blkAt > 0 && ((mBlk && mBlk.type === "active") || blkAt >= Number(card.acquiredAt || 0) - 5000)) {
             removeOfflineClaim(cid, s);
+            if (rawCid !== cid) removeOfflineClaim(rawCid, s);
+            changed = true;
+            continue;
+          }
+          if (isWinLockedFn(cid, s)) {
+            finalSlots.add(s);
+            if (!owners.has(String(s)) || owners.get(String(s))?.uid !== state.uid) {
+              claimSlotAtomic(cid, s, card.rarity, card.name, false, false);
+            }
+            continue;
+          }
+          if (max === 1 && owners.has("1") && owners.get("1").uid !== state.uid) {
+            // إذا كان هناك مالك نشط آخر على SP #1/1 فلا تُعيد أي offlineClaim البطاقة
+            removeOfflineClaim(cid, s);
+            if (rawCid !== cid) removeOfflineClaim(rawCid, s);
             changed = true;
             continue;
           }
@@ -13781,8 +14678,10 @@ function classifyStrictRarity(ch) {
             claimSlotAtomic(cid, s, card.rarity, card.name, true, false);
           } else {
             let alt = null;
-            for (let m = 1; m <= max; m++) {
-              if (!owners.has(String(m)) && !finalSlots.has(m)) { alt = m; break; }
+            if (max > 1) {
+              for (let m = 1; m <= max; m++) {
+                if (!owners.has(String(m)) && !finalSlots.has(m)) { alt = m; break; }
+              }
             }
             if (alt) {
               finalSlots.add(alt);
@@ -13793,14 +14692,14 @@ function classifyStrictRarity(ch) {
           }
         }
 
-        const sortedSlots = Array.from(finalSlots).sort((a, b) => a - b);
+        const sortedSlots = (max === 1 ? (finalSlots.has(1) ? [1] : []) : Array.from(finalSlots).filter((n) => n >= 1 && n <= max).sort((a, b) => a - b).slice(0, max));
         if (sortedSlots.length === 0) {
           state.inventory.splice(i, 1);
           changed = true;
         } else {
           const prevStr = (card.serials || []).join(",");
           const nextStr = sortedSlots.join(",");
-          if (prevStr !== nextStr || card.copies !== sortedSlots.length || card.serial !== sortedSlots[0]) {
+          if (prevStr !== nextStr || card.copies !== sortedSlots.length || card.serial !== sortedSlots[0] || card.maxCopies !== max) {
             card.serials = sortedSlots;
             card.serial = sortedSlots[0];
             card.copies = sortedSlots.length;
@@ -13814,18 +14713,21 @@ function classifyStrictRarity(ch) {
       // إزالة أي تكرار لبطاقات SP داخل المخزون نفسه وضبط الرقم التسلسلي على 1/1 دائماً
       const seenSpCid = new Set();
       const seenSpName = new Set();
+      const seenSpCanon = new Set();
       for (let i = state.inventory.length - 1; i >= 0; i--) {
         const card = state.inventory[i];
         if (!card || card.rarity !== "SP") continue;
-        const cid = Number(card.charId || card.id || 0);
+        const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(card.charId || card.id || 0)) : Number(card.charId || card.id || 0)) || Number(card.charId || card.id || 0);
         const nm = String(card.name || "").trim().toLowerCase();
-        if ((cid && seenSpCid.has(cid)) || (nm && seenSpName.has(nm))) {
+        const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(card) : nm;
+        if ((cid && seenSpCid.has(cid)) || (nm && seenSpName.has(nm)) || (ck && seenSpCanon.has(ck))) {
           state.inventory.splice(i, 1);
           changed = true;
           continue;
         }
         if (cid) seenSpCid.add(cid);
         if (nm) seenSpName.add(nm);
+        if (ck) seenSpCanon.add(ck);
         if (card.serial !== 1 || card.maxCopies !== 1 || card.copies !== 1 || (Array.isArray(card.serials) && (card.serials.length !== 1 || card.serials[0] !== 1))) {
           card.serial = 1;
           card.serials = [1];
@@ -14460,12 +15362,24 @@ function classifyStrictRarity(ch) {
       let target = specificTarget;
       if (!target) {
         const candidates = [];
-        Object.entries(limitedRegistry).forEach(([cid, entry]) => {
-          const ch = characterCatalog.get(Number(cid));
+        const cap = LIMITED_CAPS[rarity] || 1;
+        const seenCanonCand = new Set();
+        Object.keys(limitedRegistry).forEach((rawCidStr) => {
+          const rawCid = Number(rawCidStr);
+          const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawCid)
+            : rawCid) || rawCid;
+          const ch = characterCatalog.get(cid) || characterCatalog.get(rawCid);
           if (!ch || ch.rarity !== rarity) return;
-          Object.entries(entry?.owners || {}).forEach(([slot, ow]) => {
-            if (isValidOwner(ow) && ow.uid !== state.uid && onlineUids.has(ow.uid)) {
-              candidates.push({ charId: Number(cid), charName: ch.name, rarity, slot: Number(slot), uid: ow.uid, name: ow.name });
+          const ck = typeof window._monarchCanonCharIdentityKey === "function"
+            ? window._monarchCanonCharIdentityKey(ch)
+            : String(cid);
+          if (seenCanonCand.has(`${cid}_${ck}`)) return;
+          seenCanonCand.add(`${cid}_${ck}`);
+          const cleanOwners = getCleanOwnersForChar(cid, cap);
+          cleanOwners.forEach((ow, slotStr) => {
+            if (isValidOwner(ow) && ow.uid !== state.uid && ow.uid !== "__market__" && onlineUids.has(ow.uid)) {
+              candidates.push({ charId: cid, charName: ch.name, rarity, slot: Number(slotStr), uid: ow.uid, name: ow.name });
             }
           });
         });
@@ -14523,9 +15437,14 @@ function classifyStrictRarity(ch) {
       const wasRewarded = rewardedRooms.has(room.code);
       let backupExtraSlots = null;
       if (!wasRewarded && room.duelType === "challenge_card" && currentRole === "p2" && room.p2?.stakeCard) {
-        const owned = state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId));
-        if (owned && Array.isArray(owned.serials) && owned.serials.length > 1) {
-          backupExtraSlots = { card: { ...owned }, remaining: owned.serials.filter((s) => Number(s) !== Number(room.targetSlot)) };
+        const targetCid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(Number(room.targetCharId))
+          : Number(room.targetCharId)) || Number(room.targetCharId);
+        const owned = state.inventory.find((c) => Number(c.charId) === targetCid || Number(c.charId) === Number(room.targetCharId));
+        if (owned && owned.rarity !== "SP" && Array.isArray(owned.serials) && owned.serials.length > 1) {
+          const lostSlotNum = Number(room.targetSlot || room.p2?.stakeCard?.serial || 1);
+          const rem = owned.serials.map(Number).filter((s) => s !== lostSlotNum && (!window._monarchGetDuelLossAt || window._monarchGetDuelLossAt(targetCid, s) === 0));
+          if (rem.length > 0) backupExtraSlots = { card: { ...owned }, remaining: rem };
         }
       }
 
@@ -15018,37 +15937,70 @@ function classifyStrictRarity(ch) {
       return { ...item, charId: Number(item.charId || item.id), serial: null, maxCopies: null, copies: 1, count: 1 };
     }
 
-    function addPurchasedCardToInventory(listing, expectedPrevSellerUid = null) {
-      const cid = Number(listing.charId || listing.id);
-      const rarity = listing.rarity || "R";
+    async function addPurchasedCardToInventory(listing, expectedPrevSellerUid = null) {
+      const rawCid = Number(listing.charId || listing.id || 0);
+      const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+        ? window._monarchResolveCanonicalCharId(rawCid)
+        : rawCid) || rawCid;
+      const cat = cid ? characterCatalog.get(cid) : null;
+      const rarity = listing.rarity || cat?.rarity || "R";
       const cap = LIMITED_CAPS[rarity] || null;
-      const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
+      const canonKey = (typeof window._monarchCanonCharIdentityKey === "function" && cid)
+        ? window._monarchCanonCharIdentityKey(cat || { ...listing, id: cid })
+        : "";
+      const existing = state.inventory.find((c) => {
+        if (!c) return false;
+        const cRaw = Number(c.charId || c.id || 0);
+        const cCid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(cRaw)
+          : cRaw) || cRaw;
+        if (cid && cCid === cid) return true;
+        if (rarity === "SP" && canonKey && typeof window._monarchCanonCharIdentityKey === "function") {
+          return window._monarchCanonCharIdentityKey(c) === canonKey;
+        }
+        return false;
+      });
 
       if (cap) {
         const slot = rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(listing.serial) || 1));
+        const nowTs = Date.now();
         marketBlockedSlots.delete(`${cid}_${slot}`);
         marketBlockedSlots.delete(`${cid}_any`);
+        if (rawCid && rawCid !== cid) {
+          marketBlockedSlots.delete(`${rawCid}_${slot}`);
+          marketBlockedSlots.delete(`${rawCid}_any`);
+        }
+        if (typeof window._monarchClearDuelLoss === "function") {
+          window._monarchClearDuelLoss(cid, slot);
+          if (rawCid && rawCid !== cid) window._monarchClearDuelLoss(rawCid, slot);
+        }
+        if (typeof window._monarchRecordTransferWin === "function") {
+          window._monarchRecordTransferWin(cid, slot, nowTs);
+          if (rawCid && rawCid !== cid) window._monarchRecordTransferWin(rawCid, slot, nowTs);
+        }
         if (typeof window._monarchRemoveOfflineClaim === "function") {
           window._monarchRemoveOfflineClaim(cid, slot);
+          if (rawCid && rawCid !== cid) window._monarchRemoveOfflineClaim(rawCid, slot);
         }
         if (existing) {
           const slots = getOwnedSlots(existing);
-          if (!slots.includes(slot)) slots.push(slot);
+          if (!slots.includes(slot) && slots.length < cap) slots.push(slot);
           slots.sort((a, b) => a - b);
+          existing.charId = cid || existing.charId;
           existing.rarity = rarity;
-          existing.serials = rarity === "SP" ? [1] : slots;
+          existing.serials = rarity === "SP" ? [1] : slots.slice(0, cap);
           existing.serial = existing.serials[0];
           existing.copies = existing.serials.length;
           existing.count = existing.serials.length;
           existing.maxCopies = cap;
-          existing.acquiredAt = Date.now();
+          existing.acquiredAt = nowTs;
         } else {
           state.inventory.push({
-            uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            charId: cid, name: listing.name, nativeName: listing.nativeName || "",
-            anime: listing.anime || "Anime Legend", image: listing.image || "",
-            bioEn: listing.bioEn || "", favorites: Number(listing.favorites || 0),
-            rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1, acquiredAt: Date.now()
+            uidCard: "c_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+            charId: cid || rawCid, name: cat?.name || listing.name, nativeName: cat?.nativeName || listing.nativeName || "",
+            anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
+            bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
+            rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1, acquiredAt: nowTs
           });
         }
         if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
@@ -15056,47 +16008,77 @@ function classifyStrictRarity(ch) {
         limitedRegistry[cid].owners[slot] = {
           uid: state.uid,
           name: state.name || "Player",
-          claimedAt: Date.now(),
-          lastActiveAt: Date.now()
+          claimedAt: nowTs,
+          lastActiveAt: nowTs
         };
+        if (rarity === "SP") {
+          Object.keys(limitedRegistry[cid].owners).forEach((sKey) => {
+            if (String(sKey) !== "1") delete limitedRegistry[cid].owners[sKey];
+          });
+        }
         if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
 
         const database = getRtDb();
-        if (database && navigator.onLine) {
-          database.ref(`limitedCards/${cid}/owners/${slot}`).transaction((cur) => {
-            const validCur = cur && typeof cur === "object" && cur.uid && typeof cur.name === "string" && cur.name.trim();
-            const canClaim = !validCur ||
-              cur.uid === state.uid ||
-              cur.uid === "__market__" ||
-              (expectedPrevSellerUid && cur.uid === expectedPrevSellerUid);
-            if (!canClaim) return;
-            return {
-              uid: state.uid, name: state.name || "Player", claimedAt: getSvTs(), lastActiveAt: getSvTs()
-            };
-          }, (err, committed, snap) => {
-            if (!err && committed && snap?.exists()) {
+        if (database && navigator.onLine && cid) {
+          try {
+            const txRes = await database.ref(`limitedCards/${cid}/owners/${slot}`).transaction((cur) => {
+              const validCur = cur && typeof cur === "object" && cur.uid && typeof cur.name === "string" && cur.name.trim();
+              const canClaim = !validCur ||
+                cur.uid === state.uid ||
+                cur.uid === "__market__" ||
+                (expectedPrevSellerUid && cur.uid === expectedPrevSellerUid);
+              if (!canClaim) return;
+              return {
+                uid: state.uid, name: state.name || "Player", claimedAt: getSvTs(), lastActiveAt: getSvTs()
+              };
+            });
+            if (txRes?.committed && txRes?.snapshot?.exists()) {
               if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
               if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
-              limitedRegistry[cid].owners[slot] = snap.val();
+              limitedRegistry[cid].owners[slot] = txRes.snapshot.val();
               if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
             }
-          }).catch(() => {});
+          } catch (_) {}
+
+          if (rarity === "SP") {
+            const spSnap = await database.ref(`limitedCards/${cid}/owners`).get().catch(() => null);
+            if (spSnap && spSnap.exists()) {
+              const spJobs = [];
+              spSnap.forEach((child) => {
+                if (String(child.key) !== "1") {
+                  const cRef = child.ref || database.ref(`limitedCards/${cid}/owners/${child.key}`);
+                  spJobs.push(cRef.remove().catch(() => {}));
+                }
+              });
+              if (spJobs.length) await Promise.allSettled(spJobs);
+            }
+          }
+          if (rawCid && rawCid !== cid) {
+            const rawRef = database.ref(`limitedCards/${rawCid}/owners/${slot}`);
+            const rawSnap = await rawRef.get().catch(() => null);
+            const rv = rawSnap && rawSnap.exists() ? rawSnap.val() : null;
+            if (rv && (rv.uid === "__market__" || (expectedPrevSellerUid && rv.uid === expectedPrevSellerUid) || rv.uid === state.uid)) {
+              await rawRef.remove().catch(() => {});
+            }
+          }
         }
-        return;
+        return true;
       }
 
       if (existing) {
         existing.copies = Math.max(1, Number(existing.copies || 1)) + 1;
         existing.count = existing.copies;
+        existing.acquiredAt = Date.now();
       } else {
         state.inventory.push({
           uidCard: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          charId: cid, name: listing.name, nativeName: listing.nativeName || "",
-          anime: listing.anime || "Anime Legend", image: listing.image || "",
-          bioEn: listing.bioEn || "", favorites: Number(listing.favorites || 0),
+          charId: cid || rawCid, name: cat?.name || listing.name, nativeName: cat?.nativeName || listing.nativeName || "",
+          anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
+          bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
           rarity, serial: null, maxCopies: null, copies: 1, count: 1, acquiredAt: Date.now()
         });
       }
+      return true;
     }
 
     const ML = {
@@ -15304,22 +16286,76 @@ function classifyStrictRarity(ch) {
         const removed = removeOneCardFromInventory(card, card.serial);
         if (!removed) return overlay.remove();
 
-        const cid = Number(removed.charId || removed.id);
+        const rawCid = Number(removed.charId || removed.id);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawCid)
+          : rawCid) || rawCid;
         const cap = LIMITED_CAPS[removed.rarity];
         if (cap && (removed.serial || removed.rarity === "SP")) {
           const safeSlot = removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1));
-          marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "sold", at: Date.now() });
-          if (typeof window._monarchRemoveOfflineClaim === "function") window._monarchRemoveOfflineClaim(cid, safeSlot);
+          const soldTs = Date.now();
+          marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "sold", at: soldTs });
+          if (removed.rarity === "SP") marketBlockedSlots.set(`${cid}_any`, { type: "sold", at: soldTs });
+          if (typeof window._monarchRecordDuelLoss === "function") {
+            window._monarchRecordDuelLoss(cid, safeSlot, removed.rarity, soldTs);
+            if (rawCid && rawCid !== cid) window._monarchRecordDuelLoss(rawCid, safeSlot, removed.rarity, soldTs);
+          }
+          if (typeof window._monarchRemoveOfflineClaim === "function") {
+            window._monarchRemoveOfflineClaim(cid, safeSlot);
+            if (removed.rarity === "SP") {
+              for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(cid, s);
+            }
+          }
+          const idsToClean = Array.from(new Set([cid, rawCid].filter(Boolean)));
           const database = getRtDb();
-          if (database && navigator.onLine) {
-            const ref = database.ref(`limitedCards/${cid}/owners/${safeSlot}`);
-            const snap = await ref.get().catch(() => null);
-            if (snap && snap.exists() && snap.val()?.uid === state.uid) await ref.remove().catch(() => {});
+          for (const cleanId of idsToClean) {
+            if (database && navigator.onLine) {
+              if (removed.rarity === "SP") {
+                const ownersSnap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
+                if (ownersSnap && ownersSnap.exists()) {
+                  const jobs = [];
+                  ownersSnap.forEach((child) => {
+                    const v = child.val();
+                    if (v && v.uid === state.uid) {
+                      const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
+                      jobs.push(cRef.remove().catch(() => {}));
+                    }
+                  });
+                  if (jobs.length) await Promise.allSettled(jobs);
+                }
+              } else {
+                const ref = database.ref(`limitedCards/${cleanId}/owners/${safeSlot}`);
+                const snap = await ref.get().catch(() => null);
+                if (snap && snap.exists() && snap.val()?.uid === state.uid) {
+                  await ref.remove().catch(() => {});
+                } else {
+                  const ownersSnap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
+                  if (ownersSnap && ownersSnap.exists()) {
+                    const jobs = [];
+                    ownersSnap.forEach((child) => {
+                      const v = child.val();
+                      if (v && v.uid === state.uid) {
+                        const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
+                        jobs.push(cRef.remove().catch(() => {}));
+                      }
+                    });
+                    if (jobs.length) await Promise.allSettled(jobs.slice(0, 1));
+                  }
+                }
+              }
+            }
+            const ownersMap = limitedRegistry[cleanId]?.owners;
+            if (ownersMap && typeof ownersMap === "object") {
+              if (removed.rarity === "SP") {
+                Object.keys(ownersMap).forEach((sKey) => {
+                  if (ownersMap[sKey]?.uid === state.uid) delete ownersMap[sKey];
+                });
+              } else if (ownersMap[safeSlot]?.uid === state.uid) {
+                delete ownersMap[safeSlot];
+              }
+            }
           }
-          if (limitedRegistry[cid]?.owners?.[safeSlot]?.uid === state.uid) {
-            delete limitedRegistry[cid].owners[safeSlot];
-            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
-          }
+          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
         }
 
         state.gems = Number(state.gems || 0) + shopPrice;
@@ -15344,7 +16380,10 @@ function classifyStrictRarity(ch) {
         if (!removed) return overlay.remove();
 
         const listingId = "mkt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        const cid = Number(removed.charId || removed.id);
+        const rawCid = Number(removed.charId || removed.id);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawCid)
+          : rawCid) || rawCid;
         const cap = LIMITED_CAPS[removed.rarity] || null;
         const safeSlot = cap ? (removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1))) : null;
         const prevOwnerSnapshot = (cap && safeSlot && limitedRegistry[cid]?.owners?.[safeSlot])
@@ -15355,24 +16394,48 @@ function classifyStrictRarity(ch) {
           if (cap && safeSlot) {
             const escrowOwner = {
               uid: "__market__",
-              name: "🏪 " + (state.name || "Player"),
+              name: pickLang({ ar: "🏪 في سوق اللاعبين", en: "🏪 Player Market", fr: "🏪 Marché des joueurs", ja: "🏪 プレイヤー市場" }),
               sellerUid: state.uid,
               listingId,
               claimedAt: getSvTs(),
               lastActiveAt: getSvTs()
             };
-            marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "active", at: Date.now(), listingId });
+            const listTs = Date.now();
+            marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "active", at: listTs, listingId });
+            if (typeof window._monarchRecordDuelLoss === "function") {
+              window._monarchRecordDuelLoss(cid, safeSlot, removed.rarity, listTs);
+              if (rawCid && rawCid !== cid) window._monarchRecordDuelLoss(rawCid, safeSlot, removed.rarity, listTs);
+            }
             if (typeof window._monarchRemoveOfflineClaim === "function") window._monarchRemoveOfflineClaim(cid, safeSlot);
             if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
             if (!limitedRegistry[cid].owners) limitedRegistry[cid].owners = {};
-            limitedRegistry[cid].owners[safeSlot] = { ...escrowOwner, claimedAt: Date.now(), lastActiveAt: Date.now() };
+            limitedRegistry[cid].owners[safeSlot] = { ...escrowOwner, claimedAt: listTs, lastActiveAt: listTs };
+            if (removed.rarity === "SP") {
+              Object.keys(limitedRegistry[cid].owners).forEach((sKey) => {
+                if (String(sKey) !== "1") delete limitedRegistry[cid].owners[sKey];
+              });
+            }
             if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
             await database.ref(`limitedCards/${cid}/owners/${safeSlot}`).set(escrowOwner);
+            if (removed.rarity === "SP") {
+              const extraSnap = await database.ref(`limitedCards/${cid}/owners`).get().catch(() => null);
+              if (extraSnap && extraSnap.exists()) {
+                extraSnap.forEach((child) => {
+                  if (String(child.key) !== "1" && child.val()?.uid === state.uid) {
+                    const cRef = child.ref || database.ref(`limitedCards/${cid}/owners/${child.key}`);
+                    cRef.remove().catch(() => {});
+                  }
+                });
+              }
+              if (rawCid && rawCid !== cid) {
+                await database.ref(`limitedCards/${rawCid}/owners`).remove().catch(() => {});
+              }
+            }
           }
 
           await database.ref(`playerMarket/listings/${listingId}`).set({
             id: listingId, sellerUid: state.uid, sellerName: state.name || "Player",
-            priceGems: price, charId: cid,
+            priceGems: price, charId: cid, rawCharId: rawCid,
             name: removed.name, nativeName: removed.nativeName || "",
             anime: removed.anime || "Anime Legend", image: removed.image || "",
             bioEn: removed.bioEn || "", favorites: Number(removed.favorites || 0),
@@ -15389,12 +16452,13 @@ function classifyStrictRarity(ch) {
         } catch (_) {
           if (cap && safeSlot) {
             marketBlockedSlots.delete(`${cid}_${safeSlot}`);
+            if (typeof window._monarchClearDuelLoss === "function") window._monarchClearDuelLoss(cid, safeSlot);
             const restoreOwner = (prevOwnerSnapshot && prevOwnerSnapshot.uid === state.uid)
               ? prevOwnerSnapshot
               : { uid: state.uid, name: state.name || "Player", claimedAt: getSvTs(), lastActiveAt: getSvTs() };
             await database.ref(`limitedCards/${cid}/owners/${safeSlot}`).set(restoreOwner).catch(() => {});
           }
-          addPurchasedCardToInventory({ ...removed, serial: safeSlot || removed.serial }, "__market__");
+          await addPurchasedCardToInventory({ ...removed, charId: cid, serial: safeSlot || removed.serial }, "__market__");
           flushSaveNow();
           renderInventory(false);
           renderCodex();
@@ -15505,6 +16569,42 @@ function classifyStrictRarity(ch) {
           const cost = Number(item.priceGems || 0);
           if (state.gems < cost) return showToast(t("msg_no_gems"));
 
+          const itemCap = LIMITED_CAPS[item.rarity];
+          if (itemCap) {
+            const rawCid = Number(item.charId || item.id || 0);
+            const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(rawCid)
+              : rawCid) || rawCid;
+            const cat = cid ? characterCatalog.get(cid) : null;
+            const itemCanon = (typeof window._monarchCanonCharIdentityKey === "function" && cid)
+              ? window._monarchCanonCharIdentityKey(cat || { ...item, id: cid })
+              : "";
+            const ownedSame = state.inventory.find((c) => {
+              if (!c) return false;
+              const cRaw = Number(c.charId || c.id || 0);
+              const cCid = (typeof window._monarchResolveCanonicalCharId === "function"
+                ? window._monarchResolveCanonicalCharId(cRaw)
+                : cRaw) || cRaw;
+              if (cid && cCid === cid) return true;
+              if (item.rarity === "SP" && itemCanon && typeof window._monarchCanonCharIdentityKey === "function") {
+                return window._monarchCanonCharIdentityKey(c) === itemCanon;
+              }
+              return false;
+            });
+            if (ownedSame) {
+              const ownedCount = item.rarity === "SP" ? 1 : getOwnedSlots(ownedSame).length;
+              if (ownedCount >= itemCap) {
+                showToast(pickLang({
+                  ar: `⚠️ تمتلك الحد الأقصى بالفعل (${ownedCount}/${itemCap}) لهذه الشخصية!`,
+                  en: `⚠️ You already hold the maximum copies (${ownedCount}/${itemCap})!`,
+                  fr: `⚠️ Limite maximale déjà atteinte (${ownedCount}/${itemCap}) !`,
+                  ja: `⚠️ 所持上限 (${ownedCount}/${itemCap}) に達しています！`
+                }));
+                return;
+              }
+            }
+          }
+
           b.disabled = true;
           database.ref(`playerMarket/listings/${item.id}`).transaction(
             (cur) => {
@@ -15517,8 +16617,11 @@ function classifyStrictRarity(ch) {
                 return;
               }
               state.gems -= cost;
-              addPurchasedCardToInventory(item, item.sellerUid);
-              const cid = Number(item.charId || item.id);
+              await addPurchasedCardToInventory(item, item.sellerUid);
+              const rawCid = Number(item.charId || item.id);
+              const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+                ? window._monarchResolveCanonicalCharId(rawCid)
+                : rawCid) || rawCid;
               const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
               await database.ref(`playerMarket/payouts/${item.sellerUid}/${item.id}`).set({
                 gems: cost,
@@ -15527,6 +16630,7 @@ function classifyStrictRarity(ch) {
                 sellerUid: item.sellerUid,
                 cardName: item.name,
                 charId: cid,
+                rawCharId: rawCid,
                 serial: safeSlot,
                 rarity: item.rarity,
                 claimed: false,
@@ -15553,13 +16657,17 @@ function classifyStrictRarity(ch) {
               if (!cur || cur.status !== "active" || cur.sellerUid !== state.uid) return;
               return { ...cur, status: "cancelled" };
             },
-            (err, committed) => {
+            async (err, committed) => {
               if (err || !committed) return;
-              const cid = Number(item.charId || item.id);
+              const rawCid = Number(item.charId || item.id);
+              const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+                ? window._monarchResolveCanonicalCharId(rawCid)
+                : rawCid) || rawCid;
               const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
               marketBlockedSlots.delete(`${cid}_${safeSlot}`);
               marketBlockedSlots.delete(`${cid}_any`);
-              addPurchasedCardToInventory(item, "__market__");
+              if (typeof window._monarchClearDuelLoss === "function") window._monarchClearDuelLoss(cid, safeSlot);
+              await addPurchasedCardToInventory(item, "__market__");
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
               if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               showToast(ml("cancelledToast"));
@@ -15803,28 +16911,56 @@ function classifyStrictRarity(ch) {
     };
 
     // 6) تشغيل مستمعي سوق اللاعبين + استلام أرباح الجواهر تلقائياً وتنظيف البطاقة المباعة من البائع
-    function scrubSoldCardFromSeller(pay) {
+    async function scrubSoldCardFromSeller(pay) {
       if (!pay) return false;
       const database = getRtDb();
-      const cid = Number(pay.charId || 0);
+      const rawCid = Number(pay.charId || 0);
+      const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+        ? window._monarchResolveCanonicalCharId(rawCid)
+        : rawCid) || rawCid;
       const soldAt = Number(pay.at || Date.now());
       const slot = pay.rarity === "SP" ? 1 : Number(pay.serial || 1);
+      const payRawCid = Number(pay.rawCharId || 0);
+      const cat = cid ? characterCatalog.get(cid) : null;
+      const payCanonKey = (pay.rarity === "SP" && typeof window._monarchCanonCharIdentityKey === "function" && (cat || pay.cardName))
+        ? window._monarchCanonCharIdentityKey(cat || { id: cid, name: pay.cardName || "", anime: "" })
+        : "";
       let invTouched = false;
 
-      if (cid) {
-        marketBlockedSlots.set(`${cid}_${slot || 1}`, { type: "sold", at: soldAt });
-        if (typeof window._monarchRemoveOfflineClaim === "function") {
-          window._monarchRemoveOfflineClaim(cid, slot || 1);
-        }
+      if (cid || rawCid) {
+        const idsToClean = Array.from(new Set([cid, rawCid, payRawCid].filter(Boolean)));
+        idsToClean.forEach((cleanId) => {
+          marketBlockedSlots.set(`${cleanId}_${slot || 1}`, { type: "sold", at: soldAt });
+          if (pay.rarity === "SP") marketBlockedSlots.set(`${cleanId}_any`, { type: "sold", at: soldAt });
+          if (typeof window._monarchRecordDuelLoss === "function") {
+            window._monarchRecordDuelLoss(cleanId, slot || 1, pay.rarity || "N", soldAt);
+          }
+          if (typeof window._monarchRemoveOfflineClaim === "function") {
+            window._monarchRemoveOfflineClaim(cleanId, slot || 1);
+            if (pay.rarity === "SP") {
+              for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(cleanId, s);
+            }
+          }
+        });
 
         for (let i = state.inventory.length - 1; i >= 0; i--) {
           const c = state.inventory[i];
-          if (!c || Number(c.charId || c.id) !== cid) continue;
+          if (!c) continue;
+          const cRaw = Number(c.charId || c.id || 0);
+          const cCid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(cRaw)
+            : cRaw) || cRaw;
+          const matchesCid = idsToClean.includes(cRaw) || idsToClean.includes(cCid);
+          const matchesSpCanon = Boolean(
+            pay.rarity === "SP" && payCanonKey && typeof window._monarchCanonCharIdentityKey === "function" &&
+            window._monarchCanonCharIdentityKey(c) === payCanonKey
+          );
+          if (!matchesCid && !matchesSpCanon) continue;
           if (Number(c.acquiredAt || 0) > soldAt + 5000) continue;
           const cap = LIMITED_CAPS[c.rarity];
           if (cap) {
             const slots = getOwnedSlots(c).filter((s) => s !== slot);
-            if (slots.length === 0 || c.rarity === "SP") {
+            if (slots.length === 0 || c.rarity === "SP" || pay.rarity === "SP") {
               state.inventory.splice(i, 1);
             } else {
               c.serials = slots; c.serial = slots[0];
@@ -15838,43 +16974,80 @@ function classifyStrictRarity(ch) {
           invTouched = true;
         }
 
-        const regOw = limitedRegistry[cid]?.owners?.[slot];
-        if (regOw && (regOw.uid === state.uid || regOw.uid === "__market__") && Number(regOw.claimedAt || 0) <= soldAt + 5000) {
-          if (pay.buyerUid) {
-            limitedRegistry[cid].owners[slot] = {
-              uid: pay.buyerUid,
-              name: pay.buyerName || "Player",
-              claimedAt: soldAt,
-              lastActiveAt: soldAt
-            };
-          } else {
-            delete limitedRegistry[cid].owners[slot];
-          }
-          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
-        }
-
-        if (database && navigator.onLine && slot) {
-          const slotRef = database.ref(`limitedCards/${cid}/owners/${slot}`);
-          slotRef.get().then((s) => {
-            if (!s.exists()) return;
-            const cur = s.val();
-            if (!cur) return;
-            if (cur.uid === state.uid && Number(cur.claimedAt || 0) <= soldAt + 5000) {
-              if (pay.buyerUid) {
-                slotRef.set({
-                  uid: pay.buyerUid,
-                  name: pay.buyerName || "Player",
-                  claimedAt: soldAt,
-                  lastActiveAt: soldAt
-                }).catch(() => {});
-              } else {
-                slotRef.remove().catch(() => {});
-              }
+        const rtdbJobs = [];
+        idsToClean.forEach((cleanId) => {
+          const regOw = limitedRegistry[cleanId]?.owners?.[slot];
+          if (regOw && (regOw.uid === state.uid || regOw.uid === "__market__") && Number(regOw.claimedAt || 0) <= soldAt + 5000) {
+            if (cleanId === cid && pay.buyerUid) {
+              limitedRegistry[cleanId].owners[slot] = {
+                uid: pay.buyerUid,
+                name: pay.buyerName || "Player",
+                claimedAt: soldAt,
+                lastActiveAt: soldAt
+              };
+            } else {
+              delete limitedRegistry[cleanId].owners[slot];
             }
-          }).catch(() => {});
-        }
+            if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+          }
+          if (pay.rarity === "SP" && limitedRegistry[cleanId]?.owners) {
+            Object.keys(limitedRegistry[cleanId].owners).forEach((sKey) => {
+              const ow = limitedRegistry[cleanId].owners[sKey];
+              if (String(sKey) !== "1" && ow && (ow.uid === state.uid || ow.uid === "__market__")) {
+                delete limitedRegistry[cleanId].owners[sKey];
+              }
+            });
+          }
+
+          if (database && navigator.onLine && slot) {
+            const slotRef = database.ref(`limitedCards/${cleanId}/owners/${slot}`);
+            rtdbJobs.push(
+              slotRef.get().then((s) => {
+                if (!s.exists()) return;
+                const cur = s.val();
+                if (!cur) return;
+                const isSellerOrEscrow = cur.uid === state.uid || (cur.uid === "__market__" && (!cur.sellerUid || cur.sellerUid === state.uid));
+                if (isSellerOrEscrow && Number(cur.claimedAt || 0) <= soldAt + 5000) {
+                  if (cleanId === cid && pay.buyerUid) {
+                    return slotRef.set({
+                      uid: pay.buyerUid,
+                      name: pay.buyerName || "Player",
+                      claimedAt: soldAt,
+                      lastActiveAt: soldAt
+                    }).catch(() => {});
+                  } else {
+                    return slotRef.remove().catch(() => {});
+                  }
+                }
+              }).catch(() => {})
+            );
+
+            if (pay.rarity === "SP") {
+              rtdbJobs.push(
+                database.ref(`limitedCards/${cleanId}/owners`).get().then((s) => {
+                  if (!s.exists()) return;
+                  const extraRem = [];
+                  s.forEach((child) => {
+                    const v = child.val();
+                    if (String(child.key) !== "1" && v && (v.uid === state.uid || (v.uid === "__market__" && v.sellerUid === state.uid))) {
+                      const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
+                      extraRem.push(cRef.remove().catch(() => {}));
+                    }
+                  });
+                  return extraRem.length ? Promise.allSettled(extraRem) : undefined;
+                }).catch(() => {})
+              );
+            }
+          }
+        });
+        if (rtdbJobs.length) await Promise.allSettled(rtdbJobs);
       }
       return invTouched;
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchAddPurchasedCard = addPurchasedCardToInventory;
+      window._monarchScrubSoldCard = scrubSoldCardFromSeller;
     }
 
     function bindMarketFirebase() {
@@ -16056,14 +17229,18 @@ function classifyStrictRarity(ch) {
         if (!selSetV2.has(sk)) return true;
         if (c.rarity === "SP" || isFavCard(c)) return true;
         if (c.rarity === "SSR" || c.rarity === "UR") {
-          getSlotsOfCard(c).forEach((s) => slotsToRelease.push({ charId: Number(c.charId || c.id), slot: s }));
+          getSlotsOfCard(c).forEach((s) => slotsToRelease.push({ charId: Number(c.charId || c.id), slot: s, rarity: c.rarity }));
         }
         return false;
       });
 
+      const bulkSoldAt = Date.now();
+      const blkMap = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
       // تحرير خانات SSR و UR المباعة من السيرفر ومن السجل المحلي
       for (let i = 0; i < slotsToRelease.length; i++) {
-        const { charId, slot } = slotsToRelease[i];
+        const { charId, slot, rarity } = slotsToRelease[i];
+        if (blkMap) blkMap.set(`${charId}_${slot}`, { type: "sold", at: bulkSoldAt });
+        if (typeof window._monarchRecordDuelLoss === "function") window._monarchRecordDuelLoss(charId, slot, rarity || "SSR", bulkSoldAt);
         if (typeof window._monarchRemoveOfflineClaim === "function") {
           window._monarchRemoveOfflineClaim(charId, slot);
         }
@@ -16090,6 +17267,7 @@ function classifyStrictRarity(ch) {
       renderInventory(false);
       renderCodex();
       renderShop();
+      if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
       if (typeof playSfx === "function") playSfx("win");
 
       const parts = [];
@@ -17181,47 +18359,57 @@ function classifyStrictRarity(ch) {
       if (!regObj || typeof regObj !== "object" || !uid) return [];
       const invMap = new Map();
       (Array.isArray(invList) ? invList : []).forEach((c) => {
-        const cid = Number(c?.charId || c?.id || 0);
+        const rawCid = Number(c?.charId || c?.id || 0);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawCid)
+          : rawCid) || rawCid;
         if (cid) invMap.set(cid, c);
+        if (rawCid && rawCid !== cid) invMap.set(rawCid, c);
       });
       const getOwnersFn = typeof window._monarchGetCleanOwnersForChar === "function"
         ? window._monarchGetCleanOwnersForChar
         : getCleanOwnersForChar;
       const blocked = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+      const duelLossAtFn = typeof window._monarchGetDuelLossAt === "function" ? window._monarchGetDuelLossAt : () => 0;
 
       const missing = [];
       Object.entries(regObj).forEach(([cidStr, entry]) => {
-        const cid = Number(cidStr);
-        if (!cid || !entry?.owners) return;
+        const rawCid = Number(cidStr);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawCid)
+          : rawCid) || rawCid;
+        if (!rawCid || !entry?.owners) return;
         const rawMatch = Object.values(entry.owners).some((ow) => ow && ow.uid === uid);
         if (!rawMatch) return;
 
-        const ch = characterCatalog.get(cid);
-        const existing = invMap.get(cid);
+        const ch = characterCatalog.get(cid) || characterCatalog.get(rawCid);
+        const existing = invMap.get(cid) || invMap.get(rawCid);
         const rarity = ch ? (ch.rarity || classifyStrictRarity(ch)) : (existing?.rarity || null);
         if (rarity && !LIMITED_CAPS[rarity]) return;
         const cap = rarity ? LIMITED_CAPS[rarity] : 1;
 
-        const cleanOwners = getOwnersFn(cid, cap);
+        const cleanOwners = getOwnersFn(rawCid, cap);
         const myCleanSlots = [];
         cleanOwners.forEach((ow, slotStr) => {
           if (!ow || ow.uid !== uid) return;
           const slotNum = Number(slotStr);
-          const blk = blocked ? (blocked.get(`${cid}_${slotNum}`) || blocked.get(`${cid}_any`)) : null;
+          const blk = blocked ? (blocked.get(`${cid}_${slotNum}`) || blocked.get(`${cid}_any`) || blocked.get(`${rawCid}_${slotNum}`)) : null;
           if (blk && (blk.type === "active" || Number(ow.claimedAt || 0) <= Number(blk.at || 0) + 5000)) return;
+          const lostAt = Math.max(Number(duelLossAtFn(cid, slotNum) || 0), Number(duelLossAtFn(rawCid, slotNum) || 0));
+          if (lostAt > 0 && Number(ow.claimedAt || 0) <= lostAt + 5000) return;
           myCleanSlots.push(slotNum);
         });
         if (!myCleanSlots.length) return;
 
         if (!existing) {
-          missing.push(cid);
+          if (!missing.includes(cid)) missing.push(cid);
           return;
         }
         const curSlots = Array.isArray(existing.serials) && existing.serials.length
           ? existing.serials.map(Number)
           : [Number(existing.serial || 0)].filter(Boolean);
         const missingSlot = myCleanSlots.some((s) => !curSlots.includes(s));
-        if (missingSlot || (rarity && existing.rarity !== rarity)) {
+        if ((missingSlot || (rarity && existing.rarity !== rarity)) && !missing.includes(cid)) {
           missing.push(cid);
         }
       });
@@ -17244,10 +18432,11 @@ function classifyStrictRarity(ch) {
         const isSynced = typeof window._monarchIsRegistrySynced === "function" ? window._monarchIsRegistrySynced() : false;
         const shouldFetchLimited = showNotice || !hasCachedReg || !isSynced;
 
-        const [limRes, listingsRes, payoutsRes] = await Promise.allSettled([
+        const [limRes, listingsRes, payoutsRes, settlementsRes] = await Promise.allSettled([
           shouldFetchLimited ? database.ref("limitedCards").once("value") : Promise.resolve(null),
           database.ref("playerMarket/listings").once("value"),
-          database.ref(`playerMarket/payouts/${state.uid}`).once("value")
+          database.ref(`playerMarket/payouts/${state.uid}`).once("value"),
+          database.ref(`duelSettlements/${state.uid}`).once("value")
         ]);
 
         if (limRes.status === "fulfilled" && limRes.value && limRes.value.exists()) {
@@ -17262,6 +18451,7 @@ function classifyStrictRarity(ch) {
         const soldAtByKey = new Map();
         const soldAtByCid = new Map();
         const buyerBySoldKey = new Map();
+        const duelLossAtFn = typeof window._monarchGetDuelLossAt === "function" ? window._monarchGetDuelLossAt : () => 0;
 
         const regBlocked = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
         if (regBlocked) {
@@ -17279,28 +18469,76 @@ function classifyStrictRarity(ch) {
           });
         }
 
-        if (listingsRes.status === "fulfilled" && listingsRes.value && listingsRes.value.exists()) {
-          Object.values(listingsRes.value.val() || {}).forEach((l) => {
-            if (!l || l.sellerUid !== state.uid || !l.charId) return;
-            const cid = Number(l.charId);
-            const slot = l.rarity === "SP" ? 1 : Number(l.serial || 1);
+        if (settlementsRes.status === "fulfilled" && settlementsRes.value && settlementsRes.value.exists()) {
+          Object.values(settlementsRes.value.val() || {}).forEach((s) => {
+            if (!s || !s.charId || (s.winnerUid && s.winnerUid === state.uid)) return;
+            const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(Number(s.charId))
+              : Number(s.charId)) || Number(s.charId);
+            const slot = s.rarity === "SP" ? 1 : Number(s.serial || 1);
+            const sat = Number(s.at || Date.now());
             const key = `${cid}_${slot}`;
-            if (l.status === "active") {
-              activeMarketKeys.add(key);
-              activeMarketCids.add(cid);
-            } else if (l.status === "sold" && l.buyerUid !== state.uid) {
-              const sat = Number(l.soldAt || l.createdAt || Date.now());
-              soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
-              soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
-              if (l.buyerUid) buyerBySoldKey.set(key, { uid: l.buyerUid, name: l.buyerName || "Player", at: sat });
+            soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
+            soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
+            if (typeof window._monarchRecordDuelLoss === "function") {
+              window._monarchRecordDuelLoss(cid, slot, s.rarity || "N", sat);
             }
           });
+        }
+
+        const pendingBuyerRecoveries = [];
+        if (listingsRes.status === "fulfilled" && listingsRes.value && listingsRes.value.exists()) {
+          Object.values(listingsRes.value.val() || {}).forEach((l) => {
+            if (!l || !l.charId) return;
+            const rawCid = Number(l.charId);
+            const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(rawCid)
+              : rawCid) || rawCid;
+            const slot = l.rarity === "SP" ? 1 : Number(l.serial || 1);
+            const key = `${cid}_${slot}`;
+            if (l.sellerUid === state.uid) {
+              if (l.status === "active") {
+                activeMarketKeys.add(key);
+                activeMarketCids.add(cid);
+              } else if (l.status === "sold" && l.buyerUid !== state.uid) {
+                const sat = Number(l.soldAt || l.createdAt || Date.now());
+                soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
+                soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
+                if (l.buyerUid) buyerBySoldKey.set(key, { uid: l.buyerUid, name: l.buyerName || "Player", at: sat });
+              }
+            } else if (l.status === "sold" && l.buyerUid === state.uid && LIMITED_CAPS[l.rarity]) {
+              const sat = Number(l.soldAt || l.createdAt || Date.now());
+              const lostAt = Math.max(Number(duelLossAtFn(cid, slot) || 0), Number(soldAtByKey.get(key) || 0));
+              if (lostAt <= sat) {
+                const regOw = reg?.[cid]?.owners?.[slot] || reg?.[rawCid]?.owners?.[slot];
+                if (!regOw || regOw.uid === "__market__" || regOw.uid === l.sellerUid) {
+                  pendingBuyerRecoveries.push({ l, cid, rawCid, slot, sat });
+                }
+              }
+            }
+          });
+        }
+
+        for (let bi = 0; bi < pendingBuyerRecoveries.length; bi++) {
+          const { l, cid, rawCid, slot, sat } = pendingBuyerRecoveries[bi];
+          const newOw = { uid: state.uid, name: state.name || "Player", claimedAt: sat, lastActiveAt: Date.now() };
+          if (!reg[cid]) reg[cid] = { owners: {} };
+          if (!reg[cid].owners) reg[cid].owners = {};
+          reg[cid].owners[slot] = newOw;
+          await database.ref(`limitedCards/${cid}/owners/${slot}`).set(newOw).catch(() => {});
+          if (rawCid && rawCid !== cid && reg[rawCid]?.owners?.[slot]) {
+            delete reg[rawCid].owners[slot];
+            await database.ref(`limitedCards/${rawCid}/owners/${slot}`).remove().catch(() => {});
+          }
+          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
         }
 
         if (payoutsRes.status === "fulfilled" && payoutsRes.value && payoutsRes.value.exists()) {
           Object.values(payoutsRes.value.val() || {}).forEach((p) => {
             if (!p || !p.charId) return;
-            const cid = Number(p.charId);
+            const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(Number(p.charId))
+              : Number(p.charId)) || Number(p.charId);
             const slot = p.rarity === "SP" ? 1 : Number(p.serial || 1);
             const key = `${cid}_${slot}`;
             const sat = Number(p.at || Date.now());
@@ -17318,7 +18556,7 @@ function classifyStrictRarity(ch) {
           const slot = Number(slotStr);
           if (!cid || !slot) return;
           const regOw = reg?.[cid]?.owners?.[slot];
-          if (regOw && regOw.uid === state.uid && Number(regOw.claimedAt || 0) <= sat + 5000) {
+          if (regOw && (regOw.uid === state.uid || (regOw.uid === "__market__" && (!regOw.sellerUid || regOw.sellerUid === state.uid))) && Number(regOw.claimedAt || 0) <= sat + 5000) {
             const bInfo = buyerBySoldKey.get(key);
             if (bInfo && bInfo.uid) {
               reg[cid].owners[slot] = { uid: bInfo.uid, name: bInfo.name, claimedAt: bInfo.at, lastActiveAt: bInfo.at };
@@ -17334,11 +18572,14 @@ function classifyStrictRarity(ch) {
         for (let i = state.inventory.length - 1; i >= 0; i--) {
           const c = state.inventory[i];
           if (!c) continue;
-          const cid = Number(c.charId || c.id || 0);
+          const rawCid = Number(c.charId || c.id || 0);
+          const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawCid)
+            : rawCid) || rawCid;
           if (!cid) continue;
           const cap = LIMITED_CAPS[c.rarity];
           if (!cap) {
-            const sat = Number(soldAtByCid.get(cid) || 0);
+            const sat = Math.max(Number(soldAtByCid.get(cid) || 0), Number(duelLossAtFn(cid, 1) || 0));
             if (activeMarketCids.has(cid) || (sat > 0 && Number(c.acquiredAt || 0) <= sat + 5000)) {
               const liveOwners = reg?.[cid]?.owners || {};
               const reOwned = Object.values(liveOwners).some((ow) => ow && ow.uid === state.uid && Number(ow.claimedAt || 0) > sat + 5000);
@@ -17361,7 +18602,7 @@ function classifyStrictRarity(ch) {
           const keptSlots = curSlots.filter((s) => {
             const key = `${cid}_${s}`;
             const activeBlk = activeMarketKeys.has(key);
-            const sat = Number(soldAtByKey.get(key) || 0);
+            const sat = Math.max(Number(soldAtByKey.get(key) || 0), Number(duelLossAtFn(cid, s) || 0));
             if (!activeBlk && !(sat > 0 && Number(c.acquiredAt || 0) <= sat + 5000)) return true;
             // إذا كان هناك حجز أحدث في السجل لنفس اللاعب، نبقيه؛ وإلا نزيله
             const liveOw = reg?.[cid]?.owners?.[s];
@@ -17399,10 +18640,26 @@ function classifyStrictRarity(ch) {
           : getCleanOwnersForChar;
 
         let restoredCount = 0;
+        const ownedSpCanonKeys = new Set();
+        state.inventory.forEach((c) => {
+          if (c && c.rarity === "SP" && typeof window._monarchCanonCharIdentityKey === "function") {
+            const k = window._monarchCanonCharIdentityKey(c);
+            if (k) ownedSpCanonKeys.add(k);
+          }
+        });
+
         for (let idx = 0; idx < candidateCids.length; idx++) {
-          const cid = candidateCids[idx];
-          const ch = characterCatalog.get(cid);
-          const existing = state.inventory.find((c) => Number(c.charId || c.id) === cid);
+          const rawCid = candidateCids[idx];
+          const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawCid)
+            : rawCid) || rawCid;
+          const ch = characterCatalog.get(cid) || characterCatalog.get(rawCid);
+          const existing = state.inventory.find((c) => {
+            const cCid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(Number(c.charId || c.id || 0))
+              : Number(c.charId || c.id || 0)) || Number(c.charId || c.id || 0);
+            return cCid === cid || Number(c.charId || c.id) === rawCid;
+          });
           if (!ch && !existing) continue;
 
           const rarity = ch ? (classifyStrictRarity(ch) || ch.rarity) : (existing.rarity || "N");
@@ -17410,32 +18667,47 @@ function classifyStrictRarity(ch) {
           const cap = LIMITED_CAPS[rarity];
           if (!cap) continue;
 
+          const canonSp = (rarity === "SP" && typeof window._monarchCanonCharIdentityKey === "function")
+            ? window._monarchCanonCharIdentityKey(ch || existing)
+            : "";
+          if (!existing && rarity === "SP" && canonSp && ownedSpCanonKeys.has(canonSp)) {
+            continue;
+          }
+
           // استخدام دالة المُلّاك المعيارية نفسها لمنع استرجاع أي بطاقات مملوكة للاعب آخر أو مكررة ثم اختفائها
-          const cleanOwners = getOwnersFn(cid, cap);
+          const cleanOwners = getOwnersFn(rawCid, cap);
           const validSlots = [];
           cleanOwners.forEach((ow, slotStr) => {
             if (!ow || ow.uid !== state.uid) return;
             const s = Number(slotStr);
             if (!Number.isInteger(s) || s < 1 || s > cap) return;
             const key = `${cid}_${s}`;
-            if (activeMarketKeys.has(key)) return;
-            const sat = Number(soldAtByKey.get(key) || 0);
+            const rawKey = `${rawCid}_${s}`;
+            if (activeMarketKeys.has(key) || activeMarketKeys.has(rawKey)) return;
+            const sat = Math.max(
+              Number(soldAtByKey.get(key) || 0),
+              Number(soldAtByKey.get(rawKey) || 0),
+              Number(duelLossAtFn(cid, s) || 0),
+              Number(duelLossAtFn(rawCid, s) || 0)
+            );
             if (sat > 0 && Number(ow.claimedAt || 0) <= sat + 5000) return;
             validSlots.push(s);
           });
           validSlots.sort((a, b) => a - b);
+          const cappedValid = rarity === "SP" ? [1] : validSlots.slice(0, cap);
           if (!validSlots.length) continue;
 
           if (existing) {
             const curSlots = (Array.isArray(existing.serials) && existing.serials.length
               ? existing.serials.map(Number)
-              : [Number(existing.serial) || validSlots[0]])
+              : [Number(existing.serial) || cappedValid[0]])
               .filter((n) => n >= 1 && n <= cap && (!cleanOwners.has(String(n)) || cleanOwners.get(String(n)).uid === state.uid));
-            const addedSlots = validSlots.filter((s) => !curSlots.includes(s));
-            const nextSlots = Array.from(new Set([...curSlots, ...validSlots])).filter((s) => s >= 1 && s <= cap).sort((a, b) => a - b);
+            const addedSlots = cappedValid.filter((s) => !curSlots.includes(s));
+            const nextSlots = Array.from(new Set([...curSlots, ...cappedValid])).filter((s) => s >= 1 && s <= cap).sort((a, b) => a - b).slice(0, cap);
             const nextFav = Math.max(Number(existing.favorites || 0), Number(ch?.favorites || 0));
 
             if (existing.rarity !== rarity || existing.maxCopies !== cap || addedSlots.length > 0 || nextSlots.length !== curSlots.length || existing.favorites !== nextFav) {
+              existing.charId = cid || existing.charId;
               existing.rarity = rarity;
               existing.maxCopies = cap;
               existing.favorites = nextFav;
@@ -17449,10 +18721,11 @@ function classifyStrictRarity(ch) {
               restoredCount += addedSlots.length;
               invChanged = true;
             }
+            if (rarity === "SP" && canonSp) ownedSpCanonKeys.add(canonSp);
             continue;
           }
 
-          const firstOwner = cleanOwners.get(String(validSlots[0]));
+          const firstOwner = cleanOwners.get(String(cappedValid[0]));
           state.inventory.push({
             uidCard: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             charId: cid,
@@ -17465,17 +18738,19 @@ function classifyStrictRarity(ch) {
             bioEn: ch.bioEn || "",
             favorites: Number(ch.favorites || 0),
             rarity,
-            serial: validSlots[0],
-            serials: validSlots,
+            serial: cappedValid[0],
+            serials: cappedValid,
             maxCopies: cap,
-            copies: validSlots.length,
-            count: validSlots.length,
+            copies: cappedValid.length,
+            count: cappedValid.length,
             acquiredAt: Number(firstOwner?.claimedAt || Date.now())
           });
-          restoredCount += validSlots.length;
+          if (rarity === "SP" && canonSp) ownedSpCanonKeys.add(canonSp);
+          restoredCount += cappedValid.length;
           invChanged = true;
         }
 
+        if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
         if (restoredCount > 0 || invChanged) {
           flushSaveNow();
           updateHud();
@@ -17717,6 +18992,7 @@ function classifyStrictRarity(ch) {
       auth.onAuthStateChanged(async (user) => {
         setTimeout(upgradeSecureAuthUi, 250);
         if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
+        if (typeof window._monarchBindDuelSettlements === "function") window._monarchBindDuelSettlements();
         if (!user || !navigator.onLine) return;
 
         // إذا كان المخزون المحلي فارغاً بينما الحساب السحابي فيه بطاقات -> استرجاع تلقائي فوري!
@@ -18741,6 +20017,7 @@ function classifyStrictRarity(ch) {
                 state.challengeCards[realR] = Number(state.challengeCards[realR] || 0) + 1;
               }
               invChanged = true;
+              i--;
               continue;
             }
             item.maxCopies = cap;
@@ -18783,6 +20060,7 @@ function classifyStrictRarity(ch) {
         }
       }
 
+      if (typeof dedupeCharacterCatalog === "function" && dedupeCharacterCatalog() > 0) invChanged = true;
       saveCharCache();
       if (invUpdatedOnlyFlag(invChanged)) flushSaveNow();
       if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
@@ -19200,6 +20478,10 @@ function classifyStrictRarity(ch) {
           }
         }
 
+        if (typeof dedupeCharacterCatalog === "function" && dedupeCharacterCatalog() > 0) {
+          changedCatalog = true;
+          invDirty = true;
+        }
         if (changedCatalog) saveCharCache();
         if (invDirty) {
           flushSaveNow();
@@ -22592,9 +23874,11 @@ function classifyStrictRarity(ch) {
                   }).catch(() => {});
                 }
               } else {
-                it.maxCopies = cap;
-                it.serial = cap;
-                it.serials = [cap];
+                // الخانات ممتلئة ولا يمتلك اللاعب خانة -> حذف النسخة الزائدة ومنح شظية تحدي لمنع تكرار SP #1/1
+                state.inventory.splice(i, 1);
+                if (state.challengeCards) state.challengeCards[realR] = Number(state.challengeCards[realR] || 0) + 1;
+                i--;
+                continue;
               }
             } else {
               if (wasLimited && database && navigator.onLine && cid) {
@@ -22620,6 +23904,12 @@ function classifyStrictRarity(ch) {
           }
         }
       }
+
+      if (typeof dedupeCharacterCatalog === "function" && dedupeCharacterCatalog() > 0) {
+        catalogDirty = true;
+        invDirty = true;
+      }
+      if (typeof normalizeAndDedupeInventory === "function") normalizeAndDedupeInventory(false);
 
       // 3. مسح الصور المحذوفة عالمياً لدى كل اللاعبين
       Object.keys(modState.deletedImages).forEach((k) => {
@@ -23074,6 +24364,33 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
     }
   })();
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchDuelAndCapApi = {
+      getState: () => state,
+      getCatalog: () => characterCatalog,
+      getLimitedRegistry: () => limitedRegistry,
+      setDb: (nextDb) => { db = nextDb; },
+      setRoomContext: ({ code = null, role = null, snapshot = null, clearRewarded = false } = {}) => {
+        currentRoomCode = code;
+        currentRole = role;
+        lastOnlineRoomSnapshot = snapshot;
+        if (clearRewarded && code) rewardedRooms.delete(code);
+      },
+      clearRewardedRooms: () => rewardedRooms.clear(),
+      finalizeOnlineMatchRewards: (...args) => finalizeOnlineMatchRewards(...args),
+      leaveCurrentRoom: (...args) => leaveCurrentRoom(...args),
+      applyDuelCardLossLocally: (...args) => applyDuelCardLossLocally(...args),
+      bindDuelSettlementsListener: (...args) => bindDuelSettlementsListener(...args),
+      normalizeAndDedupeInventory: (...args) => normalizeAndDedupeInventory(...args),
+      dedupeCharacterCatalog: (...args) => dedupeCharacterCatalog(...args),
+      registerCharacter: (...args) => registerCharacter(...args),
+      grantPulledCharacter: (...args) => grantPulledCharacter(...args),
+      claimSlotAtomic: (...args) => claimSlotAtomic(...args),
+      syncPlayerToCloud: (...args) => syncPlayerToCloud(...args),
+      getDuplicateRemap: () => DUPLICATE_CHAR_REMAP
+    };
+  }
 
 })();
 
