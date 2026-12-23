@@ -262,6 +262,184 @@
       }
       .codex-load-more { grid-column: 1 / -1; text-align: center; padding: 8px 0; }
 
+      /* زر تكبير البوستر، ألبومات الصور للمالك، Lightbox التكبير، البحث المعمق، واجهة التحميل الأسطورية، ومسرّع الظل */
+      .dossier-poster-zoom {
+        position: absolute; bottom: 6px; inset-inline-end: 6px;
+        width: 28px; height: 28px; padding: 0;
+        border-radius: 9px; border: 1px solid rgba(251,191,36,0.55);
+        background: rgba(9,13,26,0.82); color: #fde047;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 5; font-size: 0.85rem;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      }
+      .dossier-poster-zoom:hover { transform: scale(1.06); background: rgba(245,158,11,0.28); }
+      .epic-thumb-zoom {
+        position: absolute; top: 4px; inset-inline-start: 4px;
+        width: 18px; height: 18px; padding: 0;
+        border-radius: 6px; border: 1px solid rgba(251,191,36,0.5);
+        background: rgba(15,23,42,0.86); color: #fde047;
+        display: none; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 4; font-size: 0.6rem; line-height: 1;
+      }
+      .epic-thumb-item.is-active .epic-thumb-zoom,
+      .epic-thumb-item:hover .epic-thumb-zoom { display: inline-flex !important; }
+      .album-rescan-btn {
+        height: 34px; padding: 0 10px; border-radius: 10px; flex-shrink: 0;
+        border: 1px solid rgba(56,189,248,0.55);
+        background: linear-gradient(135deg, rgba(14,116,144,0.38), rgba(30,58,138,0.48));
+        color: #bae6fd; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      }
+      .album-rescan-btn:hover { border-color: #fbbf24; color: #fde047; }
+      .album-rescan-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .photo-album-summary {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        background: linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
+        border: 1px solid rgba(245,197,66,0.36); border-radius: 12px;
+        padding: 9px 11px; margin-bottom: 10px; font-size: 0.76rem; color: #e2e8f0;
+      }
+      .photo-album-char-card {
+        display: flex; align-items: center; gap: 10px; cursor: pointer;
+        background: #1e293b; border: 1px solid rgba(245,197,66,0.28);
+        border-radius: 12px; padding: 9px; margin-bottom: 8px;
+      }
+      .photo-album-char-card:hover { border-color: rgba(251,191,36,0.68); }
+      .photo-album-collage {
+        width: 58px; height: 74px; border-radius: 10px; overflow: hidden;
+        position: relative; flex-shrink: 0; border: 1.5px solid rgba(251,191,36,0.45);
+        background: #0f172a;
+      }
+      .photo-album-collage img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
+      .photo-album-count-pill {
+        position: absolute; bottom: 3px; inset-inline-end: 3px;
+        padding: 1px 5px; border-radius: 6px; background: rgba(2,6,23,0.88);
+        color: #fde047; font-size: 0.64rem; font-weight: 900; border: 1px solid rgba(245,197,66,0.45);
+      }
+      .photo-album-viewer-grid {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+      }
+      .photo-album-tile {
+        position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden;
+        background: #0f172a; border: 1.5px solid rgba(148,163,184,0.28); cursor: pointer;
+      }
+      .photo-album-tile.is-main { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.35); }
+      .photo-album-tile img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
+      .photo-album-tile-badge {
+        position: absolute; top: 4px; inset-inline-start: 4px;
+        padding: 1px 6px; border-radius: 6px; background: rgba(2,6,23,0.84);
+        color: #fde047; font-size: 0.62rem; font-weight: 800; pointer-events: none;
+      }
+      .photo-album-tile-zoom {
+        position: absolute; bottom: 4px; inset-inline-end: 4px;
+        width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(251,191,36,0.55);
+        background: rgba(2,6,23,0.82); color: #fde047; font-size: 0.72rem;
+        display: inline-flex; align-items: center; justify-content: center; pointer-events: none;
+      }
+      #monarchPhotoLightbox {
+        position: fixed; inset: 0; z-index: 10160;
+        background: rgba(2,6,23,0.97);
+        display: flex; flex-direction: column; color: #f8fafc;
+        touch-action: pan-x pan-y;
+      }
+      .mlb-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 10px 14px; border-bottom: 1px solid rgba(148,163,184,0.2);
+        background: rgba(15,23,42,0.94); flex-shrink: 0;
+      }
+      .mlb-stage {
+        position: relative; flex: 1; min-height: 0;
+        overflow: auto; display: flex; align-items: center; justify-content: center; padding: 12px;
+      }
+      .mlb-img {
+        max-width: 100%; max-height: 100%; object-fit: contain;
+        border-radius: 12px; transform-origin: center center;
+        transition: transform 0.16s ease; user-select: none; -webkit-user-select: none;
+        box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+      }
+      .mlb-nav {
+        position: fixed; top: 50%; transform: translateY(-50%);
+        width: 40px; height: 52px; border-radius: 12px;
+        border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.86);
+        color: #fde047; font-size: 1.2rem; font-weight: 900; cursor: pointer; z-index: 3;
+      }
+      .mlb-nav.prev { left: 10px; }
+      .mlb-nav.next { right: 10px; }
+      .mlb-bottom {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
+        padding: 10px 12px; border-top: 1px solid rgba(148,163,184,0.2);
+        background: rgba(15,23,42,0.95); flex-shrink: 0;
+      }
+      .mlb-btn {
+        padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.35);
+        background: #1e293b; color: #f8fafc; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+      }
+      .mlb-btn.gold { border-color: rgba(245,158,11,0.7); background: rgba(245,158,11,0.2); color: #fde047; }
+      .mlb-btn.danger { border-color: rgba(244,63,94,0.6); background: rgba(225,29,72,0.2); color: #fda4af; }
+      .shadow-stage .shadow-loader {
+        position: absolute; inset: 0; display: none; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px;
+        color: #cbd5e1; font-size: 0.8rem; font-weight: 800; z-index: 2;
+        background: radial-gradient(circle at center, rgba(51,65,85,0.55) 0%, rgba(15,23,42,0.88) 80%);
+      }
+      .shadow-stage .shadow-loader.active { display: flex; }
+      .shadow-stage .shadow-img.is-loading { opacity: 0 !important; pointer-events: none; position: absolute; width: 1px; height: 1px; }
+      @keyframes monarchPulseOrb { 0%,100%{transform:scale(0.92);opacity:0.65} 50%{transform:scale(1.06);opacity:1} }
+      .shadow-loader-orb {
+        width: 54px; height: 54px; border-radius: 50%;
+        border: 2.5px solid rgba(245,197,66,0.65); background: rgba(168,85,247,0.18);
+        display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        animation: monarchPulseOrb 1.1s ease-in-out infinite;
+      }
+      #monarchLegendaryOfflineLoader {
+        position: fixed; inset: 0; z-index: 10120;
+        background: radial-gradient(circle at top, #1b223d 0%, #090d1a 55%, #04060d 100%);
+        display: flex; align-items: center; justify-content: center; padding: 16px;
+        overflow-y: auto; color: #f8fafc;
+      }
+      #monarchLegendaryOfflineLoader.hidden { display: none !important; }
+      .mlo-bg-grid {
+        position: absolute; inset: 0; overflow: hidden; opacity: 0.16; pointer-events: none;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px;
+      }
+      .mlo-bg-grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+      .mlo-card {
+        position: relative; z-index: 2; width: 100%; max-width: 430px;
+        background: linear-gradient(160deg, rgba(15,23,42,0.96), rgba(9,13,26,0.98));
+        border: 1.5px solid rgba(245,197,66,0.65); border-radius: 22px;
+        padding: 20px 16px; box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      .mlo-crest {
+        width: 58px; height: 58px; margin: 0 auto; border-radius: 18px;
+        border: 2px solid #f5c542; background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(168,85,247,0.2));
+        display: flex; align-items: center; justify-content: center; font-size: 1.85rem;
+        box-shadow: 0 0 24px rgba(245,197,66,0.35);
+      }
+      .mlo-tasks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .mlo-task-box {
+        background: rgba(30,41,59,0.78); border: 1px solid rgba(148,163,184,0.25);
+        border-radius: 12px; padding: 9px 10px; font-size: 0.74rem;
+      }
+      .mlo-task-box.done { border-color: rgba(34,197,94,0.6); background: rgba(20,83,45,0.28); }
+      .mlo-progress-track {
+        width: 100%; height: 11px; background: #020617; border-radius: 999px;
+        border: 1px solid rgba(245,197,66,0.35); overflow: hidden;
+      }
+      .mlo-progress-fill {
+        height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047, #38bdf8);
+        border-radius: 999px; transition: width 0.22s ease;
+      }
+      #monarchOfflineMiniPill {
+        position: fixed; bottom: 76px; inset-inline-start: 10px; z-index: 9985;
+        padding: 7px 12px; border-radius: 999px;
+        border: 1.5px solid rgba(245,197,66,0.72);
+        background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
+        color: #fde047; font-size: 0.75rem; font-weight: 800;
+        display: inline-flex; align-items: center; gap: 6px;
+        box-shadow: 0 8px 22px rgba(0,0,0,0.55); cursor: pointer;
+      }
+      #monarchOfflineMiniPill.hidden { display: none !important; }
+
       /* الحزم الخرافية وكشفها الاحترافي الخفيف */
       .mythic-pack-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: linear-gradient(145deg, #0f172a, #1e293b); }
       .pack-ssr { border: 2px solid #f59e0b; box-shadow: 0 0 16px rgba(245,158,11,0.32); }
@@ -1960,7 +2138,7 @@ function classifyStrictRarity(ch) {
   /* --- خزنة التخزين أوفلاين على الهاتف (IndexedDB للصور والسير والترجمات) --- */
   const OFFLINE_DB_NAME = "monarch_offline_db_v1";
   const OFFLINE_DB_VER = 1;
-  const MAX_OFFLINE_IMG_CACHE = 2600;
+  const MAX_OFFLINE_IMG_CACHE = 6000;
   const offlineBlobUrlMap = new Map();
   const offlineBlobPromiseMap = new Map();
   let offlineDbPromise = null;
@@ -2062,6 +2240,44 @@ function classifyStrictRarity(ch) {
     } catch (_) {}
   }
 
+  async function idbGetAllKeys(storeName) {
+    const idb = await openOfflineDb();
+    if (!idb) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = idb.transaction(storeName, "readonly");
+        const st = tx.objectStore(storeName);
+        if (typeof st.getAllKeys === "function") {
+          const req = st.getAllKeys();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => resolve([]);
+        } else {
+          const req = st.getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result.map((r) => r?.url || r?.id || r?.k).filter(Boolean) : []);
+          req.onerror = () => resolve([]);
+        }
+      } catch (_) {
+        resolve([]);
+      }
+    });
+  }
+
+  async function ensureOfflineBlobUrl(url) {
+    const clean = upgradeImageUrl(url);
+    if (!clean || /^blob:|^data:/i.test(clean)) return clean;
+    const hit = offlineBlobUrlMap.get(clean);
+    if (hit) return hit;
+    const rec = await idbGet("images", clean);
+    if (rec?.blob && rec.blob.size > 0) {
+      try {
+        const bUrl = URL.createObjectURL(rec.blob);
+        offlineBlobUrlMap.set(clean, bUrl);
+        return bUrl;
+      } catch (_) {}
+    }
+    return "";
+  }
+
   async function getCachedImageBlob(url) {
     const clean = upgradeImageUrl(url);
     if (!clean || /^blob:|^data:/i.test(clean)) return null;
@@ -2076,14 +2292,16 @@ function classifyStrictRarity(ch) {
         return rec.blob;
       }
       if (!navigator.onLine || typeof fetch !== "function") return null;
-      const fetchBlobCandidate = async (fetchUrl, timeoutMs = 6500) => {
+      const fetchBlobCandidate = async (fetchUrl, timeoutMs = 6000, useNoRef = false) => {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
         try {
-          const res = await fetch(fetchUrl, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl?.signal });
+          const opts = { mode: "cors", signal: ctrl?.signal };
+          if (useNoRef) opts.referrerPolicy = "no-referrer";
+          const res = await fetch(fetchUrl, opts);
           if (!res || !res.ok) return null;
           const blob = await res.blob();
-          if (blob && blob.size > 1000 && (!blob.type || /^image\//i.test(blob.type))) return blob;
+          if (blob && blob.size > 350 && (!blob.type || /^image\//i.test(blob.type))) return blob;
           return null;
         } catch (_) {
           return null;
@@ -2092,10 +2310,14 @@ function classifyStrictRarity(ch) {
         }
       };
       try {
-        let blob = await fetchBlobCandidate(clean, 6500);
-        if (!blob && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl/i.test(clean)) {
+        const isWikiaOrBooru = /static\.wikia\.nocookie\.net|e621\.net|cdn\.aibooru\.download/i.test(clean);
+        let blob = await fetchBlobCandidate(clean, 5500, !isWikiaOrBooru);
+        if (!blob && !isWikiaOrBooru) {
+          blob = await fetchBlobCandidate(clean, 5000, false);
+        }
+        if (!blob && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl|static\.wikia\.nocookie\.net|e621\.net|cdn\.aibooru\.download/i.test(clean)) {
           const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=webp`;
-          blob = await fetchBlobCandidate(proxyUrl, 6000);
+          blob = await fetchBlobCandidate(proxyUrl, 5500, true);
         }
         if (blob) {
           await saveImageBlobToVault(clean, blob);
@@ -2114,6 +2336,8 @@ function classifyStrictRarity(ch) {
   window._monarchGetCachedImgBlob = getCachedImageBlob;
   window._monarchSaveImgBlob = saveImageBlobToVault;
   window._monarchResolveOfflineImg = resolveImgForOffline;
+  window._monarchEnsureOfflineBlobUrl = ensureOfflineBlobUrl;
+  window._monarchIdbGetAllKeys = idbGetAllKeys;
 
   async function saveCatalogItemsToVault(items) {
     if (!Array.isArray(items) || !items.length) return;
@@ -2195,7 +2419,7 @@ function classifyStrictRarity(ch) {
       let newCatalog = 0;
       if (!navigator.onLine) {
         const imgItems = await idbGetAll("images");
-        imgItems.slice(0, 220).forEach((rec) => {
+        imgItems.slice(0, 2500).forEach((rec) => {
           if (rec?.url && rec?.blob && rec.blob.size > 0 && !offlineBlobUrlMap.has(rec.url)) {
             try { offlineBlobUrlMap.set(rec.url, URL.createObjectURL(rec.blob)); } catch (_) {}
           }
@@ -3150,6 +3374,47 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  async function fetchRichBioBatch(ids = []) {
+    const cleanIds = Array.from(new Set((ids || []).map((x) => Number(x)).filter((n) => n > 0 && n < 800000000))).slice(0, 50);
+    if (!cleanIds.length || !navigator.onLine || typeof fetch !== "function") return 0;
+    try {
+      const res = await fetch(ANILIST_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          query: `query ($ids: [Int]) { Page(page: 1, perPage: 50) { characters(id_in: $ids) { id name { full native alternative } image { large } description(asHtml: false) favourites } } }`,
+          variables: { ids: cleanIds }
+        })
+      });
+      if (!res.ok) return 0;
+      const nodes = (await res.json())?.data?.Page?.characters;
+      if (!Array.isArray(nodes) || !nodes.length) return 0;
+      let updated = 0;
+      const vaultBatch = [];
+      nodes.forEach((nd) => {
+        if (!nd?.id) return;
+        const cur = characterCatalog.get(Number(nd.id));
+        if (!cur) return;
+        const richBio = cleanDescription(nd.description);
+        if (richBio && richBio.length > (cur.bioEn || "").length) {
+          cur.bioEn = richBio;
+          updated++;
+        }
+        if (Array.isArray(nd.name?.alternative) && nd.name.alternative.length && (!cur.altNames || !cur.altNames.length)) {
+          cur.altNames = nd.name.alternative.filter(Boolean).slice(0, 6);
+        }
+        vaultBatch.push(cur);
+      });
+      if (vaultBatch.length) {
+        saveCatalogItemsToVault(vaultBatch);
+        saveCharCache();
+      }
+      return updated;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   async function getTranslatedBio(charObj) {
     const lang = state.lang || "ar";
     const keyName = String(charObj?.name || "").toLowerCase().trim();
@@ -3740,7 +4005,8 @@ function classifyStrictRarity(ch) {
     if (document.getElementById("outgoingChallengeBanner") && activeOutgoingInfo) {
       renderOutgoingChallengeBanner(activeOutgoingInfo, activeOutgoingCleanup);
     }
-    if (document.getElementById("profileModal") && typeof openProfileModal === "function") {
+    const profModalEl = document.getElementById("profileModal");
+    if (profModalEl && !profModalEl.classList.contains("hidden") && typeof openProfileModal === "function") {
       openProfileModal();
     }
     if (document.getElementById("chCardsModal") && typeof openChallengeCardsModal === "function") {
@@ -5236,8 +5502,9 @@ function classifyStrictRarity(ch) {
     body.innerHTML = `
       <div class="dossier-hero">
         <div class="dossier-poster-wrap">
-          <img class="dossier-poster" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;}" />
+          <img class="dossier-poster" style="cursor:zoom-in;" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;}" />
           ${canEditArt ? `<button id="btnPosterDeleteArt" type="button" class="dossier-poster-del" title="${t("btn_delete_thumb")}" aria-label="${t("btn_delete_thumb")}">${trashIconSvg}</button>` : ""}
+          <button id="btnPosterZoomArt" type="button" class="dossier-poster-zoom" title="🔍" aria-label="Zoom">🔍</button>
         </div>
         <div class="dossier-side">
           <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
@@ -5260,8 +5527,23 @@ function classifyStrictRarity(ch) {
       window._monarchRenderOwnerDossierControls(catalogChar, modal);
     }
 
+    const openDossierZoom = () => {
+      if (typeof window._monarchOpenPhotoLightbox !== "function") return;
+      const photos = typeof window._monarchGetCharAllPhotos === "function"
+        ? window._monarchGetCharAllPhotos(catalogChar)
+        : [catalogChar.image, catalogChar.origImage, ...(Array.isArray(catalogChar.epicGallery) ? catalogChar.epicGallery : [])].filter(Boolean);
+      const curPosterUrl = mainPosterEl?.dataset?.origSrc || mainPosterEl?.src || catalogChar.image || "";
+      const startIdx = Math.max(0, photos.findIndex((u) => upgradeImageUrl(u) === upgradeImageUrl(curPosterUrl)));
+      window._monarchOpenPhotoLightbox(photos.length ? photos : [curPosterUrl].filter(Boolean), startIdx, catalogChar, { dossierModal: modal });
+    };
+    body.querySelector("#btnPosterZoomArt")?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openDossierZoom();
+    });
+
     const mainPosterEl = body.querySelector(".dossier-poster");
     if (mainPosterEl) {
+      mainPosterEl.addEventListener("click", openDossierZoom);
       mainPosterEl.addEventListener("error", () => {
         const curAttempt = mainPosterEl.getAttribute("src") || "";
         const origSrc = upgradeImageUrl(mainPosterEl.dataset?.origSrc || "");
@@ -7301,7 +7583,10 @@ function classifyStrictRarity(ch) {
           <div class="pop-timer-track"><div id="shadowTimerFill" class="pop-timer-fill"></div></div>
         </div>
         <p id="shadowPromptTxt" class="muted-text" style="text-align:center;margin:4px 0 6px;">${t("shadow_q")}</p>
-        <div class="shadow-stage"><img id="shadowStageImg" class="shadow-img masked" src="" alt="Shadow" /></div>
+        <div class="shadow-stage" id="shadowStageBox">
+          <div id="shadowStageLoader" class="shadow-loader"><div class="shadow-loader-orb">🌑</div><span>⏳ ...</span></div>
+          <img id="shadowStageImg" class="shadow-img masked is-loading" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
+        </div>
         <div id="shadowOptions" class="options-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
       `;
       popPane.insertAdjacentElement("afterend", pane);
@@ -8815,7 +9100,168 @@ function classifyStrictRarity(ch) {
     return addedList;
   }
 
-  async function fetchFullAlbumSeriesFromServer(seriesName, force = false) {
+  function doesDeepMediaMatchSeries(media, normTarget) {
+    if (!media || !normTarget) return false;
+    const tLow = normTarget.toLowerCase();
+    const titles = [media?.title?.english, media?.title?.romaji]
+      .filter(Boolean)
+      .map((x) => normalizeAlbumSeries(x) || String(x).trim());
+    return titles.some((tStr) => {
+      if (!tStr) return false;
+      if (tStr === normTarget) return true;
+      const low = tStr.toLowerCase();
+      return low === tLow || low.startsWith(`${tLow}:`) || low.startsWith(`${tLow} `) || low.startsWith(`${tLow}-`);
+    });
+  }
+
+  async function fetchAnimeFandomCast(normTarget, genres = ["Action", "Adventure"], maxAdd = 100) {
+    const getSub = typeof window._monarchGetFandomWikiSubdomain === "function" ? window._monarchGetFandomWikiSubdomain : null;
+    const sub = getSub ? getSub(normTarget) : "";
+    if (!sub || !isRealOnline() || typeof fetch !== "function") return [];
+    const addedList = [];
+    const seenNames = new Set(
+      (typeof getAlbumCharactersForSeries === "function" ? getAlbumCharactersForSeries(normTarget) : [])
+        .map((x) => String(x?.name || "").toLowerCase().replace(/[^a-z0-9]/g, ""))
+        .filter(Boolean)
+    );
+    const categories = [
+      "Category:Main_Characters",
+      "Category:Protagonists",
+      "Category:Antagonists",
+      "Category:Villains",
+      "Category:Characters",
+      "Category:Supporting_Characters",
+      "Category:Major_Characters",
+      "Category:Minor_Characters",
+      "Category:Cast"
+    ];
+    const skipTitleRe = /^(?:list of|category:|template:|file:|user:|talk:|episode|chapter|volume|arc|season|magic|mana|aura|skills?|abilities|weapons?|artifacts?|items?|locations?|chapters?|story|timeline|terminology|characters?|anime|manga|soundtrack|openings?|endings?)$/i;
+
+    for (let ci = 0; ci < categories.length; ci++) {
+      if (addedList.length >= maxAdd) break;
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+        const apiUrl = `https://${sub}.fandom.com/api.php?action=query&generator=categorymembers&gcmtitle=${encodeURIComponent(categories[ci])}&gcmtype=page&gcmlimit=50&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=450&piprop=thumbnail|original&pithumbsize=480&format=json&origin=*`;
+        const res = await fetch(apiUrl, { signal: ctrl?.signal });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) continue;
+        const json = await res.json();
+        const pages = Object.values(json?.query?.pages || {});
+        for (let pi = 0; pi < pages.length; pi++) {
+          const p = pages[pi];
+          const cleanName = String(p?.title || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+          if (!cleanName || cleanName.length < 2 || cleanName.length > 42 || skipTitleRe.test(cleanName) || /category:|template:|\/gallery/i.test(p?.title || "")) continue;
+          const normKey = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (!normKey || seenNames.has(normKey)) continue;
+          if (typeof normNameToPrimaryId !== "undefined" && normNameToPrimaryId.has(cleanName.toLowerCase())) {
+            const dupCat = characterCatalog.get(normNameToPrimaryId.get(cleanName.toLowerCase()));
+            if (dupCat && normalizeAlbumSeries(dupCat.anime) === normTarget) continue;
+          }
+          let rawUrl = p?.thumbnail?.source || p?.original?.source || "";
+          if (!rawUrl || /\.svg($|\?)|\.gif($|\?)|placeholder|site-logo/i.test(rawUrl)) continue;
+          if (/static\.wikia\.nocookie\.net/i.test(rawUrl) && /\/revision\/latest/i.test(rawUrl)) {
+            rawUrl = rawUrl.replace(/\/revision\/latest(?:\/scale-to-width-down\/\d+)?/i, "/revision/latest/scale-to-width-down/480");
+          }
+          const img = upgradeImageUrl(rawUrl);
+          if (!img) continue;
+          seenNames.add(normKey);
+          const cid = hashFandomManhwaCharId(normTarget, cleanName);
+          const catLower = categories[ci].toLowerCase();
+          const estFav = /main_characters|protagonists|antagonists|villains/.test(catLower) ? 260 : 85;
+          const rawExtract = cleanDescription(p?.extract || "");
+          const reg = registerCharacter({
+            id: cid,
+            name: cleanName,
+            anime: normTarget,
+            genres,
+            favorites: estFav,
+            image: img,
+            bioEn: rawExtract || `${cleanName} from ${normTarget}.`,
+            allowAlbumImport: true
+          }, false, true);
+          if (reg) addedList.push(reg);
+        }
+      } catch (_) {}
+    }
+    return addedList;
+  }
+
+  async function fetchJikanSeriesCast(cleanSeries, normTarget, wantManhwa = false) {
+    if (!cleanSeries || !isRealOnline() || typeof fetch !== "function") return [];
+    const mediaKind = wantManhwa ? "manga" : "anime";
+    const addedList = [];
+    const seenNames = new Set(
+      (typeof getAlbumCharactersForSeries === "function" ? getAlbumCharactersForSeries(normTarget) : [])
+        .map((x) => String(x?.name || "").toLowerCase().replace(/[^a-z0-9]/g, ""))
+        .filter(Boolean)
+    );
+    try {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+      const sRes = await fetch(`https://api.jikan.moe/v4/${mediaKind}?q=${encodeURIComponent(cleanSeries)}&limit=5`, { signal: ctrl?.signal });
+      if (timer) clearTimeout(timer);
+      if (!sRes.ok) return [];
+      const sJson = await sRes.json();
+      const rows = Array.isArray(sJson?.data) ? sJson.data : [];
+      const matching = rows.filter((r) => {
+        const titles = [r?.title, r?.title_english].filter(Boolean).map((x) => String(x).toLowerCase());
+        const tLow = normTarget.toLowerCase();
+        return titles.some((tStr) => tStr === tLow || tStr.includes(tLow) || tLow.includes(tStr));
+      });
+      const picked = (matching.length ? matching : rows.slice(0, 1)).slice(0, 3);
+      for (let mi = 0; mi < picked.length; mi++) {
+        const m = picked[mi];
+        if (!m?.mal_id) continue;
+        try {
+          const cCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const cTimer = cCtrl ? setTimeout(() => cCtrl.abort(), 5500) : null;
+          const cRes = await fetch(`https://api.jikan.moe/v4/${mediaKind}/${m.mal_id}/characters`, { signal: cCtrl?.signal });
+          if (cTimer) clearTimeout(cTimer);
+          if (!cRes.ok) continue;
+          const cJson = await cRes.json();
+          const chars = Array.isArray(cJson?.data) ? cJson.data : [];
+          for (let ci = 0; ci < chars.length; ci++) {
+            const entry = chars[ci];
+            const ch = entry?.character;
+            const rawName = String(ch?.name || "").trim();
+            if (!rawName || !ch?.mal_id) continue;
+            // MAL أحياناً تكتب الاسم "Last, First" فنحوله إلى "First Last"
+            const flipName = rawName.includes(",")
+              ? rawName.split(",").map((s) => s.trim()).filter(Boolean).reverse().join(" ")
+              : rawName;
+            const normKey = flipName.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (!normKey || seenNames.has(normKey)) continue;
+            if (typeof normNameToPrimaryId !== "undefined" && normNameToPrimaryId.has(flipName.toLowerCase())) {
+              const dupCat = characterCatalog.get(normNameToPrimaryId.get(flipName.toLowerCase()));
+              if (dupCat && normalizeAlbumSeries(dupCat.anime) === normTarget) continue;
+            }
+            const img = upgradeImageUrl(ch?.images?.jpg?.image_url || ch?.images?.webp?.image_url || "");
+            if (!img || /questionmark|default\.jpg/i.test(img)) continue;
+            seenNames.add(normKey);
+            const isMain = String(entry?.role || "").toLowerCase() === "main";
+            const cid = 800000000 + Number(ch.mal_id);
+            const favEst = Number(entry?.favorites || 0) || (isMain ? 380 : 90);
+            const genres = Array.isArray(m?.genres) ? m.genres.map((g) => g.name).filter(Boolean) : [];
+            const reg = registerCharacter({
+              id: cid,
+              name: flipName,
+              anime: normTarget,
+              genres,
+              favorites: favEst,
+              image: img,
+              bioEn: `${isMain ? "Main character. " : ""}${flipName} from ${normTarget}.`,
+              allowAlbumImport: true
+            }, false, true);
+            if (reg) addedList.push(reg);
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return addedList;
+  }
+
+  async function fetchFullAlbumSeriesFromServer(seriesName, force = false, deep = false) {
     const cleanSeries = String(seriesName || "").trim();
     if (!cleanSeries || !isRealOnline() || typeof fetch !== "function") return 0;
     const normTarget = normalizeAlbumSeries(cleanSeries);
@@ -8823,14 +9269,15 @@ function classifyStrictRarity(ch) {
     const wantManhwa = isManhwaSeries(normTarget) || normTarget === "Wind Breaker";
     const sparseMin = wantManhwa ? 24 : 4;
     const existingCount = typeof getAlbumCharactersForSeries === "function" ? getAlbumCharactersForSeries(normTarget).length : 0;
-    if (!force && fetchedAlbumSeriesSet.has(normTarget) && existingCount >= sparseMin) return 0;
+    if (!force && !deep && fetchedAlbumSeriesSet.has(normTarget) && existingCount >= sparseMin) return 0;
     if (albumSeriesInflights.has(normTarget)) return albumSeriesInflights.get(normTarget);
 
     const job = (async () => {
       try {
+        const perPageMedia = deep ? 12 : 8;
         const query = `
           query ($search: String, $type: MediaType) {
-            Page(page: 1, perPage: 8) {
+            Page(page: 1, perPage: ${perPageMedia}) {
               media(search: $search, type: $type, sort: POPULARITY_DESC) {
                 id
                 type
@@ -8851,6 +9298,13 @@ function classifyStrictRarity(ch) {
                 c4: characters(sort: FAVOURITES_DESC, page: 4, perPage: 25) {
                   nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
                 }
+                ${deep ? `
+                c5: characters(sort: FAVOURITES_DESC, page: 5, perPage: 25) {
+                  nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
+                }
+                c6: characters(sort: FAVOURITES_DESC, page: 6, perPage: 25) {
+                  nodes { id name { full native alternative } image { large } description(asHtml: false) favourites }
+                }` : ""}
               }
             }
           }
@@ -8865,7 +9319,7 @@ function classifyStrictRarity(ch) {
 
         const runAniListMediaQuery = async (term, forceType = wantManhwa ? "MANGA" : undefined) => {
           const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), deep ? 7500 : 5500) : null;
           try {
             const vars = forceType ? { search: term, type: forceType } : { search: term };
             const res = await fetch(ANILIST_ENDPOINT, {
@@ -8884,15 +9338,53 @@ function classifyStrictRarity(ch) {
           }
         };
 
+        const registerMediaCharacters = (m, useExactNorm, fallbackTitle) => {
+          const animeTitle = m?.title?.english || m?.title?.romaji || fallbackTitle;
+          const genres = Array.isArray(m?.genres) ? m.genres : [];
+          const charsList = [
+            ...(Array.isArray(m?.c1?.nodes) ? m.c1.nodes : []),
+            ...(Array.isArray(m?.c2?.nodes) ? m.c2.nodes : []),
+            ...(Array.isArray(m?.c3?.nodes) ? m.c3.nodes : []),
+            ...(Array.isArray(m?.c4?.nodes) ? m.c4.nodes : []),
+            ...(Array.isArray(m?.c5?.nodes) ? m.c5.nodes : []),
+            ...(Array.isArray(m?.c6?.nodes) ? m.c6.nodes : [])
+          ];
+          charsList.forEach((nd) => {
+            const img = upgradeImageUrl(nd?.image?.large || "");
+            if (!nd?.id || !img || img.includes("default.jpg")) return;
+            const prev = characterCatalog.get(Number(nd.id));
+            const useAnime = (normTarget === "Dragon Ball")
+              ? "Dragon Ball"
+              : ((prev && normalizeAlbumSeries(prev.anime) === normTarget) ? prev.anime : (useExactNorm || wantManhwa ? normTarget : (animeTitle || fallbackTitle)));
+            const reg = registerCharacter({
+              id: nd.id,
+              name: nd.name?.full,
+              nativeName: nd.name?.native || "",
+              altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
+              anime: useAnime,
+              genres,
+              isAdult: Boolean(m.isAdult),
+              favorites: nd.favourites || 0,
+              image: img,
+              bioEn: cleanDescription(nd.description) || `${nd.name?.full} from ${useAnime}.`,
+              allowAlbumImport: true
+            }, false, true);
+            if (reg) importedVaultBatch.push(reg);
+          });
+        };
+
+        let sampleGenres = wantManhwa ? ["Action", "Fantasy", "Manhwa"] : ["Action", "Adventure"];
+
         try {
           for (let tIdx = 0; tIdx < searchTerms.length; tIdx++) {
             const term = searchTerms[tIdx];
             let rawMedias = await runAniListMediaQuery(term, wantManhwa ? "MANGA" : undefined);
             if (wantManhwa && rawMedias.length === 0) {
               rawMedias = await runAniListMediaQuery(term, undefined);
-            } else if (wantManhwa && tIdx === 0) {
-              const animeToo = await runAniListMediaQuery(term, "ANIME");
-              if (animeToo.length) rawMedias = [...rawMedias, ...animeToo];
+            } else if ((wantManhwa || deep) && tIdx === 0) {
+              const otherType = wantManhwa ? "ANIME" : "MANGA";
+              const extraMedias = await runAniListMediaQuery(term, otherType);
+              if (extraMedias.length) rawMedias = [...rawMedias, ...extraMedias];
             }
 
             let medias = rawMedias.filter((m) => {
@@ -8913,54 +9405,69 @@ function classifyStrictRarity(ch) {
             }
 
             const exactMedias = medias.filter((m) => {
+              if (deep) return doesDeepMediaMatchSeries(m, normTarget);
               const tEng = normalizeAlbumSeries(m?.title?.english || "");
               const tRom = normalizeAlbumSeries(m?.title?.romaji || "");
               return tEng === normTarget || tRom === normTarget;
             });
-            const pickedMedias = exactMedias.length ? exactMedias.slice(0, 6) : medias.slice(0, wantManhwa ? 3 : 1);
+            const pickedMedias = exactMedias.length
+              ? exactMedias.slice(0, deep ? 10 : 6)
+              : medias.slice(0, deep ? 4 : (wantManhwa ? 3 : 1));
 
-            pickedMedias.forEach((m) => {
-              const animeTitle = m?.title?.english || m?.title?.romaji || term;
-              const genres = Array.isArray(m?.genres) ? m.genres : [];
-              const charsList = [
-                ...(Array.isArray(m?.c1?.nodes) ? m.c1.nodes : []),
-                ...(Array.isArray(m?.c2?.nodes) ? m.c2.nodes : []),
-                ...(Array.isArray(m?.c3?.nodes) ? m.c3.nodes : []),
-                ...(Array.isArray(m?.c4?.nodes) ? m.c4.nodes : [])
-              ];
-              charsList.forEach((nd) => {
-                const img = upgradeImageUrl(nd?.image?.large || "");
-                if (!nd?.id || !img || img.includes("default.jpg")) return;
-                const prev = characterCatalog.get(Number(nd.id));
-                const useAnime = (normTarget === "Dragon Ball")
-                  ? "Dragon Ball"
-                  : ((prev && normalizeAlbumSeries(prev.anime) === normTarget) ? prev.anime : (exactMedias.length || wantManhwa ? normTarget : (animeTitle || term)));
-                const reg = registerCharacter({
-                  id: nd.id,
-                  name: nd.name?.full,
-                  nativeName: nd.name?.native || "",
-                  altNames: Array.isArray(nd.name?.alternative) ? nd.name.alternative.filter(Boolean).slice(0, 6) : [],
-                  anime: useAnime,
-                  genres,
-                  isAdult: Boolean(m.isAdult),
-                  favorites: nd.favourites || 0,
-                  image: img,
-                  bioEn: cleanDescription(nd.description) || `${nd.name?.full} from ${useAnime}.`,
-                  allowAlbumImport: true
-                }, false, true);
-                if (reg) importedVaultBatch.push(reg);
-              });
-            });
+            if (pickedMedias[0]?.genres?.length) sampleGenres = pickedMedias[0].genres;
+
+            for (let mi = 0; mi < pickedMedias.length; mi++) {
+              const m = pickedMedias[mi];
+              registerMediaCharacters(m, exactMedias.length > 0, term);
+
+              // في البحث المعمق: إذا امتلأت الصفحة السادسة بـ 25 شخصية نجلب الصفحات 7..10 أيضاً
+              if (deep && Array.isArray(m?.c6?.nodes) && m.c6.nodes.length >= 20 && m.id) {
+                try {
+                  const extRes = await fetch(ANILIST_ENDPOINT, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({
+                      query: `query ($id: Int) { Media(id: $id) { id genres isAdult title { romaji english } c7: characters(sort: FAVOURITES_DESC, page: 7, perPage: 25) { nodes { id name { full native alternative } image { large } description(asHtml: false) favourites } } c8: characters(sort: FAVOURITES_DESC, page: 8, perPage: 25) { nodes { id name { full native alternative } image { large } description(asHtml: false) favourites } } c9: characters(sort: FAVOURITES_DESC, page: 9, perPage: 25) { nodes { id name { full native alternative } image { large } description(asHtml: false) favourites } } } }`,
+                      variables: { id: Number(m.id) }
+                    })
+                  });
+                  if (extRes.ok) {
+                    const extMedia = (await extRes.json())?.data?.Media;
+                    if (extMedia) {
+                      registerMediaCharacters({
+                        ...extMedia,
+                        c1: extMedia.c7,
+                        c2: extMedia.c8,
+                        c3: extMedia.c9
+                      }, exactMedias.length > 0, term);
+                    }
+                  }
+                } catch (_) {}
+              }
+            }
           }
 
           if (wantManhwa) {
             const curAfterAniList = typeof getAlbumCharactersForSeries === "function" ? getAlbumCharactersForSeries(normTarget).length : importedVaultBatch.length;
-            if (curAfterAniList < 45) {
-              const fandomAdded = await fetchManhwaFandomCast(normTarget);
+            if (deep || curAfterAniList < 45) {
+              const fandomAdded = await fetchManhwaFandomCast(normTarget, sampleGenres);
               if (Array.isArray(fandomAdded) && fandomAdded.length) {
                 fandomAdded.forEach((r) => importedVaultBatch.push(r));
               }
             }
+          } else if (deep) {
+            const [jikanAdded, animeFandomAdded] = await Promise.all([
+              fetchJikanSeriesCast(cleanSeries, normTarget, wantManhwa).catch(() => []),
+              fetchAnimeFandomCast(normTarget, sampleGenres, 120).catch(() => [])
+            ]);
+            [...(jikanAdded || []), ...(animeFandomAdded || [])].forEach((r) => {
+              if (r) importedVaultBatch.push(r);
+            });
+          }
+
+          if (deep && wantManhwa) {
+            const jikanManhwaAdded = await fetchJikanSeriesCast(cleanSeries, normTarget, true).catch(() => []);
+            (jikanManhwaAdded || []).forEach((r) => { if (r) importedVaultBatch.push(r); });
           }
 
           // جلب إضافي لشخصيات العالم الموازي والأكوان في Dragon Ball إذا لزم
@@ -9030,6 +9537,10 @@ function classifyStrictRarity(ch) {
 
     albumSeriesInflights.set(normTarget, job);
     return job;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchDoesDeepMediaMatchSeries = doesDeepMediaMatchSeries;
   }
 
   function isDistinctiveAlbumChar(ch) {
@@ -9498,10 +10009,19 @@ function classifyStrictRarity(ch) {
     syncHubAlbumsMoreBtn(listWrap);
   }
 
+  function isOwnerPhotoAlbumAllowed() {
+    return typeof window !== "undefined"
+      && typeof window._monarchIsOwnerAccount === "function"
+      && Boolean(window._monarchIsOwnerAccount());
+  }
+
   function renderHubAlbumsListOnly() {
     const body = activeHubAlbumsBody;
     const listWrap = body?.querySelector("#hubAlbumsListWrap");
     if (!listWrap) return;
+    const ownerAllowed = isOwnerPhotoAlbumAllowed();
+    if (!ownerAllowed && hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+
     const allAlbums = buildAnimeAlbumsList();
     let animeCount = 0;
     let manhwaCount = 0;
@@ -9514,6 +10034,7 @@ function classifyStrictRarity(ch) {
 
     const btnAn = body.querySelector("#btnAlbumCatAnime");
     const btnMh = body.querySelector("#btnAlbumCatManhwa");
+    const btnPh = body.querySelector("#btnAlbumCatPhotos");
     const btnFav = body.querySelector("#btnAlbumCatFav");
     if (btnAn) {
       btnAn.textContent = `${t("albums_tab_anime")} (${animeCount})`;
@@ -9523,9 +10044,30 @@ function classifyStrictRarity(ch) {
       btnMh.textContent = `${t("albums_tab_manhwa")} (${manhwaCount})`;
       btnMh.classList.toggle("active", hubAlbumCategory === "manhwa");
     }
+    if (btnPh) {
+      if (!ownerAllowed) {
+        btnPh.remove();
+      } else {
+        const photoAlbStats = typeof window._monarchGetOwnerPhotoAlbumStats === "function"
+          ? window._monarchGetOwnerPhotoAlbumStats()
+          : { albumCount: 0, photoCount: 0 };
+        const phLbl = pickLang({ ar: "🖼️ ألبوم الصور", en: "🖼️ Photo Albums", fr: "🖼️ Albums Photos", ja: "🖼️ 写真アルバム" });
+        btnPh.textContent = `${phLbl} (${photoAlbStats.albumCount})`;
+        btnPh.classList.toggle("active", hubAlbumCategory === "photos");
+      }
+    }
     if (btnFav) {
       btnFav.textContent = `${t("albums_tab_fav")} (${favCount})`;
       btnFav.classList.toggle("active", hubAlbumCategory === "favorites");
+    }
+
+    if (ownerAllowed && hubAlbumCategory === "photos") {
+      renderedHubAlbumCount = 0;
+      activeFilteredAlbums = [];
+      if (typeof window._monarchRenderOwnerPhotoAlbumsList === "function") {
+        window._monarchRenderOwnerPhotoAlbumsList(listWrap, hubAlbumQuery);
+      }
+      return;
     }
 
     const wantFavs = hubAlbumCategory === "favorites";
@@ -9569,9 +10111,13 @@ function classifyStrictRarity(ch) {
     activeHubAlbumsBody = body;
     activeHubAlbumsRedraw = redraw;
     hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+    const ownerAllowed = isOwnerPhotoAlbumAllowed();
+    if (!ownerAllowed && hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+    const photosLbl = pickLang({ ar: "🖼️ ألبوم الصور", en: "🖼️ Photo Albums", fr: "🖼️ Albums Photos", ja: "🖼️ 写真アルバム" });
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+      <div style="display:grid;grid-template-columns:repeat(${ownerAllowed ? 2 : 3},minmax(0,1fr));gap:6px;margin-bottom:10px;">
         <button type="button" id="btnAlbumCatAnime" class="mpro-tab${hubAlbumCategory === "anime" ? " active" : ""}" style="text-align:center;">${t("albums_tab_anime")}</button>
+        ${ownerAllowed ? `<button type="button" id="btnAlbumCatPhotos" class="mpro-tab${hubAlbumCategory === "photos" ? " active" : ""}" style="text-align:center;">${photosLbl}</button>` : ""}
         <button type="button" id="btnAlbumCatManhwa" class="mpro-tab${hubAlbumCategory === "manhwa" ? " active" : ""}" style="text-align:center;">${t("albums_tab_manhwa")}</button>
         <button type="button" id="btnAlbumCatFav" class="mpro-tab${hubAlbumCategory === "favorites" ? " active" : ""}" style="text-align:center;">${t("albums_tab_fav")}</button>
       </div>
@@ -9592,6 +10138,12 @@ function classifyStrictRarity(ch) {
     }
     body.querySelector("#btnAlbumCatAnime")?.addEventListener("click", () => {
       hubAlbumCategory = "anime";
+      hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+      renderHubAlbumsListOnly();
+    });
+    body.querySelector("#btnAlbumCatPhotos")?.addEventListener("click", () => {
+      if (!isOwnerPhotoAlbumAllowed()) return;
+      hubAlbumCategory = "photos";
       hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
       renderHubAlbumsListOnly();
     });
@@ -9964,6 +10516,9 @@ function classifyStrictRarity(ch) {
         }
       });
     }
+    if (typeof window._monarchRenderOfflinePackSettingsRow === "function") {
+      window._monarchRenderOfflinePackSettingsRow(modal);
+    }
     refreshNotificationSettingUi();
   }
 
@@ -10227,7 +10782,15 @@ function classifyStrictRarity(ch) {
       ensureRichCatalog();
       requestPhoneNotificationPermission(true);
       resumePendingOutgoingChallenge(db);
-      setTimeout(showQuickOnboardingIfFirstTime, 450);
+      if (typeof window._monarchMaybeOpenStartupOfflineLoader === "function") {
+        setTimeout(() => { window._monarchMaybeOpenStartupOfflineLoader(); }, 320);
+      }
+      setTimeout(() => {
+        const loader = document.getElementById("monarchLegendaryOfflineLoader");
+        if (!loader || loader.classList.contains("hidden")) {
+          showQuickOnboardingIfFirstTime();
+        }
+      }, 650);
     });
 
     document.querySelectorAll(".lang-chip").forEach((c) => {
@@ -15705,23 +16268,52 @@ function classifyStrictRarity(ch) {
       };
       const prioritizedCands = candidates
         .sort((a, b) => scoreShadowCand(b) - scoreShadowCand(a))
-        .slice(0, 10);
+        .slice(0, 12);
 
-      for (let i = 0; i < prioritizedCands.length; i++) {
-        const ok = await verifyTransparentFigureCutout(prioritizedCands[i]);
-        if (ok) {
-          shadowFiguresCache[cid] = { url: prioritizedCands[i], at: Date.now() };
+      // فحص متوازٍ لأسرع مجسم شفاف موثق (4 دفعات معاً بدلاً من الانتظار المتسلسل)
+      for (let i = 0; i < prioritizedCands.length; i += 4) {
+        const chunk = prioritizedCands.slice(i, i + 4);
+        const results = await Promise.all(
+          chunk.map((candU) => verifyTransparentFigureCutout(candU, 2400).then((ok) => (ok ? candU : "")))
+        );
+        const winner = results.find(Boolean);
+        if (winner) {
+          shadowFiguresCache[cid] = { url: winner, at: Date.now() };
           persistShadowFiguresCache();
-          return prioritizedCands[i];
+          if (typeof getCachedImageBlob === "function") {
+            getCachedImageBlob(winner).catch(() => {});
+          }
+          return winner;
         }
       }
       return "";
     }
 
-    async function pickCharWithVerifiedShadowFigure(minFav = 500, excludeIds = new Set()) {
-      const all = getCatalogArrayFast();
-      if (!all.length) return null;
+    let shadowBufferRunning = false;
+    function replenishShadowBuffer(targetTotal = 30) {
+      if (shadowBufferRunning || typeof navigator === "undefined" || !navigator.onLine) return;
+      if (Object.keys(shadowFiguresCache).length >= targetTotal) return;
+      shadowBufferRunning = true;
+      setTimeout(async () => {
+        try {
+          const all = getCatalogArrayFast();
+          const hasWiki = (c) => Boolean(typeof getFandomWikiSubdomain === "function" && getFandomWikiSubdomain(c?.anime));
+          const pending = all
+            .filter((c) => c && c.id && !shadowFiguresCache[Number(c.id)])
+            .sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0)))
+            .slice(0, 12);
+          for (let i = 0; i < pending.length; i += 3) {
+            if (!navigator.onLine || Object.keys(shadowFiguresCache).length >= targetTotal) break;
+            const batch = pending.slice(i, i + 3);
+            await Promise.all(batch.map((c) => fetchShadowFigureCutoutForChar(c).catch(() => "")));
+          }
+        } finally {
+          shadowBufferRunning = false;
+        }
+      }, 80);
+    }
 
+    function selectCachedShadowFigure(minFav = 500, excludeIds = new Set()) {
       const cachedHits = Object.keys(shadowFiguresCache)
         .map((idKey) => {
           const cid = Number(idKey);
@@ -15729,54 +16321,66 @@ function classifyStrictRarity(ch) {
           const ch = characterCatalog.get(cid);
           if (!ch || !rec?.url || excludeIds.has(cid)) return null;
           if ((ch.favorites || 0) < minFav) return null;
-          return { ...ch, _shadowCutoutUrl: rec.url };
+          const isBlobReady = typeof offlineBlobUrlMap !== "undefined" && offlineBlobUrlMap.has(upgradeImageUrl(rec.url));
+          return { ...ch, _shadowCutoutUrl: rec.url, _blobReady: isBlobReady };
         })
         .filter(Boolean);
+      if (!cachedHits.length) return null;
+      const readyHits = cachedHits.filter((x) => x._blobReady);
+      const pickPool = readyHits.length ? readyHits : cachedHits;
+      return pickPool[Math.floor(Math.random() * pickPool.length)];
+    }
 
-      if (!navigator.onLine) {
-        return cachedHits.length ? cachedHits[Math.floor(Math.random() * cachedHits.length)] : null;
+    async function pickCharWithVerifiedShadowFigure(minFav = 500, excludeIds = new Set()) {
+      const all = getCatalogArrayFast();
+      if (!all.length) return null;
+
+      // استرجاع فوري من الكاش فور توفر أي مجسم واحد على الأقل بدون انتظار الشبكة!
+      const instantHit = selectCachedShadowFigure(minFav, excludeIds);
+      if (instantHit) {
+        if (navigator.onLine) replenishShadowBuffer(32);
+        return instantHit;
       }
 
-      // إذا وُجدت مجسمات محفوظة بالفعل، نعرض من الكاش الفوري 65% من الوقت، ونستكشف وجوهاً جديدة 35% من الوقت
-      if (cachedHits.length >= 6 && Math.random() < 0.65) {
-        return cachedHits[Math.floor(Math.random() * cachedHits.length)];
-      }
+      if (!navigator.onLine) return null;
 
       const seen = new Set(Array.from(excludeIds).map(Number));
       const pool = [];
       const hasWiki = (c) => Boolean(typeof getFandomWikiSubdomain === "function" && getFandomWikiSubdomain(c?.anime));
-      const randomBatch = pickRandomDistinctChars(36, minFav)
+      const randomBatch = pickRandomDistinctChars(48, minFav)
         .filter((c) => c && !seen.has(Number(c.id)) && !shadowFiguresCache[Number(c.id)]);
       randomBatch.sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0)));
-      randomBatch.slice(0, 14).forEach((c) => pool.push(c));
+      randomBatch.slice(0, 16).forEach((c) => pool.push(c));
 
-      for (let i = 0; i < pool.length; i += 3) {
-        const chunk = pool.slice(i, i + 3);
+      for (let i = 0; i < pool.length; i += 4) {
+        const chunk = pool.slice(i, i + 4);
         const found = await Promise.all(
           chunk.map((c) => fetchShadowFigureCutoutForChar(c).then((u) => (u ? { ...c, _shadowCutoutUrl: u } : null)))
         );
         const valid = found.filter(Boolean);
-        if (valid.length) return valid[Math.floor(Math.random() * valid.length)];
+        if (valid.length) {
+          replenishShadowBuffer(32);
+          return valid[Math.floor(Math.random() * valid.length)];
+        }
       }
 
-      return cachedHits.length ? cachedHits[Math.floor(Math.random() * cachedHits.length)] : null;
+      return null;
     }
 
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchAnalyzeShadowFigurePixels = analyzeShadowFigurePixels;
       globalThis.__monarchVerifyTransparentFigureCutout = verifyTransparentFigureCutout;
       globalThis.__monarchFetchShadowFigureCutoutForChar = fetchShadowFigureCutoutForChar;
+      globalThis.__monarchSelectCachedShadowFigure = selectCachedShadowFigure;
+      globalThis.__monarchGetShadowCache = () => shadowFiguresCache;
+      globalThis.__monarchGetShadowCacheCount = () => Object.keys(shadowFiguresCache).length;
     }
 
-    // تمهيد خفيف لمجسمات لغز الظل في الخلفية لفتح سريع فور دخول الوضع
+    // تمهيد مبكر وسريع لمجسمات لغز الظل في الخلفية لفتح فوري دون تأخير
     setTimeout(() => {
       if (typeof navigator === "undefined" || !navigator.onLine || document.hidden) return;
-      if (Object.keys(shadowFiguresCache).length >= 10) return;
-      const sample = pickRandomDistinctChars(12, 800)
-        .filter((c) => c && !shadowFiguresCache[Number(c.id)] && (typeof getFandomWikiSubdomain === "function" && getFandomWikiSubdomain(c.anime)))
-        .slice(0, 4);
-      sample.reduce((p, c) => p.then(() => fetchShadowFigureCutoutForChar(c).catch(() => "")), Promise.resolve());
-    }, 4500);
+      replenishShadowBuffer(24);
+    }, 1200);
 
     async function pickCharWithVerifiedImage(minFav = 0, excludeIds = new Set()) {
       const all = getCatalogArrayFast();
@@ -15844,6 +16448,7 @@ function classifyStrictRarity(ch) {
       return null;
     }
 
+    const SHADOW_EMPTY_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     loadNextShadowQuestion = async function () {
       stopShadowTimer();
       if (characterCatalog.size < 4) {
@@ -15856,6 +16461,7 @@ function classifyStrictRarity(ch) {
       updateShadowTabText();
 
       const img = document.getElementById("shadowStageImg");
+      const loaderEl = document.getElementById("shadowStageLoader");
       const optBox = document.getElementById("shadowOptions");
       const fill = document.getElementById("shadowTimerFill");
       const txt = document.getElementById("shadowTimerText");
@@ -15865,6 +16471,13 @@ function classifyStrictRarity(ch) {
       if (fill) { fill.style.width = "100%"; fill.classList.remove("danger"); }
       if (head) head.classList.remove("danger");
       if (txt) txt.textContent = "⏳ ...";
+
+      // إخفاء الصورة وإظهار مؤشر التحميل النظيف لمنع ظهور أيقونة الصورة المكسورة "Shadow"
+      img.className = "shadow-img masked is-loading";
+      img.alt = "";
+      img.dataset.revealSrc = "";
+      img.src = SHADOW_EMPTY_GIF;
+      if (loaderEl) loaderEl.classList.add("active");
 
       const exclude = lastShadowCharId ? new Set([lastShadowCharId]) : new Set();
       let target = await pickCharWithVerifiedShadowFigure(400, exclude);
@@ -15877,6 +16490,7 @@ function classifyStrictRarity(ch) {
       if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
 
       if (!target || !target._shadowCutoutUrl) {
+        if (loaderEl) loaderEl.classList.remove("active");
         img.className = "shadow-img";
         img.alt = "?";
         img.dataset.revealSrc = "";
@@ -15909,10 +16523,10 @@ function classifyStrictRarity(ch) {
       if (distractors.length < 3) return;
 
       const cutoutSrc = target._shadowCutoutUrl;
-      img.className = "shadow-img masked";
-      img.dataset.revealSrc = resolveImgForOffline(cutoutSrc);
-      img.alt = "?";
-      img.src = "";
+      const offlineBlob = await ensureOfflineBlobUrl(cutoutSrc);
+      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      const displaySrc = offlineBlob || resolveImgForOffline(cutoutSrc);
+      img.dataset.revealSrc = displaySrc;
 
       const options = [target, ...distractors].sort(() => Math.random() - 0.5);
       optBox.innerHTML = "";
@@ -15928,12 +16542,21 @@ function classifyStrictRarity(ch) {
       });
 
       const mysteryFb = makeMysteryFallbackSvg(target.rarity);
-      const displaySrc = resolveImgForOffline(cutoutSrc);
-      await preloadImageSafe(cutoutSrc, 4500);
-      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      if (!offlineBlob) {
+        await preloadImageSafe(cutoutSrc, 3200);
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        if (typeof getCachedImageBlob === "function" && navigator.onLine) {
+          getCachedImageBlob(cutoutSrc).catch(() => {});
+        }
+      }
 
       img.referrerPolicy = "";
-      img.className = "shadow-img masked";
+      img.onload = () => {
+        img.onload = null;
+        if (runId !== shadowRunId) return;
+        if (loaderEl) loaderEl.classList.remove("active");
+        img.className = "shadow-img masked";
+      };
       img.onerror = () => {
         if (!img.dataset.wsrvCutoutTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net/i.test(cutoutSrc) && !/^data:|^blob:/i.test(cutoutSrc)) {
           img.dataset.wsrvCutoutTried = "1";
@@ -15941,9 +16564,16 @@ function classifyStrictRarity(ch) {
           return;
         }
         img.onerror = null;
+        if (loaderEl) loaderEl.classList.remove("active");
+        img.className = "shadow-img masked";
         img.src = mysteryFb;
       };
+      img.dataset.wsrvCutoutTried = "";
       img.src = displaySrc;
+      if (img.complete && img.naturalWidth > 0) {
+        if (loaderEl) loaderEl.classList.remove("active");
+        img.className = "shadow-img masked";
+      }
       optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
 
       if (txt) txt.textContent = "8.0s";
@@ -17851,21 +18481,26 @@ function classifyStrictRarity(ch) {
             }
           };
 
-          const renderAlbumModal = (loadingExtra = false) => {
+          const renderAlbumModal = (loadingExtra = false, deepMsg = "") => {
             currentChars = getAlbumCharactersForSeries(animeName);
             const visibleCount = Math.min(currentChars.length, Math.max(ALBUM_CHAR_PAGE_SIZE, charLimit));
             const visible = currentChars.slice(0, visibleCount);
             renderedCharsCount = visible.length;
             const isAlbFav = isAlbumFavorited(animeName);
+            const deepBtnTxt = loadingExtra
+              ? pickLang({ ar: "⏳ بحث...", en: "⏳...", fr: "⏳...", ja: "⏳..." })
+              : pickLang({ ar: "🔄 إعادة البحث", en: "🔄 Deep Search", fr: "🔄 Recherche+", ja: "🔄 再検索" });
             pop.innerHTML = `
               <div class="mpro-box" style="max-width:440px;">
                 <div class="mpro-head">
-                  <h3 class="album-title-ltr" style="margin:0;font-size:0.95rem;color:#fbbf24;">📚 ${animeName} (<span class="ltr-num">${currentChars.length}</span>)${loadingExtra ? ' <span style="font-size:0.74rem;color:#7dd3fc;">⏳</span>' : ""}</h3>
-                  <div style="display:flex;align-items:center;gap:6px;">
+                  <h3 class="album-title-ltr" style="margin:0;font-size:0.95rem;color:#fbbf24;min-width:0;overflow:hidden;text-overflow:ellipsis;">📚 ${animeName} (<span class="ltr-num">${currentChars.length}</span>)${loadingExtra ? ' <span style="font-size:0.74rem;color:#7dd3fc;">⏳</span>' : ""}</h3>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" id="btnDeepRescanAlbum" class="album-rescan-btn" ${loadingExtra ? "disabled" : ""} title="${pickLang({ ar: "بحث معمّق عن جميع شخصيات الأنمي", en: "Deep search all series characters", fr: "Recherche approfondie", ja: "キャラクターを詳細検索" })}">${deepBtnTxt}</button>
                     <button type="button" id="btnPrevAlFav" class="album-fav-btn${isAlbFav ? " active" : ""}" aria-label="${t("albums_tab_fav")}">${isAlbFav ? "★" : "☆"}</button>
                     <button type="button" class="mpro-close" id="btnCloseAlPrev">✕</button>
                   </div>
                 </div>
+                ${deepMsg ? `<div style="margin-bottom:8px;padding:7px 10px;border-radius:10px;background:rgba(14,116,144,0.22);border:1px solid rgba(56,189,248,0.42);font-size:0.74rem;color:#bae6fd;text-align:center;">${deepMsg}</div>` : ""}
                 <div class="mpro-scroll" id="albumCharScroll">
                   <div class="album-char-grid" id="albumCharGrid">
                     ${visible.map((c, idx) => buildTileHtml(c, idx)).join("")}
@@ -17876,6 +18511,45 @@ function classifyStrictRarity(ch) {
                 </div>
               </div>`;
             pop.querySelector("#btnCloseAlPrev").onclick = () => pop.remove();
+            pop.querySelector("#btnDeepRescanAlbum")?.addEventListener("click", async () => {
+              if (!isRealOnline()) {
+                return showToast(pickLang({
+                  ar: "📡 يلزم الاتصال بالإنترنت لإجراء البحث المعمّق",
+                  en: "📡 Internet connection required for deep search",
+                  fr: "📡 Connexion Internet requise",
+                  ja: "📡 詳細検索にはネット接続が必要です"
+                }));
+              }
+              const beforeCnt = getAlbumCharactersForSeries(animeName).length;
+              renderAlbumModal(true, pickLang({
+                ar: "🔎 جاري البحث المعمّق عبر AniList و MAL و Fandom لجلب جميع الشخصيات...",
+                en: "🔎 Deep scanning AniList, MAL & Fandom for all characters...",
+                fr: "🔎 Analyse approfondie sur AniList, MAL et Fandom...",
+                ja: "🔎 AniList・MAL・Fandomから全キャラクターを検索中..."
+              }));
+              try {
+                await fetchFullAlbumSeriesFromServer(animeName, true, true);
+              } catch (_) {}
+              const afterCnt = getAlbumCharactersForSeries(animeName).length;
+              const diff = Math.max(0, afterCnt - beforeCnt);
+              if (document.body.contains(pop)) {
+                renderAlbumModal(false, "");
+              }
+              if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+              showToast(diff > 0
+                ? pickLang({
+                    ar: `🔥 تم العثور على ${diff} شخصية جديدة (${afterCnt} إجمالاً)!`,
+                    en: `🔥 Found ${diff} new character(s) (${afterCnt} total)!`,
+                    fr: `🔥 ${diff} nouveaux personnages ajoutés (${afterCnt}) !`,
+                    ja: `🔥 新たに${diff}人のキャラを発見 (${afterCnt}人)！`
+                  })
+                : pickLang({
+                    ar: `✨ الألبوم محدّث ومكتمل بالكامل (${afterCnt} شخصية)`,
+                    en: `✨ Series album is up to date (${afterCnt} characters)`,
+                    fr: `✨ Album à jour (${afterCnt} personnages)`,
+                    ja: `✨ アルバムは最新です (${afterCnt}人)`
+                  }));
+            });
             pop.querySelector("#btnPrevAlFav")?.addEventListener("click", () => {
               const added = toggleFavoriteAlbum(animeName);
               const favBtn = pop.querySelector("#btnPrevAlFav");
@@ -17908,7 +18582,7 @@ function classifyStrictRarity(ch) {
           pop.onclick = (e) => { if (e.target === pop) pop.remove(); };
 
           if (needFetch) {
-            fetchFullAlbumSeriesFromServer(animeName, curSeriesCount < sparseTarget).then(() => {
+            fetchFullAlbumSeriesFromServer(animeName, curSeriesCount < sparseTarget, false).then(() => {
               if (document.body.contains(pop)) renderAlbumModal(false);
               if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
             }).catch(() => {
@@ -23376,6 +24050,9 @@ function classifyStrictRarity(ch) {
             at: Date.now()
           };
           persistEpicArtCache();
+          if (typeof window._monarchRecordOwnerPhotos === "function") {
+            window._monarchRecordOwnerPhotos(cid, orderedGallery);
+          }
 
           const catObj = characterCatalog.get(cid);
           if (catObj) {
@@ -23467,6 +24144,7 @@ function classifyStrictRarity(ch) {
             <img loading="eager" decoding="async" src="${resolveImgForOffline(u)}" data-orig-src="${upgradeImageUrl(u)}" alt="" />
             <span class="epic-thumb-num${isOrig ? " orig-tag" : ""}">${tagText}</span>
           </button>
+          <button type="button" class="epic-thumb-zoom" data-epic-zoom="${idx}" title="🔍" aria-label="Zoom">🔍</button>
           <button type="button" class="epic-thumb-del" data-epic-del="${idx}" title="${delLabel}" aria-label="${delLabel} (${tagText})">${miniCloseSvg}</button>
         </div>`;
       }).join("");
@@ -23505,9 +24183,11 @@ function classifyStrictRarity(ch) {
             remainingTiles.forEach((el, newIdx) => {
               const b = el.querySelector("[data-epic-idx]");
               const d = el.querySelector("[data-epic-del]");
+              const z = el.querySelector("[data-epic-zoom]");
               const tag = el.querySelector(".epic-thumb-num");
               if (b) b.dataset.epicIdx = String(newIdx);
               if (d) d.dataset.epicDel = String(newIdx);
+              if (z) z.dataset.epicZoom = String(newIdx);
               if (tag && !tag.classList.contains("orig-tag")) tag.textContent = `#${num}`;
               num++;
             });
@@ -23525,6 +24205,17 @@ function classifyStrictRarity(ch) {
           const pickedIdx = Number(tBtn.dataset.epicIdx);
           if (typeof window._monarchSelectEpicIndex === "function") {
             window._monarchSelectEpicIndex(charObj, pickedIdx, modal, btnEl);
+          }
+        });
+      });
+
+      strip.querySelectorAll("[data-epic-zoom]").forEach((zBtn) => {
+        zBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const zoomIdx = Number(zBtn.dataset.epicZoom || 0);
+          if (typeof window._monarchOpenPhotoLightbox === "function") {
+            window._monarchOpenPhotoLightbox(gallery, zoomIdx, charObj, { dossierModal: modal });
           }
         });
       });
@@ -23929,6 +24620,12 @@ function classifyStrictRarity(ch) {
     window._monarchBuildSearchVariants = buildSearchVariants;
     window._monarchDoesStrictFilenameMatchChar = doesStrictFilenameMatchChar;
     window._monarchFilterSafebooruPost = filterSafebooruPost;
+    window._monarchGetEpicArtMap = () => epicArtMap;
+    window._monarchSetEpicArtEntry = (cid, rec) => {
+      if (!cid || !rec) return;
+      epicArtMap[Number(cid)] = rec;
+      persistEpicArtCache();
+    };
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchArtModeration = {
         deletePortrait: deleteCharacterPortrait,
@@ -26033,6 +26730,1163 @@ function classifyStrictRarity(ch) {
           });
         }
       } catch (_) {}
+    }
+  })();
+
+  /* =========================================================
+     نظام ألبومات الصور الحصري للمالك + عارض التكبير الاحترافي (Lightbox)
+  ========================================================= */
+  (function initOwnerPhotoAlbumsAndLightbox() {
+    const OWNER_PHOTO_ALBUM_KEY = "monarch_owner_photo_album_v1";
+    const OWNER_PHOTO_IDB_KEY = "__owner_photo_album_v1";
+    let ownerPhotoAlbumMap = {};
+    let ownerPhotoHydrated = false;
+
+    const cleanUrl = (u) => (typeof upgradeImageUrl === "function" ? upgradeImageUrl(String(u || "").trim()) : String(u || "").trim());
+    const escTxt = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const isRejected = (cid, u) => typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(cid, u);
+    const isValidPhotoUrl = (cid, u) => {
+      const c = cleanUrl(u);
+      if (!c || !/^https?:\/\//i.test(c) || /^data:image\/svg/i.test(c) || /\/default\.jpg|questionmark/i.test(c)) return false;
+      return !cid || !isRejected(cid, c);
+    };
+    const isOwner = () => typeof window._monarchIsOwnerAccount === "function" && Boolean(window._monarchIsOwnerAccount());
+
+    try {
+      const parsed = JSON.parse(localStorage.getItem(OWNER_PHOTO_ALBUM_KEY) || "{}");
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ownerPhotoAlbumMap = parsed;
+    } catch (_) { ownerPhotoAlbumMap = {}; }
+
+    function mergeUniquePhotos(cid, existing = [], incoming = []) {
+      const out = [];
+      const seen = new Set();
+      const pushOne = (u) => {
+        const c = cleanUrl(u);
+        if (!isValidPhotoUrl(cid, c)) return;
+        const k = c.split("?")[0].toLowerCase();
+        if (seen.has(k)) return;
+        seen.add(k);
+        out.push(c);
+      };
+      (Array.isArray(existing) ? existing : []).forEach(pushOne);
+      (Array.isArray(incoming) ? incoming : []).forEach(pushOne);
+      return out;
+    }
+
+    function persistOwnerPhotoAlbumMap() {
+      try {
+        const jsonStr = JSON.stringify(ownerPhotoAlbumMap);
+        try {
+          if (typeof saveTransKeyToVault === "function") saveTransKeyToVault(OWNER_PHOTO_IDB_KEY, jsonStr);
+        } catch (_) {}
+        try {
+          if (typeof safeLocalStorageSet === "function") safeLocalStorageSet(OWNER_PHOTO_ALBUM_KEY, jsonStr, false);
+          else localStorage.setItem(OWNER_PHOTO_ALBUM_KEY, jsonStr);
+        } catch (_) {}
+      } catch (_) {}
+    }
+
+    async function hydrateOwnerPhotoAlbumFromIdb() {
+      if (ownerPhotoHydrated) return;
+      ownerPhotoHydrated = true;
+      try {
+        if (typeof idbGet !== "function") return;
+        const rec = await idbGet("trans", OWNER_PHOTO_IDB_KEY);
+        if (rec?.v) {
+          const parsed = JSON.parse(rec.v);
+          if (parsed && typeof parsed === "object") {
+            let changed = false;
+            Object.keys(parsed).forEach((k) => {
+              const cid = Number(k || 0);
+              if (!cid) return;
+              const merged = mergeUniquePhotos(cid, ownerPhotoAlbumMap[cid], parsed[k]);
+              if (merged.length > (ownerPhotoAlbumMap[cid]?.length || 0)) {
+                ownerPhotoAlbumMap[cid] = merged;
+                changed = true;
+              }
+            });
+            if (changed) persistOwnerPhotoAlbumMap();
+          }
+        }
+      } catch (_) {}
+    }
+
+    function recordOwnerPhotos(cid, urls) {
+      const idNum = Number(cid || 0);
+      if (!idNum) return [];
+      const list = Array.isArray(urls) ? urls : [urls];
+      const prev = ownerPhotoAlbumMap[idNum] || [];
+      const merged = mergeUniquePhotos(idNum, prev, list);
+      if (merged.length && merged.length !== prev.length) {
+        ownerPhotoAlbumMap[idNum] = merged;
+        persistOwnerPhotoAlbumMap();
+      }
+      return merged;
+    }
+
+    function removeOwnerPhotoUrl(cid, url) {
+      const idNum = Number(cid || 0);
+      const targetClean = cleanUrl(url);
+      if (!idNum || !targetClean) return;
+      const key = targetClean.split("?")[0].toLowerCase();
+      if (Array.isArray(ownerPhotoAlbumMap[idNum])) {
+        ownerPhotoAlbumMap[idNum] = ownerPhotoAlbumMap[idNum].filter((u) => {
+          const cu = cleanUrl(u);
+          return cu !== targetClean && cu.split("?")[0].toLowerCase() !== key;
+        });
+        if (!ownerPhotoAlbumMap[idNum].length) delete ownerPhotoAlbumMap[idNum];
+        persistOwnerPhotoAlbumMap();
+      }
+    }
+
+    function getCharAllPhotos(charObj) {
+      if (!charObj) return [];
+      const cid = Number(charObj.charId || charObj.id || 0);
+      const cat = cid ? characterCatalog.get(cid) : null;
+      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+      const epicRec = cid ? epicMap[cid] : null;
+      const ownerOverride = cid && typeof window._monarchGetOwnerImageOverride === "function"
+        ? window._monarchGetOwnerImageOverride(cid)
+        : "";
+      const collected = mergeUniquePhotos(cid, [
+        ownerOverride,
+        charObj.image,
+        cat?.image,
+        charObj.origImage,
+        cat?.origImage,
+        epicRec?.origImage
+      ], [
+        ...(Array.isArray(ownerPhotoAlbumMap[cid]) ? ownerPhotoAlbumMap[cid] : []),
+        ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
+        ...(Array.isArray(cat?.epicGallery) ? cat.epicGallery : []),
+        ...(Array.isArray(charObj.epicGallery) ? charObj.epicGallery : [])
+      ]);
+      return collected;
+    }
+
+    function buildOwnerPhotoAlbums({ catalogChars = [], inventoryChars = [], epicMap = {}, ownerMap = {}, overrides = {}, query = "", isRejectedFn = null } = {}) {
+      const albums = [];
+      const seenCids = new Set();
+      const q = String(query || "").trim().toLowerCase();
+      const rejectCheck = typeof isRejectedFn === "function" ? isRejectedFn : isRejected;
+      const invById = new Map();
+      (Array.isArray(inventoryChars) ? inventoryChars : []).forEach((ic) => {
+        const icid = Number(ic?.charId || ic?.id || 0);
+        if (icid && !invById.has(icid)) invById.set(icid, ic);
+      });
+
+      const processChar = (ch, fallbackCid = 0) => {
+        const cid = Number(ch?.charId || ch?.id || fallbackCid || 0);
+        if (!cid || seenCids.has(cid)) return;
+        seenCids.add(cid);
+        const epicRec = epicMap[cid];
+        const ov = overrides[cid] || overrides[String(cid)] || "";
+        const rawPool = [
+          ov,
+          ch?.image,
+          ch?.origImage,
+          epicRec?.origImage,
+          ...(Array.isArray(ownerMap[cid]) ? ownerMap[cid] : []),
+          ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
+          ...(Array.isArray(ch?.epicGallery) ? ch.epicGallery : [])
+        ];
+        const photos = [];
+        const pSeen = new Set();
+        rawPool.forEach((u) => {
+          const cu = cleanUrl(u);
+          if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu)) return;
+          if (rejectCheck(cid, cu)) return;
+          const k = cu.split("?")[0].toLowerCase();
+          if (pSeen.has(k)) return;
+          pSeen.add(k);
+          photos.push(cu);
+        });
+        if (!photos.length) return;
+        const name = String(ch?.name || `#${cid}`);
+        const anime = String(ch?.anime || "Anime Legend");
+        if (q && !name.toLowerCase().includes(q) && !anime.toLowerCase().includes(q)) return;
+        albums.push({
+          cid,
+          name,
+          anime,
+          rarity: ch?.rarity || "N",
+          favorites: Number(ch?.favorites || 0),
+          cover: photos[0],
+          photos,
+          charObj: ch || { id: cid, name, anime, rarity: "R", image: photos[0] }
+        });
+      };
+
+      (Array.isArray(catalogChars) ? catalogChars : []).forEach((c) => processChar(c));
+      (Array.isArray(inventoryChars) ? inventoryChars : []).forEach((c) => processChar(c));
+      Object.keys(epicMap || {}).forEach((k) => {
+        const cid = Number(k);
+        if (cid && !seenCids.has(cid)) processChar(characterCatalog.get(cid) || invById.get(cid) || { id: cid }, cid);
+      });
+      Object.keys(ownerMap || {}).forEach((k) => {
+        const cid = Number(k);
+        if (cid && !seenCids.has(cid)) processChar(characterCatalog.get(cid) || invById.get(cid) || { id: cid }, cid);
+      });
+
+      albums.sort((a, b) => (b.photos.length - a.photos.length) || (b.favorites - a.favorites) || a.name.localeCompare(b.name));
+      return albums;
+    }
+
+    function clampLightboxZoom(nextZoom) {
+      const z = Number(nextZoom);
+      if (!Number.isFinite(z)) return 1;
+      return Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
+    }
+
+    function syncOwnerMapFromCatalogAndEpic() {
+      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+      let changed = false;
+      const syncOne = (ch, cid) => {
+        if (!ch || !cid) return;
+        const epicRec = epicMap[cid];
+        const ov = typeof window._monarchGetOwnerImageOverride === "function" ? window._monarchGetOwnerImageOverride(cid) : "";
+        const merged = mergeUniquePhotos(cid, ownerPhotoAlbumMap[cid], [
+          ov,
+          ch.image,
+          ch.origImage,
+          epicRec?.origImage,
+          ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
+          ...(Array.isArray(ch.epicGallery) ? ch.epicGallery : [])
+        ]);
+        if (merged.length && merged.length !== (ownerPhotoAlbumMap[cid]?.length || 0)) {
+          ownerPhotoAlbumMap[cid] = merged;
+          changed = true;
+        }
+      };
+      characterCatalog.forEach((ch, cid) => syncOne(ch, cid));
+      if (Array.isArray(state?.inventory)) {
+        state.inventory.forEach((ch) => syncOne(ch, Number(ch?.charId || ch?.id || 0)));
+      }
+      if (changed) persistOwnerPhotoAlbumMap();
+    }
+
+    function getOwnerPhotoAlbumStats() {
+      if (!isOwner()) return { albumCount: 0, photoCount: 0 };
+      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+      const list = buildOwnerPhotoAlbums({
+        catalogChars: Array.from(characterCatalog.values()),
+        inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
+        epicMap,
+        ownerMap: ownerPhotoAlbumMap
+      });
+      let photoCount = 0;
+      list.forEach((a) => { photoCount += a.photos.length; });
+      return { albumCount: list.length, photoCount };
+    }
+
+    function openPhotoLightbox(photosInput, startIdx = 0, charObj = null, options = {}) {
+      document.getElementById("monarchPhotoLightbox")?.remove();
+      const cid = Number(charObj?.charId || charObj?.id || 0);
+      const list = (Array.isArray(photosInput) ? photosInput : [photosInput])
+        .map(cleanUrl)
+        .filter((u) => Boolean(u) && (!cid || !isRejected(cid, u)));
+      if (!list.length) return;
+
+      let idx = Math.min(Math.max(0, Number(startIdx) || 0), list.length - 1);
+      let zoom = 1;
+      const canOwnerEdit = isOwner() && cid > 0;
+
+      const ov = document.createElement("div");
+      ov.id = "monarchPhotoLightbox";
+      ov.innerHTML = `
+        <div class="mlb-top">
+          <div style="min-width:0;display:flex;align-items:center;gap:8px;">
+            <span style="font-size:1.05rem;">🖼️</span>
+            <div style="min-width:0;">
+              <div class="album-title-ltr" style="font-weight:900;font-size:0.88rem;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escTxt(charObj?.name || "Photo")}</div>
+              <div id="mlbCounter" style="font-size:0.72rem;color:#94a3b8;">1 / ${list.length}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="mlbZoomBadge" class="ltr-num" style="padding:4px 8px;border-radius:8px;background:#1e293b;border:1px solid rgba(251,191,36,0.4);font-size:0.74rem;font-weight:800;color:#fde047;">100%</span>
+            <button type="button" id="mlbBtnClose" class="mpro-close" style="font-size:1.25rem;">✕</button>
+          </div>
+        </div>
+        <div class="mlb-stage" id="mlbStage">
+          ${list.length > 1 ? `<button type="button" id="mlbPrev" class="mlb-nav prev" aria-label="Prev">‹</button>` : ""}
+          <img id="mlbImg" class="mlb-img" src="" alt="" />
+          ${list.length > 1 ? `<button type="button" id="mlbNext" class="mlb-nav next" aria-label="Next">›</button>` : ""}
+        </div>
+        <div class="mlb-bottom">
+          <button type="button" id="mlbZoomOut" class="mlb-btn">➖ ${pickLang({ ar: "تصغير", en: "Zoom Out", fr: "Dézoomer", ja: "縮小" })}</button>
+          <button type="button" id="mlbZoomReset" class="mlb-btn">↺ 100%</button>
+          <button type="button" id="mlbZoomIn" class="mlb-btn gold">➕ ${pickLang({ ar: "تكبير", en: "Zoom In", fr: "Zoomer", ja: "拡大" })}</button>
+          ${cid > 0 ? `<button type="button" id="mlbSaveOffline" class="mlb-btn">💾 ${pickLang({ ar: "حفظ أوفلاين", en: "Save Offline", fr: "Hors-ligne", ja: "保存" })}</button>` : ""}
+          ${canOwnerEdit ? `<button type="button" id="mlbSetMain" class="mlb-btn gold">⭐ ${pickLang({ ar: "تعيين كصورة أساسية", en: "Set Main Art", fr: "Image principale", ja: "メイン設定" })}</button>` : ""}
+          ${canOwnerEdit ? `<button type="button" id="mlbDeletePhoto" class="mlb-btn danger">🗑️ ${pickLang({ ar: "حذف", en: "Delete", fr: "Supprimer", ja: "削除" })}</button>` : ""}
+        </div>
+      `;
+      document.body.appendChild(ov);
+
+      const imgEl = ov.querySelector("#mlbImg");
+      const stageEl = ov.querySelector("#mlbStage");
+      const counterEl = ov.querySelector("#mlbCounter");
+      const zoomBadge = ov.querySelector("#mlbZoomBadge");
+
+      const applyZoom = (nextZ) => {
+        zoom = clampLightboxZoom(nextZ);
+        if (imgEl) {
+          imgEl.style.transform = `scale(${zoom})`;
+          imgEl.style.cursor = zoom > 1.05 ? "zoom-out" : "zoom-in";
+        }
+        if (zoomBadge) zoomBadge.textContent = `${Math.round(zoom * 100)}%`;
+      };
+
+      const renderCurrentSlide = () => {
+        const curUrl = list[idx];
+        if (!curUrl || !imgEl) return;
+        applyZoom(1);
+        if (counterEl) counterEl.textContent = `${idx + 1} / ${list.length}`;
+        imgEl.referrerPolicy = "";
+        imgEl.dataset.wsrvTried = "";
+        imgEl.dataset.noRefTried = "";
+        imgEl.src = typeof resolveImgForOffline === "function" ? resolveImgForOffline(curUrl) : curUrl;
+        if (typeof ensureOfflineBlobUrl === "function") {
+          ensureOfflineBlobUrl(curUrl).then((bUrl) => {
+            if (bUrl && list[idx] === curUrl && document.body.contains(ov)) {
+              imgEl.src = bUrl;
+            }
+          }).catch(() => {});
+        }
+      };
+
+      if (imgEl) {
+        imgEl.onerror = () => {
+          const curUrl = list[idx] || "";
+          if (curUrl && !imgEl.dataset.noRefTried && !/^data:|^blob:/i.test(curUrl)) {
+            imgEl.dataset.noRefTried = "1";
+            imgEl.referrerPolicy = "no-referrer";
+            imgEl.src = curUrl;
+            return;
+          }
+          if (curUrl && !imgEl.dataset.wsrvTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net|e621\.net|cdn\.aibooru\.download/i.test(curUrl) && !/^data:|^blob:/i.test(curUrl)) {
+            imgEl.dataset.wsrvTried = "1";
+            imgEl.referrerPolicy = "";
+            imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&w=1080&output=webp`;
+          }
+        };
+        imgEl.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          applyZoom(zoom > 1.15 ? 1 : 2.2);
+        });
+      }
+      stageEl?.addEventListener("wheel", (ev) => {
+        ev.preventDefault();
+        applyZoom(zoom + (ev.deltaY < 0 ? 0.3 : -0.3));
+      }, { passive: false });
+
+      const cleanupKeyHandler = () => {
+        document.removeEventListener("keydown", onKey);
+      };
+      const closeBox = () => {
+        cleanupKeyHandler();
+        ov.remove();
+      };
+      function onKey(e) {
+        if (!document.body.contains(ov)) return cleanupKeyHandler();
+        if (e.key === "Escape") closeBox();
+        else if (e.key === "ArrowLeft") { idx = (idx - 1 + list.length) % list.length; renderCurrentSlide(); }
+        else if (e.key === "ArrowRight") { idx = (idx + 1) % list.length; renderCurrentSlide(); }
+        else if (e.key === "+" || e.key === "=") applyZoom(zoom + 0.45);
+        else if (e.key === "-") applyZoom(zoom - 0.45);
+      }
+      document.addEventListener("keydown", onKey);
+
+      ov.querySelector("#mlbBtnClose").onclick = closeBox;
+      stageEl?.addEventListener("click", (ev) => { if (ev.target === stageEl) closeBox(); });
+      ov.querySelector("#mlbPrev")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        idx = (idx - 1 + list.length) % list.length;
+        renderCurrentSlide();
+      });
+      ov.querySelector("#mlbNext")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        idx = (idx + 1) % list.length;
+        renderCurrentSlide();
+      });
+      ov.querySelector("#mlbZoomIn")?.addEventListener("click", () => applyZoom(zoom + 0.45));
+      ov.querySelector("#mlbZoomOut")?.addEventListener("click", () => applyZoom(zoom - 0.45));
+      ov.querySelector("#mlbZoomReset")?.addEventListener("click", () => applyZoom(1));
+
+      ov.querySelector("#mlbSaveOffline")?.addEventListener("click", async () => {
+        const curUrl = list[idx];
+        if (!curUrl) return;
+        recordOwnerPhotos(cid, curUrl);
+        if (typeof getCachedImageBlob === "function") {
+          const b = await getCachedImageBlob(curUrl);
+          showToast(b
+            ? pickLang({ ar: "💾 تم حفظ الصورة للعمل بدون إنترنت!", en: "💾 Saved for offline use!", fr: "💾 Enregistrée hors-ligne !", ja: "💾 オフライン保存しました！" })
+            : pickLang({ ar: "💾 تم تثبيتها بالألبوم؛ يلزم إنترنت لتنزيل ملفها", en: "💾 Saved in album; internet needed to cache blob", fr: "💾 Ajoutée à l'album", ja: "💾 アルバムに記録しました" }));
+        }
+      });
+
+      ov.querySelector("#mlbSetMain")?.addEventListener("click", async () => {
+        const curUrl = list[idx];
+        if (!curUrl || !canOwnerEdit) return;
+        recordOwnerPhotos(cid, list);
+        if (typeof window._monarchApplyChosenEpic === "function") {
+          await window._monarchApplyChosenEpic(cid, curUrl, list, true);
+        }
+        const dosModal = options?.dossierModal || document.getElementById("cardModal");
+        if (dosModal && !dosModal.classList.contains("hidden")) {
+          const poster = dosModal.querySelector(".dossier-poster");
+          if (poster) {
+            poster.referrerPolicy = "";
+            poster.dataset.origSrc = curUrl;
+            poster.src = resolveImgForOffline(curUrl);
+          }
+          if (typeof window._monarchRenderEpicStrip === "function") {
+            window._monarchRenderEpicStrip(characterCatalog.get(cid) || charObj, dosModal, document.getElementById("btnCycleEpicArt"));
+          }
+        }
+        if (typeof options?.onUpdated === "function") options.onUpdated();
+        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+        showToast(pickLang({ ar: "⭐ تم تعيين الصورة كصورة أساسية!", en: "⭐ Set as main character portrait!", fr: "⭐ Image principale définie !", ja: "⭐ メイン画像に設定しました！" }));
+      });
+
+      ov.querySelector("#mlbDeletePhoto")?.addEventListener("click", async () => {
+        const curUrl = list[idx];
+        if (!curUrl || !canOwnerEdit) return;
+        removeOwnerPhotoUrl(cid, curUrl);
+        if (typeof window._monarchDeleteCharPortrait === "function") {
+          await window._monarchDeleteCharPortrait(characterCatalog.get(cid) || charObj, curUrl, options?.dossierModal || null, null);
+        }
+        list.splice(idx, 1);
+        if (!list.length) {
+          closeBox();
+        } else {
+          idx = Math.min(idx, list.length - 1);
+          renderCurrentSlide();
+        }
+        if (typeof options?.onUpdated === "function") options.onUpdated();
+        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+      });
+
+      renderCurrentSlide();
+    }
+
+    function openCharPhotoAlbumModal(charObj) {
+      if (!isOwner() || !charObj) return;
+      const cid = Number(charObj.charId || charObj.id || 0);
+      if (!cid) return;
+      document.getElementById("ownerCharPhotoAlbumOverlay")?.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "ownerCharPhotoAlbumOverlay";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "10092";
+
+      const renderInside = () => {
+        const cat = characterCatalog.get(cid) || charObj;
+        const photos = getCharAllPhotos(cat);
+        recordOwnerPhotos(cid, photos);
+        const activeClean = cleanUrl(cat?.image || "");
+        const fetchMoreLbl = pickLang({ ar: "🔥 جلب صور إضافية", en: "🔥 Fetch More", fr: "🔥 Plus d'images", ja: "🔥 追加検索" });
+        overlay.innerHTML = `
+          <div class="mpro-box" style="max-width:450px;">
+            <div class="mpro-head">
+              <h3 class="album-title-ltr" style="margin:0;font-size:0.94rem;color:#fbbf24;min-width:0;overflow:hidden;text-overflow:ellipsis;">🖼️ ${escTxt(cat.name || charObj.name)} (<span class="ltr-num">${photos.length}</span>)</h3>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" id="btnFetchMoreCharPhotos" class="album-rescan-btn">${fetchMoreLbl}</button>
+                <button type="button" id="btnCloseCharPhotoAlbum" class="mpro-close">✕</button>
+              </div>
+            </div>
+            <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;display:flex;justify-content:space-between;gap:6px;">
+              <span>🎬 ${escTxt(cat.anime || "Anime Legend")}</span>
+              <span>${pickLang({ ar: "اضغط على أي صورة للتكبير 🔍", en: "Tap any photo to zoom 🔍", fr: "Touchez pour zoomer 🔍", ja: "タップで拡大 🔍" })}</span>
+            </div>
+            <div class="mpro-scroll">
+              <div class="photo-album-viewer-grid" id="charPhotoAlbumGrid">
+                ${photos.map((u, i) => {
+                  const isMain = cleanUrl(u) === activeClean;
+                  const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(cat.name || "Hero", cat.rarity || "R") : "";
+                  return `
+                    <div class="photo-album-tile${isMain ? " is-main" : ""}" data-photo-idx="${i}">
+                      <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(u)}" data-orig-src="${u}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+                      <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${i + 1}`}</span>
+                      <span class="photo-album-tile-zoom">🔍</span>
+                    </div>`;
+                }).join("")}
+              </div>
+              ${!photos.length ? `<p class="muted-text" style="text-align:center;padding:24px;">${pickLang({ ar: "لا توجد صور محفوظة لهذه الشخصية", en: "No saved photos yet", fr: "Aucune image", ja: "画像がありません" })}</p>` : ""}
+            </div>
+          </div>
+        `;
+        overlay.querySelector("#btnCloseCharPhotoAlbum").onclick = () => overlay.remove();
+        overlay.querySelector("#btnFetchMoreCharPhotos")?.addEventListener("click", async (ev) => {
+          const btn = ev.currentTarget;
+          if (!navigator.onLine) {
+            return showToast(pickLang({ ar: "📡 يلزم الاتصال بالإنترنت", en: "📡 Internet required", fr: "📡 Connexion requise", ja: "📡 ネット接続が必要です" }));
+          }
+          btn.disabled = true;
+          btn.textContent = "⏳ ...";
+          try {
+            if (typeof window._monarchFetchVerifiedEpicGallery === "function") {
+              const found = await window._monarchFetchVerifiedEpicGallery(cat, true, Math.floor(Math.random() * 3) + 1, photos);
+              if (Array.isArray(found) && found.length) recordOwnerPhotos(cid, found);
+            }
+          } finally {
+            if (document.body.contains(overlay)) renderInside();
+            if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+          }
+        });
+        overlay.querySelectorAll("[data-photo-idx]").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            const pIdx = Number(tile.dataset.photoIdx || 0);
+            openPhotoLightbox(photos, pIdx, cat, {
+              onUpdated: () => {
+                if (document.body.contains(overlay)) renderInside();
+              }
+            });
+          });
+        });
+      };
+
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      renderInside();
+      document.body.appendChild(overlay);
+    }
+
+    function renderOwnerPhotoAlbumsList(listWrap, query = "") {
+      if (!listWrap) return;
+      if (!isOwner()) {
+        listWrap.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">🔒 Owner Only</p>`;
+        return;
+      }
+      syncOwnerMapFromCatalogAndEpic();
+      hydrateOwnerPhotoAlbumFromIdb();
+      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+      const albums = buildOwnerPhotoAlbums({
+        catalogChars: Array.from(characterCatalog.values()),
+        inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
+        epicMap,
+        ownerMap: ownerPhotoAlbumMap,
+        query
+      });
+      const totalPhotos = albums.reduce((sum, a) => sum + a.photos.length, 0);
+      const summaryHtml = `
+        <div class="photo-album-summary">
+          <span>👑 ${pickLang({ ar: "ألبومات الصور الخاصة بك (المالك)", en: "Owner Exclusive Photo Albums", fr: "Albums Photos du Propriétaire", ja: "オーナー専用写真アルバム" })}</span>
+          <span class="ltr-num" style="color:#fde047;font-weight:900;">${albums.length} 📁 • ${totalPhotos} 🖼️</span>
+        </div>
+      `;
+      if (!albums.length) {
+        listWrap.innerHTML = summaryHtml + `<p class="muted-text" style="text-align:center;padding:24px;">${pickLang({ ar: "لا توجد صور مطابقة للبحث", en: "No matching photo albums", fr: "Aucun résultat", ja: "一致するアルバムがありません" })}</p>`;
+        return;
+      }
+      const visible = albums.slice(0, 60);
+      listWrap.innerHTML = summaryHtml + visible.map((al, idx) => {
+        const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(al.name, al.rarity) : "";
+        return `
+          <div class="photo-album-char-card" data-owner-palbum="${idx}">
+            <div class="photo-album-collage">
+              <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(al.cover)}" data-orig-src="${al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+              <span class="photo-album-count-pill ltr-num">${al.photos.length}🖼️</span>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div class="album-title-ltr" style="font-weight:900;font-size:0.86rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escTxt(al.name)}</div>
+              <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎬 ${escTxt(al.anime)}</div>
+              <div style="font-size:0.72rem;color:#fde047;margin-top:3px;">${al.photos.length} ${pickLang({ ar: "صورة محفوظة • اضغط للعرض والتكبير", en: "saved photos • tap to view & zoom", fr: "photos • toucher pour zoomer", ja: "枚保存済み • タップで拡大" })}</div>
+            </div>
+            <button type="button" class="mpro-btn" style="background:linear-gradient(135deg,#d97706,#f59e0b);padding:6px 10px;font-size:0.76rem;">🔍 ${pickLang({ ar: "فتح", en: "Open", fr: "Ouvrir", ja: "開く" })}</button>
+          </div>
+        `;
+      }).join("");
+      listWrap.querySelectorAll("[data-owner-palbum]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const al = visible[Number(row.dataset.ownerPalbum || 0)];
+          if (al) openCharPhotoAlbumModal(al.charObj);
+        });
+      });
+    }
+
+    window._monarchRecordOwnerPhotos = recordOwnerPhotos;
+    window._monarchGetOwnerPhotoMap = () => {
+      syncOwnerMapFromCatalogAndEpic();
+      return ownerPhotoAlbumMap;
+    };
+    window._monarchGetCharAllPhotos = getCharAllPhotos;
+    window._monarchGetOwnerPhotoAlbumStats = getOwnerPhotoAlbumStats;
+    window._monarchRenderOwnerPhotoAlbumsList = renderOwnerPhotoAlbumsList;
+    window._monarchOpenCharPhotoAlbumModal = openCharPhotoAlbumModal;
+    window._monarchOpenPhotoLightbox = openPhotoLightbox;
+
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchClampLightboxZoom = clampLightboxZoom;
+      globalThis.__monarchBuildOwnerPhotoAlbums = buildOwnerPhotoAlbums;
+      globalThis.__monarchMergeOwnerPhotos = mergeUniquePhotos;
+    }
+
+    setTimeout(() => {
+      if (isOwner()) {
+        syncOwnerMapFromCatalogAndEpic();
+        hydrateOwnerPhotoAlbumFromIdb();
+      }
+    }, 1500);
+  })();
+
+  /* =========================================================
+     واجهة التحميل الأسطورية بعد الدخول للعمل بدون إنترنت (الشخصيات الموجودة فقط)
+  ========================================================= */
+  (function initLegendaryOfflinePackDownloader() {
+    const OFFLINE_META_KEY = "monarch_offline_pack_meta_v1";
+    const escHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const cleanU = (u) => (typeof upgradeImageUrl === "function" ? upgradeImageUrl(String(u || "").trim()) : String(u || "").trim());
+
+    function planOfflinePreloadQueue({
+      catalogChars = [],
+      inventoryChars = [],
+      epicMap = {},
+      ownerPhotoMap = {},
+      shadowCache = {},
+      existingImgKeys = new Set(),
+      transCacheMap = {},
+      lang = "ar",
+      maxShadowWarmup = 42,
+      maxTransWarmup = 220
+    } = {}) {
+      const charById = new Map();
+      const addExistingChar = (c) => {
+        if (!c) return;
+        const cid = Number(c.charId || c.id || 0);
+        if (!cid || charById.has(cid)) return;
+        charById.set(cid, c);
+      };
+      // نجمع فقط الشخصيات الموجودة فعلياً في الفهرس أو مخزون اللاعب (بدون أي استيراد خارجي جديد)
+      (Array.isArray(inventoryChars) ? inventoryChars : []).forEach(addExistingChar);
+      (Array.isArray(catalogChars) ? catalogChars : []).forEach(addExistingChar);
+
+      const portraitUrls = [];
+      const portraitSeen = new Set();
+      const photoAlbumUrls = [];
+      const albumSeen = new Set();
+      const bioBatchIds = [];
+      const translationItems = [];
+      const shadowBlobUrls = [];
+      const shadowBlobSeen = new Set();
+      const shadowWarmupChars = [];
+
+      const hasCachedUrl = (u) => existingImgKeys.has(u);
+      const isValidHttp = (u) => Boolean(u && /^https?:\/\//i.test(u) && !/^data:image\/svg/i.test(u) && !/\/default\.jpg|questionmark/i.test(u));
+
+      const ownedIdSet = new Set((Array.isArray(inventoryChars) ? inventoryChars : []).map((x) => Number(x?.charId || x?.id || 0)).filter(Boolean));
+      const sortedChars = Array.from(charById.values()).sort((a, b) => {
+        const aOwn = ownedIdSet.has(Number(a.charId || a.id || 0)) ? 1 : 0;
+        const bOwn = ownedIdSet.has(Number(b.charId || b.id || 0)) ? 1 : 0;
+        if (aOwn !== bOwn) return bOwn - aOwn;
+        return Number(b.favorites || 0) - Number(a.favorites || 0);
+      });
+
+      let cachedShadowCount = 0;
+      sortedChars.forEach((c) => {
+        const cid = Number(c.charId || c.id || 0);
+        if (!cid) return;
+        const pUrls = [cleanU(c.image), cleanU(c.origImage)].filter(isValidHttp);
+        pUrls.forEach((u) => {
+          if (!portraitSeen.has(u)) {
+            portraitSeen.add(u);
+            if (!hasCachedUrl(u)) portraitUrls.push(u);
+          }
+        });
+
+        const bioTxt = String(c.bioEn || "").trim();
+        const isGenericFallbackBio = !bioTxt
+          || bioTxt.length < 28
+          || /is a character from/i.test(bioTxt)
+          || bioTxt.toLowerCase() === `${String(c.name || "").trim().toLowerCase()} from ${String(c.anime || "").trim().toLowerCase()}.`;
+        if (cid < 800000000 && isGenericFallbackBio) {
+          bioBatchIds.push(cid);
+        }
+
+        if (lang !== "en" && translationItems.length < maxTransWarmup) {
+          const hasTransKey = Object.keys(transCacheMap || {}).some((tk) => tk.startsWith(`bio_${cid}_`) || tk.startsWith(`tbio3_${cid}_`) || tk.startsWith(`tclue3_${cid}_`));
+          if (!hasTransKey) translationItems.push(c);
+        }
+
+        const epicRec = epicMap?.[cid] || epicMap?.[String(cid)];
+        const ownerArr = ownerPhotoMap?.[cid] || ownerPhotoMap?.[String(cid)];
+        const galPool = [
+          ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
+          ...(Array.isArray(c.epicGallery) ? c.epicGallery : []),
+          ...(Array.isArray(ownerArr) ? ownerArr : [])
+        ].map(cleanU).filter(isValidHttp);
+
+        galPool.forEach((u) => {
+          if (!portraitSeen.has(u) && !albumSeen.has(u)) {
+            albumSeen.add(u);
+            if (!hasCachedUrl(u)) photoAlbumUrls.push(u);
+          }
+        });
+
+        const shRec = shadowCache?.[cid] || shadowCache?.[String(cid)];
+        if (shRec?.url) {
+          cachedShadowCount++;
+          const su = cleanU(shRec.url);
+          if (isValidHttp(su) && !shadowBlobSeen.has(su)) {
+            shadowBlobSeen.add(su);
+            if (!hasCachedUrl(su)) shadowBlobUrls.push(su);
+          }
+        }
+      });
+
+      if (cachedShadowCount < maxShadowWarmup) {
+        const needed = maxShadowWarmup - cachedShadowCount;
+        const getWikiSub = typeof window !== "undefined" && typeof window._monarchGetFandomWikiSubdomain === "function"
+          ? window._monarchGetFandomWikiSubdomain
+          : null;
+        const wikiCandidates = sortedChars.filter((c) => {
+          const cid = Number(c.charId || c.id || 0);
+          return cid && !(shadowCache?.[cid] || shadowCache?.[String(cid)]);
+        }).sort((a, b) => {
+          const aw = getWikiSub && getWikiSub(a.anime) ? 1 : 0;
+          const bw = getWikiSub && getWikiSub(b.anime) ? 1 : 0;
+          return (bw - aw) || (Number(b.favorites || 0) - Number(a.favorites || 0));
+        });
+        wikiCandidates.slice(0, needed).forEach((c) => shadowWarmupChars.push(c));
+      }
+
+      const bioBatchGroups = Math.ceil(bioBatchIds.length / 50);
+      const totalInfoSteps = bioBatchGroups + translationItems.length;
+      const totalShadowSteps = shadowBlobUrls.length + shadowWarmupChars.length;
+      const totalPending = portraitUrls.length + totalInfoSteps + photoAlbumUrls.length + totalShadowSteps;
+
+      return {
+        existingCharCount: charById.size,
+        portraitUrls,
+        bioBatchIds,
+        translationItems,
+        photoAlbumUrls,
+        shadowBlobUrls,
+        shadowWarmupChars,
+        totalInfoSteps,
+        totalShadowSteps,
+        totalPending
+      };
+    }
+
+    let syncState = {
+      running: false,
+      paused: false,
+      minimized: false,
+      done: false,
+      completed: 0,
+      total: 0,
+      cats: {
+        portraits: { done: 0, total: 0 },
+        info: { done: 0, total: 0 },
+        albums: { done: 0, total: 0 },
+        shadow: { done: 0, total: 0 }
+      },
+      currentLabel: "",
+      cancelToken: 0
+    };
+
+    function getMetaInfo() {
+      try { return JSON.parse(localStorage.getItem(OFFLINE_META_KEY) || "{}"); } catch (_) { return {}; }
+    }
+    function saveMetaInfo(meta) {
+      try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(meta)); } catch (_) {}
+    }
+
+    function updateMiniPill() {
+      let pill = document.getElementById("monarchOfflineMiniPill");
+      if (!syncState.running && !syncState.done) {
+        if (pill) pill.classList.add("hidden");
+        return;
+      }
+      if (!syncState.minimized) {
+        if (pill) pill.classList.add("hidden");
+        return;
+      }
+      if (!pill) {
+        pill = document.createElement("button");
+        pill.id = "monarchOfflineMiniPill";
+        pill.type = "button";
+        pill.addEventListener("click", () => {
+          syncState.minimized = false;
+          pill.classList.add("hidden");
+          openLegendaryOfflineLoaderModal(false);
+        });
+        document.body.appendChild(pill);
+      }
+      const pct = syncState.total > 0 ? Math.min(100, Math.round((syncState.completed / syncState.total) * 100)) : 100;
+      pill.classList.remove("hidden");
+      pill.textContent = syncState.done
+        ? `✅ ${pickLang({ ar: "جاهز أوفلاين 100%", en: "Offline Ready 100%", fr: "Prêt hors-ligne 100%", ja: "オフライン準備完了" })}`
+        : `📥 ${pct}% (${syncState.completed}/${syncState.total})`;
+    }
+
+    function refreshLoaderDom() {
+      const ov = document.getElementById("monarchLegendaryOfflineLoader");
+      if (!ov || ov.classList.contains("hidden")) {
+        updateMiniPill();
+        return;
+      }
+      const pct = syncState.total > 0 ? Math.min(100, Math.round((syncState.completed / syncState.total) * 100)) : 100;
+      const bar = ov.querySelector("#mloProgressFill");
+      const pctEl = ov.querySelector("#mloPctText");
+      const curEl = ov.querySelector("#mloCurrentLabel");
+      if (bar) bar.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}% (${syncState.completed}/${syncState.total})`;
+      if (curEl) curEl.textContent = syncState.currentLabel || (syncState.done ? pickLang({ ar: "✅ اكتمل التحميل بنجاح — جاهز للعب بدون إنترنت!", en: "✅ Download complete — 100% ready offline!", fr: "✅ Téléchargement terminé !", ja: "✅ ダウンロード完了！" }) : "⏳ ...");
+
+      const updateTask = (id, boxData) => {
+        const el = ov.querySelector(`#${id}`);
+        if (!el) return;
+        const cntEl = el.querySelector(".mlo-task-cnt");
+        if (cntEl) cntEl.textContent = `${boxData.done}/${boxData.total}`;
+        el.classList.toggle("done", boxData.total === 0 || boxData.done >= boxData.total);
+      };
+      updateTask("mloTaskPortraits", syncState.cats.portraits);
+      updateTask("mloTaskInfo", syncState.cats.info);
+      updateTask("mloTaskAlbums", syncState.cats.albums);
+      updateTask("mloTaskShadow", syncState.cats.shadow);
+
+      const pauseBtn = ov.querySelector("#mloBtnPause");
+      if (pauseBtn) {
+        if (syncState.done || !syncState.running) {
+          pauseBtn.textContent = pickLang({ ar: "🔄 إعادة الفحص", en: "🔄 Rescan", fr: "🔄 Rescanner", ja: "🔄 再確認" });
+        } else if (syncState.paused) {
+          pauseBtn.textContent = pickLang({ ar: "▶️ استئناف", en: "▶️ Resume", fr: "▶️ Reprendre", ja: "▶️ 再開" });
+        } else {
+          pauseBtn.textContent = pickLang({ ar: "⏸️ إيقاف مؤقت", en: "⏸️ Pause", fr: "⏸️ Pause", ja: "⏸️ 一時停止" });
+        }
+      }
+      updateMiniPill();
+    }
+
+    async function runOfflinePreloadWorker(forceRescan = false) {
+      if (syncState.running && !forceRescan) return;
+      if (!navigator.onLine) {
+        showToast(pickLang({ ar: "📡 لا يوجد اتصال بالإنترنت حالياً", en: "📡 Currently offline", fr: "📡 Hors-ligne actuellement", ja: "📡 オフラインです" }));
+        return;
+      }
+      const token = ++syncState.cancelToken;
+      syncState.running = true;
+      syncState.paused = false;
+      syncState.done = false;
+      syncState.currentLabel = pickLang({ ar: "🔎 جاري فحص الشخصيات الموجودة فقط...", en: "🔎 Scanning existing characters only...", fr: "🔎 Analyse des personnages existants...", ja: "🔎 既存キャラをスキャン中..." });
+      refreshLoaderDom();
+
+      try {
+        const existingKeysArr = typeof window._monarchIdbGetAllKeys === "function"
+          ? await window._monarchIdbGetAllKeys("images")
+          : [];
+        const existingImgKeys = new Set(existingKeysArr.map(cleanU).filter(Boolean));
+        if (typeof offlineBlobUrlMap !== "undefined") {
+          offlineBlobUrlMap.forEach((_, k) => existingImgKeys.add(cleanU(k)));
+        }
+
+        const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+        const ownerPhotoMap = typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap() : {};
+        const shadowCache = typeof window.__monarchGetShadowCache === "function" ? window.__monarchGetShadowCache() : {};
+
+        const plan = planOfflinePreloadQueue({
+          catalogChars: Array.from(characterCatalog.values()),
+          inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
+          epicMap,
+          ownerPhotoMap,
+          shadowCache,
+          existingImgKeys,
+          transCacheMap: typeof transCache !== "undefined" ? transCache : {},
+          lang: state?.lang || "ar"
+        });
+
+        syncState.completed = 0;
+        syncState.total = Math.max(1, plan.totalPending);
+        syncState.cats = {
+          portraits: { done: 0, total: plan.portraitUrls.length },
+          info: { done: 0, total: plan.totalInfoSteps },
+          albums: { done: 0, total: plan.photoAlbumUrls.length },
+          shadow: { done: 0, total: plan.totalShadowSteps }
+        };
+        refreshLoaderDom();
+
+        if (plan.totalPending === 0) {
+          syncState.completed = 1;
+          syncState.total = 1;
+          syncState.done = true;
+          syncState.running = false;
+          saveMetaInfo({ completedAt: Date.now(), catalogSize: characterCatalog.size });
+          refreshLoaderDom();
+          return;
+        }
+
+        const waitIfPaused = async () => {
+          while (syncState.paused && syncState.cancelToken === token) {
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          return syncState.cancelToken === token && navigator.onLine;
+        };
+
+        const runPool = async (items, concurrency, handler) => {
+          let cursor = 0;
+          const worker = async () => {
+            while (cursor < items.length) {
+              if (!(await waitIfPaused())) return;
+              const item = items[cursor++];
+              await handler(item);
+            }
+          };
+          const workers = Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, () => worker());
+          await Promise.all(workers);
+        };
+
+        // 1) تنزيل صور الشخصيات الموجودة
+        await runPool(plan.portraitUrls, 4, async (url) => {
+          syncState.currentLabel = pickLang({ ar: "🖼️ تحميل صور الشخصيات...", en: "🖼️ Downloading portraits...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." });
+          await getCachedImageBlob(url).catch(() => {});
+          if (syncState.cancelToken !== token) return;
+          syncState.cats.portraits.done++;
+          syncState.completed++;
+          refreshLoaderDom();
+        });
+        if (syncState.cancelToken !== token) return;
+
+        // 2) تنزيل وتخزين السير والألغاز والمعلومات للشخصيات الموجودة فقط
+        if (plan.bioBatchIds.length && typeof fetchRichBioBatch === "function") {
+          for (let i = 0; i < plan.bioBatchIds.length; i += 50) {
+            if (!(await waitIfPaused())) return;
+            syncState.currentLabel = pickLang({ ar: "📜 حفظ معلومات وسير الشخصيات...", en: "📜 Caching bios & lore...", fr: "📜 Sauvegarde des bios...", ja: "📜 プロフィール情報を保存中..." });
+            await fetchRichBioBatch(plan.bioBatchIds.slice(i, i + 50)).catch(() => {});
+            syncState.cats.info.done++;
+            syncState.completed++;
+            refreshLoaderDom();
+          }
+        }
+        if (plan.translationItems.length && typeof enrichCharAliases === "function") {
+          await runPool(plan.translationItems, 2, async (ch) => {
+            syncState.currentLabel = `🧠 ${escHtml(ch.name || "...")}`;
+            const rich = enrichCharAliases(ch);
+            try {
+              if (typeof getTranslatedBioForTrivia === "function") await getTranslatedBioForTrivia(rich);
+              if (typeof buildDynamicClueEn === "function" && typeof getTranslatedText === "function" && typeof hashBioText === "function") {
+                const clue = buildDynamicClueEn(rich);
+                if (!clue.textLocal && clue.textEn) {
+                  await getTranslatedText(`tclue3_${rich.id}_${hashBioText(clue.textEn)}`, clue.textEn);
+                }
+              }
+            } catch (_) {}
+            if (syncState.cancelToken !== token) return;
+            syncState.cats.info.done++;
+            syncState.completed++;
+            refreshLoaderDom();
+          });
+        }
+        if (syncState.cancelToken !== token) return;
+
+        // 3) تنزيل صور ألبومات الصور المحفوظة للشخصيات الموجودة
+        await runPool(plan.photoAlbumUrls, 4, async (url) => {
+          syncState.currentLabel = pickLang({ ar: "📸 حفظ صور ألبوم الصور للعمل أوفلاين...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." });
+          await getCachedImageBlob(url).catch(() => {});
+          if (syncState.cancelToken !== token) return;
+          syncState.cats.albums.done++;
+          syncState.completed++;
+          refreshLoaderDom();
+        });
+        if (syncState.cancelToken !== token) return;
+
+        // 4) تجهيز وتخزين مجسمات لغز الظل للعمل الفوري وأوفلاين
+        await runPool(plan.shadowBlobUrls, 4, async (url) => {
+          syncState.currentLabel = pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." });
+          await getCachedImageBlob(url).catch(() => {});
+          if (syncState.cancelToken !== token) return;
+          syncState.cats.shadow.done++;
+          syncState.completed++;
+          refreshLoaderDom();
+        });
+        if (plan.shadowWarmupChars.length && typeof globalThis.__monarchFetchShadowFigureCutoutForChar === "function") {
+          await runPool(plan.shadowWarmupChars, 3, async (ch) => {
+            syncState.currentLabel = `🌑 ${ch.name || ""}`;
+            try {
+              const cutout = await globalThis.__monarchFetchShadowFigureCutoutForChar(ch);
+              if (cutout) await getCachedImageBlob(cutout).catch(() => {});
+            } catch (_) {}
+            if (syncState.cancelToken !== token) return;
+            syncState.cats.shadow.done++;
+            syncState.completed++;
+            refreshLoaderDom();
+          });
+        }
+
+        if (typeof saveCatalogItemsToVault === "function") {
+          saveCatalogItemsToVault(Array.from(characterCatalog.values()));
+        }
+        if (typeof saveCharCache === "function") saveCharCache(true);
+
+        syncState.done = true;
+        syncState.running = false;
+        syncState.completed = syncState.total;
+        saveMetaInfo({ completedAt: Date.now(), catalogSize: characterCatalog.size });
+        refreshLoaderDom();
+        showToast(pickLang({
+          ar: "✅ اكتمل التجهيز الأسطوري! اللعبة والصور والألغاز ومجسمات الظل جاهزة بدون إنترنت.",
+          en: "✅ Legendary offline pack ready! Portraits, lore, albums & shadows cached.",
+          fr: "✅ Pack hors-ligne complet prêt !",
+          ja: "✅ オフラインデータ準備完了！"
+        }));
+      } catch (_) {
+        syncState.running = false;
+        refreshLoaderDom();
+      }
+    }
+
+    function openLegendaryOfflineLoaderModal(autoStart = true) {
+      let ov = document.getElementById("monarchLegendaryOfflineLoader");
+      const bgImgs = Array.from(characterCatalog.values()).slice(0, 9)
+        .map((c) => `<img src="${resolveImgForOffline(c.image)}" alt="" />`)
+        .join("");
+
+      if (!ov) {
+        ov = document.createElement("div");
+        ov.id = "monarchLegendaryOfflineLoader";
+        ov.innerHTML = `
+          <div class="mlo-bg-grid">${bgImgs}</div>
+          <div class="mlo-card">
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" id="mloBtnClose" class="mpro-close" style="padding:2px 6px;">✕</button>
+            </div>
+            <div class="mlo-crest">👑</div>
+            <h2 style="margin:0;text-align:center;font-size:1.12rem;font-weight:900;background:linear-gradient(90deg,#fde047,#f59e0b,#fff);-webkit-background-clip:text;color:transparent;">
+              ${pickLang({ ar: "التجهيز الأسطوري للعب بدون إنترنت", en: "Legendary Offline Sync", fr: "Synchronisation Hors-Ligne", ja: "伝説のオフライン準備" })}
+            </h2>
+            <p style="margin:0;text-align:center;font-size:0.76rem;color:#94a3b8;line-height:1.45;">
+              ${pickLang({
+                ar: "يتم الآن حفظ صور ومعلومات الشخصيات الموجودة وألغازها وألبوم الصور ومجسمات الظل للعمل بدون إنترنت",
+                en: "Downloading existing characters, bios, riddles, photo album & shadow cutouts for offline play",
+                fr: "Téléchargement des personnages existants, infos, énigmes et silhouettes",
+                ja: "既存キャラ・プロフィール・クイズ・アルバム・シルエットをオフライン保存中"
+              })}
+            </p>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:800;color:#fde047;">
+              <span id="mloCurrentLabel">⏳ ...</span>
+              <span id="mloPctText" class="ltr-num">0%</span>
+            </div>
+            <div class="mlo-progress-track"><div id="mloProgressFill" class="mlo-progress-fill"></div></div>
+            <div class="mlo-tasks-grid">
+              <div id="mloTaskPortraits" class="mlo-task-box">
+                <div style="font-weight:800;color:#fde047;">🖼️ ${pickLang({ ar: "صور الشخصيات", en: "Portraits", fr: "Portraits", ja: "キャラ画像" })}</div>
+                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
+              </div>
+              <div id="mloTaskInfo" class="mlo-task-box">
+                <div style="font-weight:800;color:#7dd3fc;">📜 ${pickLang({ ar: "المعلومات والألغاز", en: "Lore & Riddles", fr: "Infos & Énigmes", ja: "情報とクイズ" })}</div>
+                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
+              </div>
+              <div id="mloTaskAlbums" class="mlo-task-box">
+                <div style="font-weight:800;color:#f0abfc;">📸 ${pickLang({ ar: "ألبوم الصور", en: "Photo Albums", fr: "Albums Photos", ja: "写真アルバム" })}</div>
+                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
+              </div>
+              <div id="mloTaskShadow" class="mlo-task-box">
+                <div style="font-weight:800;color:#c4b5fd;">🌑 ${pickLang({ ar: "مجسمات لغز الظل", en: "Shadow Cutouts", fr: "Silhouettes", ja: "シルエット" })}</div>
+                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <button type="button" id="mloBtnBgPlay" class="primary-btn" style="flex:1;padding:11px;border-radius:12px;font-weight:900;font-size:0.84rem;cursor:pointer;background:linear-gradient(135deg,#d97706,#f59e0b);color:#0f172a;border:none;">
+                ⬇️ ${pickLang({ ar: "متابعة اللعب بالخلفية", en: "Play in Background", fr: "Jouer en arrière-plan", ja: "バックグラウンドで遊ぶ" })}
+              </button>
+              <button type="button" id="mloBtnPause" class="mpro-btn" style="padding:11px 12px;border-radius:12px;background:#1e293b;border:1px solid rgba(148,163,184,0.35);">
+                ⏸️
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(ov);
+
+        const minimizeLoader = () => {
+          ov.classList.add("hidden");
+          syncState.minimized = true;
+          updateMiniPill();
+          if (typeof showQuickOnboardingIfFirstTime === "function") {
+            setTimeout(showQuickOnboardingIfFirstTime, 250);
+          }
+        };
+        ov.querySelector("#mloBtnClose").onclick = minimizeLoader;
+        ov.querySelector("#mloBtnBgPlay").onclick = minimizeLoader;
+        ov.querySelector("#mloBtnPause").onclick = () => {
+          if (!syncState.running) {
+            runOfflinePreloadWorker(true);
+          } else {
+            syncState.paused = !syncState.paused;
+            refreshLoaderDom();
+          }
+        };
+      }
+      syncState.minimized = false;
+      ov.classList.remove("hidden");
+      refreshLoaderDom();
+      if (autoStart && !syncState.running) {
+        runOfflinePreloadWorker(false);
+      }
+    }
+
+    async function maybeOpenStartupOfflineLoader() {
+      if (!isRealOnline()) return false;
+      if (syncState.running) {
+        openLegendaryOfflineLoaderModal(false);
+        return true;
+      }
+      const existingKeysArr = typeof window._monarchIdbGetAllKeys === "function"
+        ? await window._monarchIdbGetAllKeys("images")
+        : [];
+      const existingImgKeys = new Set(existingKeysArr.map(cleanU).filter(Boolean));
+      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+      const ownerPhotoMap = typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap() : {};
+      const shadowCache = typeof window.__monarchGetShadowCache === "function" ? window.__monarchGetShadowCache() : {};
+      const plan = planOfflinePreloadQueue({
+        catalogChars: Array.from(characterCatalog.values()),
+        inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
+        epicMap,
+        ownerPhotoMap,
+        shadowCache,
+        existingImgKeys,
+        transCacheMap: typeof transCache !== "undefined" ? transCache : {},
+        lang: state?.lang || "ar"
+      });
+      const meta = getMetaInfo();
+      const completedRecently = meta?.completedAt && (Date.now() - meta.completedAt < 1000 * 60 * 30) && plan.portraitUrls.length === 0 && plan.photoAlbumUrls.length === 0 && plan.shadowWarmupChars.length === 0;
+      if (plan.totalPending > 0 && !completedRecently) {
+        openLegendaryOfflineLoaderModal(true);
+        return true;
+      }
+      return false;
+    }
+
+    function renderOfflinePackSettingsRow(modal) {
+      if (!modal) return;
+      let row = document.getElementById("monarchOfflinePackSettingsRow");
+      const targetBox = modal.querySelector(".modal-body, .modal-card, .modal-content") || modal;
+      if (!row && targetBox) {
+        row = document.createElement("div");
+        row.id = "monarchOfflinePackSettingsRow";
+        row.className = "mpro-card";
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;";
+        row.innerHTML = `
+          <div>
+            <div style="font-size:0.84rem;font-weight:800;color:#fde047;">📥 ${pickLang({ ar: "حزمة العمل بدون إنترنت", en: "Offline Play Pack", fr: "Pack Hors-Ligne", ja: "オフライン保存" })}</div>
+            <div style="font-size:0.71rem;color:#94a3b8;">${pickLang({ ar: "تنزيل صور ومعلومات وألبوم ومجسمات الشخصيات الموجودة فقط", en: "Cache existing portraits, riddles, albums & shadow figures", fr: "Télécharger images, infos et silhouettes", ja: "既存キャラ・クイズ・シルエットを保存" })}</div>
+          </div>
+          <button type="button" id="btnOpenOfflinePackModal" class="mpro-btn" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:#0f172a;white-space:nowrap;">${pickLang({ ar: "تحميل / فحص", en: "Download", fr: "Télécharger", ja: "ダウンロード" })}</button>
+        `;
+        const anchor = document.getElementById("monarchPhoneNotifRow") || document.getElementById("cloudAuthBox");
+        if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(row, anchor.nextSibling);
+        else targetBox.appendChild(row);
+        row.querySelector("#btnOpenOfflinePackModal")?.addEventListener("click", () => {
+          modal.classList.add("hidden");
+          openLegendaryOfflineLoaderModal(true);
+        });
+      }
+    }
+
+    window._monarchOpenLegendaryOfflineLoader = openLegendaryOfflineLoaderModal;
+    window._monarchMaybeOpenStartupOfflineLoader = maybeOpenStartupOfflineLoader;
+    window._monarchRenderOfflinePackSettingsRow = renderOfflinePackSettingsRow;
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchPlanOfflinePreloadQueue = planOfflinePreloadQueue;
     }
   })();
 
