@@ -2138,11 +2138,18 @@ function classifyStrictRarity(ch) {
   /* --- خزنة التخزين أوفلاين على الهاتف (IndexedDB للصور والسير والترجمات) --- */
   const OFFLINE_DB_NAME = "monarch_offline_db_v1";
   const OFFLINE_DB_VER = 1;
-  const MAX_OFFLINE_IMG_CACHE = 6000;
+  const MAX_OFFLINE_IMG_CACHE = 25000;
   const offlineBlobUrlMap = new Map();
+  const canonBlobUrlMap = new Map();
   const offlineBlobPromiseMap = new Map();
+  const offlineEnsurePromiseMap = new Map();
+  const cachedImgKeySet = new Set();
+  const cachedCanonKeyToUrl = new Map();
   let offlineDbPromise = null;
   let offlineWarmupStarted = false;
+  let offlineVaultHydratePromise = null;
+  let offlineDomObserverStarted = false;
+  let offlineDomRefreshTimer = null;
 
   function upgradeImageUrl(url) {
     const s = String(url || "").trim();
@@ -2152,10 +2159,38 @@ function classifyStrictRarity(ch) {
     return upgraded.replace(/^http:\/\//i, "https://");
   }
 
+  function canonicalOfflineImgKey(url) {
+    const clean = upgradeImageUrl(url);
+    if (!clean || /^blob:|^data:/i.test(clean)) return "";
+    if (/static\.wikia\.nocookie\.net/i.test(clean)) {
+      return clean.replace(/\/revision\/latest.*$/i, "").split("?")[0].toLowerCase();
+    }
+    return clean.split("?")[0].split("#")[0].toLowerCase();
+  }
+
+  function rememberCachedImageKey(url, blobUrl = "") {
+    const clean = upgradeImageUrl(url);
+    if (!clean || /^blob:|^data:/i.test(clean)) return;
+    cachedImgKeySet.add(clean);
+    const ck = canonicalOfflineImgKey(clean);
+    if (ck && !cachedCanonKeyToUrl.has(ck)) cachedCanonKeyToUrl.set(ck, clean);
+    if (blobUrl) {
+      if (!offlineBlobUrlMap.has(clean)) offlineBlobUrlMap.set(clean, blobUrl);
+      if (ck && !canonBlobUrlMap.has(ck)) canonBlobUrlMap.set(ck, blobUrl);
+    }
+  }
+
   function resolveImgForOffline(url) {
     const clean = upgradeImageUrl(url);
     if (!clean) return "";
-    return offlineBlobUrlMap.get(clean) || clean;
+    const direct = offlineBlobUrlMap.get(clean);
+    if (direct) return direct;
+    const ck = canonicalOfflineImgKey(clean);
+    if (ck) {
+      const canonHit = canonBlobUrlMap.get(ck);
+      if (canonHit) return canonHit;
+    }
+    return clean;
   }
 
   function openOfflineDb() {
@@ -2209,29 +2244,77 @@ function classifyStrictRarity(ch) {
     });
   }
 
-  async function saveImageBlobToVault(url, blob) {
+  function buildProtectedPortraitKeySet() {
+    const protectedKeys = new Set();
+    const pushUrl = (u) => {
+      const c = upgradeImageUrl(u);
+      if (!c || /^blob:|^data:/i.test(c)) return;
+      protectedKeys.add(c);
+      const ck = canonicalOfflineImgKey(c);
+      if (ck) protectedKeys.add(ck);
+    };
+    try {
+      if (state?.avatar) pushUrl(state.avatar);
+      if (Array.isArray(state?.inventory)) {
+        state.inventory.forEach((it) => {
+          if (it?.image) pushUrl(it.image);
+          if (it?.origImage) pushUrl(it.origImage);
+        });
+      }
+      if (typeof characterCatalog !== "undefined" && characterCatalog) {
+        characterCatalog.forEach((c) => {
+          if (c?.image) pushUrl(c.image);
+          if (c?.origImage) pushUrl(c.origImage);
+        });
+      }
+      if (typeof window !== "undefined" && typeof window.__monarchGetShadowCache === "function") {
+        const sc = window.__monarchGetShadowCache() || {};
+        Object.values(sc).forEach((rec) => { if (rec?.url) pushUrl(rec.url); });
+      }
+    } catch (_) {}
+    return protectedKeys;
+  }
+
+  function shouldEvictVaultRecord(rec, protectedKeys = null) {
+    if (!rec || !rec.url) return false;
+    if (rec.kind === "portrait" || rec.kind === "shadow") return false;
+    const keys = protectedKeys || buildProtectedPortraitKeySet();
+    const clean = upgradeImageUrl(rec.url);
+    const ck = canonicalOfflineImgKey(clean);
+    if (keys.has(clean) || (ck && keys.has(ck))) return false;
+    return true;
+  }
+
+  async function saveImageBlobToVault(url, blob, kind = "portrait") {
     const clean = upgradeImageUrl(url);
     if (!clean || !blob || !blob.size) return;
-    if (!offlineBlobUrlMap.has(clean)) {
-      try { offlineBlobUrlMap.set(clean, URL.createObjectURL(blob)); } catch (_) {}
+    let bUrl = offlineBlobUrlMap.get(clean) || "";
+    if (!bUrl) {
+      try { bUrl = URL.createObjectURL(blob); } catch (_) { bUrl = ""; }
     }
+    rememberCachedImageKey(clean, bUrl);
     const idb = await openOfflineDb();
     if (!idb) return;
     try {
       const tx = idb.transaction("images", "readwrite");
       const store = tx.objectStore("images");
-      store.put({ url: clean, blob, at: Date.now() });
+      store.put({ url: clean, blob, at: Date.now(), kind: kind || "portrait" });
       const countReq = store.count();
       countReq.onsuccess = () => {
         if (countReq.result > MAX_OFFLINE_IMG_CACHE) {
+          const protectedKeys = buildProtectedPortraitKeySet();
           const curReq = store.openCursor();
           let deleted = 0;
           const excess = countReq.result - MAX_OFFLINE_IMG_CACHE;
           curReq.onsuccess = () => {
             const cursor = curReq.result;
             if (cursor && deleted < excess) {
-              store.delete(cursor.key);
-              deleted++;
+              const rec = cursor.value;
+              if (shouldEvictVaultRecord(rec, protectedKeys)) {
+                store.delete(cursor.key);
+                cachedImgKeySet.delete(upgradeImageUrl(cursor.key));
+                deleted++;
+              }
               cursor.continue();
             }
           };
@@ -2265,30 +2348,136 @@ function classifyStrictRarity(ch) {
   async function ensureOfflineBlobUrl(url) {
     const clean = upgradeImageUrl(url);
     if (!clean || /^blob:|^data:/i.test(clean)) return clean;
-    const hit = offlineBlobUrlMap.get(clean);
-    if (hit) return hit;
-    const rec = await idbGet("images", clean);
-    if (rec?.blob && rec.blob.size > 0) {
+    const hit = resolveImgForOffline(clean);
+    if (hit && /^blob:/i.test(hit)) return hit;
+    if (offlineEnsurePromiseMap.has(clean)) return offlineEnsurePromiseMap.get(clean);
+
+    const p = (async () => {
       try {
-        const bUrl = URL.createObjectURL(rec.blob);
-        offlineBlobUrlMap.set(clean, bUrl);
-        return bUrl;
+        let rec = await idbGet("images", clean);
+        if (!rec?.blob || !rec.blob.size) {
+          const ck = canonicalOfflineImgKey(clean);
+          const altStoredUrl = ck ? cachedCanonKeyToUrl.get(ck) : "";
+          if (altStoredUrl && altStoredUrl !== clean) {
+            rec = await idbGet("images", altStoredUrl);
+          }
+        }
+        if (rec?.blob && rec.blob.size > 0) {
+          try {
+            const bUrl = URL.createObjectURL(rec.blob);
+            rememberCachedImageKey(clean, bUrl);
+            if (rec.url && rec.url !== clean) rememberCachedImageKey(rec.url, bUrl);
+            return bUrl;
+          } catch (_) {}
+        }
       } catch (_) {}
-    }
-    return "";
+      return "";
+    })().finally(() => {
+      offlineEnsurePromiseMap.delete(clean);
+    });
+
+    offlineEnsurePromiseMap.set(clean, p);
+    return p;
   }
 
-  async function getCachedImageBlob(url) {
+  function applyHydratedBlobToImgEl(imgEl, bUrl) {
+    if (!imgEl || !bUrl) return;
+    if (imgEl.src === bUrl) return;
+    imgEl.dataset.idbHydrated = "1";
+    imgEl.src = bUrl;
+  }
+
+  async function hydrateDomImagesFromIdb(rootEl = null) {
+    if (typeof document === "undefined") return;
+    const scope = rootEl && typeof rootEl.querySelectorAll === "function" ? rootEl : document;
+    const imgs = Array.from(scope.querySelectorAll("img[data-orig-src]"));
+    if (!imgs.length) return;
+    const needDb = [];
+    for (let i = 0; i < imgs.length; i++) {
+      const img = imgs[i];
+      const orig = upgradeImageUrl(img.dataset?.origSrc || "");
+      if (!orig || /^blob:|^data:/i.test(orig)) continue;
+      const curSrc = img.getAttribute("src") || "";
+      if (/^blob:/i.test(curSrc)) continue;
+      const fastHit = resolveImgForOffline(orig);
+      if (fastHit && /^blob:/i.test(fastHit)) {
+        applyHydratedBlobToImgEl(img, fastHit);
+        continue;
+      }
+      const ck = canonicalOfflineImgKey(orig);
+      const isKnownCached = cachedImgKeySet.has(orig) || (ck && cachedCanonKeyToUrl.has(ck));
+      const isBrokenOrOffline = !navigator.onLine || (img.complete && img.naturalWidth === 0) || /^data:image\/svg/i.test(curSrc);
+      if (isKnownCached || isBrokenOrOffline) {
+        needDb.push({ img, orig });
+      }
+    }
+    if (!needDb.length) return;
+    const concurrency = 8;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < needDb.length) {
+        const entry = needDb[cursor++];
+        if (!entry || !entry.img || !entry.img.isConnected) continue;
+        const bUrl = await ensureOfflineBlobUrl(entry.orig);
+        if (bUrl && entry.img.isConnected) {
+          applyHydratedBlobToImgEl(entry.img, bUrl);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, needDb.length) }, () => worker()));
+  }
+
+  function scheduleDomImageHydration() {
+    if (offlineDomRefreshTimer || typeof document === "undefined") return;
+    offlineDomRefreshTimer = setTimeout(() => {
+      offlineDomRefreshTimer = null;
+      hydrateDomImagesFromIdb(document).catch(() => {});
+    }, 60);
+  }
+
+  function startOfflineDomImageObserver() {
+    if (offlineDomObserverStarted || typeof MutationObserver === "undefined" || typeof document === "undefined" || !document.body) return;
+    offlineDomObserverStarted = true;
+    try {
+      const obs = new MutationObserver((muts) => {
+        if (navigator.onLine && cachedImgKeySet.size === 0) return;
+        for (let i = 0; i < muts.length; i++) {
+          const added = muts[i].addedNodes;
+          if (added && added.length) {
+            for (let j = 0; j < added.length; j++) {
+              const nd = added[j];
+              if (nd && nd.nodeType === 1 && (nd.tagName === "IMG" || nd.querySelector?.("img[data-orig-src]"))) {
+                scheduleDomImageHydration();
+                return;
+              }
+            }
+          }
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    } catch (_) {}
+  }
+
+  async function getCachedImageBlob(url, kind = "portrait") {
     const clean = upgradeImageUrl(url);
     if (!clean || /^blob:|^data:/i.test(clean)) return null;
     if (offlineBlobPromiseMap.has(clean)) return offlineBlobPromiseMap.get(clean);
 
     const p = (async () => {
-      const rec = await idbGet("images", clean);
-      if (rec && rec.blob && rec.blob.size > 0) {
-        if (!offlineBlobUrlMap.has(clean)) {
-          try { offlineBlobUrlMap.set(clean, URL.createObjectURL(rec.blob)); } catch (_) {}
+      let rec = await idbGet("images", clean);
+      if (!rec?.blob || !rec.blob.size) {
+        const ck = canonicalOfflineImgKey(clean);
+        const altStoredUrl = ck ? cachedCanonKeyToUrl.get(ck) : "";
+        if (altStoredUrl && altStoredUrl !== clean) {
+          rec = await idbGet("images", altStoredUrl);
         }
+      }
+      if (rec && rec.blob && rec.blob.size > 0) {
+        let bUrl = offlineBlobUrlMap.get(clean) || "";
+        if (!bUrl) {
+          try { bUrl = URL.createObjectURL(rec.blob); } catch (_) { bUrl = ""; }
+        }
+        rememberCachedImageKey(clean, bUrl);
         return rec.blob;
       }
       if (!navigator.onLine || typeof fetch !== "function") return null;
@@ -2320,7 +2509,7 @@ function classifyStrictRarity(ch) {
           blob = await fetchBlobCandidate(proxyUrl, 5500, true);
         }
         if (blob) {
-          await saveImageBlobToVault(clean, blob);
+          await saveImageBlobToVault(clean, blob, kind);
           return blob;
         }
       } catch (_) {}
@@ -2338,6 +2527,22 @@ function classifyStrictRarity(ch) {
   window._monarchResolveOfflineImg = resolveImgForOffline;
   window._monarchEnsureOfflineBlobUrl = ensureOfflineBlobUrl;
   window._monarchIdbGetAllKeys = idbGetAllKeys;
+  window._monarchHydrateDomImages = hydrateDomImagesFromIdb;
+  window._monarchRememberCachedImgKey = rememberCachedImageKey;
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchOfflineCachePolicy = {
+      MAX_OFFLINE_IMG_CACHE,
+      canonicalOfflineImgKey,
+      shouldEvictVaultRecord,
+      resolveFromMaps: (url, directMap, canonMap) => {
+        const clean = upgradeImageUrl(url);
+        if (!clean) return "";
+        if (directMap?.get(clean)) return directMap.get(clean);
+        const ck = canonicalOfflineImgKey(clean);
+        return (ck && canonMap?.get(ck)) || clean;
+      }
+    };
+  }
 
   async function saveCatalogItemsToVault(items) {
     if (!Array.isArray(items) || !items.length) return;
@@ -2363,7 +2568,7 @@ function classifyStrictRarity(ch) {
 
   async function saveTransKeyToVault(k, v) {
     const idb = await openOfflineDb();
-    if (!idb || !k || !v) return;
+    if (!idb || !k || v == null) return;
     try {
       const tx = idb.transaction("trans", "readwrite");
       tx.objectStore("trans").put({ k, v });
@@ -2400,8 +2605,8 @@ function classifyStrictRarity(ch) {
           return;
         }
         const url = targets[idx++];
-        if (!offlineBlobUrlMap.has(url)) {
-          await getCachedImageBlob(url).catch(() => {});
+        if (!offlineBlobUrlMap.has(url) && !cachedImgKeySet.has(url)) {
+          await getCachedImageBlob(url, "portrait").catch(() => {});
           await new Promise((r) => setTimeout(r, 1100));
         }
       }
@@ -2410,105 +2615,170 @@ function classifyStrictRarity(ch) {
     setTimeout(runNext, 7500);
   }
 
-  async function hydrateFromOfflineVault() {
-    try {
-      const [catItems, transItems] = await Promise.all([
-        idbGetAll("catalog"),
-        idbGetAll("trans")
-      ]);
-      let newCatalog = 0;
-      if (!navigator.onLine) {
-        const imgItems = await idbGetAll("images");
-        imgItems.slice(0, 2500).forEach((rec) => {
-          if (rec?.url && rec?.blob && rec.blob.size > 0 && !offlineBlobUrlMap.has(rec.url)) {
-            try { offlineBlobUrlMap.set(rec.url, URL.createObjectURL(rec.blob)); } catch (_) {}
-          }
-        });
-      }
-      transItems.forEach((rec) => {
-        if (!rec?.k || !rec?.v) return;
-        if (rec.k === "__persisted_account_session_v1") {
-          try {
-            if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && !localStorage.getItem("monarch_persisted_session_v1")) {
-              const parsedSess = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
-              if (parsedSess && parsedSess.uid) {
-                localStorage.setItem("monarch_persisted_session_v1", JSON.stringify(parsedSess));
-                localStorage.setItem("monarch_auth_uid", String(parsedSess.uid));
-                setTimeout(() => {
-                  try { window._monarchRefreshAuthUi?.(); } catch (_) {}
-                  try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
-                }, 80);
-              }
-            }
-          } catch (_) {}
-          return;
-        }
-        if (rec.k === "__offline_bg_queue_v1") {
-          try {
-            if (!localStorage.getItem("monarch_offline_bg_queue_v1") && rec.v) {
-              localStorage.setItem("monarch_offline_bg_queue_v1", typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v));
-              setTimeout(() => { try { window._monarchMaybeResumeBgPack?.(); } catch (_) {} }, 120);
-            }
-          } catch (_) {}
-          return;
-        }
-        if (!transCache[rec.k]) transCache[rec.k] = rec.v;
-      });
-      const staleVaultIds = [];
-      const prevBatchSuppress = suppressAlbumBatchRefresh;
-      suppressAlbumBatchRefresh = true;
+  async function hydrateFromOfflineVault(forceRefresh = false) {
+    if (offlineVaultHydratePromise && !forceRefresh) return offlineVaultHydratePromise;
+    const runHydrate = async () => {
       try {
-        catItems.forEach((c) => {
-          if (!c || !c.id) return;
-          if (isBlockedFranchiseChar(c)) {
-            staleVaultIds.push(c.id);
+        const [catItems, transItems, allImgKeys] = await Promise.all([
+          idbGetAll("catalog"),
+          idbGetAll("trans"),
+          idbGetAllKeys("images")
+        ]);
+
+        // فهرسة كافة المفاتيح المخزنة فوراً دون تحميل آلاف الـ Blobs في الرام دفعة واحدة
+        (Array.isArray(allImgKeys) ? allImgKeys : []).forEach((k) => {
+          rememberCachedImageKey(k);
+        });
+
+        let newCatalog = 0;
+        transItems.forEach((rec) => {
+          if (!rec?.k || rec.v == null) return;
+          if (rec.k === "__persisted_account_session_v1") {
+            try {
+              if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && !localStorage.getItem("monarch_persisted_session_v1")) {
+                const parsedSess = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+                if (parsedSess && parsedSess.uid) {
+                  localStorage.setItem("monarch_persisted_session_v1", JSON.stringify(parsedSess));
+                  localStorage.setItem("monarch_auth_uid", String(parsedSess.uid));
+                  setTimeout(() => {
+                    try { window._monarchRefreshAuthUi?.(); } catch (_) {}
+                    try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+                  }, 80);
+                }
+              }
+            } catch (_) {}
             return;
           }
-          const prev = characterCatalog.get(Number(c.id));
-          if (!prev) {
-            if (registerCharacter(c, false, true)) newCatalog++;
-          } else {
-            if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
-            if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
-            if (c.origImage && !prev.origImage && !(typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(c.id, c.origImage))) {
-              prev.origImage = upgradeImageUrl(c.origImage);
+          if (rec.k === "__offline_bg_queue_v1") {
+            try {
+              if (!localStorage.getItem("monarch_offline_bg_queue_v1") && rec.v) {
+                localStorage.setItem("monarch_offline_bg_queue_v1", typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v));
+                setTimeout(() => { try { window._monarchMaybeResumeBgPack?.(); } catch (_) {} }, 120);
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__offline_pack_meta_v1") {
+            try {
+              const incomingMeta = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+              const curMeta = JSON.parse(localStorage.getItem("monarch_offline_pack_meta_v1") || "{}");
+              if (incomingMeta && typeof incomingMeta === "object" && Number(incomingMeta.completedAt || 0) >= Number(curMeta.completedAt || 0)) {
+                localStorage.setItem("monarch_offline_pack_meta_v1", JSON.stringify({ ...curMeta, ...incomingMeta }));
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__offline_failed_urls_v1" || rec.k === "__offline_attempted_info_v1") {
+            const lsKey = rec.k === "__offline_failed_urls_v1" ? "monarch_offline_failed_urls_v1" : "monarch_offline_attempted_info_v1";
+            try {
+              if (!localStorage.getItem(lsKey) && rec.v) {
+                localStorage.setItem(lsKey, typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v));
+              }
+            } catch (_) {}
+            return;
+          }
+          if (!transCache[rec.k]) transCache[rec.k] = rec.v;
+        });
+
+        const staleVaultIds = [];
+        const prevBatchSuppress = suppressAlbumBatchRefresh;
+        suppressAlbumBatchRefresh = true;
+        try {
+          catItems.forEach((c) => {
+            if (!c || !c.id) return;
+            if (isBlockedFranchiseChar(c)) {
+              staleVaultIds.push(c.id);
+              return;
             }
-            if (Array.isArray(c.epicGallery) && c.epicGallery.length && c.image) {
-              const safeGal = typeof window._monarchIsRejectedCharImg === "function"
-                ? c.epicGallery.filter((u) => !window._monarchIsRejectedCharImg(c.id, u))
-                : c.epicGallery;
-              prev.epicGallery = safeGal;
-              if (!(typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(c.id, c.image))) {
-                prev.image = upgradeImageUrl(c.image);
+            const prev = characterCatalog.get(Number(c.id));
+            if (!prev) {
+              if (registerCharacter(c, false, true)) newCatalog++;
+            } else {
+              if (c.bioEn && c.bioEn.length > (prev.bioEn || "").length) prev.bioEn = c.bioEn;
+              if (Array.isArray(c.altNames) && c.altNames.length && (!prev.altNames || !prev.altNames.length)) prev.altNames = c.altNames;
+              if (c.origImage && !prev.origImage && !(typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(c.id, c.origImage))) {
+                prev.origImage = upgradeImageUrl(c.origImage);
+              }
+              if (Array.isArray(c.epicGallery) && c.epicGallery.length && c.image) {
+                const safeGal = typeof window._monarchIsRejectedCharImg === "function"
+                  ? c.epicGallery.filter((u) => !window._monarchIsRejectedCharImg(c.id, u))
+                  : c.epicGallery;
+                prev.epicGallery = safeGal;
+                if (!(typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(c.id, c.image))) {
+                  prev.image = upgradeImageUrl(c.image);
+                }
               }
             }
-          }
-        });
-      } finally {
-        suppressAlbumBatchRefresh = prevBatchSuppress;
-      }
-      if (staleVaultIds.length) {
-        const idbDel = await openOfflineDb();
-        if (idbDel) {
-          try {
-            const txDel = idbDel.transaction("catalog", "readwrite");
-            const stDel = txDel.objectStore("catalog");
-            staleVaultIds.forEach((sid) => stDel.delete(sid));
-          } catch (_) {}
+          });
+        } finally {
+          suppressAlbumBatchRefresh = prevBatchSuppress;
         }
-      }
-      if (newCatalog > 0) {
-        cachedRarityPools = null;
-        if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+
+        if (staleVaultIds.length) {
+          const idbDel = await openOfflineDb();
+          if (idbDel) {
+            try {
+              const txDel = idbDel.transaction("catalog", "readwrite");
+              const stDel = txDel.objectStore("catalog");
+              staleVaultIds.forEach((sid) => stDel.delete(sid));
+            } catch (_) {}
+          }
+        }
+
+        // ترطيب أولوي فوري لبورتريهات الحساب وبطاقاتي والنوادر ومجسمات الظل من IndexedDB
+        const priorityUrls = [];
+        const pSeen = new Set();
+        const pushPriority = (u) => {
+          const cu = upgradeImageUrl(u);
+          if (!cu || /^blob:|^data:/i.test(cu) || pSeen.has(cu) || offlineBlobUrlMap.has(cu)) return;
+          const ck = canonicalOfflineImgKey(cu);
+          if (cachedImgKeySet.has(cu) || (ck && cachedCanonKeyToUrl.has(ck))) {
+            pSeen.add(cu);
+            priorityUrls.push(cu);
+          }
+        };
+        if (state?.avatar) pushPriority(state.avatar);
+        if (Array.isArray(state?.inventory)) {
+          const sortedInv = [...state.inventory].sort((a, b) => ((RANK_POWER[b?.rarity] || 0) - (RANK_POWER[a?.rarity] || 0)) || (Number(b?.favorites || 0) - Number(a?.favorites || 0)));
+          sortedInv.slice(0, 320).forEach((it) => { if (it?.image) pushPriority(it.image); });
+        }
+        const catLimited = Array.from(characterCatalog.values())
+          .filter((ch) => ch && LIMITED_CAPS[ch.rarity])
+          .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)));
+        catLimited.slice(0, 320).forEach((ch) => { if (ch?.image) pushPriority(ch.image); });
+        if (typeof window.__monarchGetShadowCache === "function") {
+          Object.values(window.__monarchGetShadowCache() || {}).slice(0, 60).forEach((rec) => {
+            if (rec?.url) pushPriority(rec.url);
+          });
+        }
+        if (priorityUrls.length) {
+          let pCursor = 0;
+          const pWorker = async () => {
+            while (pCursor < priorityUrls.length) {
+              const targetUrl = priorityUrls[pCursor++];
+              await ensureOfflineBlobUrl(targetUrl).catch(() => {});
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(10, priorityUrls.length) }, () => pWorker()));
+        }
+
+        if (newCatalog > 0) {
+          cachedRarityPools = null;
+          if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+        }
         if (typeof updateHud === "function") updateHud();
         if (document.getElementById("viewCards")?.classList.contains("active") && typeof renderInventory === "function") renderInventory(false);
         if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") renderCodex();
         if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
-      }
-    } catch (_) {}
+        await hydrateDomImagesFromIdb(document).catch(() => {});
+        startOfflineDomImageObserver();
+      } catch (_) {}
+    };
+    offlineVaultHydratePromise = runHydrate();
+    return offlineVaultHydratePromise;
   }
 
-  // استبدال تلقائي لأي صورة تفشل أوفلاين بالنسخة المحفوظة في الهاتف داخل IndexedDB
+  // استبدال تلقائي لأي صورة تفشل أوفلاين بالنسخة المحفوظة في الهاتف داخل IndexedDB قبل تطبيق الـ Fallback
   document.addEventListener("error", (e) => {
     const el = e.target;
     if (!el || el.tagName !== "IMG") return;
@@ -2516,18 +2786,28 @@ function classifyStrictRarity(ch) {
     const clean = upgradeImageUrl(orig);
     if (!clean || /^blob:|^data:/i.test(clean) || el.dataset?.idbTried === "1") return;
     el.dataset.idbTried = "1";
-    const cached = offlineBlobUrlMap.get(clean);
-    if (cached) {
-      el.src = cached;
+    const cached = resolveImgForOffline(clean);
+    if (cached && /^blob:/i.test(cached)) {
+      e.stopImmediatePropagation();
+      applyHydratedBlobToImgEl(el, cached);
       return;
     }
-    idbGet("images", clean).then((rec) => {
-      if (rec?.blob && rec.blob.size > 0) {
-        const bUrl = URL.createObjectURL(rec.blob);
-        offlineBlobUrlMap.set(clean, bUrl);
-        el.src = bUrl;
-      }
-    }).catch(() => {});
+    const ck = canonicalOfflineImgKey(clean);
+    const maybeStored = cachedImgKeySet.has(clean) || (ck && cachedCanonKeyToUrl.has(ck)) || !navigator.onLine;
+    if (maybeStored) {
+      e.stopImmediatePropagation();
+      ensureOfflineBlobUrl(clean).then((bUrl) => {
+        if (bUrl) {
+          applyHydratedBlobToImgEl(el, bUrl);
+        } else if (el.dataset?.fallbackSrc) {
+          el.src = el.dataset.fallbackSrc;
+        }
+      }).catch(() => {
+        if (el.dataset?.fallbackSrc) el.src = el.dataset.fallbackSrc;
+      });
+    } else if (el.dataset?.fallbackSrc) {
+      el.src = el.dataset.fallbackSrc;
+    }
   }, true);
 
   function loadCaches() {
@@ -2555,11 +2835,9 @@ function classifyStrictRarity(ch) {
     ensureStateIntegrity();
     normalizeAndDedupeInventory(false);
     flushSaveNow();
-    setTimeout(() => {
-      hydrateFromOfflineVault().then(() => {
-        if (navigator.onLine) warmOfflineImageCache();
-      });
-    }, 120);
+    hydrateFromOfflineVault().then(() => {
+      if (navigator.onLine) warmOfflineImageCache();
+    });
     window.addEventListener("online", () => {
       warmOfflineImageCache();
     });
@@ -2738,7 +3016,7 @@ function classifyStrictRarity(ch) {
   function makeFallbackSvg(name, rarity) {
     const safe = encodeURIComponent((name || "Hero").slice(0, 14));
     const r = encodeURIComponent(rarity || "R");
-    return `data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='420'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%231b2345'/><stop offset='100%25' stop-color='%230b0f1e'/></linearGradient></defs><rect width='100%25' height='100%25' fill='url(%23g)'/><text x='50%25' y='46%25' fill='%23f5c542' font-size='42' font-weight='bold' text-anchor='middle'>${r}</text><text x='50%25' y='58%25' fill='%23ffffff' font-size='20' text-anchor='middle'>${safe}</text></svg>`;
+    return `data:image/svg+xml;charset=utf-8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27420%27><defs><linearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27><stop offset=%270%25%27 stop-color=%27%231b2345%27/><stop offset=%27100%25%27 stop-color=%27%230b0f1e%27/></linearGradient></defs><rect width=%27100%25%27 height=%27100%25%27 fill=%27url(%23g)%27/><text x=%2750%25%27 y=%2746%25%27 fill=%27%23f5c542%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27>${r}</text><text x=%2750%25%27 y=%2758%25%27 fill=%27%23ffffff%27 font-size=%2720%27 text-anchor=%27middle%27>${safe}</text></svg>`;
   }
 
   function pickPrimaryMediaNode(nodes) {
@@ -5412,7 +5690,7 @@ function classifyStrictRarity(ch) {
       const fallback = makeFallbackSvg(card.name, card.rarity);
       const cardImgSrc = resolveImgForOffline(card.image);
       div.innerHTML = `
-        <img referrerpolicy="no-referrer" src="${cardImgSrc}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img referrerpolicy="no-referrer" src="${cardImgSrc}" data-orig-src="${upgradeImageUrl(card.image)}" data-fallback-src="${fallback}" alt="${card.name}" decoding="async" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
           ${serialHtml}
@@ -5425,6 +5703,7 @@ function classifyStrictRarity(ch) {
     });
     grid.appendChild(frag);
     loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
+    if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(grid).catch(() => {});
   }
 
   let dossierOpenSeq = 0;
@@ -5769,7 +6048,7 @@ function classifyStrictRarity(ch) {
       const card = document.createElement("div");
       card.className = `codex-card tier-${ch.rarity}`;
       card.innerHTML = `
-        <img class="codex-card-img" referrerpolicy="no-referrer" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" alt="${ch.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+        <img class="codex-card-img" referrerpolicy="no-referrer" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" data-fallback-src="${fallback}" alt="${ch.name}" decoding="async" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${ch.rarity}">${ch.rarity}</span>
           <span class="serial-tag">${freeCount}/${max}</span>
@@ -5787,6 +6066,7 @@ function classifyStrictRarity(ch) {
       frag.appendChild(card);
     });
     grid.appendChild(frag);
+    if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(grid).catch(() => {});
 
     if (filtered.length > codexRenderLimit) {
       const pageWrap = document.createElement("div");
@@ -9961,7 +10241,7 @@ function classifyStrictRarity(ch) {
     const fb = makeFallbackSvg(al.anime, "SR");
     return `
       <div class="mpro-card" style="display:flex;align-items:center;gap:10px;cursor:pointer;">
-        <img class="mpro-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${al.cover}" data-orig-src="${al.coverRaw || al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
+        <img class="mpro-img" decoding="async" referrerpolicy="no-referrer" src="${al.cover}" data-orig-src="${al.coverRaw || al.cover}" data-fallback-src="${fb}" alt="" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
         <div style="flex:1;min-width:0;">
           <div class="album-title-ltr" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.anime}</div>
           <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;"><span class="ltr-num">${al.owned}/${al.total} (${pct}%)</span> • 💎 <span class="ltr-num">+${rewardGems}</span></div>
@@ -10629,7 +10909,7 @@ function classifyStrictRarity(ch) {
           <div class="mpro-scroll">
             <div class="mpro-card" style="display:flex;align-items:center;gap:12px;border-color:rgba(245,158,11,0.38);">
               ${curAv
-                ? `<img src="${resolveImgForOffline(curAv)}" data-orig-src="${upgradeImageUrl(curAv)}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:top center;border:2.5px solid #f59e0b;flex-shrink:0;" />`
+                ? `<img src="${resolveImgForOffline(curAv)}" data-orig-src="${upgradeImageUrl(curAv)}" data-fallback-src="${makeFallbackSvg(state.name || "Hero", "SP")}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:top center;border:2.5px solid #f59e0b;flex-shrink:0;" />`
                 : `<div class="hud-avatar-fallback" style="width:62px;height:62px;font-size:1.5rem;">👤</div>`}
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:900;font-size:1rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.name}</div>
@@ -10660,7 +10940,7 @@ function classifyStrictRarity(ch) {
                   ? `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:220px;overflow-y:auto;padding:2px;">
                       ${visibleAvs.map((c) => `
                         <button type="button" data-pick-av="${c.image}" title="${String(c.name || "").replace(/"/g, "&quot;")}" style="padding:0;border-radius:50%;overflow:hidden;width:54px;height:54px;margin:auto;cursor:pointer;background:#0f172a;border:2.5px solid ${curAv === c.image ? "#fbbf24" : "#334155"};">
-                          <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
+                          <img decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" data-fallback-src="${makeFallbackSvg(c.name || "Hero", c.rarity || "R")}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
                         </button>
                       `).join("")}
                     </div>
@@ -10711,6 +10991,7 @@ function classifyStrictRarity(ch) {
           draw();
         };
       });
+      if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(overlay).catch(() => {});
     };
 
     draw();
@@ -24589,6 +24870,8 @@ function classifyStrictRarity(ch) {
             imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(origSrc)}&w=320`;
             return;
           }
+          // عدم حذف صور الألبوم أوفلاين عند تعذر الاتصال بالشبكة
+          if (!navigator.onLine) return;
           // إزالة الصورة التالفة نهائياً بدلاً من إظهار مربعات فارغة
           pruneDeadEpicUrl(charObj, origSrc);
           const tile = imgEl.closest(".epic-thumb-item");
@@ -27629,7 +27912,7 @@ function classifyStrictRarity(ch) {
                   const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(cat.name || "Hero", cat.rarity || "R") : "";
                   return `
                     <div class="photo-album-tile${isMain ? " is-main" : ""}" data-photo-idx="${i}">
-                      <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(u)}" data-orig-src="${u}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+                      <img decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(u)}" data-orig-src="${u}" data-fallback-src="${fb}" alt="" />
                       <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${i + 1}`}</span>
                       <span class="photo-album-tile-zoom">🔍</span>
                     </div>`;
@@ -27639,6 +27922,7 @@ function classifyStrictRarity(ch) {
             </div>
           </div>
         `;
+        if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(overlay).catch(() => {});
         overlay.querySelector("#btnCloseCharPhotoAlbum").onclick = () => overlay.remove();
         overlay.querySelector("#btnFetchMoreCharPhotos")?.addEventListener("click", async (ev) => {
           const btn = ev.currentTarget;
@@ -27707,7 +27991,7 @@ function classifyStrictRarity(ch) {
         return `
           <div class="photo-album-char-card" data-owner-palbum="${idx}">
             <div class="photo-album-collage">
-              <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(al.cover)}" data-orig-src="${al.cover}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+              <img decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(al.cover)}" data-orig-src="${al.cover}" data-fallback-src="${fb}" alt="" />
               <span class="photo-album-count-pill ltr-num">${al.photos.length}🖼️</span>
             </div>
             <div style="flex:1;min-width:0;">
@@ -27725,6 +28009,7 @@ function classifyStrictRarity(ch) {
           if (al) openCharPhotoAlbumModal(al.charObj);
         });
       });
+      if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(listWrap).catch(() => {});
     }
 
     window._monarchRecordOwnerPhotos = recordOwnerPhotos;
@@ -27757,8 +28042,38 @@ function classifyStrictRarity(ch) {
   ========================================================= */
   (function initLegendaryOfflinePackDownloader() {
     const OFFLINE_META_KEY = "monarch_offline_pack_meta_v1";
+    const IDB_META_KEY = "__offline_pack_meta_v1";
+    const OFFLINE_FAILED_URLS_KEY = "monarch_offline_failed_urls_v1";
+    const IDB_FAILED_URLS_KEY = "__offline_failed_urls_v1";
+    const OFFLINE_ATTEMPTED_INFO_KEY = "monarch_offline_attempted_info_v1";
+    const IDB_ATTEMPTED_INFO_KEY = "__offline_attempted_info_v1";
+    const FAILED_URL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    const ATTEMPTED_INFO_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
     const escHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const cleanU = (u) => (typeof upgradeImageUrl === "function" ? upgradeImageUrl(String(u || "").trim()) : String(u || "").trim());
+    const canonU = (u) => (typeof canonicalOfflineImgKey === "function" ? canonicalOfflineImgKey(u) : cleanU(u).split("?")[0].split("#")[0].toLowerCase());
+
+    function readJsonLs(key, fallbackVal = {}) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallbackVal;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : fallbackVal;
+      } catch (_) {
+        return fallbackVal;
+      }
+    }
+
+    function writeJsonMirrored(lsKey, idbKey, obj) {
+      const jsonStr = JSON.stringify(obj || {});
+      try { localStorage.setItem(lsKey, jsonStr); } catch (_) {}
+      try {
+        if (typeof saveTransKeyToVault === "function") {
+          saveTransKeyToVault(idbKey, jsonStr);
+        }
+      } catch (_) {}
+    }
 
     function planOfflinePreloadQueue({
       catalogChars = [],
@@ -27768,6 +28083,10 @@ function classifyStrictRarity(ch) {
       shadowCache = {},
       existingImgKeys = new Set(),
       transCacheMap = {},
+      failedUrlMap = {},
+      attemptedInfoMap = {},
+      now = Date.now(),
+      ignoreCooldowns = false,
       lang = "ar",
       maxShadowWarmup = 42,
       maxTransWarmup = 220
@@ -27793,7 +28112,40 @@ function classifyStrictRarity(ch) {
       const shadowBlobSeen = new Set();
       const shadowWarmupChars = [];
 
-      const hasCachedUrl = (u) => existingImgKeys.has(u);
+      const exactKeySet = new Set();
+      const canonKeySet = new Set();
+      if (existingImgKeys && typeof existingImgKeys.forEach === "function") {
+        existingImgKeys.forEach((k) => {
+          const cu = cleanU(k);
+          if (!cu) return;
+          exactKeySet.add(cu);
+          const ck = canonU(cu);
+          if (ck) canonKeySet.add(ck);
+        });
+      }
+
+      const hasCachedUrl = (u) => {
+        const cu = cleanU(u);
+        if (!cu) return true;
+        if (exactKeySet.has(cu)) return true;
+        const ck = canonU(cu);
+        return Boolean(ck && canonKeySet.has(ck));
+      };
+
+      const isOnFailCooldown = (u) => {
+        if (ignoreCooldowns || !failedUrlMap) return false;
+        const cu = cleanU(u);
+        const ck = canonU(cu);
+        const ts = Number(failedUrlMap[cu] || (ck ? failedUrlMap[ck] : 0) || 0);
+        return ts > 0 && (now - ts) < FAILED_URL_COOLDOWN_MS;
+      };
+
+      const isInfoAttemptedRecently = (prefix, cid) => {
+        if (ignoreCooldowns || !attemptedInfoMap) return false;
+        const ts = Number(attemptedInfoMap[`${prefix}_${cid}`] || 0);
+        return ts > 0 && (now - ts) < ATTEMPTED_INFO_COOLDOWN_MS;
+      };
+
       const isValidHttp = (u) => Boolean(u && /^https?:\/\//i.test(u) && !/^data:image\/svg/i.test(u) && !/\/default\.jpg|questionmark/i.test(u));
 
       const ownedIdSet = new Set((Array.isArray(inventoryChars) ? inventoryChars : []).map((x) => Number(x?.charId || x?.id || 0)).filter(Boolean));
@@ -27812,7 +28164,7 @@ function classifyStrictRarity(ch) {
         pUrls.forEach((u) => {
           if (!portraitSeen.has(u)) {
             portraitSeen.add(u);
-            if (!hasCachedUrl(u)) portraitUrls.push(u);
+            if (!hasCachedUrl(u) && !isOnFailCooldown(u)) portraitUrls.push(u);
           }
         });
 
@@ -27821,11 +28173,11 @@ function classifyStrictRarity(ch) {
           || bioTxt.length < 28
           || /is a character from/i.test(bioTxt)
           || bioTxt.toLowerCase() === `${String(c.name || "").trim().toLowerCase()} from ${String(c.anime || "").trim().toLowerCase()}.`;
-        if (cid < 800000000 && isGenericFallbackBio) {
+        if (cid < 800000000 && isGenericFallbackBio && !isInfoAttemptedRecently("bio", cid)) {
           bioBatchIds.push(cid);
         }
 
-        if (lang !== "en" && translationItems.length < maxTransWarmup) {
+        if (lang !== "en" && translationItems.length < maxTransWarmup && !isInfoAttemptedRecently("tr", cid)) {
           const hasTransKey = Object.keys(transCacheMap || {}).some((tk) => tk.startsWith(`bio_${cid}_`) || tk.startsWith(`tbio3_${cid}_`) || tk.startsWith(`tclue3_${cid}_`));
           if (!hasTransKey) translationItems.push(c);
         }
@@ -27841,7 +28193,7 @@ function classifyStrictRarity(ch) {
         galPool.forEach((u) => {
           if (!portraitSeen.has(u) && !albumSeen.has(u)) {
             albumSeen.add(u);
-            if (!hasCachedUrl(u)) photoAlbumUrls.push(u);
+            if (!hasCachedUrl(u) && !isOnFailCooldown(u)) photoAlbumUrls.push(u);
           }
         });
 
@@ -27851,7 +28203,7 @@ function classifyStrictRarity(ch) {
           const su = cleanU(shRec.url);
           if (isValidHttp(su) && !shadowBlobSeen.has(su)) {
             shadowBlobSeen.add(su);
-            if (!hasCachedUrl(su)) shadowBlobUrls.push(su);
+            if (!hasCachedUrl(su) && !isOnFailCooldown(su)) shadowBlobUrls.push(su);
           }
         }
       });
@@ -27863,7 +28215,7 @@ function classifyStrictRarity(ch) {
           : null;
         const wikiCandidates = sortedChars.filter((c) => {
           const cid = Number(c.charId || c.id || 0);
-          return cid && !(shadowCache?.[cid] || shadowCache?.[String(cid)]);
+          return cid && !(shadowCache?.[cid] || shadowCache?.[String(cid)]) && !isInfoAttemptedRecently("sh", cid);
         }).sort((a, b) => {
           const aw = getWikiSub && getWikiSub(a.anime) ? 1 : 0;
           const bw = getWikiSub && getWikiSub(b.anime) ? 1 : 0;
@@ -27875,6 +28227,8 @@ function classifyStrictRarity(ch) {
       const bioBatchGroups = Math.ceil(bioBatchIds.length / 50);
       const totalInfoSteps = bioBatchGroups + translationItems.length;
       const totalShadowSteps = shadowBlobUrls.length + shadowWarmupChars.length;
+      const corePendingCount = portraitUrls.length + totalShadowSteps;
+      const mediaPendingCount = portraitUrls.length + photoAlbumUrls.length + totalShadowSteps;
       const totalPending = portraitUrls.length + totalInfoSteps + photoAlbumUrls.length + totalShadowSteps;
 
       return {
@@ -27887,6 +28241,8 @@ function classifyStrictRarity(ch) {
         shadowWarmupChars,
         totalInfoSteps,
         totalShadowSteps,
+        corePendingCount,
+        mediaPendingCount,
         totalPending
       };
     }
@@ -27911,6 +28267,36 @@ function classifyStrictRarity(ch) {
       return Boolean(isSignedIn && isOnline);
     }
 
+    function shouldAutoOpenStartupDownloader({ isSignedIn = false, isOnline = false, meta = {}, cp = null, plan = {} } = {}) {
+      if (!isSignedIn || !isOnline) return { action: "none" };
+      const hasUnfinishedCheckpoint = Boolean(cp && cp.active && Array.isArray(cp.pendingUrls) && cp.pendingUrls.length > 0);
+      const mediaPendingCount = Number(
+        plan.mediaPendingCount ?? (
+          (plan.portraitUrls?.length || 0)
+          + (plan.photoAlbumUrls?.length || 0)
+          + (plan.shadowBlobUrls?.length || 0)
+          + (plan.shadowWarmupChars?.length || 0)
+        )
+      );
+      const totalPending = Number(plan.totalPending || 0);
+
+      if (totalPending <= 0 && !hasUnfinishedCheckpoint) {
+        return { action: "none" };
+      }
+      // بعد اكتمال الحزمة الأولى بنجاح: لا نفتح نافذة التحميل الكاملة تلقائياً أبداً عند عودة الاتصال!
+      // نكتفي بالمزامنة الصامتة في الخلفية فقط إذا كانت هناك صور جديدة أو تحميل متبقٍ من نقطة توقف.
+      if (meta?.initialPackDone) {
+        if (hasUnfinishedCheckpoint || mediaPendingCount > 0) {
+          return { action: "background" };
+        }
+        return { action: "none" };
+      }
+      if (meta?.preferBackground || (hasUnfinishedCheckpoint && cp?.minimized)) {
+        return { action: "background" };
+      }
+      return { action: "modal" };
+    }
+
     function serializeBgQueueCheckpoint(data = {}) {
       return {
         uid: String(data.uid || ""),
@@ -27929,6 +28315,7 @@ function classifyStrictRarity(ch) {
       minimized: false,
       done: false,
       completed: 0,
+      savedCount: 0,
       total: 0,
       cats: {
         portraits: { done: 0, total: 0 },
@@ -27943,10 +28330,28 @@ function classifyStrictRarity(ch) {
     };
 
     function getMetaInfo() {
-      try { return JSON.parse(localStorage.getItem(OFFLINE_META_KEY) || "{}"); } catch (_) { return {}; }
+      return readJsonLs(OFFLINE_META_KEY, {});
     }
     function saveMetaInfo(meta) {
-      try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(meta)); } catch (_) {}
+      writeJsonMirrored(OFFLINE_META_KEY, IDB_META_KEY, meta);
+    }
+
+    function getFailedUrlMap() {
+      return readJsonLs(OFFLINE_FAILED_URLS_KEY, {});
+    }
+    function saveFailedUrlMap(mapObj) {
+      const entries = Object.entries(mapObj || {});
+      const trimmed = entries.length > 3500 ? Object.fromEntries(entries.slice(-3500)) : (mapObj || {});
+      writeJsonMirrored(OFFLINE_FAILED_URLS_KEY, IDB_FAILED_URLS_KEY, trimmed);
+    }
+
+    function getAttemptedInfoMap() {
+      return readJsonLs(OFFLINE_ATTEMPTED_INFO_KEY, {});
+    }
+    function saveAttemptedInfoMap(mapObj) {
+      const entries = Object.entries(mapObj || {});
+      const trimmed = entries.length > 5000 ? Object.fromEntries(entries.slice(-5000)) : (mapObj || {});
+      writeJsonMirrored(OFFLINE_ATTEMPTED_INFO_KEY, IDB_ATTEMPTED_INFO_KEY, trimmed);
     }
 
     let lastCheckpointWriteAt = 0;
@@ -27975,12 +28380,7 @@ function classifyStrictRarity(ch) {
     }
 
     function readBgQueueCheckpoint() {
-      try {
-        const raw = localStorage.getItem(OFFLINE_BG_QUEUE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? parsed : null;
-      } catch (_) { return null; }
+      return readJsonLs(OFFLINE_BG_QUEUE_KEY, null);
     }
 
     function clearBgQueueCheckpoint() {
@@ -28025,8 +28425,8 @@ function classifyStrictRarity(ch) {
       }
     }
 
-    function downloadImageBatchInBgWorker(urls, onEachDone, waitIfPausedFn, token) {
-      if (!Array.isArray(urls) || !urls.length) return Promise.resolve();
+    function downloadImageBatchInBgWorker(urls, onEachDone, waitIfPausedFn, token, imgKind = "portrait") {
+      if (!Array.isArray(urls) || !urls.length) return Promise.resolve(false);
       const canUseWorker = typeof Worker === "function" && typeof Blob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
       if (!canUseWorker) {
         return null;
@@ -28062,12 +28462,12 @@ function classifyStrictRarity(ch) {
                 } catch (_) { res(null); }
               });
             }
-            async function putImg(idb, url, blob) {
-              if (!idb || !url || !blob || !blob.size) return;
+            async function putImg(idb, url, blob, kind) {
+              if (!idb || !url || !blob || !blob.size) return false;
               return new Promise((res) => {
                 try {
                   const tx = idb.transaction("images", "readwrite");
-                  tx.objectStore("images").put({ url, blob, at: Date.now() });
+                  tx.objectStore("images").put({ url, blob, at: Date.now(), kind: kind || "portrait" });
                   tx.oncomplete = () => res(true);
                   tx.onerror = () => res(false);
                 } catch (_) { res(false); }
@@ -28095,6 +28495,7 @@ function classifyStrictRarity(ch) {
               if (msg.type === "cancel") { cancelled = true; return; }
               if (msg.type !== "start") return;
               const list = Array.isArray(msg.urls) ? msg.urls : [];
+              const imgKind = String(msg.kind || "portrait");
               const idb = await openDb();
               let idx = 0;
               const run = async () => {
@@ -28110,8 +28511,7 @@ function classifyStrictRarity(ch) {
                     blob = await tryFetch("https://wsrv.nl/?url=" + encodeURIComponent(clean) + "&w=750&output=webp", true);
                   }
                   if (blob && idb) {
-                    await putImg(idb, clean, blob);
-                    saved = true;
+                    saved = await putImg(idb, clean, blob, imgKind);
                   }
                   self.postMessage({ type: "item", url: clean, saved });
                 }
@@ -28136,7 +28536,7 @@ function classifyStrictRarity(ch) {
           worker.onmessage = (e) => {
             const d = e.data || {};
             if (d.type === "item") {
-              Promise.resolve(onEachDone(d.url, d.saved)).catch(() => {});
+              Promise.resolve(onEachDone(d.url, Boolean(d.saved))).catch(() => {});
             } else if (d.type === "done") {
               clearInterval(pausePoll);
               finish(false);
@@ -28146,7 +28546,7 @@ function classifyStrictRarity(ch) {
             clearInterval(pausePoll);
             finish(true);
           };
-          worker.postMessage({ type: "start", urls });
+          worker.postMessage({ type: "start", urls, kind: imgKind });
         } catch (_) {
           finish(true);
         }
@@ -28220,14 +28620,14 @@ function classifyStrictRarity(ch) {
       updateMiniPill();
     }
 
-    async function runOfflinePreloadWorker(forceRescan = false, runInBackground = false) {
+    async function runOfflinePreloadWorker(forceRescan = false, runInBackground = false, clearCooldowns = false) {
       if (syncState.running && !forceRescan) return;
       if (!isAccountSignedInForOffline()) {
         showToast(pickLang({
           ar: "🔐 التحميل للعمل بدون إنترنت متاح فقط داخل الحساب — سجّل الدخول أولاً",
           en: "🔐 Offline download requires a signed-in account",
           fr: "🔐 Connectez-vous pour activer le téléchargement hors-ligne",
-          ja: "🔐 オフライン保存にはログインが必要です"
+          ja: "🔐 オフライン保存を利用するには先にログインしてください"
         }));
         return;
       }
@@ -28242,17 +28642,31 @@ function classifyStrictRarity(ch) {
       syncState.running = true;
       syncState.paused = false;
       syncState.done = false;
+      syncState.savedCount = 0;
       if (runInBackground) syncState.minimized = true;
       syncState.currentLabel = pickLang({ ar: "🔎 جاري فحص الشخصيات الموجودة فقط...", en: "🔎 Scanning existing characters only...", fr: "🔎 Analyse des personnages existants...", ja: "🔎 既存キャラをスキャン中..." });
       refreshLoaderDom();
 
       try {
+        if (typeof hydrateFromOfflineVault === "function") {
+          await hydrateFromOfflineVault();
+        }
+        let failedUrlMap = clearCooldowns ? {} : getFailedUrlMap();
+        let attemptedInfoMap = clearCooldowns ? {} : getAttemptedInfoMap();
+        if (clearCooldowns) {
+          saveFailedUrlMap({});
+          saveAttemptedInfoMap({});
+        }
+
         const existingKeysArr = typeof window._monarchIdbGetAllKeys === "function"
           ? await window._monarchIdbGetAllKeys("images")
           : [];
         const existingImgKeys = new Set(existingKeysArr.map(cleanU).filter(Boolean));
         if (typeof offlineBlobUrlMap !== "undefined") {
           offlineBlobUrlMap.forEach((_, k) => existingImgKeys.add(cleanU(k)));
+        }
+        if (typeof cachedImgKeySet !== "undefined") {
+          cachedImgKeySet.forEach((k) => existingImgKeys.add(cleanU(k)));
         }
 
         const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
@@ -28267,6 +28681,9 @@ function classifyStrictRarity(ch) {
           shadowCache,
           existingImgKeys,
           transCacheMap: typeof transCache !== "undefined" ? transCache : {},
+          failedUrlMap,
+          attemptedInfoMap,
+          ignoreCooldowns: Boolean(clearCooldowns),
           lang: state?.lang || "ar"
         });
 
@@ -28297,7 +28714,7 @@ function classifyStrictRarity(ch) {
           syncState.done = true;
           syncState.running = false;
           clearBgQueueCheckpoint();
-          saveMetaInfo({ completedAt: Date.now(), catalogSize: characterCatalog.size });
+          saveMetaInfo({ ...getMetaInfo(), initialPackDone: true, completedAt: Date.now(), catalogSize: characterCatalog.size });
           refreshLoaderDom();
           return;
         }
@@ -28323,21 +28740,45 @@ function classifyStrictRarity(ch) {
           await Promise.all(workers);
         };
 
-        const runImageDownloadStage = async (urls, catKey, labelText) => {
+        let failedMapDirtyCount = 0;
+        const recordImageResult = (url, saved) => {
+          const clean = cleanU(url);
+          if (!clean) return;
+          const ck = canonU(clean);
+          if (saved) {
+            syncState.savedCount++;
+            if (typeof window._monarchRememberCachedImgKey === "function") {
+              window._monarchRememberCachedImgKey(clean);
+            }
+            if (failedUrlMap[clean]) { delete failedUrlMap[clean]; failedMapDirtyCount++; }
+            if (ck && failedUrlMap[ck]) { delete failedUrlMap[ck]; failedMapDirtyCount++; }
+          } else {
+            failedUrlMap[clean] = Date.now();
+            if (ck) failedUrlMap[ck] = Date.now();
+            failedMapDirtyCount++;
+          }
+          if (failedMapDirtyCount >= 12) {
+            failedMapDirtyCount = 0;
+            saveFailedUrlMap(failedUrlMap);
+          }
+        };
+
+        const runImageDownloadStage = async (urls, catKey, labelText, imgKind = "portrait") => {
           if (!urls.length) return;
           syncState.currentLabel = labelText;
           refreshLoaderDom();
           const remaining = [];
           const processedSet = new Set();
-          const workerPromise = downloadImageBatchInBgWorker(urls, async (url) => {
+          const workerPromise = downloadImageBatchInBgWorker(urls, async (url, saved) => {
             if (syncState.cancelToken !== token || processedSet.has(url)) return;
             processedSet.add(url);
+            recordImageResult(url, Boolean(saved));
             syncState.pendingImageUrls.delete(url);
             syncState.cats[catKey].done++;
             syncState.completed++;
             saveBgQueueCheckpoint(false, true);
             refreshLoaderDom();
-          }, waitIfPaused, token);
+          }, waitIfPaused, token, imgKind);
 
           let workerNeededFallback = true;
           if (workerPromise) {
@@ -28347,8 +28788,9 @@ function classifyStrictRarity(ch) {
             urls.forEach((u) => { if (!processedSet.has(u)) remaining.push(u); });
             await runPool(remaining, 4, async (url) => {
               syncState.currentLabel = labelText;
-              await getCachedImageBlob(url).catch(() => {});
+              const blob = await getCachedImageBlob(url, imgKind).catch(() => null);
               if (syncState.cancelToken !== token) return;
+              recordImageResult(url, Boolean(blob && blob.size > 0));
               syncState.pendingImageUrls.delete(url);
               syncState.cats[catKey].done++;
               syncState.completed++;
@@ -28356,13 +28798,15 @@ function classifyStrictRarity(ch) {
               refreshLoaderDom();
             });
           }
+          saveFailedUrlMap(failedUrlMap);
         };
 
-        // 1) تنزيل صور الشخصيات الموجودة في الخلفية عبر Worker مستقل
+        // 1) تنزيل صور الشخصيات الموجودة في الخلفية عبر Worker مستقل (مع وسم kind="portrait")
         await runImageDownloadStage(
           plan.portraitUrls,
           "portraits",
-          pickLang({ ar: "🖼️ تحميل صور الشخصيات في الخلفية...", en: "🖼️ Downloading portraits in background...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." })
+          pickLang({ ar: "🖼️ تحميل صور الشخصيات في الخلفية...", en: "🖼️ Downloading portraits in background...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." }),
+          "portrait"
         );
         if (syncState.cancelToken !== token) return;
 
@@ -28371,7 +28815,10 @@ function classifyStrictRarity(ch) {
           for (let i = 0; i < plan.bioBatchIds.length; i += 50) {
             if (!(await waitIfPaused())) return;
             syncState.currentLabel = pickLang({ ar: "📜 حفظ معلومات وسير الشخصيات...", en: "📜 Caching bios & lore...", fr: "📜 Sauvegarde des bios...", ja: "📜 プロフィール情報を保存中..." });
-            await fetchRichBioBatch(plan.bioBatchIds.slice(i, i + 50)).catch(() => {});
+            const batchIds = plan.bioBatchIds.slice(i, i + 50);
+            await fetchRichBioBatch(batchIds).catch(() => {});
+            const ts = Date.now();
+            batchIds.forEach((bid) => { attemptedInfoMap[`bio_${bid}`] = ts; });
             syncState.cats.info.done++;
             syncState.completed++;
             saveBgQueueCheckpoint(false, true);
@@ -28391,6 +28838,7 @@ function classifyStrictRarity(ch) {
                 }
               }
             } catch (_) {}
+            attemptedInfoMap[`tr_${rich.id || ch.id}`] = Date.now();
             if (syncState.cancelToken !== token) return;
             syncState.cats.info.done++;
             syncState.completed++;
@@ -28398,35 +28846,41 @@ function classifyStrictRarity(ch) {
             refreshLoaderDom();
           });
         }
+        saveAttemptedInfoMap(attemptedInfoMap);
         if (syncState.cancelToken !== token) return;
 
         // 3) تنزيل صور ألبومات الصور المحفوظة للشخصيات الموجودة عبر Worker الخلفي
         await runImageDownloadStage(
           plan.photoAlbumUrls,
           "albums",
-          pickLang({ ar: "📸 حفظ صور ألبوم الصور في الخلفية...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." })
+          pickLang({ ar: "📸 حفظ صور ألبوم الصور في الخلفية...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." }),
+          "album"
         );
         if (syncState.cancelToken !== token) return;
 
-        // 4) تجهيز وتخزين مجسمات لغز الظل للعمل الفوري وأوفلاين
+        // 4) تجهيز وتخزين مجسمات لغز الظل للعمل الفوري وأوفلاين (مع وسم kind="shadow")
         await runImageDownloadStage(
           plan.shadowBlobUrls,
           "shadow",
-          pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." })
+          pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." }),
+          "shadow"
         );
         if (plan.shadowWarmupChars.length && typeof globalThis.__monarchFetchShadowFigureCutoutForChar === "function") {
           await runPool(plan.shadowWarmupChars, 3, async (ch) => {
             syncState.currentLabel = `🌑 ${ch.name || ""}`;
+            const cid = Number(ch.charId || ch.id || 0);
             try {
               const cutout = await globalThis.__monarchFetchShadowFigureCutoutForChar(ch);
-              if (cutout) await getCachedImageBlob(cutout).catch(() => {});
+              if (cutout) await getCachedImageBlob(cutout, "shadow").catch(() => {});
             } catch (_) {}
+            if (cid) attemptedInfoMap[`sh_${cid}`] = Date.now();
             if (syncState.cancelToken !== token) return;
             syncState.cats.shadow.done++;
             syncState.completed++;
             saveBgQueueCheckpoint(false, true);
             refreshLoaderDom();
           });
+          saveAttemptedInfoMap(attemptedInfoMap);
         }
 
         if (typeof saveCatalogItemsToVault === "function") {
@@ -28434,19 +28888,24 @@ function classifyStrictRarity(ch) {
         }
         if (typeof saveCharCache === "function") saveCharCache(true);
 
+        saveFailedUrlMap(failedUrlMap);
+        saveAttemptedInfoMap(attemptedInfoMap);
+
         syncState.done = true;
         syncState.running = false;
         syncState.completed = syncState.total;
         syncState.pendingImageUrls.clear();
         clearBgQueueCheckpoint();
-        saveMetaInfo({ ...getMetaInfo(), completedAt: Date.now(), catalogSize: characterCatalog.size });
+        saveMetaInfo({ ...getMetaInfo(), initialPackDone: true, completedAt: Date.now(), catalogSize: characterCatalog.size });
         refreshLoaderDom();
-        showToast(pickLang({
-          ar: "✅ اكتمل التجهيز الأسطوري! اللعبة والصور والألغاز ومجسمات الظل جاهزة بدون إنترنت.",
-          en: "✅ Legendary offline pack ready! Portraits, lore, albums & shadows cached.",
-          fr: "✅ Pack hors-ligne complet prêt !",
-          ja: "✅ オフラインデータ準備完了！"
-        }));
+        if (!runInBackground) {
+          showToast(pickLang({
+            ar: "✅ اكتمل التجهيز الأسطوري! اللعبة والصور والألغاز ومجسمات الظل جاهزة بدون إنترنت.",
+            en: "✅ Legendary offline pack ready! Portraits, lore, albums & shadows cached.",
+            fr: "✅ Pack hors-ligne complet prêt !",
+            ja: "✅ オフラインデータ準備完了！"
+          }));
+        }
       } catch (_) {
         syncState.running = false;
         saveBgQueueCheckpoint(true, true);
@@ -28454,7 +28913,7 @@ function classifyStrictRarity(ch) {
       }
     }
 
-    function openLegendaryOfflineLoaderModal(autoStart = true) {
+    function openLegendaryOfflineLoaderModal(autoStart = true, clearCooldowns = false) {
       if (!isAccountSignedInForOffline()) {
         showToast(pickLang({
           ar: "🔐 سجّل الدخول إلى حسابك أولاً لتفعيل التحميل والعمل بدون إنترنت",
@@ -28539,7 +28998,7 @@ function classifyStrictRarity(ch) {
         ov.querySelector("#mloBtnBgPlay").onclick = minimizeLoader;
         ov.querySelector("#mloBtnPause").onclick = () => {
           if (!syncState.running) {
-            runOfflinePreloadWorker(true);
+            runOfflinePreloadWorker(true, false, true);
           } else {
             syncState.paused = !syncState.paused;
             refreshLoaderDom();
@@ -28551,7 +29010,7 @@ function classifyStrictRarity(ch) {
       ov.classList.remove("hidden");
       refreshLoaderDom();
       if (autoStart && !syncState.running) {
-        runOfflinePreloadWorker(false);
+        runOfflinePreloadWorker(false, false, clearCooldowns);
       }
     }
 
@@ -28559,22 +29018,22 @@ function classifyStrictRarity(ch) {
       if (!isAccountSignedInForOffline() || !isRealOnline()) return false;
       if (syncState.running) {
         if (syncState.minimized) updateMiniPill();
-        else openLegendaryOfflineLoaderModal(false);
         return true;
+      }
+      if (typeof hydrateFromOfflineVault === "function") {
+        await hydrateFromOfflineVault();
       }
       const cp = readBgQueueCheckpoint();
       const meta = getMetaInfo();
-      const hasUnfinishedCheckpoint = Boolean(cp && cp.active && Array.isArray(cp.pendingUrls) && cp.pendingUrls.length > 0);
-      if (hasUnfinishedCheckpoint && (cp.minimized || meta?.preferBackground)) {
-        syncState.minimized = true;
-        updateMiniPill();
-        runOfflinePreloadWorker(false, true);
-        return true;
-      }
+      const failedUrlMap = getFailedUrlMap();
+      const attemptedInfoMap = getAttemptedInfoMap();
       const existingKeysArr = typeof window._monarchIdbGetAllKeys === "function"
         ? await window._monarchIdbGetAllKeys("images")
         : [];
       const existingImgKeys = new Set(existingKeysArr.map(cleanU).filter(Boolean));
+      if (typeof cachedImgKeySet !== "undefined") {
+        cachedImgKeySet.forEach((k) => existingImgKeys.add(cleanU(k)));
+      }
       const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
       const ownerPhotoMap = typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap() : {};
       const shadowCache = typeof window.__monarchGetShadowCache === "function" ? window.__monarchGetShadowCache() : {};
@@ -28586,30 +29045,55 @@ function classifyStrictRarity(ch) {
         shadowCache,
         existingImgKeys,
         transCacheMap: typeof transCache !== "undefined" ? transCache : {},
+        failedUrlMap,
+        attemptedInfoMap,
         lang: state?.lang || "ar"
       });
-      const completedRecently = !hasUnfinishedCheckpoint && meta?.completedAt && (Date.now() - meta.completedAt < 1000 * 60 * 30) && plan.portraitUrls.length === 0 && plan.photoAlbumUrls.length === 0 && plan.shadowWarmupChars.length === 0;
-      if ((plan.totalPending > 0 && !completedRecently) || hasUnfinishedCheckpoint) {
-        if (meta?.preferBackground) {
-          syncState.minimized = true;
-          updateMiniPill();
-          runOfflinePreloadWorker(false, true);
-        } else {
-          openLegendaryOfflineLoaderModal(true);
-        }
+
+      const decision = shouldAutoOpenStartupDownloader({
+        isSignedIn: isAccountSignedInForOffline(),
+        isOnline: isRealOnline(),
+        meta,
+        cp,
+        plan
+      });
+
+      if (decision.action === "background") {
+        syncState.minimized = true;
+        updateMiniPill();
+        runOfflinePreloadWorker(false, true, false);
         return true;
+      }
+      if (decision.action === "modal") {
+        openLegendaryOfflineLoaderModal(true, false);
+        return true;
+      }
+      if (cp && cp.active && plan.totalPending === 0) {
+        clearBgQueueCheckpoint();
       }
       return false;
     }
 
-    // استئناف تلقائي في الخلفية فور الدخول أو فتح التطبيق أو عودة الاتصال إذا كان هناك تحميل متبقٍ
+    // استئناف تلقائي في الخلفية فور الدخول أو فتح التطبيق أو عودة الاتصال إذا كان هناك تحميل متبقٍ فقط
     async function maybeResumeBackgroundOfflinePack() {
       if (syncState.running || !isAccountSignedInForOffline() || !navigator.onLine) return false;
+      if (typeof hydrateFromOfflineVault === "function") {
+        await hydrateFromOfflineVault();
+      }
       const cp = readBgQueueCheckpoint();
       if (cp && cp.active && Array.isArray(cp.pendingUrls) && cp.pendingUrls.length > 0) {
+        const meta = getMetaInfo();
+        if (meta?.initialPackDone && cp.pendingUrls.every((u) => {
+          const cu = cleanU(u);
+          const ck = canonU(cu);
+          return (typeof cachedImgKeySet !== "undefined" && (cachedImgKeySet.has(cu) || (ck && typeof cachedCanonKeyToUrl !== "undefined" && cachedCanonKeyToUrl.has(ck))));
+        })) {
+          clearBgQueueCheckpoint();
+          return false;
+        }
         syncState.minimized = true;
         updateMiniPill();
-        runOfflinePreloadWorker(false, true);
+        runOfflinePreloadWorker(false, true, false);
         return true;
       }
       return false;
@@ -28688,7 +29172,7 @@ function classifyStrictRarity(ch) {
             return;
           }
           modal.classList.add("hidden");
-          openLegendaryOfflineLoaderModal(true);
+          openLegendaryOfflineLoaderModal(true, true);
         });
       }
     }
@@ -28700,6 +29184,7 @@ function classifyStrictRarity(ch) {
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchPlanOfflinePreloadQueue = planOfflinePreloadQueue;
       globalThis.__monarchShouldRunOfflineDownloader = shouldRunOfflineDownloader;
+      globalThis.__monarchShouldAutoOpenStartupDownloader = shouldAutoOpenStartupDownloader;
       globalThis.__monarchSerializeBgQueueCheckpoint = serializeBgQueueCheckpoint;
     }
   })();
