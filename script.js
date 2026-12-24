@@ -2147,9 +2147,9 @@ function classifyStrictRarity(ch) {
   function upgradeImageUrl(url) {
     const s = String(url || "").trim();
     if (!s) return "";
-    return s
-      .replace(/\/file\/anilistcdn\/character\/medium\//i, "/file/anilistcdn/character/large/")
-      .replace(/^http:\/\//i, "https://");
+    const upgraded = s.replace(/\/file\/anilistcdn\/character\/medium\//i, "/file/anilistcdn/character/large/");
+    if (/^http:\/\/(?:localhost|127\.0\.0\.1)(?::|\/|$)/i.test(upgraded)) return upgraded;
+    return upgraded.replace(/^http:\/\//i, "https://");
   }
 
   function resolveImgForOffline(url) {
@@ -2426,7 +2426,33 @@ function classifyStrictRarity(ch) {
         });
       }
       transItems.forEach((rec) => {
-        if (rec?.k && rec?.v && !transCache[rec.k]) transCache[rec.k] = rec.v;
+        if (!rec?.k || !rec?.v) return;
+        if (rec.k === "__persisted_account_session_v1") {
+          try {
+            if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && !localStorage.getItem("monarch_persisted_session_v1")) {
+              const parsedSess = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+              if (parsedSess && parsedSess.uid) {
+                localStorage.setItem("monarch_persisted_session_v1", JSON.stringify(parsedSess));
+                localStorage.setItem("monarch_auth_uid", String(parsedSess.uid));
+                setTimeout(() => {
+                  try { window._monarchRefreshAuthUi?.(); } catch (_) {}
+                  try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+                }, 80);
+              }
+            }
+          } catch (_) {}
+          return;
+        }
+        if (rec.k === "__offline_bg_queue_v1") {
+          try {
+            if (!localStorage.getItem("monarch_offline_bg_queue_v1") && rec.v) {
+              localStorage.setItem("monarch_offline_bg_queue_v1", typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v));
+              setTimeout(() => { try { window._monarchMaybeResumeBgPack?.(); } catch (_) {} }, 120);
+            }
+          } catch (_) {}
+          return;
+        }
+        if (!transCache[rec.k]) transCache[rec.k] = rec.v;
       });
       const staleVaultIds = [];
       const prevBatchSuppress = suppressAlbumBatchRefresh;
@@ -7068,8 +7094,16 @@ function classifyStrictRarity(ch) {
     if (!clean) return Promise.resolve(false);
     if (offlineBlobUrlMap.has(clean)) return Promise.resolve(true);
 
-    return getCachedImageBlob(clean).then((blob) => {
-      if (blob && blob.size > 0) return true;
+    return idbGet("images", clean).catch(() => null).then((rec) => {
+      if (rec && rec.blob && rec.blob.size > 0) {
+        if (!offlineBlobUrlMap.has(clean)) {
+          try { offlineBlobUrlMap.set(clean, URL.createObjectURL(rec.blob)); } catch (_) {}
+        }
+        return true;
+      }
+      if (navigator.onLine && !/^blob:|^data:/i.test(clean)) {
+        try { getCachedImageBlob(clean).catch(() => {}); } catch (_) {}
+      }
       return new Promise((resolve) => {
         let finished = false;
         const done = (ok) => {
@@ -7078,9 +7112,10 @@ function classifyStrictRarity(ch) {
           clearTimeout(timer);
           resolve(ok);
         };
-        const timer = setTimeout(() => done(false), timeoutMs);
+        const timer = setTimeout(() => done(false), Math.max(400, Number(timeoutMs || 4500)));
         const img = new Image();
-        if (!/^blob:|^data:/i.test(clean)) img.crossOrigin = "anonymous";
+        const skipCorsAttr = /^blob:|^data:/i.test(clean) || /static\.wikia\.nocookie\.net|e621\.net|cdn\.aibooru\.download/i.test(clean);
+        if (!skipCorsAttr) img.crossOrigin = "anonymous";
         img.decoding = "async";
         img.onload = () => done(true);
         img.onerror = () => {
@@ -10989,9 +11024,207 @@ function classifyStrictRarity(ch) {
   // توسيع هادئ فقط عند نقص الكتالوج الأساسي لتفادي الضغط على الهاتف
   setTimeout(() => { if (characterCatalog.size < 250) loadNextCatalogBatch(false); }, 6500);
   setInterval(() => { if (characterCatalog.size < 250 && !document.hidden) loadNextCatalogBatch(false); }, 45000);
+  /* === حارس ثبات الحساب الدائم (يمنع الخروج التلقائي عند الإغلاق أو انقطاع الشبكة) === */
+  const PERSISTED_SESSION_KEY = "monarch_persisted_session_v1";
+  const MANUAL_LOGOUT_KEY = "monarch_manual_logout_v1";
+  const IDB_PERSISTED_SESSION_KEY = "__persisted_account_session_v1";
+
+  function resolveEffectiveAccountSession({
+    firebaseUser = null,
+    persistedSession = null,
+    manualLogoutFlag = false,
+    legacyUid = "",
+    stateEmail = "",
+    stateName = ""
+  } = {}) {
+    if (firebaseUser && firebaseUser.uid) {
+      return {
+        uid: String(firebaseUser.uid),
+        email: String(firebaseUser.email || persistedSession?.email || stateEmail || "").trim(),
+        displayName: String(firebaseUser.displayName || persistedSession?.displayName || stateName || "").trim(),
+        source: "firebase",
+        isPersistedFallback: false
+      };
+    }
+    if (manualLogoutFlag) return null;
+    if (persistedSession && persistedSession.uid && !persistedSession.manualLogout) {
+      return {
+        uid: String(persistedSession.uid),
+        email: String(persistedSession.email || stateEmail || "").trim(),
+        displayName: String(persistedSession.displayName || stateName || "").trim(),
+        source: "persisted",
+        isPersistedFallback: true
+      };
+    }
+    if (legacyUid && String(legacyUid).trim()) {
+      return {
+        uid: String(legacyUid).trim(),
+        email: String(stateEmail || "").trim(),
+        displayName: String(stateName || "").trim(),
+        source: "legacy",
+        isPersistedFallback: true
+      };
+    }
+    return null;
+  }
+
+  function handleAuthStateTransition({
+    firebaseUser = null,
+    persistedSession = null,
+    manualLogoutFlag = false
+  } = {}) {
+    if (firebaseUser && firebaseUser.uid) {
+      const nextSession = {
+        uid: String(firebaseUser.uid),
+        email: String(firebaseUser.email || persistedSession?.email || "").trim(),
+        displayName: String(firebaseUser.displayName || persistedSession?.displayName || "").trim(),
+        signedInAt: Number(persistedSession?.signedInAt || Date.now()),
+        updatedAt: Date.now(),
+        manualLogout: false
+      };
+      return { activeUser: nextSession, persistedSession: nextSession, manualLogoutFlag: false, clearedByEvent: false };
+    }
+    // حظر أي مسح أو تسجيل خروج تلقائي عندما يُرجع Firebase null مؤقتاً أو أوفلاين
+    if (!manualLogoutFlag && persistedSession && persistedSession.uid && !persistedSession.manualLogout) {
+      return { activeUser: persistedSession, persistedSession, manualLogoutFlag: false, clearedByEvent: false };
+    }
+    return { activeUser: null, persistedSession: null, manualLogoutFlag: Boolean(manualLogoutFlag), clearedByEvent: false };
+  }
+
+  function isManualLoggedOut() {
+    try { return localStorage.getItem(MANUAL_LOGOUT_KEY) === "1"; } catch (_) { return false; }
+  }
+
+  function readPersistedAccountSession() {
+    if (isManualLoggedOut()) return null;
+    try {
+      const raw = localStorage.getItem(PERSISTED_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.uid && !parsed.manualLogout) return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function ensureFirebaseLocalPersistence(authInst) {
+    try {
+      const pType = typeof firebase !== "undefined" && firebase?.auth?.Auth?.Persistence?.LOCAL
+        ? firebase.auth.Auth.Persistence.LOCAL
+        : (typeof window !== "undefined" && window.firebase?.auth?.Auth?.Persistence?.LOCAL);
+      if (authInst && typeof authInst.setPersistence === "function" && pType) {
+        return authInst.setPersistence(pType).catch(() => {});
+      }
+    } catch (_) {}
+    return Promise.resolve();
+  }
+
+  function savePersistedAccountSession(userObj) {
+    if (!userObj || !userObj.uid) return null;
+    const prev = readPersistedAccountSession();
+    const sess = {
+      uid: String(userObj.uid),
+      email: String(userObj.email || prev?.email || state?.authEmail || "").trim(),
+      displayName: String(userObj.displayName || prev?.displayName || state?.name || "").trim(),
+      signedInAt: Number(prev?.signedInAt || Date.now()),
+      updatedAt: Date.now(),
+      manualLogout: false
+    };
+    try {
+      localStorage.setItem(MANUAL_LOGOUT_KEY, "0");
+      localStorage.setItem(PERSISTED_SESSION_KEY, JSON.stringify(sess));
+      localStorage.setItem("monarch_auth_uid", sess.uid);
+    } catch (_) {}
+    if (typeof state === "object" && state) {
+      state.authUid = sess.uid;
+      if (sess.email) state.authEmail = sess.email;
+      try {
+        if (typeof flushSaveNow === "function") flushSaveNow();
+        else if (typeof saveState === "function") saveState();
+      } catch (_) {}
+    }
+    try {
+      if (typeof saveTransKeyToVault === "function") {
+        saveTransKeyToVault(IDB_PERSISTED_SESSION_KEY, JSON.stringify(sess));
+      }
+    } catch (_) {}
+    return sess;
+  }
+
+  function clearPersistedAccountSession(markManual = true) {
+    try {
+      if (markManual) {
+        localStorage.setItem(MANUAL_LOGOUT_KEY, "1");
+        localStorage.removeItem("monarch_offline_bg_queue_v1");
+        try { window._monarchStopOfflinePack?.(); } catch (_) {}
+      }
+      localStorage.removeItem(PERSISTED_SESSION_KEY);
+      localStorage.removeItem("monarch_auth_uid");
+    } catch (_) {}
+    if (typeof state === "object" && state) {
+      delete state.authUid;
+      delete state.authEmail;
+    }
+    try {
+      if (typeof openOfflineDb === "function") {
+        openOfflineDb().then((idb) => {
+          if (!idb) return;
+          try {
+            idb.transaction("trans", "readwrite").objectStore("trans").delete(IDB_PERSISTED_SESSION_KEY);
+          } catch (_) {}
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function getEffectiveAuthUser() {
+    let liveUser = null;
+    try {
+      if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+        liveUser = firebase.auth()?.currentUser || null;
+      }
+    } catch (_) {}
+    const persisted = readPersistedAccountSession();
+    const manualOut = isManualLoggedOut();
+    let legacyUid = "";
+    try {
+      legacyUid = (!manualOut && (localStorage.getItem("monarch_auth_uid") || state?.authUid)) || "";
+    } catch (_) {}
+    return resolveEffectiveAccountSession({
+      firebaseUser: liveUser,
+      persistedSession: persisted,
+      manualLogoutFlag: manualOut,
+      legacyUid,
+      stateEmail: state?.authEmail || "",
+      stateName: state?.name || ""
+    });
+  }
+
+  function hasActiveSignedInAccount() {
+    const u = getEffectiveAuthUser();
+    return Boolean(u && u.uid && !isManualLoggedOut());
+  }
+
+  if (typeof window !== "undefined") {
+    window._monarchGetEffectiveAuthUser = getEffectiveAuthUser;
+    window._monarchHasActiveSignedInAccount = hasActiveSignedInAccount;
+    window._monarchSavePersistedSession = savePersistedAccountSession;
+    window._monarchClearPersistedSession = clearPersistedAccountSession;
+    window._monarchEnsureLocalPersistence = ensureFirebaseLocalPersistence;
+    window._monarchIsManualLoggedOut = isManualLoggedOut;
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchResolveEffectiveAccountSession = resolveEffectiveAccountSession;
+    globalThis.__monarchHandleAuthStateTransition = handleAuthStateTransition;
+    globalThis.__monarchGetEffectiveAuthUser = getEffectiveAuthUser;
+    globalThis.__monarchHasActiveSignedInAccount = hasActiveSignedInAccount;
+    globalThis.__monarchClearPersistedSession = clearPersistedAccountSession;
+    globalThis.__monarchSavePersistedSession = savePersistedAccountSession;
+  }
+
   /* === نظام الحسابات والحفظ السحابي التلقائي (Firebase Auth) === */
 (function initCloudAccountSystem() {
-  let currentUser = null;
+  let currentUser = getEffectiveAuthUser();
   let lastUploadedJson = "";
   let isBusy = false;
 
@@ -11225,14 +11458,16 @@ function classifyStrictRarity(ch) {
 
       box.querySelector("#btnCloudLogout").addEventListener("click", async () => {
         const auth = getAuth();
-        if (!auth) return;
         setStatus(cal("loggingOut"), "#94a3b8");
         await uploadProgress(true);
-        localStorage.removeItem("monarch_auth_uid");
-        await auth.signOut();
+        clearPersistedAccountSession(true);
+        if (auth && typeof auth.signOut === "function") {
+          await auth.signOut().catch(() => {});
+        }
         currentUser = null;
         lastUploadedJson = "";
         renderAuthBox();
+        try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
         if (typeof showToast === "function") showToast(cal("loggedOutToast"));
       });
       return;
@@ -11277,11 +11512,13 @@ function classifyStrictRarity(ch) {
       isBusy = true;
       setStatus(cal("creatingAcc"), "#94a3b8");
       try {
+        await ensureFirebaseLocalPersistence(auth);
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        currentUser = cred.user;
-        localStorage.setItem("monarch_auth_uid", currentUser.uid);
+        currentUser = savePersistedAccountSession(cred.user) || cred.user;
         await uploadProgress(true);
         renderAuthBox();
+        try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+        try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
         setStatus(cal("regOkStatus"), "#4ade80");
         if (typeof showToast === "function") showToast(cal("regOkToast"));
       } catch (err) {
@@ -11308,13 +11545,15 @@ function classifyStrictRarity(ch) {
       isBusy = true;
       setStatus(cal("loggingIn"), "#94a3b8");
       try {
+        await ensureFirebaseLocalPersistence(auth);
         const cred = await auth.signInWithEmailAndPassword(email, pass);
-        currentUser = cred.user;
-        localStorage.setItem("monarch_auth_uid", currentUser.uid);
+        currentUser = savePersistedAccountSession(cred.user) || cred.user;
 
         const cloudData = await pullCloudProgress(currentUser.uid);
         if (cloudData && typeof cloudData === "object") {
           Object.assign(state, cloudData);
+          state.authUid = currentUser.uid;
+          if (currentUser.email) state.authEmail = currentUser.email;
           saveLocally();
           lastUploadedJson = JSON.stringify(cleanStateForCloud());
           setStatus(cal("restoredReload"), "#4ade80");
@@ -11322,6 +11561,8 @@ function classifyStrictRarity(ch) {
         } else {
           await uploadProgress(true);
           renderAuthBox();
+          try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+          try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
           setStatus(cal("loginSaved"), "#4ade80");
         }
       } catch (err) {
@@ -11337,7 +11578,7 @@ function classifyStrictRarity(ch) {
   function injectAuthBox() {
     if (document.getElementById("cloudAuthBox")) return;
     const infoBox = document.querySelector("#settingsModal .info-box, .info-box");
-    const targetParent = infoBox ? infoBox.parentElement : document.querySelector("#settingsModal .modal-body, #settingsModal .modal-content");
+    const targetParent = infoBox ? infoBox.parentElement : document.querySelector("#settingsModal .modal-body, #settingsModal .modal-content, #settingsModal .space-y-3, #settingsModal > div");
     if (!targetParent) return;
 
     const box = document.createElement("div");
@@ -11352,21 +11593,52 @@ function classifyStrictRarity(ch) {
   }
 
   const auth = getAuth();
+  if (auth) {
+    ensureFirebaseLocalPersistence(auth);
+  }
   if (auth && typeof auth.onAuthStateChanged === "function") {
     auth.onAuthStateChanged(async (user) => {
-      currentUser = user || null;
+      if (user && user.uid) {
+        savePersistedAccountSession(user);
+        currentUser = user;
+      } else {
+        // عدم مسح الجلسة نهائياً إلا عند تسجيل الخروج اليدوي الصريح
+        const transition = handleAuthStateTransition({
+          firebaseUser: null,
+          persistedSession: readPersistedAccountSession(),
+          manualLogoutFlag: isManualLoggedOut()
+        });
+        currentUser = transition.activeUser || getEffectiveAuthUser();
+        if (currentUser && !currentUser.email && currentUser.uid && navigator.onLine) {
+          const database = getDb();
+          if (database) {
+            database.ref("users/" + currentUser.uid + "/email").once("value").then((s) => {
+              const em = s.val();
+              if (em && typeof em === "string") {
+                savePersistedAccountSession({ uid: currentUser.uid, email: em, displayName: currentUser.displayName || state?.name || "" });
+                currentUser = getEffectiveAuthUser();
+                renderAuthBox();
+                try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+              }
+            }).catch(() => {});
+          }
+        }
+      }
       injectAuthBox();
       renderAuthBox();
+      try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
       if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
       if (typeof bindDuelSettlementsListener === "function") bindDuelSettlementsListener();
 
-      if (currentUser && !isBusy) {
+      if (user && user.uid && !isBusy) {
         const savedUid = localStorage.getItem("monarch_auth_uid");
-        if (savedUid !== currentUser.uid) {
-          const cloudData = await pullCloudProgress(currentUser.uid);
-          safeLocalStorageSet("monarch_auth_uid", currentUser.uid, true);
+        if (savedUid !== user.uid) {
+          const cloudData = await pullCloudProgress(user.uid);
+          safeLocalStorageSet("monarch_auth_uid", user.uid, true);
           if (cloudData && typeof cloudData === "object") {
             Object.assign(state, cloudData);
+            state.authUid = user.uid;
+            if (user.email) state.authEmail = user.email;
             ensureStateIntegrity();
             normalizeAndDedupeInventory(false);
             saveLocally();
@@ -11549,6 +11821,10 @@ function classifyStrictRarity(ch) {
         if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
           return firebase.auth().currentUser.uid;
         }
+      } catch (_) {}
+      try {
+        const eff = typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null;
+        if (eff && eff.uid) return eff.uid;
       } catch (_) {}
       return state.uid;
     }
@@ -15993,14 +16269,42 @@ function classifyStrictRarity(ch) {
        3) نظام ألغاز الظل (مجسمات/شخصيات مفرّغة الخلفية فقط) + ألغاز الصور
     ------------------------------------------------------- */
     const SHADOW_FIGURES_CACHE_KEY = "monarch_shadow_figures_v1";
+    const SHADOW_PLAYED_KEY = "monarch_shadow_played_v1";
     let shadowFiguresCache = {};
     try { shadowFiguresCache = JSON.parse(localStorage.getItem(SHADOW_FIGURES_CACHE_KEY) || "{}"); } catch (_) { shadowFiguresCache = {}; }
+    let shadowPlayedIds = new Set();
+    try {
+      const savedPlayed = JSON.parse(localStorage.getItem(SHADOW_PLAYED_KEY) || "[]");
+      if (Array.isArray(savedPlayed)) {
+        savedPlayed.forEach((n) => {
+          const id = Number(n);
+          if (id > 0) shadowPlayedIds.add(id);
+        });
+      }
+    } catch (_) {}
+    function persistShadowPlayedIds() {
+      try {
+        const arr = Array.from(shadowPlayedIds).slice(-3500);
+        localStorage.setItem(SHADOW_PLAYED_KEY, JSON.stringify(arr));
+      } catch (_) {}
+    }
+    function recordShadowPlayedId(cid) {
+      const id = Number(cid);
+      if (!id) return;
+      shadowPlayedIds.add(id);
+      persistShadowPlayedIds();
+    }
+    function resetShadowPlayedIds(keepLastId = 0) {
+      shadowPlayedIds.clear();
+      if (Number(keepLastId) > 0) shadowPlayedIds.add(Number(keepLastId));
+      persistShadowPlayedIds();
+    }
     function persistShadowFiguresCache() {
       try {
         const keys = Object.keys(shadowFiguresCache);
-        if (keys.length > 400) {
+        if (keys.length > 1500) {
           keys.sort((a, b) => (shadowFiguresCache[a]?.at || 0) - (shadowFiguresCache[b]?.at || 0))
-            .slice(0, keys.length - 400)
+            .slice(0, keys.length - 1500)
             .forEach((k) => { delete shadowFiguresCache[k]; });
         }
         localStorage.setItem(SHADOW_FIGURES_CACHE_KEY, JSON.stringify(shadowFiguresCache));
@@ -16290,7 +16594,7 @@ function classifyStrictRarity(ch) {
     }
 
     let shadowBufferRunning = false;
-    function replenishShadowBuffer(targetTotal = 30) {
+    function replenishShadowBuffer(targetTotal = 160) {
       if (shadowBufferRunning || typeof navigator === "undefined" || !navigator.onLine) return;
       if (Object.keys(shadowFiguresCache).length >= targetTotal) return;
       shadowBufferRunning = true;
@@ -16300,26 +16604,48 @@ function classifyStrictRarity(ch) {
           const hasWiki = (c) => Boolean(typeof getFandomWikiSubdomain === "function" && getFandomWikiSubdomain(c?.anime));
           const pending = all
             .filter((c) => c && c.id && !shadowFiguresCache[Number(c.id)])
-            .sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0)))
-            .slice(0, 12);
-          for (let i = 0; i < pending.length; i += 3) {
+            .sort((a, b) => {
+              const ap = shadowPlayedIds.has(Number(a.id)) ? 1 : 0;
+              const bp = shadowPlayedIds.has(Number(b.id)) ? 1 : 0;
+              if (ap !== bp) return ap - bp;
+              return (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0));
+            })
+            .slice(0, 36);
+          for (let i = 0; i < pending.length; i += 4) {
             if (!navigator.onLine || Object.keys(shadowFiguresCache).length >= targetTotal) break;
-            const batch = pending.slice(i, i + 3);
+            const batch = pending.slice(i, i + 4);
             await Promise.all(batch.map((c) => fetchShadowFigureCutoutForChar(c).catch(() => "")));
           }
         } finally {
           shadowBufferRunning = false;
         }
-      }, 80);
+      }, 60);
     }
 
-    function selectCachedShadowFigure(minFav = 500, excludeIds = new Set()) {
-      const cachedHits = Object.keys(shadowFiguresCache)
+    function pickUnseenShadowFromCache(cacheMap = {}, catalogRef = characterCatalog, playedSet = shadowPlayedIds, lastCharId = 0, minFav = 0, extraExclude = null) {
+      const blocked = new Set();
+      if (playedSet && typeof playedSet.forEach === "function") {
+        playedSet.forEach((id) => { if (Number(id) > 0) blocked.add(Number(id)); });
+      } else if (Array.isArray(playedSet)) {
+        playedSet.forEach((id) => { if (Number(id) > 0) blocked.add(Number(id)); });
+      }
+      if (extraExclude && typeof extraExclude.forEach === "function") {
+        extraExclude.forEach((id) => { if (Number(id) > 0) blocked.add(Number(id)); });
+      }
+      if (Number(lastCharId) > 0) blocked.add(Number(lastCharId));
+
+      const lookupChar = (cid) => {
+        if (catalogRef && typeof catalogRef.get === "function") return catalogRef.get(cid);
+        if (Array.isArray(catalogRef)) return catalogRef.find((x) => Number(x?.id || x?.charId) === cid) || null;
+        return null;
+      };
+
+      const cachedHits = Object.keys(cacheMap || {})
         .map((idKey) => {
           const cid = Number(idKey);
-          const rec = shadowFiguresCache[idKey];
-          const ch = characterCatalog.get(cid);
-          if (!ch || !rec?.url || excludeIds.has(cid)) return null;
+          const rec = cacheMap[idKey];
+          const ch = lookupChar(cid);
+          if (!ch || !rec?.url || blocked.has(cid)) return null;
           if ((ch.favorites || 0) < minFav) return null;
           const isBlobReady = typeof offlineBlobUrlMap !== "undefined" && offlineBlobUrlMap.has(upgradeImageUrl(rec.url));
           return { ...ch, _shadowCutoutUrl: rec.url, _blobReady: isBlobReady };
@@ -16331,39 +16657,79 @@ function classifyStrictRarity(ch) {
       return pickPool[Math.floor(Math.random() * pickPool.length)];
     }
 
-    async function pickCharWithVerifiedShadowFigure(minFav = 500, excludeIds = new Set()) {
+    function selectCachedShadowFigure(minFav = 0, excludeIds = new Set()) {
+      return pickUnseenShadowFromCache(shadowFiguresCache, characterCatalog, excludeIds, 0, minFav);
+    }
+
+    async function pickCharWithVerifiedShadowFigure(minFav = 400, excludeIds = new Set()) {
       const all = getCatalogArrayFast();
       if (!all.length) return null;
 
-      // استرجاع فوري من الكاش فور توفر أي مجسم واحد على الأقل بدون انتظار الشبكة!
-      const instantHit = selectCachedShadowFigure(minFav, excludeIds);
+      const mergedExclude = new Set();
+      shadowPlayedIds.forEach((id) => mergedExclude.add(Number(id)));
+      if (excludeIds && typeof excludeIds.forEach === "function") {
+        excludeIds.forEach((id) => {
+          const n = Number(id);
+          if (n > 0) mergedExclude.add(n);
+        });
+      }
+
+      // 1) اختيار فوري من الكاش للشخصيات التي لم تظهر بعد فقط!
+      let instantHit = selectCachedShadowFigure(minFav, mergedExclude);
+      if (!instantHit && minFav > 0) {
+        instantHit = selectCachedShadowFigure(0, mergedExclude);
+      }
       if (instantHit) {
-        if (navigator.onLine) replenishShadowBuffer(32);
+        if (navigator.onLine) replenishShadowBuffer(160);
         return instantHit;
       }
 
       if (!navigator.onLine) return null;
 
-      const seen = new Set(Array.from(excludeIds).map(Number));
-      const pool = [];
+      // 2) عند انتهاء الشخصيات غير الملعوبة في الكاش: البحث أونلاين عن شخصيات جديدة تماماً لم تُلعب!
       const hasWiki = (c) => Boolean(typeof getFandomWikiSubdomain === "function" && getFandomWikiSubdomain(c?.anime));
-      const randomBatch = pickRandomDistinctChars(48, minFav)
-        .filter((c) => c && !seen.has(Number(c.id)) && !shadowFiguresCache[Number(c.id)]);
-      randomBatch.sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0)));
-      randomBatch.slice(0, 16).forEach((c) => pool.push(c));
+      const tryOnlinePool = async (favFloor) => {
+        const pool = [];
+        const poolIds = new Set();
+        const addCand = (c) => {
+          const cid = Number(c?.id || 0);
+          if (!cid || mergedExclude.has(cid) || shadowFiguresCache[cid] || poolIds.has(cid)) return;
+          if ((c.favorites || 0) < favFloor) return;
+          poolIds.add(cid);
+          pool.push(c);
+        };
+        pickRandomDistinctChars(72, favFloor).forEach(addCand);
+        // إضافة جولة منظمة من الفهرس لضمان عدم تفويت أي شخصية مناسبة للريندر
+        const sortedUnseen = all
+          .filter((c) => {
+            const cid = Number(c?.id || 0);
+            return cid && !mergedExclude.has(cid) && !shadowFiguresCache[cid] && !poolIds.has(cid) && (c.favorites || 0) >= favFloor;
+          })
+          .sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0)));
+        sortedUnseen.slice(0, 64).forEach(addCand);
 
-      for (let i = 0; i < pool.length; i += 4) {
-        const chunk = pool.slice(i, i + 4);
-        const found = await Promise.all(
-          chunk.map((c) => fetchShadowFigureCutoutForChar(c).then((u) => (u ? { ...c, _shadowCutoutUrl: u } : null)))
-        );
-        const valid = found.filter(Boolean);
-        if (valid.length) {
-          replenishShadowBuffer(32);
-          return valid[Math.floor(Math.random() * valid.length)];
+        pool.sort((a, b) => (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || (Math.random() - 0.35));
+        const limitedPool = pool.slice(0, 48);
+
+        for (let i = 0; i < limitedPool.length; i += 4) {
+          const chunk = limitedPool.slice(i, i + 4);
+          const found = await Promise.all(
+            chunk.map((c) => fetchShadowFigureCutoutForChar(c).then((u) => (u ? { ...c, _shadowCutoutUrl: u } : null)))
+          );
+          const valid = found.filter(Boolean);
+          if (valid.length) {
+            replenishShadowBuffer(160);
+            return valid[Math.floor(Math.random() * valid.length)];
+          }
         }
-      }
+        return null;
+      };
 
+      const onlineHit = await tryOnlinePool(minFav);
+      if (onlineHit) return onlineHit;
+      if (minFav > 0) {
+        return tryOnlinePool(0);
+      }
       return null;
     }
 
@@ -16372,14 +16738,18 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchVerifyTransparentFigureCutout = verifyTransparentFigureCutout;
       globalThis.__monarchFetchShadowFigureCutoutForChar = fetchShadowFigureCutoutForChar;
       globalThis.__monarchSelectCachedShadowFigure = selectCachedShadowFigure;
+      globalThis.__monarchPickUnseenShadowFromCache = pickUnseenShadowFromCache;
+      globalThis.__monarchRecordShadowPlayed = recordShadowPlayedId;
+      globalThis.__monarchGetShadowPlayedIds = () => Array.from(shadowPlayedIds);
+      globalThis.__monarchResetShadowPlayed = resetShadowPlayedIds;
       globalThis.__monarchGetShadowCache = () => shadowFiguresCache;
       globalThis.__monarchGetShadowCacheCount = () => Object.keys(shadowFiguresCache).length;
     }
 
-    // تمهيد مبكر وسريع لمجسمات لغز الظل في الخلفية لفتح فوري دون تأخير
+    // تمهيد مبكر وسريع لمجسمات لغز الظل في الخلفية لفتح فوري دون تأخير وتنويع مستمر
     setTimeout(() => {
       if (typeof navigator === "undefined" || !navigator.onLine || document.hidden) return;
-      replenishShadowBuffer(24);
+      replenishShadowBuffer(120);
     }, 1200);
 
     async function pickCharWithVerifiedImage(minFav = 0, excludeIds = new Set()) {
@@ -16479,10 +16849,16 @@ function classifyStrictRarity(ch) {
       img.src = SHADOW_EMPTY_GIF;
       if (loaderEl) loaderEl.classList.add("active");
 
-      const exclude = lastShadowCharId ? new Set([lastShadowCharId]) : new Set();
+      const exclude = new Set([...shadowPlayedIds, ...(lastShadowCharId ? [Number(lastShadowCharId)] : [])]);
       let target = await pickCharWithVerifiedShadowFigure(400, exclude);
       if (!target) {
         target = await pickCharWithVerifiedShadowFigure(0, exclude);
+      }
+      // فقط عند استنفاد كامل دورة الشخصيات الممكنة: نبدأ دورة جديدة مع منع تكرار آخر شخصية مباشرة
+      if (!target && shadowPlayedIds.size > 0) {
+        resetShadowPlayedIds(lastShadowCharId);
+        const backToBackGuard = lastShadowCharId ? new Set([Number(lastShadowCharId)]) : new Set();
+        target = await pickCharWithVerifiedShadowFigure(0, backToBackGuard);
       }
       if (!target && lastShadowCharId) {
         target = await pickCharWithVerifiedShadowFigure(0, new Set());
@@ -16508,6 +16884,7 @@ function classifyStrictRarity(ch) {
       }
 
       lastShadowCharId = Number(target.id);
+      recordShadowPlayedId(target.id);
       currentShadowAnswer = target;
 
       // اختيار 3 خيارات خاطئة مختلفة عن الإجابة الصحيحة
@@ -16543,7 +16920,10 @@ function classifyStrictRarity(ch) {
 
       const mysteryFb = makeMysteryFallbackSvg(target.rarity);
       if (!offlineBlob) {
-        await preloadImageSafe(cutoutSrc, 3200);
+        await Promise.race([
+          preloadImageSafe(cutoutSrc, 2200),
+          new Promise((res) => setTimeout(() => res(false), 2400))
+        ]);
         if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
         if (typeof getCachedImageBlob === "function" && navigator.onLine) {
           getCachedImageBlob(cutoutSrc).catch(() => {});
@@ -16570,9 +16950,15 @@ function classifyStrictRarity(ch) {
       };
       img.dataset.wsrvCutoutTried = "";
       img.src = displaySrc;
-      if (img.complete && img.naturalWidth > 0) {
+      const revealLoadedStage = () => {
+        if (runId !== shadowRunId) return;
         if (loaderEl) loaderEl.classList.remove("active");
         img.className = "shadow-img masked";
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        revealLoadedStage();
+      } else if (typeof img.decode === "function") {
+        img.decode().then(() => { if (img.naturalWidth > 0) revealLoadedStage(); }).catch(() => {});
       }
       optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
 
@@ -20578,18 +20964,21 @@ function classifyStrictRarity(ch) {
       if (typeof upgradeSecureAuthUi === "function") upgradeSecureAuthUi();
     }
 
-    // 4) استبدال صندوق الحساب داخل الإعدادات بنسخة آمنة لا تخلط الحسابات عند الخروج/الدخول
+    // 4) استبدال صندوق الحساب داخل الإعدادات بنسخة آمنة لا تخلط الحسابات ولا تخرج تلقائياً أبداً
     function upgradeSecureAuthUi() {
       const box = document.getElementById("cloudAuthBox");
       if (!box) return;
       const auth = getAuthSafe();
-      const user = auth?.currentUser || null;
+      const persistedUser = typeof window !== "undefined" && typeof window._monarchGetEffectiveAuthUser === "function"
+        ? window._monarchGetEffectiveAuthUser()
+        : null;
+      const user = auth?.currentUser || persistedUser || null;
       const btnStyle = "flex:1;padding:9px 8px;border-radius:8px;font-weight:800;font-size:0.78rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
 
       if (user) {
         box.innerHTML = `
           <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:4px;">${sl("secProtectedTitle")}</div>
-          <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${user.email}</div>
+          <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${user.email || user.displayName || user.uid}</div>
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             <button id="btnSecSyncNow" type="button" style="${btnStyle}">${sl("secSaveBtn")}</button>
             <button id="btnSecPullBest" type="button" style="${btnStyle}background:rgba(245,158,11,0.22);border-color:rgba(245,158,11,0.5);">${sl("secPullBtn")}</button>
@@ -20629,7 +21018,12 @@ function classifyStrictRarity(ch) {
         box.querySelector("#btnSecLogout").onclick = async () => {
           setSt(sl("secLoggingOut"), "#94a3b8");
           if (state.inventory.length > 0) await secureUploadProgress(user, false);
-          await auth.signOut().catch(() => {});
+          if (typeof window !== "undefined" && typeof window._monarchClearPersistedSession === "function") {
+            window._monarchClearPersistedSession(true);
+          }
+          if (auth && typeof auth.signOut === "function") {
+            await auth.signOut().catch(() => {});
+          }
           localStorage.removeItem(STORAGE_KEY);
           localStorage.removeItem("monarch_auth_uid");
           localStorage.removeItem("monarch_ref_claimed_v1");
@@ -20671,7 +21065,13 @@ function classifyStrictRarity(ch) {
 
         setSt(sl("loggingIn"), "#94a3b8");
         try {
+          if (typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
+            await window._monarchEnsureLocalPersistence(auth);
+          }
           const cred = await auth.signInWithEmailAndPassword(email, pass);
+          if (typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+            window._monarchSavePersistedSession(cred.user);
+          }
           const best = await pullBestCloudSave(cred.user.uid);
           if (best) {
             setSt(sl("loginRestored"), "#4ade80");
@@ -20680,6 +21080,8 @@ function classifyStrictRarity(ch) {
             await secureUploadProgress(cred.user, true);
             localStorage.setItem("monarch_auth_uid", cred.user.uid);
             upgradeSecureAuthUi();
+            try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+            try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
             setSt(sl("loginSaved"), "#4ade80");
           }
         } catch (_) {
@@ -20695,10 +21097,18 @@ function classifyStrictRarity(ch) {
 
         setSt(sl("creatingAcc"), "#94a3b8");
         try {
+          if (typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
+            await window._monarchEnsureLocalPersistence(auth);
+          }
           const cred = await auth.createUserWithEmailAndPassword(email, pass);
+          if (typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+            window._monarchSavePersistedSession(cred.user);
+          }
           localStorage.setItem("monarch_auth_uid", cred.user.uid);
           await secureUploadProgress(cred.user, true);
           upgradeSecureAuthUi();
+          try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+          try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
           setSt(sl("regSuccess"), "#4ade80");
         } catch (err) {
           setSt(err?.code?.includes("already-in-use") ? sl("emailInUse") : sl("regErr"), "#f87171");
@@ -20708,11 +21118,20 @@ function classifyStrictRarity(ch) {
 
     window._monarchRefreshAuthUi = upgradeSecureAuthUi;
 
-    // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي فقط عند فراغ المخزون (بدون إعادة مسح النوادر كل مرة!)
+    // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي فقط عند فراغ المخزون (بدون أي تسجيل خروج تلقائي!)
     const auth = getAuthSafe();
+    if (auth && typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
+      window._monarchEnsureLocalPersistence(auth);
+    }
     if (auth && typeof auth.onAuthStateChanged === "function") {
       auth.onAuthStateChanged(async (user) => {
-        setTimeout(upgradeSecureAuthUi, 250);
+        if (user && user.uid && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+          window._monarchSavePersistedSession(user);
+        }
+        setTimeout(() => {
+          upgradeSecureAuthUi();
+          try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+        }, 250);
         if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
         if (typeof window._monarchBindDuelSettlements === "function") window._monarchBindDuelSettlements();
         if (!user || !navigator.onLine) return;
@@ -20736,7 +21155,7 @@ function classifyStrictRarity(ch) {
     });
 
     setInterval(() => {
-      const u = getAuthSafe()?.currentUser;
+      const u = getAuthSafe()?.currentUser || (typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null);
       if (u && state.inventory.length > 0 && navigator.onLine && !document.hidden && !(typeof isGameplayBusy === "function" && isGameplayBusy())) {
         secureUploadProgress(u, false);
       }
@@ -25610,11 +26029,15 @@ function classifyStrictRarity(ch) {
 
     const getAuthEmail = () => {
       try {
-        if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
-          return String(firebase.auth()?.currentUser?.email || "").trim().toLowerCase();
+        if (typeof firebase !== "undefined" && typeof firebase.auth === "function" && firebase.auth()?.currentUser?.email) {
+          return String(firebase.auth().currentUser.email).trim().toLowerCase();
         }
-        if (window.firebase && typeof window.firebase.auth === "function") {
-          return String(window.firebase.auth()?.currentUser?.email || "").trim().toLowerCase();
+        if (window.firebase && typeof window.firebase.auth === "function" && window.firebase.auth()?.currentUser?.email) {
+          return String(window.firebase.auth().currentUser.email).trim().toLowerCase();
+        }
+        if (typeof window !== "undefined" && typeof window._monarchGetEffectiveAuthUser === "function") {
+          const eff = window._monarchGetEffectiveAuthUser();
+          if (eff && eff.email) return String(eff.email).trim().toLowerCase();
         }
       } catch (_) {}
       return "";
@@ -27468,6 +27891,38 @@ function classifyStrictRarity(ch) {
       };
     }
 
+    const OFFLINE_BG_QUEUE_KEY = "monarch_offline_bg_queue_v1";
+    const IDB_BG_QUEUE_KEY = "__offline_bg_queue_v1";
+
+    function isAccountSignedInForOffline() {
+      try {
+        if (typeof window !== "undefined" && typeof window._monarchHasActiveSignedInAccount === "function") {
+          return Boolean(window._monarchHasActiveSignedInAccount());
+        }
+      } catch (_) {}
+      try {
+        const eff = typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null;
+        return Boolean(eff && eff.uid);
+      } catch (_) {}
+      return false;
+    }
+
+    function shouldRunOfflineDownloader({ isSignedIn = false, isOnline = false } = {}) {
+      return Boolean(isSignedIn && isOnline);
+    }
+
+    function serializeBgQueueCheckpoint(data = {}) {
+      return {
+        uid: String(data.uid || ""),
+        active: Boolean(data.active),
+        minimized: Boolean(data.minimized),
+        completed: Number(data.completed || 0),
+        total: Number(data.total || 0),
+        pendingUrls: Array.isArray(data.pendingUrls) ? data.pendingUrls.filter(Boolean).slice(0, 4500) : [],
+        updatedAt: Number(data.updatedAt || Date.now())
+      };
+    }
+
     let syncState = {
       running: false,
       paused: false,
@@ -27482,7 +27937,9 @@ function classifyStrictRarity(ch) {
         shadow: { done: 0, total: 0 }
       },
       currentLabel: "",
-      cancelToken: 0
+      cancelToken: 0,
+      pendingImageUrls: new Set(),
+      bgWorker: null
     };
 
     function getMetaInfo() {
@@ -27490,6 +27947,210 @@ function classifyStrictRarity(ch) {
     }
     function saveMetaInfo(meta) {
       try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(meta)); } catch (_) {}
+    }
+
+    let lastCheckpointWriteAt = 0;
+    let checkpointItemCounter = 0;
+    function saveBgQueueCheckpoint(force = false, active = true) {
+      const now = Date.now();
+      checkpointItemCounter++;
+      if (!force && checkpointItemCounter % 5 !== 0 && now - lastCheckpointWriteAt < 900) return;
+      lastCheckpointWriteAt = now;
+      const eff = typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null;
+      const payload = serializeBgQueueCheckpoint({
+        uid: eff?.uid || "",
+        active: Boolean(active),
+        minimized: Boolean(syncState.minimized),
+        completed: syncState.completed,
+        total: syncState.total,
+        pendingUrls: Array.from(syncState.pendingImageUrls),
+        updatedAt: now
+      });
+      try { localStorage.setItem(OFFLINE_BG_QUEUE_KEY, JSON.stringify(payload)); } catch (_) {}
+      try {
+        if (typeof saveTransKeyToVault === "function") {
+          saveTransKeyToVault(IDB_BG_QUEUE_KEY, JSON.stringify(payload));
+        }
+      } catch (_) {}
+    }
+
+    function readBgQueueCheckpoint() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_BG_QUEUE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch (_) { return null; }
+    }
+
+    function clearBgQueueCheckpoint() {
+      try { localStorage.removeItem(OFFLINE_BG_QUEUE_KEY); } catch (_) {}
+      try {
+        if (typeof openOfflineDb === "function") {
+          openOfflineDb().then((idb) => {
+            if (!idb) return;
+            try { idb.transaction("trans", "readwrite").objectStore("trans").delete(IDB_BG_QUEUE_KEY); } catch (_) {}
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    async function scheduleHostServiceWorkerBackgroundDownload(urls) {
+      try {
+        if (!Array.isArray(urls) || !urls.length) return false;
+        if (typeof navigator === "undefined" || !navigator.serviceWorker || typeof navigator.serviceWorker.getRegistration !== "function") return false;
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) return false;
+        const batch = urls.filter((u) => /^https:\/\//i.test(u) && !/wsrv\.nl/i.test(u)).slice(0, 60);
+        if (!batch.length) return false;
+        if (reg.active && typeof reg.active.postMessage === "function") {
+          try { reg.active.postMessage({ type: "MONARCH_BG_DOWNLOAD_QUEUE", urls: batch }); } catch (_) {}
+        }
+        if (reg.sync && typeof reg.sync.register === "function") {
+          try { await reg.sync.register("monarch-offline-pack-sync"); } catch (_) {}
+        }
+        if ("BackgroundFetchManager" in window && reg.backgroundFetch && typeof reg.backgroundFetch.fetch === "function") {
+          try {
+            const existing = await reg.backgroundFetch.get("monarch-offline-pack");
+            if (!existing) {
+              await reg.backgroundFetch.fetch("monarch-offline-pack", batch, {
+                title: "Anime Card Legends — Offline Pack"
+              });
+            }
+          } catch (_) {}
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function downloadImageBatchInBgWorker(urls, onEachDone, waitIfPausedFn, token) {
+      if (!Array.isArray(urls) || !urls.length) return Promise.resolve();
+      const canUseWorker = typeof Worker === "function" && typeof Blob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
+      if (!canUseWorker) {
+        return null;
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        let workerUrl = "";
+        let worker = null;
+        const finish = (usedFallback = false) => {
+          if (settled) return;
+          settled = true;
+          try { if (worker) worker.terminate(); } catch (_) {}
+          try { if (workerUrl) URL.revokeObjectURL(workerUrl); } catch (_) {}
+          syncState.bgWorker = null;
+          resolve(usedFallback);
+        };
+        try {
+          const workerCode = `
+            const DB_NAME = ${JSON.stringify(typeof OFFLINE_DB_NAME !== "undefined" ? OFFLINE_DB_NAME : "monarch_offline_db_v1")};
+            const DB_VER = ${Number(typeof OFFLINE_DB_VER !== "undefined" ? OFFLINE_DB_VER : 1)};
+            function openDb() {
+              return new Promise((res) => {
+                try {
+                  const req = indexedDB.open(DB_NAME, DB_VER);
+                  req.onupgradeneeded = () => {
+                    const idb = req.result;
+                    if (!idb.objectStoreNames.contains("images")) idb.createObjectStore("images", { keyPath: "url" });
+                    if (!idb.objectStoreNames.contains("catalog")) idb.createObjectStore("catalog", { keyPath: "id" });
+                    if (!idb.objectStoreNames.contains("trans")) idb.createObjectStore("trans", { keyPath: "k" });
+                  };
+                  req.onsuccess = () => res(req.result);
+                  req.onerror = () => res(null);
+                } catch (_) { res(null); }
+              });
+            }
+            async function putImg(idb, url, blob) {
+              if (!idb || !url || !blob || !blob.size) return;
+              return new Promise((res) => {
+                try {
+                  const tx = idb.transaction("images", "readwrite");
+                  tx.objectStore("images").put({ url, blob, at: Date.now() });
+                  tx.oncomplete = () => res(true);
+                  tx.onerror = () => res(false);
+                } catch (_) { res(false); }
+              });
+            }
+            async function tryFetch(u, useNoRef) {
+              const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+              const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+              try {
+                const opts = { mode: "cors", signal: ctrl ? ctrl.signal : undefined };
+                if (useNoRef) opts.referrerPolicy = "no-referrer";
+                const res = await fetch(u, opts);
+                if (!res || !res.ok) return null;
+                const blob = await res.blob();
+                if (blob && blob.size > 350 && (!blob.type || /^image\\//i.test(blob.type))) return blob;
+                return null;
+              } catch (_) { return null; }
+              finally { if (timer) clearTimeout(timer); }
+            }
+            let paused = false;
+            let cancelled = false;
+            self.onmessage = async (ev) => {
+              const msg = ev.data || {};
+              if (msg.type === "pause") { paused = Boolean(msg.paused); return; }
+              if (msg.type === "cancel") { cancelled = true; return; }
+              if (msg.type !== "start") return;
+              const list = Array.isArray(msg.urls) ? msg.urls : [];
+              const idb = await openDb();
+              let idx = 0;
+              const run = async () => {
+                while (idx < list.length && !cancelled) {
+                  while (paused && !cancelled) { await new Promise((r) => setTimeout(r, 250)); }
+                  if (cancelled) break;
+                  const clean = list[idx++];
+                  let saved = false;
+                  const isWikiaOrBooru = /static\\.wikia\\.nocookie\\.net|e621\\.net|cdn\\.aibooru\\.download/i.test(clean);
+                  let blob = await tryFetch(clean, !isWikiaOrBooru);
+                  if (!blob && !isWikiaOrBooru) blob = await tryFetch(clean, false);
+                  if (!blob && /^https?:\\/\\//i.test(clean) && !/wsrv\\.nl|images\\.weserv\\.nl|static\\.wikia\\.nocookie\\.net|e621\\.net|cdn\\.aibooru\\.download/i.test(clean)) {
+                    blob = await tryFetch("https://wsrv.nl/?url=" + encodeURIComponent(clean) + "&w=750&output=webp", true);
+                  }
+                  if (blob && idb) {
+                    await putImg(idb, clean, blob);
+                    saved = true;
+                  }
+                  self.postMessage({ type: "item", url: clean, saved });
+                }
+              };
+              await Promise.all([run(), run(), run(), run()]);
+              self.postMessage({ type: "done" });
+            };
+          `;
+          workerUrl = URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" }));
+          worker = new Worker(workerUrl);
+          syncState.bgWorker = worker;
+          const pausePoll = setInterval(() => {
+            if (settled) { clearInterval(pausePoll); return; }
+            if (syncState.cancelToken !== token || !navigator.onLine) {
+              try { worker.postMessage({ type: "cancel" }); } catch (_) {}
+              clearInterval(pausePoll);
+              finish(false);
+              return;
+            }
+            try { worker.postMessage({ type: "pause", paused: Boolean(syncState.paused) }); } catch (_) {}
+          }, 300);
+          worker.onmessage = (e) => {
+            const d = e.data || {};
+            if (d.type === "item") {
+              Promise.resolve(onEachDone(d.url, d.saved)).catch(() => {});
+            } else if (d.type === "done") {
+              clearInterval(pausePoll);
+              finish(false);
+            }
+          };
+          worker.onerror = () => {
+            clearInterval(pausePoll);
+            finish(true);
+          };
+          worker.postMessage({ type: "start", urls });
+        } catch (_) {
+          finish(true);
+        }
+      });
     }
 
     function updateMiniPill() {
@@ -27559,16 +28220,29 @@ function classifyStrictRarity(ch) {
       updateMiniPill();
     }
 
-    async function runOfflinePreloadWorker(forceRescan = false) {
+    async function runOfflinePreloadWorker(forceRescan = false, runInBackground = false) {
       if (syncState.running && !forceRescan) return;
+      if (!isAccountSignedInForOffline()) {
+        showToast(pickLang({
+          ar: "🔐 التحميل للعمل بدون إنترنت متاح فقط داخل الحساب — سجّل الدخول أولاً",
+          en: "🔐 Offline download requires a signed-in account",
+          fr: "🔐 Connectez-vous pour activer le téléchargement hors-ligne",
+          ja: "🔐 オフライン保存にはログインが必要です"
+        }));
+        return;
+      }
       if (!navigator.onLine) {
         showToast(pickLang({ ar: "📡 لا يوجد اتصال بالإنترنت حالياً", en: "📡 Currently offline", fr: "📡 Hors-ligne actuellement", ja: "📡 オフラインです" }));
         return;
+      }
+      if (syncState.bgWorker) {
+        try { syncState.bgWorker.postMessage({ type: "cancel" }); } catch (_) {}
       }
       const token = ++syncState.cancelToken;
       syncState.running = true;
       syncState.paused = false;
       syncState.done = false;
+      if (runInBackground) syncState.minimized = true;
       syncState.currentLabel = pickLang({ ar: "🔎 جاري فحص الشخصيات الموجودة فقط...", en: "🔎 Scanning existing characters only...", fr: "🔎 Analyse des personnages existants...", ja: "🔎 既存キャラをスキャン中..." });
       refreshLoaderDom();
 
@@ -27604,6 +28278,17 @@ function classifyStrictRarity(ch) {
           albums: { done: 0, total: plan.photoAlbumUrls.length },
           shadow: { done: 0, total: plan.totalShadowSteps }
         };
+        syncState.pendingImageUrls = new Set([
+          ...plan.portraitUrls,
+          ...plan.photoAlbumUrls,
+          ...plan.shadowBlobUrls
+        ]);
+        saveBgQueueCheckpoint(true, plan.totalPending > 0);
+        scheduleHostServiceWorkerBackgroundDownload([
+          ...plan.portraitUrls,
+          ...plan.photoAlbumUrls,
+          ...plan.shadowBlobUrls
+        ]);
         refreshLoaderDom();
 
         if (plan.totalPending === 0) {
@@ -27611,11 +28296,13 @@ function classifyStrictRarity(ch) {
           syncState.total = 1;
           syncState.done = true;
           syncState.running = false;
+          clearBgQueueCheckpoint();
           saveMetaInfo({ completedAt: Date.now(), catalogSize: characterCatalog.size });
           refreshLoaderDom();
           return;
         }
 
+        // عدم التوقف أبداً عند تصغير اللعبة أو إطفاء الشاشة (التوقف فقط عند الضغط على إيقاف مؤقت يدوياً أو فقدان الإنترنت)
         const waitIfPaused = async () => {
           while (syncState.paused && syncState.cancelToken === token) {
             await new Promise((r) => setTimeout(r, 250));
@@ -27636,15 +28323,47 @@ function classifyStrictRarity(ch) {
           await Promise.all(workers);
         };
 
-        // 1) تنزيل صور الشخصيات الموجودة
-        await runPool(plan.portraitUrls, 4, async (url) => {
-          syncState.currentLabel = pickLang({ ar: "🖼️ تحميل صور الشخصيات...", en: "🖼️ Downloading portraits...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." });
-          await getCachedImageBlob(url).catch(() => {});
-          if (syncState.cancelToken !== token) return;
-          syncState.cats.portraits.done++;
-          syncState.completed++;
+        const runImageDownloadStage = async (urls, catKey, labelText) => {
+          if (!urls.length) return;
+          syncState.currentLabel = labelText;
           refreshLoaderDom();
-        });
+          const remaining = [];
+          const processedSet = new Set();
+          const workerPromise = downloadImageBatchInBgWorker(urls, async (url) => {
+            if (syncState.cancelToken !== token || processedSet.has(url)) return;
+            processedSet.add(url);
+            syncState.pendingImageUrls.delete(url);
+            syncState.cats[catKey].done++;
+            syncState.completed++;
+            saveBgQueueCheckpoint(false, true);
+            refreshLoaderDom();
+          }, waitIfPaused, token);
+
+          let workerNeededFallback = true;
+          if (workerPromise) {
+            workerNeededFallback = await workerPromise;
+          }
+          if (workerNeededFallback && syncState.cancelToken === token) {
+            urls.forEach((u) => { if (!processedSet.has(u)) remaining.push(u); });
+            await runPool(remaining, 4, async (url) => {
+              syncState.currentLabel = labelText;
+              await getCachedImageBlob(url).catch(() => {});
+              if (syncState.cancelToken !== token) return;
+              syncState.pendingImageUrls.delete(url);
+              syncState.cats[catKey].done++;
+              syncState.completed++;
+              saveBgQueueCheckpoint(false, true);
+              refreshLoaderDom();
+            });
+          }
+        };
+
+        // 1) تنزيل صور الشخصيات الموجودة في الخلفية عبر Worker مستقل
+        await runImageDownloadStage(
+          plan.portraitUrls,
+          "portraits",
+          pickLang({ ar: "🖼️ تحميل صور الشخصيات في الخلفية...", en: "🖼️ Downloading portraits in background...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." })
+        );
         if (syncState.cancelToken !== token) return;
 
         // 2) تنزيل وتخزين السير والألغاز والمعلومات للشخصيات الموجودة فقط
@@ -27655,6 +28374,7 @@ function classifyStrictRarity(ch) {
             await fetchRichBioBatch(plan.bioBatchIds.slice(i, i + 50)).catch(() => {});
             syncState.cats.info.done++;
             syncState.completed++;
+            saveBgQueueCheckpoint(false, true);
             refreshLoaderDom();
           }
         }
@@ -27674,31 +28394,26 @@ function classifyStrictRarity(ch) {
             if (syncState.cancelToken !== token) return;
             syncState.cats.info.done++;
             syncState.completed++;
+            saveBgQueueCheckpoint(false, true);
             refreshLoaderDom();
           });
         }
         if (syncState.cancelToken !== token) return;
 
-        // 3) تنزيل صور ألبومات الصور المحفوظة للشخصيات الموجودة
-        await runPool(plan.photoAlbumUrls, 4, async (url) => {
-          syncState.currentLabel = pickLang({ ar: "📸 حفظ صور ألبوم الصور للعمل أوفلاين...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." });
-          await getCachedImageBlob(url).catch(() => {});
-          if (syncState.cancelToken !== token) return;
-          syncState.cats.albums.done++;
-          syncState.completed++;
-          refreshLoaderDom();
-        });
+        // 3) تنزيل صور ألبومات الصور المحفوظة للشخصيات الموجودة عبر Worker الخلفي
+        await runImageDownloadStage(
+          plan.photoAlbumUrls,
+          "albums",
+          pickLang({ ar: "📸 حفظ صور ألبوم الصور في الخلفية...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." })
+        );
         if (syncState.cancelToken !== token) return;
 
         // 4) تجهيز وتخزين مجسمات لغز الظل للعمل الفوري وأوفلاين
-        await runPool(plan.shadowBlobUrls, 4, async (url) => {
-          syncState.currentLabel = pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." });
-          await getCachedImageBlob(url).catch(() => {});
-          if (syncState.cancelToken !== token) return;
-          syncState.cats.shadow.done++;
-          syncState.completed++;
-          refreshLoaderDom();
-        });
+        await runImageDownloadStage(
+          plan.shadowBlobUrls,
+          "shadow",
+          pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." })
+        );
         if (plan.shadowWarmupChars.length && typeof globalThis.__monarchFetchShadowFigureCutoutForChar === "function") {
           await runPool(plan.shadowWarmupChars, 3, async (ch) => {
             syncState.currentLabel = `🌑 ${ch.name || ""}`;
@@ -27709,6 +28424,7 @@ function classifyStrictRarity(ch) {
             if (syncState.cancelToken !== token) return;
             syncState.cats.shadow.done++;
             syncState.completed++;
+            saveBgQueueCheckpoint(false, true);
             refreshLoaderDom();
           });
         }
@@ -27721,7 +28437,9 @@ function classifyStrictRarity(ch) {
         syncState.done = true;
         syncState.running = false;
         syncState.completed = syncState.total;
-        saveMetaInfo({ completedAt: Date.now(), catalogSize: characterCatalog.size });
+        syncState.pendingImageUrls.clear();
+        clearBgQueueCheckpoint();
+        saveMetaInfo({ ...getMetaInfo(), completedAt: Date.now(), catalogSize: characterCatalog.size });
         refreshLoaderDom();
         showToast(pickLang({
           ar: "✅ اكتمل التجهيز الأسطوري! اللعبة والصور والألغاز ومجسمات الظل جاهزة بدون إنترنت.",
@@ -27731,11 +28449,21 @@ function classifyStrictRarity(ch) {
         }));
       } catch (_) {
         syncState.running = false;
+        saveBgQueueCheckpoint(true, true);
         refreshLoaderDom();
       }
     }
 
     function openLegendaryOfflineLoaderModal(autoStart = true) {
+      if (!isAccountSignedInForOffline()) {
+        showToast(pickLang({
+          ar: "🔐 سجّل الدخول إلى حسابك أولاً لتفعيل التحميل والعمل بدون إنترنت",
+          en: "🔐 Sign in to your account first to enable offline downloads",
+          fr: "🔐 Connectez-vous d'abord pour activer le téléchargement hors-ligne",
+          ja: "🔐 オフライン保存を利用するには先にログインしてください"
+        }));
+        return;
+      }
       let ov = document.getElementById("monarchLegendaryOfflineLoader");
       const bgImgs = Array.from(characterCatalog.values()).slice(0, 9)
         .map((c) => `<img src="${resolveImgForOffline(c.image)}" alt="" />`)
@@ -27756,10 +28484,10 @@ function classifyStrictRarity(ch) {
             </h2>
             <p style="margin:0;text-align:center;font-size:0.76rem;color:#94a3b8;line-height:1.45;">
               ${pickLang({
-                ar: "يتم الآن حفظ صور ومعلومات الشخصيات الموجودة وألغازها وألبوم الصور ومجسمات الظل للعمل بدون إنترنت",
-                en: "Downloading existing characters, bios, riddles, photo album & shadow cutouts for offline play",
-                fr: "Téléchargement des personnages existants, infos, énigmes et silhouettes",
-                ja: "既存キャラ・プロフィール・クイズ・アルバム・シルエットをオフライン保存中"
+                ar: "يتم الآن حفظ صور ومعلومات الشخصيات الموجودة وألغازها وألبوم الصور ومجسمات الظل للعمل بدون إنترنت — يستمر التحميل في الخلفية",
+                en: "Downloading existing characters, bios, riddles, photo album & shadow cutouts — continues in background",
+                fr: "Téléchargement des personnages existants, infos, énigmes et silhouettes en arrière-plan",
+                ja: "既存キャラ・プロフィール・クイズ・アルバム・シルエットをバックグラウンド保存中"
               })}
             </p>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:800;color:#fde047;">
@@ -27800,6 +28528,8 @@ function classifyStrictRarity(ch) {
         const minimizeLoader = () => {
           ov.classList.add("hidden");
           syncState.minimized = true;
+          saveMetaInfo({ ...getMetaInfo(), preferBackground: true });
+          saveBgQueueCheckpoint(true, Boolean(syncState.running || syncState.pendingImageUrls.size > 0));
           updateMiniPill();
           if (typeof showQuickOnboardingIfFirstTime === "function") {
             setTimeout(showQuickOnboardingIfFirstTime, 250);
@@ -27817,6 +28547,7 @@ function classifyStrictRarity(ch) {
         };
       }
       syncState.minimized = false;
+      saveMetaInfo({ ...getMetaInfo(), preferBackground: false });
       ov.classList.remove("hidden");
       refreshLoaderDom();
       if (autoStart && !syncState.running) {
@@ -27825,9 +28556,19 @@ function classifyStrictRarity(ch) {
     }
 
     async function maybeOpenStartupOfflineLoader() {
-      if (!isRealOnline()) return false;
+      if (!isAccountSignedInForOffline() || !isRealOnline()) return false;
       if (syncState.running) {
-        openLegendaryOfflineLoaderModal(false);
+        if (syncState.minimized) updateMiniPill();
+        else openLegendaryOfflineLoaderModal(false);
+        return true;
+      }
+      const cp = readBgQueueCheckpoint();
+      const meta = getMetaInfo();
+      const hasUnfinishedCheckpoint = Boolean(cp && cp.active && Array.isArray(cp.pendingUrls) && cp.pendingUrls.length > 0);
+      if (hasUnfinishedCheckpoint && (cp.minimized || meta?.preferBackground)) {
+        syncState.minimized = true;
+        updateMiniPill();
+        runOfflinePreloadWorker(false, true);
         return true;
       }
       const existingKeysArr = typeof window._monarchIdbGetAllKeys === "function"
@@ -27847,14 +28588,75 @@ function classifyStrictRarity(ch) {
         transCacheMap: typeof transCache !== "undefined" ? transCache : {},
         lang: state?.lang || "ar"
       });
-      const meta = getMetaInfo();
-      const completedRecently = meta?.completedAt && (Date.now() - meta.completedAt < 1000 * 60 * 30) && plan.portraitUrls.length === 0 && plan.photoAlbumUrls.length === 0 && plan.shadowWarmupChars.length === 0;
-      if (plan.totalPending > 0 && !completedRecently) {
-        openLegendaryOfflineLoaderModal(true);
+      const completedRecently = !hasUnfinishedCheckpoint && meta?.completedAt && (Date.now() - meta.completedAt < 1000 * 60 * 30) && plan.portraitUrls.length === 0 && plan.photoAlbumUrls.length === 0 && plan.shadowWarmupChars.length === 0;
+      if ((plan.totalPending > 0 && !completedRecently) || hasUnfinishedCheckpoint) {
+        if (meta?.preferBackground) {
+          syncState.minimized = true;
+          updateMiniPill();
+          runOfflinePreloadWorker(false, true);
+        } else {
+          openLegendaryOfflineLoaderModal(true);
+        }
         return true;
       }
       return false;
     }
+
+    // استئناف تلقائي في الخلفية فور الدخول أو فتح التطبيق أو عودة الاتصال إذا كان هناك تحميل متبقٍ
+    async function maybeResumeBackgroundOfflinePack() {
+      if (syncState.running || !isAccountSignedInForOffline() || !navigator.onLine) return false;
+      const cp = readBgQueueCheckpoint();
+      if (cp && cp.active && Array.isArray(cp.pendingUrls) && cp.pendingUrls.length > 0) {
+        syncState.minimized = true;
+        updateMiniPill();
+        runOfflinePreloadWorker(false, true);
+        return true;
+      }
+      return false;
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchMaybeResumeBgPack = maybeResumeBackgroundOfflinePack;
+      window._monarchStopOfflinePack = () => {
+        syncState.cancelToken++;
+        syncState.running = false;
+        syncState.paused = false;
+        syncState.pendingImageUrls.clear();
+        if (syncState.bgWorker) {
+          try { syncState.bgWorker.terminate(); } catch (_) {}
+          syncState.bgWorker = null;
+        }
+        clearBgQueueCheckpoint();
+        updateMiniPill();
+      };
+    }
+
+    if (typeof document !== "undefined") {
+      const flushOnBackgroundExit = () => {
+        if (!syncState.running) return;
+        saveBgQueueCheckpoint(true, true);
+        if (navigator.onLine && typeof fetch === "function") {
+          const burst = Array.from(syncState.pendingImageUrls).slice(0, 6);
+          burst.forEach((u) => {
+            try { fetch(u, { mode: "no-cors", keepalive: true }).catch(() => {}); } catch (_) {}
+          });
+        }
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flushOnBackgroundExit();
+      });
+      window.addEventListener("pagehide", flushOnBackgroundExit);
+      window.addEventListener("online", () => {
+        setTimeout(() => { maybeResumeBackgroundOfflinePack(); }, 800);
+      });
+    }
+
+    setTimeout(() => {
+      maybeResumeBackgroundOfflinePack();
+    }, 850);
+    setTimeout(() => {
+      maybeResumeBackgroundOfflinePack();
+    }, 2400);
 
     function renderOfflinePackSettingsRow(modal) {
       if (!modal) return;
@@ -27868,7 +28670,7 @@ function classifyStrictRarity(ch) {
         row.innerHTML = `
           <div>
             <div style="font-size:0.84rem;font-weight:800;color:#fde047;">📥 ${pickLang({ ar: "حزمة العمل بدون إنترنت", en: "Offline Play Pack", fr: "Pack Hors-Ligne", ja: "オフライン保存" })}</div>
-            <div style="font-size:0.71rem;color:#94a3b8;">${pickLang({ ar: "تنزيل صور ومعلومات وألبوم ومجسمات الشخصيات الموجودة فقط", en: "Cache existing portraits, riddles, albums & shadow figures", fr: "Télécharger images, infos et silhouettes", ja: "既存キャラ・クイズ・シルエットを保存" })}</div>
+            <div style="font-size:0.71rem;color:#94a3b8;">${pickLang({ ar: "تنزيل صور ومعلومات وألبوم ومجسمات الشخصيات الموجودة فقط (في الحساب)", en: "Cache existing portraits, riddles, albums & shadow figures (Account only)", fr: "Télécharger images, infos et silhouettes (Compte)", ja: "既存キャラ・クイズ・シルエットを保存" })}</div>
           </div>
           <button type="button" id="btnOpenOfflinePackModal" class="mpro-btn" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:#0f172a;white-space:nowrap;">${pickLang({ ar: "تحميل / فحص", en: "Download", fr: "Télécharger", ja: "ダウンロード" })}</button>
         `;
@@ -27876,6 +28678,15 @@ function classifyStrictRarity(ch) {
         if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(row, anchor.nextSibling);
         else targetBox.appendChild(row);
         row.querySelector("#btnOpenOfflinePackModal")?.addEventListener("click", () => {
+          if (!isAccountSignedInForOffline()) {
+            showToast(pickLang({
+              ar: "🔐 سجّل الدخول إلى حسابك أولاً لتفعيل التحميل والعمل بدون إنترنت",
+              en: "🔐 Sign in to your account first to enable offline downloads",
+              fr: "🔐 Connectez-vous d'abord pour activer le téléchargement hors-ligne",
+              ja: "🔐 オフライン保存を利用するには先にログインしてください"
+            }));
+            return;
+          }
           modal.classList.add("hidden");
           openLegendaryOfflineLoaderModal(true);
         });
@@ -27884,9 +28695,12 @@ function classifyStrictRarity(ch) {
 
     window._monarchOpenLegendaryOfflineLoader = openLegendaryOfflineLoaderModal;
     window._monarchMaybeOpenStartupOfflineLoader = maybeOpenStartupOfflineLoader;
+    window._monarchMaybeResumeOfflinePackAfterAuth = () => setTimeout(() => { maybeOpenStartupOfflineLoader(); }, 300);
     window._monarchRenderOfflinePackSettingsRow = renderOfflinePackSettingsRow;
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchPlanOfflinePreloadQueue = planOfflinePreloadQueue;
+      globalThis.__monarchShouldRunOfflineDownloader = shouldRunOfflineDownloader;
+      globalThis.__monarchSerializeBgQueueCheckpoint = serializeBgQueueCheckpoint;
     }
   })();
 
