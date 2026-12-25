@@ -1,17 +1,20 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"> 
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Anime Card Legends</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-</head>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
   <audio id="bgmAudio" src="bgm.mp3" loop preload="auto"></audio>
   <div id="toastBanner" class="toast-banner" aria-live="polite"></div>
@@ -30,8 +33,7 @@
         <span id="startPlayerName">البطل الملكي</span>
       </div>
 
-      <button id="btnStartGame" class="btn-start-glow" onclick="document.getElementById('startScreen').style.display='none'; document.getElementById('appShell').classList.remove('hidden'); document.getElementById('appShell').style.display='block';">
-
+      <button id="btnStartGame" class="btn-start-glow" onclick="document.getElementById('startScreen').style.display='none'; document.getElementById('appShell').classList.remove('hidden');">
         <span>▶</span>
         <span data-i18n="start_play">ابدأ اللعب ✓</span>
       </button>
@@ -131,7 +133,7 @@
         </div>
       </section>
 
-      <!-- 2. النزالات أونلاين (واجهة احترافية داكنة بدون قائمة بيضاء) -->
+      <!-- 2. النزالات أونلاين -->
       <section id="viewOnline" class="tab-view">
         <div class="sub-nav">
           <button class="sub-tab active" data-online="lobby" data-i18n="online_tab_arena">⚔️ ساحة 1 ضد 1</button>
@@ -179,27 +181,24 @@
               </button>
             </div>
 
-            <!-- منتقي بطاقة الرهان المرئي الداكن -->
-            <!-- رهان الذهب في النزال الآمن -->
             <div id="safeGoldStakeBox" class="stake-picker-panel" style="margin-bottom:10px; box-sizing:border-box;">
-  <label class="field-label">🪙 رهان الذهب (اختياري - اكتب 0 للعب بدون رهان):</label>
-  <input id="inputGoldStake" type="number" min="0" step="50" value="0" style="width:100%; box-sizing:border-box; margin-top:6px; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-weight:bold; text-align:center;" />
-  <div style="display:flex; gap:6px; margin-top:6px;">
-    <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=0">0</button>
-    <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=200">200</button>
-    <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=1000">1000</button>
-  </div>
-</div>
+              <label class="field-label">🪙 رهان الذهب (اختياري - اكتب 0 للعب بدون رهان):</label>
+              <input id="inputGoldStake" type="number" min="0" step="50" value="0" style="width:100%; box-sizing:border-box; margin-top:6px; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-weight:bold; text-align:center;" />
+              <div style="display:flex; gap:6px; margin-top:6px;">
+                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=0">0</button>
+                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=200">200</button>
+                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=1000">1000</button>
+              </div>
+            </div>
 
-<!-- رهان الجواهر (30 / 100 / 1000) -->
-<div id="gemsStakeBox" class="stake-picker-panel hidden" style="margin-bottom:10px;">
-  <label class="field-label">💎 اختر قيمة رهان الجواهر:</label>
-  <div style="display:flex; gap:8px; margin-top:6px;">
-    <button type="button" class="diff-btn active" data-gem-stake="30" onclick="selectGemsStake(30, this)">30 💎</button>
-    <button type="button" class="diff-btn" data-gem-stake="100" onclick="selectGemsStake(100, this)">100 💎</button>
-    <button type="button" class="diff-btn" data-gem-stake="1000" onclick="selectGemsStake(1000, this)">1000 💎</button>
-  </div>
-</div>
+            <div id="gemsStakeBox" class="stake-picker-panel hidden" style="margin-bottom:10px;">
+              <label class="field-label">💎 اختر قيمة رهان الجواهر:</label>
+              <div style="display:flex; gap:8px; margin-top:6px;">
+                <button type="button" class="diff-btn active" data-gem-stake="30" onclick="selectGemsStake(30, this)">30 💎</button>
+                <button type="button" class="diff-btn" data-gem-stake="100" onclick="selectGemsStake(100, this)">100 💎</button>
+                <button type="button" class="diff-btn" data-gem-stake="1000" onclick="selectGemsStake(1000, this)">1000 💎</button>
+              </div>
+            </div>
 
             <div id="myStakeCardPicker" class="stake-picker-panel hidden">
               <label class="field-label" data-i18n="lbl_pick_stake">اضغط على بطاقتك النادرة للرهان:</label>
@@ -265,7 +264,7 @@
         </div>
       </section>
 
-      <!-- 3. المتجر (نظيف وبدون إظهار نسب النوادر) -->
+      <!-- 3. المتجر -->
       <section id="viewShop" class="tab-view">
         <div class="section-header">
           <h2 data-i18n="shop_title">🛒 متجر الحزم الأسطورية</h2>
@@ -274,7 +273,7 @@
         <div id="shopPacksGrid" class="shop-grid"></div>
       </section>
 
-      <!-- 4. بطاقاتي (مخزون لا نهائي) -->
+      <!-- 4. بطاقاتي -->
       <section id="viewCards" class="tab-view">
         <div class="section-header row-between">
           <h2>🎴 <span data-i18n="inv_title">بطاقاتي</span> (<span id="invTotalCount">0</span>)</h2>
@@ -301,7 +300,7 @@
         </div>
       </section>
 
-      <!-- 5. سجل النوادر (عدد مجهول ويتوسع تلقائياً مع واجهة احترافية) -->
+      <!-- 5. سجل النوادر -->
       <section id="viewCodex" class="tab-view">
         <div class="section-header row-between">
           <div>
@@ -361,7 +360,7 @@
     </div>
   </div>
 
-  <!-- نافذة ملف البطاقة الاحترافي (المعلومات المفصلة + القصة المترجمة + التحدي) -->
+  <!-- نافذة ملف البطاقة الاحترافي -->
   <div id="cardModal" class="modal hidden">
     <div class="modal-card pro-dossier-modal">
       <div class="modal-head">
@@ -411,40 +410,38 @@
       </div>
     </div>
   </div>
-<script>
-  if (typeof firebase === "undefined") {
-    const fakeRef = {
-      on: function () {},
-      off: function () {},
-      once: function () { return Promise.resolve({ val: function () { return null; }, forEach: function () {} }); },
-      set: function () { return Promise.resolve(); },
-      update: function () { return Promise.resolve(); },
-      remove: function () { return Promise.resolve(); },
-      push: function () { return fakeRef; },
-      orderByChild: function () { return fakeRef; },
-      limitToLast: function () { return fakeRef; },
-      limitToFirst: function () { return fakeRef; },
-      child: function () { return fakeRef; }
-    };
-    window.firebase = {
-      apps: [{}],
-      initializeApp: function () { return {}; },
-      database: function () { return { ref: function () { return fakeRef; } }; },
-      auth: function () { return { currentUser: null, onAuthStateChanged: function () {} }; },
-      analytics: function () { return {}; }
-    };
-  }
-</script>
-<script src="script.js"></script>
+
   <script>
-  if ("serviceWorker" in navigator && !window.Capacitor && location.hostname !== "localhost") {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-</script>
-
-
+    if (typeof firebase === "undefined") {
+      const fakeRef = {
+        on: function () {},
+        off: function () {},
+        once: function () { return Promise.resolve({ val: function () { return null; }, forEach: function () {} }); },
+        set: function () { return Promise.resolve(); },
+        update: function () { return Promise.resolve(); },
+        remove: function () { return Promise.resolve(); },
+        push: function () { return fakeRef; },
+        orderByChild: function () { return fakeRef; },
+        limitToLast: function () { return fakeRef; },
+        limitToFirst: function () { return fakeRef; },
+        child: function () { return fakeRef; }
+      };
+      window.firebase = {
+        apps: [{}],
+        initializeApp: function () { return {}; },
+        database: function () { return { ref: function () { return fakeRef; } }; },
+        auth: function () { return { currentUser: null, onAuthStateChanged: function () {} }; },
+        analytics: function () { return {}; }
+      };
+    }
+  </script>
+  <script src="script.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && !window.Capacitor && location.hostname !== "localhost") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
-
