@@ -459,16 +459,12 @@
         height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047, #38bdf8);
         border-radius: 999px; transition: width 0.22s ease;
       }
-      #monarchOfflineMiniPill {
-        position: fixed; bottom: 76px; inset-inline-start: 10px; z-index: 9985;
-        padding: 7px 12px; border-radius: 999px;
-        border: 1.5px solid rgba(245,197,66,0.72);
-        background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
-        color: #fde047; font-size: 0.75rem; font-weight: 800;
-        display: inline-flex; align-items: center; gap: 6px;
-        box-shadow: 0 8px 22px rgba(0,0,0,0.55); cursor: pointer;
+      #monarchOfflineMiniPill,
+      #monarchOfflineMiniPill.hidden {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
-      #monarchOfflineMiniPill.hidden { display: none !important; }
 
       /* الحزم الخرافية وكشفها الاحترافي الخفيف */
       .mythic-pack-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: linear-gradient(145deg, #0f172a, #1e293b); }
@@ -1068,7 +1064,9 @@ function classifyStrictRarity(ch) {
       dust_lbl: "✨ غبار البطاقات", dust_pack: "حزمة الغبار (100 ✨)", dust_no: "⚠️ تحتاج 100 غبار بطاقات!",
       sort_rarity: "الفرز: الأندر", sort_newest: "الفرز: الأحدث", sort_copies: "الفرز: الأكثر نسخاً", sort_pop: "الفرز: الشعبية", sort_anime: "الفرز: الأنمي",
       recycle_dups: "♻️ تدوير المكرر", recycle_done: "✨ تم تدوير النسخ الفائضة وحصلت على:", recycle_none: "لا توجد نسخ فائضة (N/C/R/SR) للتدوير.",
-      hub_title: "👑 المركز الملكي", hub_daily: "📅 اليومي", hub_albums: "📚 الألبومات", hub_ranks: "🏅 الرتب", hub_inbox: "🔔 الوارد",
+      hub_title: "👑 المركز الملكي", hub_daily: "📅 اليومي", hub_season: "🏆 الموسم", hub_albums: "📚 الألبومات", hub_ranks: "🏅 الرتب", hub_inbox: "🔔 الوارد",
+      season_title: "🏆 دوري الموسم الأسبوعي", season_pts: "نقاط الموسم:", season_podium: "🥇 صدارة الخمسة الأوائل", season_career: "📊 إحصائيات مسيرتك", season_tier_lbl: "المرحلة", season_no_players: "لا توجد بيانات تصنيف متاحة بعد.",
+      mkt_owned_pill: "✓ لديك", mkt_new_pill: "✨ جديد",
       daily_streak: "🔥 سلسلة الدخول (7 أيام)", daily_claim: "استلام", daily_claimed: "تم ✓",
       m_packs: "افتح 5 حزم في المتجر", m_duels: "اربح 3 نزالات ذاكرة", m_trivia: "أجب عن 5 ألغاز بنجاح", m_shadow: "اربح 3 جولات ظل/شعبية",
       rank_bronze_3: "برونزي III", rank_bronze_2: "برونزي II", rank_bronze_1: "برونزي I",
@@ -1209,7 +1207,9 @@ function classifyStrictRarity(ch) {
       dust_lbl: "✨ Card Dust", dust_pack: "Dust Pack (100 ✨)", dust_no: "⚠️ Requires 100 Card Dust!",
       sort_rarity: "Sort: Rarest", sort_newest: "Sort: Newest", sort_copies: "Sort: Most Copies", sort_pop: "Sort: Popularity", sort_anime: "Sort: Anime",
       recycle_dups: "♻️ Recycle Extras", recycle_done: "✨ Recycled extra copies for:", recycle_none: "No extra N/C/R/SR copies to recycle.",
-      hub_title: "👑 Royal Hub", hub_daily: "📅 Daily", hub_albums: "📚 Albums", hub_ranks: "🏅 Ranks", hub_inbox: "🔔 Inbox",
+      hub_title: "👑 Royal Hub", hub_daily: "📅 Daily", hub_season: "🏆 Season", hub_albums: "📚 Albums", hub_ranks: "🏅 Ranks", hub_inbox: "🔔 Inbox",
+      season_title: "🏆 Weekly Season League", season_pts: "Season Points:", season_podium: "🥇 Top 5 Leaderboard", season_career: "📊 Career Stats", season_tier_lbl: "Tier", season_no_players: "No leaderboard entries synced yet.",
+      mkt_owned_pill: "✓ Owned", mkt_new_pill: "✨ New",
       daily_streak: "🔥 7-Day Login Streak", daily_claim: "Claim", daily_claimed: "Done ✓",
       m_packs: "Open 5 Shop Packs", m_duels: "Win 3 Memory Duels", m_trivia: "Answer 5 Trivia Correctly", m_shadow: "Win 3 Shadow/Pop Rounds",
       rank_bronze_3: "Bronze III", rank_bronze_2: "Bronze II", rank_bronze_1: "Bronze I",
@@ -1342,7 +1342,9 @@ function classifyStrictRarity(ch) {
       dust_lbl: "✨ Poussière", dust_pack: "Pack Poussière (100 ✨)", dust_no: "⚠️ 100 Poussières requises !",
       sort_rarity: "Tri : Rareté", sort_newest: "Tri : Récentes", sort_copies: "Tri : Copies", sort_pop: "Tri : Popularité", sort_anime: "Tri : Anime",
       recycle_dups: "♻️ Recycler Doublons", recycle_done: "✨ Doublons recyclés :", recycle_none: "Aucun doublon N/C/R/SR à recycler.",
-      hub_title: "👑 Centre Royal", hub_daily: "📅 Quotidien", hub_albums: "📚 Albums", hub_ranks: "🏅 Rangs", hub_inbox: "🔔 Boîte",
+      hub_title: "👑 Centre Royal", hub_daily: "📅 Quotidien", hub_season: "🏆 Saison", hub_albums: "📚 Albums", hub_ranks: "🏅 Rangs", hub_inbox: "🔔 Boîte",
+      season_title: "🏆 Ligue Hebdomadaire", season_pts: "Points de Saison :", season_podium: "🥇 Podium Top 5", season_career: "📊 Statistiques", season_tier_lbl: "Palier", season_no_players: "Aucun classement synchronisé pour l'instant.",
+      mkt_owned_pill: "✓ Acquis", mkt_new_pill: "✨ Nouveau",
       daily_streak: "🔥 Série de 7 Jours", daily_claim: "Réclamer", daily_claimed: "Fait ✓",
       m_packs: "Ouvrir 5 packs", m_duels: "Gagner 3 duels mémoire", m_trivia: "5 bonnes réponses quiz", m_shadow: "Gagner 3 manches Ombre/Pop",
       rank_bronze_3: "Bronze III", rank_bronze_2: "Bronze II", rank_bronze_1: "Bronze I",
@@ -1475,7 +1477,9 @@ function classifyStrictRarity(ch) {
       dust_lbl: "✨ カードダスト", dust_pack: "ダストパック (100 ✨)", dust_no: "⚠️ 100ダスト必要です！",
       sort_rarity: "並替: レア度", sort_newest: "並替: 新着", sort_copies: "並替: 所持数", sort_pop: "並替: 人気", sort_anime: "並替: 作品名",
       recycle_dups: "♻️ 重複分解", recycle_done: "✨ ダストを獲得:", recycle_none: "分解できる重複カードがありません。",
-      hub_title: "👑 ロイヤルハブ", hub_daily: "📅 デイリー", hub_albums: "📚 アルバム", hub_ranks: "🏅 ランク", hub_inbox: "🔔 受信箱",
+      hub_title: "👑 ロイヤルハブ", hub_daily: "📅 デイリー", hub_season: "🏆 シーズン", hub_albums: "📚 アルバム", hub_ranks: "🏅 ランク", hub_inbox: "🔔 受信箱",
+      season_title: "🏆 週間シーズンリーグ", season_pts: "シーズンPt：", season_podium: "🥇 トップ5ランキング", season_career: "📊 通算成績", season_tier_lbl: "段階", season_no_players: "ランキングデータがまだありません。",
+      mkt_owned_pill: "✓ 所持", mkt_new_pill: "✨ 新規",
       daily_streak: "🔥 7日間ログイン連続", daily_claim: "受取", daily_claimed: "済 ✓",
       m_packs: "パックを5回開封", m_duels: "記憶決闘で3勝", m_trivia: "クイズに5問正解", m_shadow: "影/人気で3勝",
       rank_bronze_3: "ブロンズ III", rank_bronze_2: "ブロンズ II", rank_bronze_1: "ブロンズ I",
@@ -1701,7 +1705,8 @@ function classifyStrictRarity(ch) {
     favoriteAlbums: {},
     ranksClaimed: {},
     achClaimed: {},
-    stats: { packs: 0, duels: 0, trivia: 0, shadow: 0, pop: 0 },
+    stats: { packs: 0, duels: 0, trivia: 0, shadow: 0, pop: 0, market: 0 },
+    weeklySeason: { weekKey: "", pts: 0, claimed: {} },
     inboxHistory: [],
     tutorialDone: false
   };
@@ -1759,12 +1764,22 @@ function classifyStrictRarity(ch) {
       state.weeklyExchange.ticketCount = Math.max(0, Number(state.weeklyExchange.ticketCount || 0));
     }
 
+    if (!state.weeklySeason || typeof state.weeklySeason !== "object" || state.weeklySeason.weekKey !== curWeekKey) {
+      state.weeklySeason = { weekKey: curWeekKey, pts: 0, claimed: {} };
+    } else {
+      state.weeklySeason.pts = Math.max(0, Math.floor(Number(state.weeklySeason.pts || 0)));
+      if (!state.weeklySeason.claimed || typeof state.weeklySeason.claimed !== "object" || Array.isArray(state.weeklySeason.claimed)) {
+        state.weeklySeason.claimed = {};
+      }
+    }
+
     state.stats = {
       packs: 0,
       duels: 0,
       trivia: 0,
       shadow: 0,
       pop: 0,
+      market: 0,
       ...(state.stats && typeof state.stats === "object" ? state.stats : {})
     };
 
@@ -1962,10 +1977,17 @@ function classifyStrictRarity(ch) {
     };
   }
 
+  const SEASON_ACTION_POINTS = { packs: 10, duels: 25, trivia: 15, shadow: 20, pop: 12, market: 30 };
+
   function trackProgress(key, delta = 1) {
     ensureStateIntegrity();
-    state.daily.progress[key] = Number(state.daily.progress[key] || 0) + delta;
-    state.stats[key] = Number(state.stats[key] || 0) + delta;
+    const nDelta = Math.max(0, Number(delta || 0));
+    state.daily.progress[key] = Number(state.daily.progress[key] || 0) + nDelta;
+    state.stats[key] = Number(state.stats[key] || 0) + nDelta;
+    const spPts = Number(SEASON_ACTION_POINTS[key] || 0) * nDelta;
+    if (spPts > 0 && state.weeklySeason) {
+      state.weeklySeason.pts = Number(state.weeklySeason.pts || 0) + spPts;
+    }
     if (typeof refreshRoyalFabBadge === "function") refreshRoyalFabBadge();
   }
 
@@ -3442,16 +3464,24 @@ function classifyStrictRarity(ch) {
     cachedRarityPools = null;
   }
 
-  function cleanDescription(raw) {
+  function cleanDescription(raw, maxLen = 1400) {
     if (!raw) return "";
-    return raw
+    const cleaned = String(raw)
       .replace(/~!([\s\S]*?)!~/g, "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/p>/gi, "\n\n")
       .replace(/<[^>]+>/g, " ")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
       .replace(/[*_~`#>]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 420);
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+    if (cleaned.length <= maxLen) return cleaned;
+    const sub = cleaned.slice(0, maxLen);
+    const lastDot = Math.max(sub.lastIndexOf(". "), sub.lastIndexOf(".\n"));
+    if (lastDot > maxLen * 0.55) return sub.slice(0, lastDot + 1).trim();
+    return sub.replace(/\s+\S*$/, "").trim() + "…";
   }
 
   function makeFallbackSvg(name, rarity) {
@@ -3835,66 +3865,82 @@ function classifyStrictRarity(ch) {
     return (lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\-]+$/, "").trim();
   }
 
-  async function getTranslatedText(cacheKey, textEn) {
-    const lang = state.lang || "ar";
-    const clippedEn = cleanTrimAtWord(textEn, 360);
-    if (lang === "en" || !clippedEn) return clippedEn;
-    const fullKey = `${cacheKey}_${lang}`;
-    if (isValidTranslationForLang(transCache[fullKey], clippedEn, lang)) return transCache[fullKey];
-    const idbHit = await idbGet("trans", fullKey).catch(() => null);
-    if (idbHit && isValidTranslationForLang(idbHit.v, clippedEn, lang)) {
-      transCache[fullKey] = idbHit.v;
-      return idbHit.v;
+  function splitTranslateChunks(text, maxChunkLen = 400) {
+    const clean = String(text || "").trim();
+    if (!clean) return [];
+    if (clean.length <= maxChunkLen) return [clean];
+    const sentences = clean.split(/(?<=[.!?。\n])\s+/);
+    const chunks = [];
+    let buf = "";
+    for (let i = 0; i < sentences.length; i++) {
+      const part = sentences[i].trim();
+      if (!part) continue;
+      if (buf && (buf.length + 1 + part.length) > maxChunkLen) {
+        chunks.push(buf);
+        buf = part;
+      } else {
+        buf = buf ? `${buf} ${part}` : part;
+      }
     }
-    if (!navigator.onLine) return "";
+    if (buf) chunks.push(buf);
+    return chunks.slice(0, 4);
+  }
 
-    const tl = lang;
-    // 1) Google Translate CORS endpoint (أسرع وأكثر ثباتاً لجميع اللغات)
+  async function translateSingleChunk(clippedEn, tl) {
     try {
       const gRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(clippedEn)}`);
       if (gRes.ok) {
         const gData = await gRes.json();
         const tr = Array.isArray(gData?.[0]) ? gData[0].map((seg) => seg?.[0] || "").join("").trim() : "";
-        if (isValidTranslationForLang(tr, clippedEn, lang)) {
-          transCache[fullKey] = tr;
-          saveTransKeyToVault(fullKey, tr);
-          try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
-          return tr;
-        }
+        if (isValidTranslationForLang(tr, clippedEn, tl)) return tr;
       }
     } catch (_) {}
-
-    // 2) Google Chrome Translate fallback
     try {
       const cRes = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=${tl}&q=${encodeURIComponent(clippedEn)}`);
       if (cRes.ok) {
         const cData = await cRes.json();
         const tr = Array.isArray(cData) ? (Array.isArray(cData[0]) ? String(cData[0][0] || "") : String(cData[0] || "")) : "";
-        if (isValidTranslationForLang(tr, clippedEn, lang)) {
-          transCache[fullKey] = tr;
-          saveTransKeyToVault(fullKey, tr);
-          try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
-          return tr;
-        }
+        if (isValidTranslationForLang(tr, clippedEn, tl)) return tr;
       }
     } catch (_) {}
-
-    // 3) MyMemory fallback
     try {
-      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clippedEn)}&langpair=en|${lang}`;
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clippedEn)}&langpair=en|${tl}`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         const tr = data?.responseData?.translatedText || "";
-        if (isValidTranslationForLang(tr, clippedEn, lang)) {
-          transCache[fullKey] = tr;
-          saveTransKeyToVault(fullKey, tr);
-          try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
-          return tr;
-        }
+        if (isValidTranslationForLang(tr, clippedEn, tl)) return tr;
       }
     } catch (_) {}
+    return "";
+  }
 
+  async function getTranslatedText(cacheKey, textEn, maxTotalLen = 1200) {
+    const lang = state.lang || "ar";
+    const clippedFull = cleanTrimAtWord(textEn, maxTotalLen);
+    if (lang === "en" || !clippedFull) return clippedFull;
+    const fullKey = `${cacheKey}_${lang}`;
+    if (isValidTranslationForLang(transCache[fullKey], clippedFull, lang)) return transCache[fullKey];
+    const idbHit = await idbGet("trans", fullKey).catch(() => null);
+    if (idbHit && isValidTranslationForLang(idbHit.v, clippedFull, lang)) {
+      transCache[fullKey] = idbHit.v;
+      return idbHit.v;
+    }
+    if (!navigator.onLine) return "";
+
+    const chunks = splitTranslateChunks(clippedFull, 390);
+    const parts = [];
+    for (let i = 0; i < chunks.length; i++) {
+      const trPart = await translateSingleChunk(chunks[i], lang);
+      parts.push(trPart || chunks[i]);
+    }
+    const combined = parts.join("\n").trim();
+    if (isValidTranslationForLang(combined, clippedFull, lang)) {
+      transCache[fullKey] = combined;
+      saveTransKeyToVault(fullKey, combined);
+      try { localStorage.setItem(CACHE_TRANS_KEY, JSON.stringify(transCache)); } catch (_) {}
+      return combined;
+    }
     return "";
   }
 
@@ -4132,19 +4178,37 @@ function classifyStrictRarity(ch) {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          query: `query ($id: Int) { Character(id: $id) { id name { full native alternative } image { large } description(asHtml: false) favourites media(sort: POPULARITY_DESC, perPage: 5) { nodes { type format episodes chapters title { english romaji } genres } } } }`,
+          query: `query ($id: Int) { Character(id: $id) { id name { full native alternative } image { large } description(asHtml: false) gender age bloodType dateOfBirth { year month day } favourites media(sort: POPULARITY_DESC, perPage: 6) { nodes { type format episodes chapters title { english romaji } genres } } } }`,
           variables: { id: Number(cid) }
         })
       });
       if (!res.ok) return "";
       const nd = (await res.json())?.data?.Character;
       if (!nd?.id) return "";
-      const richBio = cleanDescription(nd.description);
+      const richBio = cleanDescription(nd.description, 1400);
       const node = pickPrimaryMediaNode(nd.media?.nodes || []);
       const cur = characterCatalog.get(Number(cid));
       if (cur) {
         if (richBio && richBio.length > (cur.bioEn || "").length) cur.bioEn = richBio;
         if (nd.image?.large) cur.image = upgradeImageUrl(nd.image.large);
+        if (nd.gender) cur.gender = String(nd.gender).trim();
+        if (nd.age) cur.age = String(nd.age).trim();
+        if (nd.bloodType) cur.bloodType = String(nd.bloodType).trim();
+        if (nd.dateOfBirth && (nd.dateOfBirth.month || nd.dateOfBirth.day || nd.dateOfBirth.year)) {
+          const dob = nd.dateOfBirth;
+          cur.dob = [dob.day, dob.month, dob.year].filter(Boolean).join("/");
+        }
+        if (Array.isArray(nd.name?.alternative) && nd.name.alternative.length) {
+          cur.altNames = nd.name.alternative.filter(Boolean).slice(0, 6);
+        }
+        if (Array.isArray(nd.media?.nodes) && nd.media.nodes.length) {
+          cur.appearances = Array.from(new Set(
+            nd.media.nodes
+              .filter((m) => m && m.format !== "MUSIC" && m.format !== "PV")
+              .map((m) => m.title?.english || m.title?.romaji)
+              .filter(Boolean)
+          )).slice(0, 3);
+        }
         if (node) {
           cur.anime = node.title?.english || node.title?.romaji || cur.anime;
           if (Array.isArray(node.genres) && node.genres.length) cur.genres = node.genres;
@@ -4165,7 +4229,7 @@ function classifyStrictRarity(ch) {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          query: `query ($ids: [Int]) { Page(page: 1, perPage: 50) { characters(id_in: $ids) { id name { full native alternative } image { large } description(asHtml: false) favourites } } }`,
+          query: `query ($ids: [Int]) { Page(page: 1, perPage: 50) { characters(id_in: $ids) { id name { full native alternative } image { large } description(asHtml: false) gender age bloodType dateOfBirth { year month day } favourites } } }`,
           variables: { ids: cleanIds }
         })
       });
@@ -4178,10 +4242,16 @@ function classifyStrictRarity(ch) {
         if (!nd?.id) return;
         const cur = characterCatalog.get(Number(nd.id));
         if (!cur) return;
-        const richBio = cleanDescription(nd.description);
+        const richBio = cleanDescription(nd.description, 1400);
         if (richBio && richBio.length > (cur.bioEn || "").length) {
           cur.bioEn = richBio;
           updated++;
+        }
+        if (nd.gender && !cur.gender) cur.gender = String(nd.gender).trim();
+        if (nd.age && !cur.age) cur.age = String(nd.age).trim();
+        if (nd.bloodType && !cur.bloodType) cur.bloodType = String(nd.bloodType).trim();
+        if (nd.dateOfBirth && !cur.dob && (nd.dateOfBirth.month || nd.dateOfBirth.day)) {
+          cur.dob = [nd.dateOfBirth.day, nd.dateOfBirth.month, nd.dateOfBirth.year].filter(Boolean).join("/");
         }
         if (Array.isArray(nd.name?.alternative) && nd.name.alternative.length && (!cur.altNames || !cur.altNames.length)) {
           cur.altNames = nd.name.alternative.filter(Boolean).slice(0, 6);
@@ -4210,16 +4280,25 @@ function classifyStrictRarity(ch) {
         ja: "『To Be Hero X』で無敗のランキング1位を誇る謎のヒーロー。指を鳴らすだけで次元と現実を操る伝説の力を持つ。"
       });
     }
-    if (lang !== "en" && INSTANT_BIO_DICT[keyName]?.[lang]) {
+    const rawSource = String(charObj?.bioEn || "").trim();
+    const hasRichStory = rawSource.length >= 120 && !/^.* from .*\.$/i.test(rawSource);
+    if (!hasRichStory && lang !== "en" && INSTANT_BIO_DICT[keyName]?.[lang]) {
       return INSTANT_BIO_DICT[keyName][lang];
     }
-    const rawBio = cleanTrimAtWord(charObj?.bioEn || `${charObj?.name || "Hero"} from ${charObj?.anime || "Anime"}.`, 360);
+    const rawBio = cleanTrimAtWord(rawSource || `${charObj?.name || "Hero"} from ${charObj?.anime || "Anime"}.`, 1200);
     if (lang === "en") return rawBio;
     const translated = await Promise.race([
-      getTranslatedText(`bio_${charObj?.id || 0}_${hashBioText(rawBio)}`, rawBio),
-      new Promise((resolve) => setTimeout(() => resolve(""), 4800))
+      getTranslatedText(`bio2_${charObj?.id || 0}_${hashBioText(rawBio)}`, rawBio, 1200),
+      new Promise((resolve) => setTimeout(() => resolve(""), 7500))
     ]);
-    if (translated && translated.trim()) return translated;
+    if (translated && translated.trim()) {
+      const quickIntro = INSTANT_BIO_DICT[keyName]?.[lang];
+      if (quickIntro && translated.length > 140 && !translated.includes(quickIntro.slice(0, 18))) {
+        return `${quickIntro}\n\n${translated.trim()}`;
+      }
+      return translated.trim();
+    }
+    if (INSTANT_BIO_DICT[keyName]?.[lang]) return INSTANT_BIO_DICT[keyName][lang];
     const iconic = ICONIC_CLUES.find((x) => x.re.test(charObj?.name || ""));
     if (iconic) {
       if (lang === "ar" && iconic.clueAr) return iconic.clueAr;
@@ -5311,10 +5390,14 @@ function classifyStrictRarity(ch) {
       }
     } catch (_) {}
 
+    const isMarket = ch?.kind === "market";
     const handleNotifClick = () => {
       try { window.focus(); } catch (_) {}
       if (isChat && ch?.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
         window._monarchOpenChatWithPeer({ uid: ch.peerUid, name: ch.peerName || "Player", avatar: ch.peerAvatar || "" });
+      } else if (isMarket) {
+        switchMainTab("viewShop");
+        if (typeof window._monarchOpenMarketTab === "function") window._monarchOpenMarketTab();
       } else {
         switchMainTab("viewOnline");
         switchOnlineSubTab("challenges");
@@ -5323,21 +5406,37 @@ function classifyStrictRarity(ch) {
 
     try {
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const iconFallback = (iconUrl && /^https?:\/\//i.test(iconUrl)) ? iconUrl : "./icon.png";
         const opts = {
           body,
-          tag: `${isChat ? "monarch_chat_" : "monarch_ch_"}${ch?.id || Date.now()}`,
+          tag: `${isChat ? "monarch_chat_" : isMarket ? "monarch_mkt_" : "monarch_ch_"}${ch?.id || Date.now()}`,
           renotify: true,
-          ...(iconUrl ? { icon: iconUrl } : {})
+          vibrate: [160, 70, 160],
+          icon: iconFallback,
+          badge: "./icon.png",
+          data: {
+            kind: isChat ? "chat" : isMarket ? "market" : "challenge",
+            peerUid: ch?.peerUid || "",
+            peerName: ch?.peerName || "",
+            peerAvatar: ch?.peerAvatar || ""
+          }
         };
-        if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === "function") {
-          navigator.serviceWorker.getRegistration().then((reg) => {
+        if (navigator.serviceWorker) {
+          Promise.race([
+            navigator.serviceWorker.ready.catch(() => null),
+            navigator.serviceWorker.getRegistration?.().catch(() => null),
+            new Promise((res) => setTimeout(() => res(null), 600))
+          ]).then((reg) => {
             if (reg && typeof reg.showNotification === "function") {
               return reg.showNotification(title, opts);
             }
             const n = new Notification(title, opts);
             n.onclick = handleNotifClick;
           }).catch(() => {
-            try { new Notification(title, opts); } catch (_) {}
+            try {
+              const n = new Notification(title, opts);
+              n.onclick = handleNotifClick;
+            } catch (_) {}
           });
           deliveredNativeOrOs = true;
         } else {
@@ -5350,6 +5449,26 @@ function classifyStrictRarity(ch) {
 
     showLiveHeadsUpPush(title, body, ch);
     return deliveredNativeOrOs;
+  }
+
+  if (typeof window !== "undefined") {
+    window._monarchDispatchPhoneNotif = dispatchSystemPhoneNotification;
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === "function") {
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev?.data?.type === "MONARCH_NOTIF_CLICK") {
+          const d = ev.data.data || {};
+          if (d.kind === "chat" && d.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
+            window._monarchOpenChatWithPeer({ uid: d.peerUid, name: d.peerName || "Player", avatar: d.peerAvatar || "" });
+          } else if (d.kind === "market") {
+            switchMainTab("viewShop");
+            if (typeof window._monarchOpenMarketTab === "function") window._monarchOpenMarketTab();
+          } else {
+            switchMainTab("viewOnline");
+            switchOnlineSubTab("challenges");
+          }
+        }
+      });
+    }
   }
 
   function notifyIncomingChallenges(pendingList) {
@@ -6324,11 +6443,53 @@ function classifyStrictRarity(ch) {
       </div>
       ${canEditArt ? `<div id="epicGalleryStrip" class="epic-gallery-strip" style="display:none;"></div>` : ""}
       <div id="ownerModDossierSlot"></div>
+      <div id="dossierMetaFacts" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
       <div class="field-label">${t("lbl_bio")}</div>
-      <div id="dossierBioText" class="dossier-lore-box">${t("msg_loading_bio")}</div>
+      <div id="dossierBioText" class="dossier-lore-box" style="white-space:pre-line;line-height:1.72;">${t("msg_loading_bio")}</div>
       ${ownersSectionHtml}
       ${footerActionHtml}
     `;
+    const renderDossierFacts = (chData) => {
+      const factsBox = document.getElementById("dossierMetaFacts");
+      if (!factsBox || !chData) return;
+      const pills = [];
+      const genderMap = {
+        Male: pickLang({ ar: "ذكر", en: "Male", fr: "Homme", ja: "男性" }),
+        Female: pickLang({ ar: "أنثى", en: "Female", fr: "Femme", ja: "女性" }),
+        Non_Binary: pickLang({ ar: "غير محدد", en: "Non-binary", fr: "Non-binaire", ja: "Xジェンダー" })
+      };
+      if (chData.gender) {
+        const gLbl = pickLang({ ar: "الجنس", en: "Gender", fr: "Genre", ja: "性別" });
+        const gVal = genderMap[chData.gender] || chData.gender;
+        pills.push(`🧬 ${gLbl}: <b>${safeEscHtml(gVal)}</b>`);
+      }
+      if (chData.age) {
+        const aLbl = pickLang({ ar: "العمر", en: "Age", fr: "Âge", ja: "年齢" });
+        pills.push(`🎂 ${aLbl}: <b dir="ltr">${safeEscHtml(chData.age)}</b>`);
+      }
+      if (chData.dob) {
+        const bLbl = pickLang({ ar: "الميلاد", en: "Birthday", fr: "Anniversaire", ja: "誕生日" });
+        pills.push(`📅 ${bLbl}: <b dir="ltr">${safeEscHtml(chData.dob)}</b>`);
+      }
+      if (chData.bloodType) {
+        const blLbl = pickLang({ ar: "فصيلة الدم", en: "Blood", fr: "Groupe", ja: "血液型" });
+        pills.push(`🩸 ${blLbl}: <b dir="ltr">${safeEscHtml(chData.bloodType)}</b>`);
+      }
+      if (Array.isArray(chData.altNames) && chData.altNames.length) {
+        const alLbl = pickLang({ ar: "الألقاب", en: "Aliases", fr: "Surnoms", ja: "別名" });
+        pills.push(`🏷️ ${alLbl}: <b>${safeEscHtml(chData.altNames.slice(0, 2).join(" • "))}</b>`);
+      }
+      if (Array.isArray(chData.genres) && chData.genres.length) {
+        pills.push(`🎭 <b>${safeEscHtml(chData.genres.slice(0, 3).join(" • "))}</b>`);
+      }
+      if (Array.isArray(chData.appearances) && chData.appearances.length > 1) {
+        const wLbl = pickLang({ ar: "أعمال أخرى", en: "Also in", fr: "Apparaît dans", ja: "関連作" });
+        pills.push(`📺 ${wLbl}: <b>${safeEscHtml(chData.appearances.slice(1, 3).join(" • "))}</b>`);
+      }
+      factsBox.innerHTML = pills.map((p) => `<span style="font-size:0.71rem;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.28);color:#cbd5e1;">${p}</span>`).join("");
+      factsBox.style.display = pills.length ? "flex" : "none";
+    };
+    renderDossierFacts(catalogChar);
     if (typeof window._monarchRenderOwnerDossierControls === "function") {
       window._monarchRenderOwnerDossierControls(catalogChar, modal);
     }
@@ -6489,10 +6650,12 @@ function classifyStrictRarity(ch) {
       }).catch(() => {});
     }
     const bioTextRaw = String(catalogChar.bioEn || "").trim();
-    if ((!bioTextRaw || /is a character from|^.* from .*\.$/i.test(bioTextRaw)) && cid && navigator.onLine) {
+    const needsDeepFacts = !catalogChar.gender && !catalogChar.age && !catalogChar.bloodType;
+    if ((!bioTextRaw || bioTextRaw.length < 220 || needsDeepFacts || /is a character from|^.* from .*\.$/i.test(bioTextRaw)) && cid && navigator.onLine) {
       const fetchedRich = await fetchRichBioForChar(cid);
       if (mySeq !== dossierOpenSeq) return;
       if (fetchedRich && fetchedRich.length > bioTextRaw.length) catalogChar.bioEn = fetchedRich;
+      renderDossierFacts(catalogChar);
     }
     const translatedBio = await getTranslatedBio(catalogChar);
     if (mySeq !== dossierOpenSeq) return;
@@ -9546,6 +9709,13 @@ function classifyStrictRarity(ch) {
     { id: "col_500", target: 500, gems: 700, gold: 20000 }
   ];
 
+  const SEASON_MILESTONES = [
+    { id: "w1", target: 100, gold: 1500, gems: 15, dust: 30 },
+    { id: "w2", target: 300, gold: 3500, gems: 35, dust: 70 },
+    { id: "w3", target: 700, gold: 7500, gems: 75, dust: 140 },
+    { id: "w4", target: 1500, gold: 15000, gems: 150, dust: 250, chCard: "SSR" }
+  ];
+
   function unlockTitle(titleId) {
     if (!titleId || !EPIC_TITLE_ID_SET.has(titleId)) return;
     ensureStateIntegrity();
@@ -10706,6 +10876,9 @@ function classifyStrictRarity(ch) {
         if (allMet) count++;
       }
     }
+    SEASON_MILESTONES.forEach((sm) => {
+      if ((state.weeklySeason?.pts || 0) >= sm.target && !state.weeklySeason?.claimed?.[sm.id]) count++;
+    });
     count += incomingChallengesCache.length;
     return count;
   }
@@ -10753,6 +10926,7 @@ function classifyStrictRarity(ch) {
           </div>
           <div class="mpro-tabs">
             <button type="button" class="mpro-tab${activeTab === "daily" ? " active" : ""}" data-htab="daily">${t("hub_daily")}</button>
+            <button type="button" class="mpro-tab${activeTab === "season" ? " active" : ""}" data-htab="season">${t("hub_season")}</button>
             <button type="button" class="mpro-tab${activeTab === "albums" ? " active" : ""}" data-htab="albums">${t("hub_albums")}</button>
             <button type="button" class="mpro-tab${activeTab === "ranks" ? " active" : ""}" data-htab="ranks">${t("hub_ranks")}</button>
             <button type="button" class="mpro-tab${activeTab === "inbox" ? " active" : ""}" data-htab="inbox">${t("hub_inbox")}${inboxCount ? ` (${inboxCount})` : ""}</button>
@@ -10769,6 +10943,7 @@ function classifyStrictRarity(ch) {
 
       const body = overlay.querySelector("#royalHubBody");
       if (activeTab === "daily") renderHubDaily(body, draw);
+      else if (activeTab === "season") renderHubSeason(body, draw);
       else if (activeTab === "albums") renderHubAlbums(body, draw);
       else if (activeTab === "ranks") renderHubRanks(body, draw);
       else renderHubInbox(body, draw);
@@ -10865,6 +11040,107 @@ function classifyStrictRarity(ch) {
         renderShop();
         playSfx("win");
         showToast(`✅ +${m.gold} 🪙 | +${m.gems} 💎 | +${m.dust} ✨`);
+        redraw();
+      });
+    });
+  }
+
+  function renderHubSeason(body, redraw) {
+    ensureStateIntegrity();
+    const ws = state.weeklySeason || { weekKey: getCurrentIsoWeekKey(), pts: 0, claimed: {} };
+    const pts = Number(ws.pts || 0);
+    const maxTarget = SEASON_MILESTONES[SEASON_MILESTONES.length - 1].target;
+    const totalPct = Math.min(100, Math.round((pts / maxTarget) * 100));
+
+    const headerHtml = `
+      <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(15,23,42,0.96));">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <b style="color:#fbbf24;font-size:0.9rem;">${t("season_title")}</b>
+          <span class="ltr-num" style="font-size:0.72rem;background:#0f172a;padding:3px 8px;border-radius:8px;border:1px solid #334155;color:#7dd3fc;">${safeEscHtml(ws.weekKey)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:0.8rem;">
+          <span style="color:#cbd5e1;">${t("season_pts")} <b class="ltr-num" style="color:#fde047;">${fmtCompact(pts)}</b> / <span class="ltr-num">${maxTarget}</span></span>
+          <span class="ltr-num" style="color:#4ade80;font-weight:800;">${totalPct}%</span>
+        </div>
+        <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${totalPct}%;"></div></div>
+      </div>
+    `;
+
+    const tiersHtml = SEASON_MILESTONES.map((sm, idx) => {
+      const cur = Math.min(sm.target, pts);
+      const pct = Math.round((cur / sm.target) * 100);
+      const claimed = Boolean(ws.claimed?.[sm.id]);
+      const ready = pts >= sm.target && !claimed;
+      return `
+        <div class="mpro-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:0.84rem;">${t("season_tier_lbl")} ${idx + 1} <span class="ltr-num" style="color:#94a3b8;font-size:0.74rem;">(${cur}/${sm.target})</span></div>
+              <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
+                <span class="ltr-num">+${fmtCompact(sm.gold)}</span> 🪙 | <span class="ltr-num">+${sm.gems}</span> 💎 | <span class="ltr-num">+${sm.dust}</span> ✨${sm.chCard ? ` | <span style="color:#f472b6;font-weight:800;">+1 ${sm.chCard} ⚔️</span>` : ""}
+              </div>
+            </div>
+            <button type="button" class="mpro-btn" data-sclaim="${sm.id}" ${ready ? "" : "disabled"}>
+              ${claimed ? t("daily_claimed") : t("daily_claim")}
+            </button>
+          </div>
+          <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pct}%;"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    const top5 = [...(Array.isArray(leaderboardPlayersCache) ? leaderboardPlayersCache : [])]
+      .sort((a, b) => Number(b.trophies || 0) - Number(a.trophies || 0))
+      .slice(0, 5);
+    const medals = ["🥇", "🥈", "🥉", "#4", "#5"];
+    const podiumHtml = `
+      <div class="mpro-card" style="border-color:rgba(56,189,248,0.3);">
+        <div style="font-weight:800;font-size:0.85rem;color:#7dd3fc;margin-bottom:8px;">${t("season_podium")}</div>
+        ${top5.length
+          ? top5.map((p, i) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:${p.uid === state.uid ? "rgba(245,158,11,0.16)" : "rgba(2,6,23,0.45)"};margin-bottom:4px;font-size:0.78rem;">
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>${medals[i] || `#${i + 1}`}</b> ${safeEscHtml(p.name || "Player")}</span>
+                <span class="ltr-num" style="color:#fde047;font-weight:800;flex-shrink:0;">🏆 ${fmtCompact(p.trophies || 0)}</span>
+              </div>
+            `).join("")
+          : `<div style="font-size:0.76rem;color:#94a3b8;">${t("season_no_players")}</div>`
+        }
+      </div>
+    `;
+
+    const st = state.stats || {};
+    const rareTotal = (state.inventory || []).filter((c) => c && (c.rarity === "SP" || c.rarity === "UR" || c.rarity === "SSR")).length;
+    const careerHtml = `
+      <div class="mpro-card">
+        <div style="font-weight:800;font-size:0.85rem;color:#e2e8f0;margin-bottom:8px;">${t("season_career")}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:0.73rem;">
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>📦</div><b class="ltr-num">${fmtCompact(st.packs || 0)}</b></div>
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>⚔️</div><b class="ltr-num">${fmtCompact(st.duels || 0)}</b></div>
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>🧩</div><b class="ltr-num">${fmtCompact((st.trivia || 0) + (st.shadow || 0) + (st.pop || 0))}</b></div>
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>🤝</div><b class="ltr-num">${fmtCompact(st.market || 0)}</b></div>
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>👑</div><b class="ltr-num">${fmtCompact(rareTotal)}</b></div>
+          <div style="background:#0f172a;padding:7px 4px;border-radius:9px;"><div>🃏</div><b class="ltr-num">${fmtCompact(state.inventory?.length || 0)}</b></div>
+        </div>
+      </div>
+    `;
+
+    body.innerHTML = headerHtml + tiersHtml + podiumHtml + careerHtml;
+
+    body.querySelectorAll("[data-sclaim]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sm = SEASON_MILESTONES.find((x) => x.id === btn.dataset.sclaim);
+        if (!sm || state.weeklySeason?.claimed?.[sm.id]) return;
+        if ((state.weeklySeason?.pts || 0) < sm.target) return;
+        state.weeklySeason.claimed[sm.id] = true;
+        state.gold += sm.gold;
+        state.gems += sm.gems;
+        state.dust += sm.dust;
+        if (sm.chCard) state.challengeCards[sm.chCard] = Number(state.challengeCards[sm.chCard] || 0) + 1;
+        flushSaveNow();
+        updateHud();
+        renderShop();
+        playSfx("win");
+        showToast(`🏆 +${fmtCompact(sm.gold)} 🪙 | +${sm.gems} 💎 | +${sm.dust} ✨${sm.chCard ? ` | +1 ${sm.chCard} ⚔️` : ""}`);
         redraw();
       });
     });
@@ -11512,15 +11788,38 @@ function classifyStrictRarity(ch) {
       notifRow.className = "mpro-card";
       notifRow.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:10px 12px;";
       notifRow.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span id="monarchPhoneNotifLbl" style="font-size:0.84rem;font-weight:800;color:#e2e8f0;">${t("set_notif")}</span>
-          <button type="button" id="btnTogglePhoneNotif" class="mpro-btn" style="font-size:0.78rem;padding:7px 12px;white-space:nowrap;"></button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="btnTestPhoneNotif" class="secondary-btn" style="font-size:0.74rem;padding:6px 10px;white-space:nowrap;">${pickLang({ ar: "🔔 اختبار", en: "🔔 Test", fr: "🔔 Test", ja: "🔔 テスト" })}</button>
+            <button type="button" id="btnTogglePhoneNotif" class="mpro-btn" style="font-size:0.78rem;padding:7px 12px;white-space:nowrap;"></button>
+          </div>
         </div>
         <div id="monarchPhoneNotifHint" style="font-size:0.72rem;line-height:1.45;color:#7dd3fc;"></div>
       `;
       const anchor = document.getElementById("cloudAuthBox") || modal.querySelector("#chkSfx")?.closest(".form-group, .setting-row, .settings-row, .modal-section");
       if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(notifRow, anchor.nextSibling);
       else targetBox.appendChild(notifRow);
+
+      notifRow.querySelector("#btnTestPhoneNotif")?.addEventListener("click", async () => {
+        const res = await requestPhoneNotificationPermission(false);
+        state.phoneNotifEnabled = true;
+        flushSaveNow();
+        refreshNotificationSettingUi();
+        playSfx("summon");
+        vibrate([120, 50, 120]);
+        dispatchSystemPhoneNotification(
+          t("app_title"),
+          pickLang({
+            ar: "✅ تم وصول الإشعار إلى هاتفك بنجاح!",
+            en: "✅ Phone notification delivered successfully!",
+            fr: "✅ Notification téléphone envoyée avec succès !",
+            ja: "✅ スマホ通知のテスト配信が完了しました！"
+          }),
+          { id: "test_" + Date.now() }
+        );
+        if (res === "denied") showToast(t("notif_hint_denied"));
+      });
 
       notifRow.querySelector("#btnTogglePhoneNotif")?.addEventListener("click", async () => {
         const permBefore = getNotifPermissionState();
@@ -20222,6 +20521,7 @@ function classifyStrictRarity(ch) {
                 if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, tr.proposerUid);
                 const bonus = Number(tr.bonusGems || 0);
                 if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
+                if (typeof trackProgress === "function") trackProgress("market", 1);
                 flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
                 if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
                 if (typeof playSfx === "function") playSfx("win");
@@ -20308,16 +20608,27 @@ function classifyStrictRarity(ch) {
         return;
       }
 
+      const ownedCharIdSet = new Set(
+        (state.inventory || []).map((c) => Number(c?.charId || c?.id || 0)).filter(Boolean)
+      );
+
       container.innerHTML = filtered.map((l) => {
         const isMine = l.sellerUid === state.uid;
+        const isOwned = ownedCharIdSet.has(Number(l.charId || l.id || 0));
+        const ownBadge = !isMine
+          ? (isOwned
+            ? `<span style="font-size:0.62rem;padding:1px 6px;border-radius:6px;background:rgba(148,163,184,0.18);color:#cbd5e1;flex-shrink:0;">${t("mkt_owned_pill")}</span>`
+            : `<span style="font-size:0.62rem;padding:1px 6px;border-radius:6px;background:rgba(34,197,94,0.2);color:#4ade80;font-weight:800;flex-shrink:0;">${t("mkt_new_pill")}</span>`)
+          : "";
         const fb = makeFallbackSvg(l.name, l.rarity);
         return `
           <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
             <img referrerpolicy="no-referrer" src="${resolveImgForOffline(l.image)}" data-orig-src="${upgradeImageUrl(l.image)}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
-              <div style="display:flex;align-items:center;gap:5px;">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 <span class="card-rarity-pill r-${safeEscHtml(l.rarity)}" style="margin:0;font-size:0.65rem;">${safeEscHtml(l.rarity)}</span>
-                <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(l.name)}</b>
+                <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${safeEscHtml(l.name)}</b>
+                ${ownBadge}
               </div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
                 👤 ${safeEscHtml(l.sellerName)}${l.serial ? ` • #${Number(l.serial)}/${Number(l.maxCopies || 1)}` : ""}
@@ -20424,6 +20735,7 @@ function classifyStrictRarity(ch) {
                 at: getSvTs()
               }).catch(() => {});
               pushInboxLog(`🛒 ${item.name} (-${cost} 💎)`);
+              if (typeof trackProgress === "function") trackProgress("market", 1);
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
               if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               if (typeof playSfx === "function") playSfx("summon");
@@ -20943,6 +21255,26 @@ function classifyStrictRarity(ch) {
           }
         });
         marketTrades = extractedTrades;
+        try {
+          const seenMktKey = "monarch_notified_mkt_v1";
+          const seenArr = JSON.parse(localStorage.getItem(seenMktKey) || "[]");
+          const seenSet = new Set(Array.isArray(seenArr) ? seenArr.slice(-80) : []);
+          let seenChanged = false;
+          extractedTrades.forEach((tr) => {
+            if (tr && tr.id && tr.status === "pending" && tr.targetUid === state.uid && !seenSet.has("tr_" + tr.id)) {
+              seenSet.add("tr_" + tr.id);
+              seenChanged = true;
+              if (typeof window._monarchDispatchPhoneNotif === "function") {
+                window._monarchDispatchPhoneNotif(
+                  pickLang({ ar: "🤝 عرض مقايضة جديد!", en: "🤝 New Trade Offer!", fr: "🤝 Nouvelle offre !", ja: "🤝 交換オファーが届きました！" }),
+                  `${tr.proposerName || "Player"} → ${tr.targetCard?.name || "Card"}`,
+                  { kind: "market", id: "tr_" + tr.id }
+                );
+              }
+            }
+          });
+          if (seenChanged) localStorage.setItem(seenMktKey, JSON.stringify(Array.from(seenSet).slice(-80)));
+        } catch (_) {}
         renderMarketFiltersRow();
         renderMarketListingsGrid();
       });
@@ -20969,7 +21301,11 @@ function classifyStrictRarity(ch) {
                 flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
                 if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
                 if (pay.tradeType === "accepted" && typeof playSfx === "function") playSfx("win");
-                showToast(pay.tradeType === "accepted" ? ml("tradeAcceptedToast") : ml("tradeReturnedToast"));
+                const trMsg = pay.tradeType === "accepted" ? ml("tradeAcceptedToast") : ml("tradeReturnedToast");
+                showToast(trMsg);
+                if (pay.tradeType === "accepted" && typeof window._monarchDispatchPhoneNotif === "function") {
+                  window._monarchDispatchPhoneNotif(t("app_title"), trMsg, { kind: "market", id: "pay_" + pid });
+                }
               }
             );
             return;
@@ -20991,7 +21327,15 @@ function classifyStrictRarity(ch) {
               if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
               if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               if (typeof playSfx === "function") playSfx("win");
-              showToast(ml("payoutToast", pay.buyerName, pay.cardName, g));
+              const saleMsg = ml("payoutToast", pay.buyerName, pay.cardName, g);
+              showToast(saleMsg);
+              if (typeof window._monarchDispatchPhoneNotif === "function") {
+                window._monarchDispatchPhoneNotif(
+                  pickLang({ ar: "💰 تم بيع بطاقتك!", en: "💰 Card Sold!", fr: "💰 Carte vendue !", ja: "💰 カードが売れました！" }),
+                  saleMsg,
+                  { kind: "market", id: "sale_" + pid }
+                );
+              }
             }
           );
         });
@@ -30299,31 +30643,12 @@ function classifyStrictRarity(ch) {
     }
 
     function updateMiniPill() {
-      let pill = document.getElementById("monarchOfflineMiniPill");
-      if (!syncState.running && !syncState.done) {
-        if (pill) pill.classList.add("hidden");
-        return;
+      const pill = document.getElementById("monarchOfflineMiniPill");
+      if (pill) {
+        pill.classList.add("hidden");
+        pill.style.display = "none";
       }
-      if (!syncState.minimized) {
-        if (pill) pill.classList.add("hidden");
-        return;
-      }
-      if (!pill) {
-        pill = document.createElement("button");
-        pill.id = "monarchOfflineMiniPill";
-        pill.type = "button";
-        pill.addEventListener("click", () => {
-          syncState.minimized = false;
-          pill.classList.add("hidden");
-          openLegendaryOfflineLoaderModal(false);
-        });
-        document.body.appendChild(pill);
-      }
-      const pct = syncState.total > 0 ? Math.min(100, Math.round((syncState.completed / syncState.total) * 100)) : 100;
-      pill.classList.remove("hidden");
-      pill.textContent = syncState.done
-        ? `✅ ${pickLang({ ar: "جاهز أوفلاين 100%", en: "Offline Ready 100%", fr: "Prêt hors-ligne 100%", ja: "オフライン準備完了" })}`
-        : `📥 ${pct}% (${syncState.completed}/${syncState.total})`;
+      return;
     }
 
     function refreshLoaderDom() {
@@ -31005,6 +31330,9 @@ function forceOfflineEnterApp() {
   btnStart.addEventListener("click", () => {
     if (startScreen) { startScreen.classList.add("hidden"); startScreen.style.display = "none"; }
     if (appShell) { appShell.classList.remove("hidden"); appShell.style.display = ""; }
+    if (typeof Notification !== "undefined" && Notification.permission === "default" && state?.phoneNotifEnabled !== false && typeof requestPhoneNotificationPermission === "function") {
+      requestPhoneNotificationPermission(false).catch(() => {});
+    }
   });
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", forceOfflineEnterApp);
@@ -31019,7 +31347,8 @@ window.addEventListener("load", forceOfflineEnterApp);
         if (localStorage.getItem(ONBOARD_KEY) === "1") return;
         const appShell = document.getElementById("appShell");
         if (!appShell || appShell.classList.contains("hidden")) return;
-        if (document.getElementById("monarchOnboardingModal")) return;
+        if (document.getElementById("monarchOnboardingModal") || document.getElementById("monarchTutModal") || document.getElementById("royalHubModal")) return;
+        if (typeof state !== "undefined" && !state?.tutorialDone) return;
         const lang = (typeof state !== "undefined" && state?.lang) || "ar";
         const copy = {
           ar: {
