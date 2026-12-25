@@ -564,6 +564,59 @@
       .shop-subtab-btn { padding: 9px 6px; border-radius: 11px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; cursor: pointer; text-align: center; transition: all 0.18s ease; }
       .shop-subtab-btn.active { border-color: #f59e0b; background: rgba(245,158,11,0.2); color: #fde047; }
       .empty-state-card { text-align: center; padding: 20px 14px; border-radius: 12px; border: 1px dashed rgba(148,163,184,0.3); background: rgba(15,23,42,0.55); color: #94a3b8; font-size: 0.82rem; line-height: 1.55; }
+      @keyframes monarchFoilSweep { 0% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(240%) skewX(-18deg); } }
+      .foil-shimmer { position: relative; overflow: hidden; }
+      .foil-shimmer::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+        background: linear-gradient(105deg, rgba(255,255,255,0) 20%, rgba(253,224,71,0.22) 48%, rgba(236,72,153,0.18) 54%, rgba(255,255,255,0) 80%);
+        transform: translateX(-140%) skewX(-18deg);
+        will-change: transform;
+        animation: monarchFoilSweep 3.8s ease-in-out infinite;
+      }
+      .card-lvl-badge {
+        display: inline-flex; align-items: center; gap: 2px;
+        padding: 1px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 900;
+        background: linear-gradient(135deg,#0ea5e9,#6366f1); color: #fff;
+        border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.02em;
+      }
+      .synergy-chip {
+        display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+        border-radius: 8px; font-size: 0.72rem; font-weight: 800;
+        background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.42); color: #6ee7b7;
+      }
+      .duel-breakdown-box {
+        margin: 8px 0; padding: 8px 10px; border-radius: 10px;
+        background: rgba(15,23,42,0.82); border: 1px solid rgba(245,197,66,0.35);
+        font-size: 0.74rem; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px;
+      }
+      .deck-slots-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+      .deck-slot {
+        border-radius: 12px; border: 1.5px dashed #475569; background: rgba(15,23,42,0.82);
+        padding: 6px; text-align: center; min-height: 112px; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+      }
+      .deck-slot.filled { border-style: solid; border-color: rgba(245,197,66,0.55); background: rgba(30,41,59,0.9); }
+      .deck-slot img { width: 54px; height: 70px; object-fit: cover; object-position: top center; border-radius: 8px; }
+      .gold-sink-box {
+        margin: 12px 0; padding: 12px; border-radius: 14px;
+        background: linear-gradient(135deg, rgba(120,53,15,0.28), rgba(15,23,42,0.9));
+        border: 1px solid rgba(245,197,66,0.45);
+      }
+      .trade-offer-card {
+        padding: 10px; border-radius: 12px; background: rgba(15,23,42,0.86);
+        border: 1px solid rgba(56,189,248,0.35); margin-bottom: 8px;
+      }
+      .mlo-fast-toggle {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 8px 10px; border-radius: 10px; background: rgba(15,23,42,0.72);
+        border: 1px solid rgba(148,163,184,0.25); font-size: 0.74rem; color: #e2e8f0; cursor: pointer;
+      }
+      .mlo-storage-bar { width: 100%; height: 6px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; margin-top: 4px; }
+      .mlo-storage-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#38bdf8,#f59e0b); transition: width 0.25s ease; }
+      .mlo-purge-btn {
+        width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(244,63,94,0.45);
+        background: rgba(244,63,94,0.12); color: #fda4af; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+      }
     `;
     document.head.appendChild(st);
   })();
@@ -1467,7 +1520,6 @@ function classifyStrictRarity(ch) {
   const RELOAD_GUARD_KEY = "monarch_boot_reload_guard_v1";
   const EVICTABLE_HEAVY_KEYS = [
     CACHE_CHARS_KEY,
-    "monarch_epic_art_v9",
     CACHE_TRANS_KEY,
     "monarch_settled_chars_v2",
     "monarch_fetched_albums_v1",
@@ -1630,9 +1682,28 @@ function classifyStrictRarity(ch) {
     if (!state.titleTrialsClaimed || typeof state.titleTrialsClaimed !== "object") {
       state.titleTrialsClaimed = {};
     }
+    if (!state.streaks || typeof state.streaks !== "object" || Array.isArray(state.streaks)) {
+      state.streaks = { trivia: 0, pop: 0, shadow: 0 };
+    }
+    state.streaks.trivia = Math.max(0, Number(state.streaks.trivia || 0));
+    state.streaks.pop = Math.max(0, Number(state.streaks.pop || 0));
+    state.streaks.shadow = Math.max(0, Number(state.streaks.shadow || 0));
+
+    const curWeekKey = getCurrentIsoWeekKey();
+    if (!state.weeklyExchange || typeof state.weeklyExchange !== "object") {
+      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0 };
+    }
+    if (state.weeklyExchange.weekKey !== curWeekKey) {
+      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0 };
+    } else {
+      state.weeklyExchange.dustCount = Math.max(0, Number(state.weeklyExchange.dustCount || 0));
+      state.weeklyExchange.ticketCount = Math.max(0, Number(state.weeklyExchange.ticketCount || 0));
+    }
+
     state.stats = {
       packs: 0,
       duels: 0,
+      deck: 0,
       trivia: 0,
       shadow: 0,
       pop: 0,
@@ -1658,9 +1729,220 @@ function classifyStrictRarity(ch) {
     const today = getTodayKey();
     if (state.daily.missionDate !== today) {
       state.daily.missionDate = today;
-      state.daily.progress = { packs: 0, duels: 0, trivia: 0, shadow: 0 };
+      state.daily.progress = { packs: 0, duels: 0, deck: 0, trivia: 0, shadow: 0 };
       state.daily.claimed = {};
     }
+  }
+
+  function getCurrentIsoWeekKey(ts = Date.now()) {
+    const d = new Date(Number(ts || Date.now()));
+    const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const dayNum = utc.getUTCDay() || 7;
+    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+    return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function getCardLevel(card) {
+    return Math.min(5, Math.max(1, Math.floor(Number(card?.lvl || 1))));
+  }
+
+  function getCardLevelBonus(card) {
+    return getCardLevel(card) - 1;
+  }
+
+  const UPGRADE_RARITY_SCALE = { N: 1, C: 1.2, R: 1.6, SR: 2.2, S: 2.6, SSR: 3.5, UR: 5, SP: 7 };
+  function getCardUpgradeCost(card, isOwner = false) {
+    const lvl = getCardLevel(card);
+    if (lvl >= 5) return null;
+    const scale = UPGRADE_RARITY_SCALE[String(card?.rarity || "N").toUpperCase()] || 1;
+    const discount = isOwner ? 0.5 : 1;
+    return {
+      currentLevel: lvl,
+      nextLevel: lvl + 1,
+      gold: Math.max(150, Math.round(600 * lvl * scale * discount)),
+      dust: Math.max(8, Math.round(15 * lvl * Math.max(1, scale * 0.8) * discount))
+    };
+  }
+
+  function applyCardUpgrade(card, targetState, isOwner = false) {
+    if (!card || !targetState) return { ok: false, reason: "invalid" };
+    const cost = getCardUpgradeCost(card, isOwner);
+    if (!cost) return { ok: false, reason: "max_level", newLevel: 5 };
+    if (Number(targetState.gold || 0) < cost.gold) return { ok: false, reason: "no_gold", cost };
+    if (Number(targetState.dust || 0) < cost.dust) return { ok: false, reason: "no_dust", cost };
+    targetState.gold = Number(targetState.gold || 0) - cost.gold;
+    targetState.dust = Number(targetState.dust || 0) - cost.dust;
+    card.lvl = cost.nextLevel;
+    return { ok: true, newLevel: card.lvl, cost };
+  }
+
+  function chooseSmartBotCardIndex(cards, picked, seenIndices = [], diff = "normal", rng = Math.random) {
+    const free = (picked || []).map((v, i) => (v === null || v === "" ? i : -1)).filter((i) => i !== -1);
+    if (!free.length) return -1;
+    const rankPwr = typeof RANK_POWER !== "undefined" ? RANK_POWER : { N: 1, C: 2, R: 3, SR: 5, S: 6, SSR: 8, UR: 11, SP: 15 };
+    const seenSet = new Set(Array.isArray(seenIndices) ? seenIndices : []);
+    const knownFree = free.filter((idx) => seenSet.has(idx));
+
+    if (diff === "legendary") {
+      const candidatePool = knownFree.length ? knownFree : free;
+      if (rng() < 0.92) {
+        return candidatePool.reduce((best, idx) => {
+          const bestP = rankPwr[cards[best]?.rarity] || 1;
+          const idxP = rankPwr[cards[idx]?.rarity] || 1;
+          return idxP > bestP ? idx : best;
+        }, candidatePool[0]);
+      }
+    } else if (diff === "hard" && knownFree.length && rng() < 0.65) {
+      return knownFree.reduce((best, idx) => {
+        const bestP = rankPwr[cards[best]?.rarity] || 1;
+        const idxP = rankPwr[cards[idx]?.rarity] || 1;
+        return idxP > bestP ? idx : best;
+      }, knownFree[0]);
+    }
+    return free[Math.floor(rng() * free.length)];
+  }
+
+  function computeTeamSynergyAndSkills(teamCards = []) {
+    const list = (Array.isArray(teamCards) ? teamCards : []).filter(Boolean);
+    const rankPwr = typeof RANK_POWER !== "undefined" ? RANK_POWER : { N: 1, C: 2, R: 3, SR: 5, S: 6, SSR: 8, UR: 11, SP: 15 };
+    let basePower = 0;
+    let levelBonus = 0;
+    const seriesMap = new Map();
+    const rarities = new Set();
+
+    list.forEach((c) => {
+      const r = String(c.rarity || "N").toUpperCase();
+      rarities.add(r);
+      basePower += rankPwr[r] || 1;
+      levelBonus += getCardLevelBonus(c);
+      const rawAnime = String(c.anime || "").trim();
+      if (rawAnime && rawAnime.toLowerCase() !== "anime legend") {
+        const key = (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(rawAnime) : "") || rawAnime.toLowerCase();
+        if (key) {
+          const prev = seriesMap.get(key) || { count: 0, label: rawAnime };
+          prev.count += 1;
+          seriesMap.set(key, prev);
+        }
+      }
+    });
+
+    let topSeries = { count: 0, label: "" };
+    seriesMap.forEach((entry) => {
+      if (entry.count > topSeries.count) topSeries = entry;
+    });
+    const synergyBonus = topSeries.count >= 3 ? 5 : topSeries.count === 2 ? 2 : 0;
+    const synergyLabel = synergyBonus > 0 ? `${topSeries.count}x ${topSeries.label}` : "";
+
+    const skills = [];
+    let selfSkillBonus = 0;
+    let oppBreakPower = 0;
+    let hasSsrShield = false;
+    if (rarities.has("SP")) {
+      oppBreakPower = 2;
+      skills.push({ id: "sp_break", icon: "🔱", nameAr: "كسر الدفاع (-2 للخصم)", nameEn: "Guard Break (-2 opp)" });
+    }
+    if (rarities.has("UR")) {
+      selfSkillBonus += 2;
+      skills.push({ id: "ur_surge", icon: "⚡", nameAr: "طاقة أسطورية (+2)", nameEn: "Legendary Surge (+2)" });
+    }
+    if (rarities.has("SSR")) {
+      hasSsrShield = true;
+      selfSkillBonus += 1;
+      skills.push({ id: "ssr_shield", icon: "🛡️", nameAr: "درع الحماية (+1 وصد الكسر)", nameEn: "Aegis Shield (+1 & Block Break)" });
+    }
+
+    return {
+      basePower,
+      levelBonus,
+      synergyBonus,
+      synergyLabel,
+      selfSkillBonus,
+      oppBreakPower,
+      hasSsrShield,
+      skills,
+      rawTotal: basePower + levelBonus + synergyBonus + selfSkillBonus
+    };
+  }
+
+  function computeMatchupBreakdown(teamACards = [], teamBCards = []) {
+    const a = computeTeamSynergyAndSkills(teamACards);
+    const b = computeTeamSynergyAndSkills(teamBCards);
+    const aPenalty = a.hasSsrShield ? 0 : b.oppBreakPower;
+    const bPenalty = b.hasSsrShield ? 0 : a.oppBreakPower;
+    const totalA = Math.max(1, a.rawTotal - aPenalty);
+    const totalB = Math.max(1, b.rawTotal - bPenalty);
+    return {
+      teamA: { ...a, penaltyTaken: aPenalty, total: totalA },
+      teamB: { ...b, penaltyTaken: bPenalty, total: totalB },
+      winner: totalA >= totalB ? "A" : "B"
+    };
+  }
+
+  function computeStreakReward(baseGold, baseGems, streak = 0) {
+    const cleanStreak = Math.max(0, Math.floor(Number(streak || 0)));
+    const mult = Math.min(2.0, Number((1 + Math.max(0, cleanStreak - 1) * 0.15).toFixed(2)));
+    const bonusTriggered = cleanStreak > 0 && cleanStreak % 3 === 0;
+    return {
+      gold: Math.round(Number(baseGold || 0) * mult),
+      gems: Number(baseGems || 0) + (bonusTriggered ? 1 : 0),
+      dust: bonusTriggered ? 10 : 0,
+      multiplier: mult,
+      streak: cleanStreak
+    };
+  }
+
+  function calculateMarketPayout(priceGems) {
+    const gross = Math.max(0, Math.floor(Number(priceGems || 0)));
+    const fee = Math.floor(gross * 0.05);
+    return {
+      gross,
+      fee,
+      net: Math.max(0, gross - fee),
+      feePercent: 5
+    };
+  }
+
+  function computeRarityAvgPrices(listings = []) {
+    const acc = {};
+    (Array.isArray(listings) ? listings : []).forEach((l) => {
+      if (!l || (l.status && l.status !== "active")) return;
+      const p = Number(l.priceGems || 0);
+      if (!Number.isFinite(p) || p <= 0) return;
+      const r = String(l.rarity || "N").toUpperCase();
+      if (!acc[r]) acc[r] = { sum: 0, count: 0, min: p, max: p };
+      acc[r].sum += p;
+      acc[r].count += 1;
+      if (p < acc[r].min) acc[r].min = p;
+      if (p > acc[r].max) acc[r].max = p;
+    });
+    const out = {};
+    Object.keys(acc).forEach((r) => {
+      out[r] = {
+        avg: Math.round(acc[r].sum / acc[r].count),
+        count: acc[r].count,
+        min: acc[r].min,
+        max: acc[r].max
+      };
+    });
+    return out;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchGameplayUpgradeApi = {
+      getCurrentIsoWeekKey,
+      getCardLevel,
+      getCardLevelBonus,
+      getCardUpgradeCost,
+      applyCardUpgrade,
+      chooseSmartBotCardIndex,
+      computeTeamSynergyAndSkills,
+      computeMatchupBreakdown,
+      computeStreakReward,
+      calculateMarketPayout,
+      computeRarityAvgPrices
+    };
   }
 
   function trackProgress(key, delta = 1) {
@@ -2387,12 +2669,61 @@ function classifyStrictRarity(ch) {
     imgEl.src = bUrl;
   }
 
+  let monarchIdbUiBusyCount = 0;
+  let offlineImgObserver = null;
+  function setIdbUiBusy(delta) {
+    monarchIdbUiBusyCount = Math.max(0, monarchIdbUiBusyCount + delta);
+  }
+  function isIdbUiBusy() {
+    return monarchIdbUiBusyCount > 0;
+  }
+  async function withIdbUiPriority(fn) {
+    setIdbUiBusy(1);
+    try { return await fn(); } finally { setIdbUiBusy(-1); }
+  }
+  window._monarchIsIdbUiBusy = isIdbUiBusy;
+  window._monarchWithIdbPriority = withIdbUiPriority;
+
+  async function hydrateSingleImgElFromIdb(img) {
+    if (!img || !img.isConnected) return false;
+    const orig = upgradeImageUrl(img.dataset?.origSrc || "");
+    if (!orig || /^blob:|^data:/i.test(orig)) return false;
+    const curSrc = img.getAttribute("src") || "";
+    if (/^blob:/i.test(curSrc)) return true;
+    const fastHit = resolveImgForOffline(orig);
+    if (fastHit && /^blob:/i.test(fastHit)) {
+      applyHydratedBlobToImgEl(img, fastHit);
+      return true;
+    }
+    const bUrl = await ensureOfflineBlobUrl(orig).catch(() => "");
+    if (bUrl && img.isConnected) {
+      applyHydratedBlobToImgEl(img, bUrl);
+      return true;
+    }
+    return false;
+  }
+
+  function ensureLazyImgObserver() {
+    if (offlineImgObserver || typeof IntersectionObserver === "undefined") return offlineImgObserver;
+    offlineImgObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        offlineImgObserver.unobserve(img);
+        hydrateSingleImgElFromIdb(img).catch(() => {});
+      });
+    }, { rootMargin: "220px 0px" });
+    return offlineImgObserver;
+  }
+
   async function hydrateDomImagesFromIdb(rootEl = null) {
     if (typeof document === "undefined") return;
     const scope = rootEl && typeof rootEl.querySelectorAll === "function" ? rootEl : document;
     const imgs = Array.from(scope.querySelectorAll("img[data-orig-src]"));
     if (!imgs.length) return;
-    const needDb = [];
+    const vpH = (typeof window !== "undefined" ? window.innerHeight : 900) || 900;
+    const visibleNeedDb = [];
+    const deferredImgs = [];
     for (let i = 0; i < imgs.length; i++) {
       const img = imgs[i];
       const orig = upgradeImageUrl(img.dataset?.origSrc || "");
@@ -2407,24 +2738,44 @@ function classifyStrictRarity(ch) {
       const ck = canonicalOfflineImgKey(orig);
       const isKnownCached = cachedImgKeySet.has(orig) || (ck && cachedCanonKeyToUrl.has(ck));
       const isBrokenOrOffline = !navigator.onLine || (img.complete && img.naturalWidth === 0) || /^data:image\/svg/i.test(curSrc);
-      if (isKnownCached || isBrokenOrOffline) {
-        needDb.push({ img, orig });
-      }
-    }
-    if (!needDb.length) return;
-    const concurrency = 8;
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < needDb.length) {
-        const entry = needDb[cursor++];
-        if (!entry || !entry.img || !entry.img.isConnected) continue;
-        const bUrl = await ensureOfflineBlobUrl(entry.orig);
-        if (bUrl && entry.img.isConnected) {
-          applyHydratedBlobToImgEl(entry.img, bUrl);
+      if (!(isKnownCached || isBrokenOrOffline)) continue;
+      let isNearViewport = true;
+      try {
+        const rect = img.getBoundingClientRect();
+        if (rect && (rect.width > 0 || rect.height > 0)) {
+          isNearViewport = rect.bottom >= -180 && rect.top <= vpH + 260;
         }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(concurrency, needDb.length) }, () => worker()));
+      } catch (_) {}
+      if (isNearViewport) visibleNeedDb.push({ img, orig });
+      else deferredImgs.push(img);
+    }
+
+    if (deferredImgs.length) {
+      const io = ensureLazyImgObserver();
+      if (io) deferredImgs.forEach((im) => { try { io.observe(im); } catch (_) {} });
+      else deferredImgs.slice(0, 24).forEach((im) => {
+        const orig = upgradeImageUrl(im.dataset?.origSrc || "");
+        if (orig) visibleNeedDb.push({ img: im, orig });
+      });
+    }
+
+    if (!visibleNeedDb.length) return;
+    await withIdbUiPriority(async () => {
+      const concurrency = 4;
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < visibleNeedDb.length) {
+          const entry = visibleNeedDb[cursor++];
+          if (!entry || !entry.img || !entry.img.isConnected) continue;
+          const bUrl = await ensureOfflineBlobUrl(entry.orig);
+          if (bUrl && entry.img.isConnected) {
+            applyHydratedBlobToImgEl(entry.img, bUrl);
+          }
+          if (cursor % 4 === 0) await new Promise((r) => setTimeout(r, 0));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, visibleNeedDb.length) }, () => worker()));
+    });
   }
 
   function scheduleDomImageHydration() {
@@ -2631,20 +2982,86 @@ function classifyStrictRarity(ch) {
         });
 
         let newCatalog = 0;
+        let ownerVaultRestored = false;
+        const manualLoggedOutNow = typeof isManualLoggedOut === "function"
+          ? isManualLoggedOut()
+          : localStorage.getItem("monarch_manual_logout_v1") === "1";
+
         transItems.forEach((rec) => {
           if (!rec?.k || rec.v == null) return;
           if (rec.k === "__persisted_account_session_v1") {
             try {
-              if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && !localStorage.getItem("monarch_persisted_session_v1")) {
+              if (!manualLoggedOutNow) {
                 const parsedSess = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
                 if (parsedSess && parsedSess.uid) {
-                  localStorage.setItem("monarch_persisted_session_v1", JSON.stringify(parsedSess));
-                  localStorage.setItem("monarch_auth_uid", String(parsedSess.uid));
-                  setTimeout(() => {
-                    try { window._monarchRefreshAuthUi?.(); } catch (_) {}
-                    try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
-                  }, 80);
+                  let existingSess = null;
+                  try { existingSess = JSON.parse(localStorage.getItem("monarch_persisted_session_v1") || "null"); } catch (_) {}
+                  const mergedSess = {
+                    ...(parsedSess || {}),
+                    ...(existingSess || {}),
+                    uid: String(existingSess?.uid || parsedSess.uid),
+                    email: String(existingSess?.email || parsedSess.email || state?.authEmail || "").trim(),
+                    displayName: String(existingSess?.displayName || parsedSess.displayName || state?.name || "").trim(),
+                    manualLogout: false
+                  };
+                  localStorage.setItem("monarch_persisted_session_v1", JSON.stringify(mergedSess));
+                  localStorage.setItem("monarch_auth_uid", mergedSess.uid);
+                  if (typeof state === "object" && state) {
+                    if (!state.authUid) state.authUid = mergedSess.uid;
+                    if (!state.authEmail && mergedSess.email) state.authEmail = mergedSess.email;
+                  }
+                  ownerVaultRestored = true;
                 }
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__owner_auth_cache_v1") {
+            try {
+              if (!manualLoggedOutNow) {
+                const parsedOwner = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+                if (parsedOwner && parsedOwner.email) {
+                  const curOwner = (() => { try { return JSON.parse(localStorage.getItem("monarch_owner_auth_cache_v1") || "null"); } catch (_) { return null; } })();
+                  if (!curOwner || Number(parsedOwner.updatedAt || 0) >= Number(curOwner.updatedAt || 0)) {
+                    localStorage.setItem("monarch_owner_auth_cache_v1", JSON.stringify(parsedOwner));
+                  }
+                  if (typeof state === "object" && state && !state.authEmail && (!state.authUid || !parsedOwner.uid || state.authUid === parsedOwner.uid)) {
+                    state.authEmail = String(parsedOwner.email).trim();
+                  }
+                  ownerVaultRestored = true;
+                }
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__owner_mod_v1") {
+            try {
+              const modJson = typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v);
+              const parsedMod = JSON.parse(modJson);
+              const curMod = (() => { try { return JSON.parse(localStorage.getItem("monarch_owner_mod_v1") || "null"); } catch (_) { return null; } })();
+              if (parsedMod && Number(parsedMod.updatedAt || 0) > Number(curMod?.updatedAt || 0)) {
+                safeLocalStorageSet("monarch_owner_mod_v1", modJson, false);
+                ownerVaultRestored = true;
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__epic_art_v9") {
+            try {
+              const epicRaw = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+              if (epicRaw && typeof epicRaw === "object" && typeof window._monarchMergeEpicArtMap === "function") {
+                window._monarchMergeEpicArtMap(epicRaw);
+              } else if (epicRaw && typeof epicRaw === "object") {
+                const curEpic = (() => { try { return JSON.parse(localStorage.getItem("monarch_epic_art_v9") || "{}"); } catch (_) { return {}; } })();
+                safeLocalStorageSet("monarch_epic_art_v9", JSON.stringify({ ...epicRaw, ...curEpic }), false);
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__owner_photo_album_v1") {
+            try {
+              if (typeof window._monarchHydrateOwnerPhotoAlbum === "function") {
+                window._monarchHydrateOwnerPhotoAlbum(rec.v);
               }
             } catch (_) {}
             return;
@@ -2759,12 +3176,19 @@ function classifyStrictRarity(ch) {
               await ensureOfflineBlobUrl(targetUrl).catch(() => {});
             }
           };
-          await Promise.all(Array.from({ length: Math.min(10, priorityUrls.length) }, () => pWorker()));
+          await Promise.all(Array.from({ length: Math.min(8, priorityUrls.length) }, () => pWorker()));
         }
 
         if (newCatalog > 0) {
           cachedRarityPools = null;
           if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+        }
+        if (ownerVaultRestored) {
+          try { window._monarchSyncOwnerModFromLs?.(); } catch (_) {}
+          setTimeout(() => {
+            try { window._monarchRefreshAuthUi?.(); } catch (_) {}
+            try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
+          }, 50);
         }
         if (typeof updateHud === "function") updateHud();
         if (document.getElementById("viewCards")?.classList.contains("active") && typeof renderInventory === "function") renderInventory(false);
@@ -3135,36 +3559,74 @@ function classifyStrictRarity(ch) {
     return obj;
   }
 
+  const anilistResponseCache = new Map();
+  const ANILIST_TTL_MS = 5 * 60 * 1000;
+  const ANILIST_LS_CACHE_PREFIX = "monarch_al_ttl_v1_";
+
+  function readAniListCachedList(cacheKey) {
+    const now = Date.now();
+    const mem = anilistResponseCache.get(cacheKey);
+    if (mem && (now - mem.ts) < ANILIST_TTL_MS && Array.isArray(mem.list)) return mem.list;
+    try {
+      const raw = JSON.parse(localStorage.getItem(ANILIST_LS_CACHE_PREFIX + cacheKey) || "null");
+      if (raw && (now - Number(raw.ts || 0)) < ANILIST_TTL_MS && Array.isArray(raw.list)) {
+        anilistResponseCache.set(cacheKey, raw);
+        return raw.list;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeAniListCachedList(cacheKey, list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const entry = { ts: Date.now(), list };
+    anilistResponseCache.set(cacheKey, entry);
+    if (anilistResponseCache.size > 60) {
+      const firstKey = anilistResponseCache.keys().next().value;
+      if (firstKey) anilistResponseCache.delete(firstKey);
+    }
+    try {
+      localStorage.setItem(ANILIST_LS_CACHE_PREFIX + cacheKey, JSON.stringify(entry));
+    } catch (_) {}
+  }
+
   let isFetchingAniList = false;
   async function fetchAniListPage(page, searchQuery = "", sortMode = "FAVOURITES_DESC") {
     const isSearch = Boolean(searchQuery && searchQuery.trim());
-    const query = `
-      query ($page: Int, $search: String) {
-        Page(page: $page, perPage: 45) {
-          characters(sort: ${sortMode}, search: $search) {
-            id
-            name { full native alternative }
-            image { large }
-            description(asHtml: false)
-            favourites
-            media(sort: POPULARITY_DESC, perPage: 5) {
-              nodes { type format isAdult episodes chapters title { romaji english } genres }
+    const cacheKey = `${sortMode}_${page}_${isSearch ? searchQuery.trim().toLowerCase().slice(0, 48) : ""}`;
+    let list = readAniListCachedList(cacheKey);
+
+    if (!list) {
+      const query = `
+        query ($page: Int, $search: String) {
+          Page(page: $page, perPage: 45) {
+            characters(sort: ${sortMode}, search: $search) {
+              id
+              name { full native alternative }
+              image { large }
+              description(asHtml: false)
+              favourites
+              media(sort: POPULARITY_DESC, perPage: 5) {
+                nodes { type format isAdult episodes chapters title { romaji english } genres }
+              }
             }
           }
         }
-      }
-    `;
-    const variables = { page };
-    if (isSearch) variables.search = searchQuery.trim();
+      `;
+      const variables = { page };
+      if (isSearch) variables.search = searchQuery.trim();
 
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ query, variables })
-    });
-    if (!res.ok) return 0;
-    const json = await res.json();
-    const list = json?.data?.Page?.characters || [];
+      const res = await fetch(ANILIST_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (!res.ok) return 0;
+      const json = await res.json();
+      list = json?.data?.Page?.characters || [];
+      writeAniListCachedList(cacheKey, list);
+    }
+
     const before = characterCatalog.size;
     list.forEach((item) => {
       if (!isSearch && characterCatalog.size >= MAX_CATALOG_SIZE + 500) return;
@@ -4152,8 +4614,8 @@ function classifyStrictRarity(ch) {
 
   function playSfx(type = "click") {
     if (!state.sfxEnabled) return;
-    if (type === "win") vibrate([20, 30, 35]);
-    else if (type === "summon") vibrate([28, 35, 50]);
+    if (type === "win" || type === "levelup") vibrate([20, 30, 35]);
+    else if (type === "summon" || type === "summon_legend" || type === "summon_sr") vibrate([28, 35, 50]);
     else vibrate(10);
 
     try {
@@ -4162,20 +4624,32 @@ function classifyStrictRarity(ch) {
       const ctx = new AudioCtx();
       const now = ctx.currentTime;
 
-      if (type === "summon") {
-        [440, 554.37, 659.25, 880].forEach((freq, i) => {
+      const playNotes = (freqs, oscType = "triangle", step = 0.06, peak = 0.11, dur = 0.32) => {
+        freqs.forEach((freq, i) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + i * 0.06);
-          gain.gain.setValueAtTime(0.001, now + i * 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.06 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.06 + 0.32);
+          osc.type = oscType;
+          osc.frequency.setValueAtTime(freq, now + i * step);
+          gain.gain.setValueAtTime(0.001, now + i * step);
+          gain.gain.exponentialRampToValueAtTime(peak, now + i * step + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * step + dur);
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start(now + i * 0.06);
-          osc.stop(now + i * 0.06 + 0.35);
+          osc.start(now + i * step);
+          osc.stop(now + i * step + dur + 0.03);
         });
+      };
+
+      if (type === "summon_legend") {
+        playNotes([523.25, 659.25, 783.99, 1046.5, 1318.5], "sine", 0.055, 0.12, 0.42);
+      } else if (type === "summon_sr") {
+        playNotes([440, 554.37, 739.99], "triangle", 0.06, 0.1, 0.3);
+      } else if (type === "summon_low") {
+        playNotes([392, 523.25], "sine", 0.07, 0.08, 0.22);
+      } else if (type === "levelup") {
+        playNotes([587.33, 739.99, 880, 1174.66], "triangle", 0.05, 0.11, 0.28);
+      } else if (type === "summon") {
+        playNotes([440, 554.37, 659.25, 880], "triangle", 0.06, 0.11, 0.32);
       } else {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -4196,7 +4670,7 @@ function classifyStrictRarity(ch) {
           osc.stop(now + 0.08);
         }
       }
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 800);
+      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
     } catch (_) {}
   }
   let bgmCtx = null;
@@ -5683,8 +6157,11 @@ function classifyStrictRarity(ch) {
     const frag = document.createDocumentFragment();
     slice.forEach((card) => {
       const div = document.createElement("div");
-      div.className = "inv-card";
+      const isFoil = card.rarity === "SP" || card.rarity === "UR";
+      const lvl = getCardLevel(card);
+      div.className = "inv-card" + (isFoil ? " foil-shimmer" : "");
       const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
+      const lvlHtml = lvl > 1 ? `<span class="card-lvl-badge">Lv.${lvl}</span>` : "";
       const copies = Math.max(1, Number(card.copies || card.count || 1));
       const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
@@ -5694,6 +6171,7 @@ function classifyStrictRarity(ch) {
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
           ${serialHtml}
+          ${lvlHtml}
         </div>
         ${copyHtml}
         <div class="inv-card-name">${card.name}</div>
@@ -5793,6 +6271,20 @@ function classifyStrictRarity(ch) {
       </div>`
       : "";
     if (isOwnedCard) {
+      const curLvl = getCardLevel(cardOrChar);
+      const upCost = getCardUpgradeCost(cardOrChar, canEditArt);
+      if (upCost) {
+        const costChip = `<span style="white-space:nowrap;">${upCost.gold.toLocaleString()} 🪙</span> + <span style="white-space:nowrap;">${upCost.dust} ✨</span>`;
+        const upLabel = pickLang({
+          ar: `⚡ ترقية البطاقة إلى Lv.${upCost.nextLevel} (+1 قوة) • ${costChip}`,
+          en: `⚡ Upgrade Card to Lv.${upCost.nextLevel} (+1 Power) • ${costChip}`,
+          fr: `⚡ Améliorer Lv.${upCost.nextLevel} (+1 Puissance) • ${costChip}`,
+          ja: `⚡ カード強化 Lv.${upCost.nextLevel} (+1) • ${costChip}`
+        });
+        footerActionHtml += `<button id="btnUpgradeCardLevel" type="button" class="primary-btn full-w" style="margin-top:8px;background:linear-gradient(135deg,#7c3aed,#db2777);">${upLabel}</button>`;
+      } else {
+        footerActionHtml += `<div class="status-badge" style="display:block;text-align:center;margin-top:8px;border-color:rgba(250,204,21,0.45);color:#fde047;">👑 Lv.${curLvl} MAX (+${curLvl - 1} ${pickLang({ ar: "قوة", en: "PWR", fr: "PWR", ja: "力" })})</div>`;
+      }
       footerActionHtml += `<button id="btnSetCardAvatar" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,197,66,0.45);">🖼️ ${t("profile_avatar")}</button>`;
     }
     if (isOwnedCard && !isLimited) {
@@ -5804,15 +6296,20 @@ function classifyStrictRarity(ch) {
     }
 
     const dossierImgSrc = resolveImgForOffline(catalogChar.image);
+    const isFoilDossier = rarity === "SP" || rarity === "UR";
+    const dossierLvl = isOwnedCard ? getCardLevel(cardOrChar) : 1;
     body.innerHTML = `
       <div class="dossier-hero">
-        <div class="dossier-poster-wrap">
+        <div class="dossier-poster-wrap${isFoilDossier ? " foil-shimmer" : ""}">
           <img class="dossier-poster" style="cursor:zoom-in;" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;}" />
           ${canEditArt ? `<button id="btnPosterDeleteArt" type="button" class="dossier-poster-del" title="${t("btn_delete_thumb")}" aria-label="${t("btn_delete_thumb")}">${trashIconSvg}</button>` : ""}
           <button id="btnPosterZoomArt" type="button" class="dossier-poster-zoom" title="🔍" aria-label="Zoom">🔍</button>
         </div>
         <div class="dossier-side">
-          <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
+            ${isOwnedCard ? `<span class="card-lvl-badge" style="position:static;">Lv.${dossierLvl}${dossierLvl > 1 ? ` (+${dossierLvl - 1})` : ""}</span>` : ""}
+          </div>
           ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
           <div class="muted-text"><b>${t("lbl_anime")}:</b> ${catalogChar.anime || "Anime Legend"}</div>
           <div class="dossier-stat-row">
@@ -5944,6 +6441,30 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    document.getElementById("btnUpgradeCardLevel")?.addEventListener("click", () => {
+      const targetOwned = cardOrChar?.uidCard
+        ? (state.inventory.find((x) => x.uidCard === cardOrChar.uidCard) || cardOrChar)
+        : (state.inventory.find((x) => Number(x.charId || x.id) === cid) || cardOrChar);
+      const res = applyCardUpgrade(targetOwned, state, canEditArt);
+      if (!res.ok) {
+        if (res.reason === "no_gold") return showToast(`${t("msg_no_gold")} (${res.cost?.gold?.toLocaleString() || 0} 🪙)`);
+        if (res.reason === "no_dust") return showToast(`⚠️ ${res.cost?.dust || 0} ✨`);
+        return;
+      }
+      if (targetOwned !== cardOrChar) cardOrChar.lvl = res.newLevel;
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      playSfx("levelup");
+      showToast(pickLang({
+        ar: `⚡ تمت ترقية ${catalogChar.name} إلى Lv.${res.newLevel}! (+1 قوة قتالية)`,
+        en: `⚡ Upgraded ${catalogChar.name} to Lv.${res.newLevel}! (+1 Power)`,
+        fr: `⚡ ${catalogChar.name} amélioré au Lv.${res.newLevel} !`,
+        ja: `⚡ ${catalogChar.name} が Lv.${res.newLevel} に強化されました！`
+      }));
+      openCardDossierModal(targetOwned, true);
+    });
+
     document.getElementById("btnSetCardAvatar")?.addEventListener("click", () => {
       state.avatar = catalogChar.image || "";
       flushSaveNow();
@@ -6046,7 +6567,8 @@ function classifyStrictRarity(ch) {
       const fallback = makeFallbackSvg(ch.name, ch.rarity);
       const codexImgSrc = resolveImgForOffline(ch.image);
       const card = document.createElement("div");
-      card.className = `codex-card tier-${ch.rarity}`;
+      const isCodexFoil = ch.rarity === "SP" || ch.rarity === "UR";
+      card.className = `codex-card tier-${ch.rarity}` + (isCodexFoil ? " foil-shimmer" : "");
       card.innerHTML = `
         <img class="codex-card-img" referrerpolicy="no-referrer" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" data-fallback-src="${fallback}" alt="${ch.name}" decoding="async" />
         <div class="inv-card-top">
@@ -7099,6 +7621,48 @@ function classifyStrictRarity(ch) {
     grid.appendChild(pityBox);
     pityBox.querySelector("#btnBuyDustPack")?.addEventListener("click", openDustPack);
 
+    // 1.5) مصرف الذهب الأسبوعي المحدود (Gold Sink)
+    const wx = state.weeklyExchange || { weekKey: getCurrentIsoWeekKey(), dustCount: 0, ticketCount: 0 };
+    const dustLeft = Math.max(0, 5 - Number(wx.dustCount || 0));
+    const ticketLeft = Math.max(0, 2 - Number(wx.ticketCount || 0));
+    const sinkBox = document.createElement("div");
+    sinkBox.className = "gold-sink-box";
+    sinkBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <b style="font-size:0.82rem;color:#fde047;">🏦 ${pickLang({ ar: "بورصة الذهب الأسبوعية", en: "Weekly Gold Exchange", fr: "Échange d'Or Hebdo", ja: "週間ゴールド交換所" })}</b>
+        <span class="muted-text" style="font-size:0.68rem;">${wx.weekKey}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" id="btnSinkGoldDust" class="mpro-btn" ${dustLeft <= 0 || state.gold < 1000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid rgba(56,189,248,0.4);">
+          1M 🪙 → 25 ✨ <br><small style="color:#94a3b8;">(${dustLeft}/5)</small>
+        </button>
+        <button type="button" id="btnSinkGoldTicket" class="mpro-btn" ${ticketLeft <= 0 || state.gold < 5000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid rgba(251,191,36,0.45);">
+          5M 🪙 → 1 🎟️ SSR <br><small style="color:#fde047;">(${ticketLeft}/2)</small>
+        </button>
+      </div>
+    `;
+    grid.appendChild(sinkBox);
+    sinkBox.querySelector("#btnSinkGoldDust")?.addEventListener("click", () => {
+      ensureStateIntegrity();
+      if (state.weeklyExchange.dustCount >= 5) return showToast("⚠️ " + pickLang({ ar: "بلغت الحد الأسبوعي", en: "Weekly limit reached", fr: "Limite atteinte", ja: "週間上限です" }));
+      if (state.gold < 1000000) return showToast(t("msg_no_gold"));
+      state.gold -= 1000000;
+      state.dust += 25;
+      state.weeklyExchange.dustCount += 1;
+      flushSaveNow(); updateHud(); renderShop(); playSfx("win");
+      showToast("✅ -1M 🪙 → +25 ✨");
+    });
+    sinkBox.querySelector("#btnSinkGoldTicket")?.addEventListener("click", () => {
+      ensureStateIntegrity();
+      if (state.weeklyExchange.ticketCount >= 2) return showToast("⚠️ " + pickLang({ ar: "بلغت الحد الأسبوعي", en: "Weekly limit reached", fr: "Limite atteinte", ja: "週間上限です" }));
+      if (state.gold < 5000000) return showToast(t("msg_no_gold"));
+      state.gold -= 5000000;
+      state.challengeCards.SSR = Number(state.challengeCards.SSR || 0) + 1;
+      state.weeklyExchange.ticketCount += 1;
+      flushSaveNow(); updateHud(); renderShop(); playSfx("win");
+      showToast("✅ -5M 🪙 → +1 🎟️ SSR");
+    });
+
     // 2) الحزم الأساسية السبع (تعمل بشكل طبيعي حتى بدون إنترنت)
     const isOnlineNow = isRealOnline();
     SHOP_PACKS.forEach((pack) => {
@@ -7147,10 +7711,13 @@ function classifyStrictRarity(ch) {
   }
 
   function showSummonReveal(card, noteText) {
-    playSfx("summon");
+    const r = String(card?.rarity || "N").toUpperCase();
+    const sfxType = (r === "SP" || r === "UR") ? "summon_legend" : (r === "SSR" || r === "SR" || r === "S") ? "summon_sr" : "summon_low";
+    playSfx(sfxType);
     const modal = document.getElementById("summonModal");
     const stage = document.getElementById("summonCardStage");
     if (!modal || !stage) return;
+    stage.classList.toggle("foil-shimmer", r === "SP" || r === "UR");
     const fallback = makeFallbackSvg(card.name, card.rarity);
     document.getElementById("summonHeadline").textContent = `✨ ${card.rarity} — ${card.name}`;
     document.getElementById("summonNote").textContent = noteText;
@@ -7234,7 +7801,10 @@ function classifyStrictRarity(ch) {
       if (sixCards.length < 6) return showToast(t("msg_loading_heroes"));
     }
     const runId = ++soloRunId;
-    soloState = { active: true, phase: "preview", cards: sixCards, picked: Array(6).fill(null), turn: "player" };
+    const sortedByPwr = [...sixCards].sort((a, b) => (RANK_POWER[b.rarity] || 1) - (RANK_POWER[a.rarity] || 1));
+    const trackCount = soloDiff === "legendary" ? 5 : soloDiff === "hard" ? 3 : 0;
+    const trackedIds = new Set(sortedByPwr.slice(0, trackCount).map((c) => c.id));
+    soloState = { active: true, phase: "preview", cards: sixCards, picked: Array(6).fill(null), turn: "player", botTrackedIds: trackedIds };
     const cfg = soloDiff === "legendary"
       ? { preview: 1900, swaps: 12, speed: 165 }
       : soloDiff === "hard"
@@ -7298,6 +7868,9 @@ function classifyStrictRarity(ch) {
     if (soloState.phase !== "picking" || soloState.turn !== "player" || soloState.picked[idx] !== null) return;
     playSfx("click");
     soloState.picked[idx] = "player";
+    if (soloState.botTrackedIds && soloState.cards[idx]?.id) {
+      soloState.botTrackedIds.add(soloState.cards[idx].id);
+    }
     const myCount = soloState.picked.filter((x) => x === "player").length;
     const botCount = soloState.picked.filter((x) => x === "bot").length;
     renderSoloBoard(false);
@@ -7319,7 +7892,13 @@ function classifyStrictRarity(ch) {
         if (statusEl) statusEl.textContent = t("msg_your_turn");
         return;
       }
-      soloState.picked[free[Math.floor(Math.random() * free.length)]] = "bot";
+      const knownIndices = soloState.botTrackedIds
+        ? soloState.cards.map((c, idx) => (soloState.botTrackedIds.has(c?.id) ? idx : -1)).filter((idx) => idx !== -1)
+        : [];
+      const chosenIdx = chooseSmartBotCardIndex(soloState.cards, soloState.picked, knownIndices, soloDiff);
+      if (chosenIdx >= 0) {
+        soloState.picked[chosenIdx] = "bot";
+      }
       left--;
       renderSoloBoard(false);
       setTimeout(step, 400);
@@ -7330,17 +7909,20 @@ function classifyStrictRarity(ch) {
   function finishSoloShuffleDuel() {
     soloState.phase = "result";
     renderSoloBoard(true);
-    let pScore = 0;
-    let bScore = 0;
+    const pCards = [];
+    const bCards = [];
     soloState.cards.forEach((c, i) => {
-      const pwr = RANK_POWER[c.rarity] || 1;
-      if (soloState.picked[i] === "player") pScore += pwr;
-      else bScore += pwr;
+      if (soloState.picked[i] === "player") pCards.push(c);
+      else bCards.push(c);
     });
+    const match = computeMatchupBreakdown(pCards, bCards);
+    const pScore = match.teamA.total;
+    const bScore = match.teamB.total;
 
     const gemReward = soloDiff === "legendary" ? 4 : soloDiff === "hard" ? 3 : 2;
     const goldReward = soloDiff === "legendary" ? 350 : soloDiff === "hard" ? 220 : 150;
     const statusEl = document.getElementById("soloShuffleStatus");
+    const bonusTxt = (match.teamA.synergyBonus > 0 ? ` 🤝+${match.teamA.synergyBonus}` : "") + (match.teamA.selfSkillBonus > 0 ? ` ⚡+${match.teamA.selfSkillBonus}` : "");
 
     if (pScore >= bScore) {
       state.gold += goldReward;
@@ -7349,10 +7931,10 @@ function classifyStrictRarity(ch) {
       saveState();
       updateHud();
       playSfx("win");
-      if (statusEl) statusEl.textContent = `${t("msg_win")} (${pScore} - ${bScore})`;
+      if (statusEl) statusEl.textContent = `${t("msg_win")} (${pScore} - ${bScore})${bonusTxt}`;
       showToast(`${t("msg_win")} +${goldReward} 🪙 | +${gemReward} 💎`);
     } else {
-      if (statusEl) statusEl.textContent = `${t("msg_lose")} (${pScore} - ${bScore})`;
+      if (statusEl) statusEl.textContent = `${t("msg_lose")} (${pScore} - ${bScore})${bonusTxt}`;
       showToast(t("msg_lose"));
     }
   }
@@ -7603,26 +8185,35 @@ function classifyStrictRarity(ch) {
 
   function handleTriviaAnswer(btn, isCorrect) {
     if (triviaNextTimer) { clearTimeout(triviaNextTimer); triviaNextTimer = null; }
+    ensureStateIntegrity();
     document.querySelectorAll("#triviaOptions .opt-btn").forEach((b) => {
       b.disabled = true;
       if (Number(b.dataset.id) === currentTriviaAnswer.id) b.classList.add("correct");
     });
     if (isCorrect) {
-      triviaStreak++;
-      state.gold += 120;
-      if (triviaStreak % 3 === 0) state.gems += 1;
+      triviaStreak = Number(state.streaks?.trivia || triviaStreak || 0) + 1;
+      state.streaks.trivia = triviaStreak;
+      const sr = computeStreakReward(120, 0, triviaStreak);
+      state.gold += sr.gold;
+      if (sr.gems > 0) state.gems += sr.gems;
+      if (sr.dust > 0) state.dust += sr.dust;
       trackProgress("trivia", 1);
       saveState();
       updateHud();
       playSfx("win");
-      showToast("✅ +120 🪙" + (triviaStreak % 3 === 0 ? " | +1 💎" : ""));
+      showToast(`✅ +${sr.gold} 🪙 (×${sr.multiplier})${sr.gems > 0 ? ` | +${sr.gems} 💎` : ""}${sr.dust > 0 ? ` | +${sr.dust} ✨` : ""}`);
     } else {
       btn.classList.add("wrong");
       triviaStreak = 0;
+      state.streaks.trivia = 0;
+      saveState();
       showToast(`❌ ${currentTriviaAnswer.name}`);
     }
     const streakEl = document.getElementById("triviaStreak");
-    if (streakEl) streakEl.textContent = triviaStreak;
+    if (streakEl) {
+      const m = computeStreakReward(120, 0, triviaStreak).multiplier;
+      streakEl.textContent = triviaStreak > 1 ? `${triviaStreak} (×${m})` : String(triviaStreak);
+    }
     triviaNextTimer = setTimeout(() => {
       triviaNextTimer = null;
       if (document.getElementById("soloTriviaPane")?.classList.contains("active")) {
@@ -7666,6 +8257,9 @@ function classifyStrictRarity(ch) {
       if (left <= 0) {
         stopPopTimer();
         popBetState.phase = "lost";
+        ensureStateIntegrity();
+        state.streaks.pop = 0;
+        saveState();
         showToast(t("pop_timeout"));
         renderPopularityGame();
         popNextTimer = setTimeout(() => {
@@ -7749,7 +8343,9 @@ function classifyStrictRarity(ch) {
     const hud = document.createElement("div");
     hud.className = "pop-hud-bar";
     hud.style.gridColumn = "1 / -1";
-    hud.innerHTML = `<span>${t("pop_round")}: <b>#${popBetState.round}</b></span><span>${t("pop_pot")}: <b style="color:var(--gold);">${fmtCompact(popBetState.pot)} 🪙</b></span>`;
+    const popStreakNow = Number(state.streaks?.pop || 0);
+    const popMult = computeStreakReward(100, 0, popStreakNow).multiplier;
+    hud.innerHTML = `<span>${t("pop_round")}: <b>#${popBetState.round}</b></span>${popStreakNow > 0 ? `<span class="synergy-chip">🔥 ${popStreakNow} (×${popMult})</span>` : ""}<span>${t("pop_pot")}: <b style="color:var(--gold);">${fmtCompact(popBetState.pot)} 🪙</b></span>`;
     box.appendChild(hud);
 
     if (popBetState.phase === "playing") {
@@ -7776,14 +8372,19 @@ function classifyStrictRarity(ch) {
       if (popBetState.phase === "playing" && popBetState.imagesReady) {
         card.addEventListener("click", () => {
           stopPopTimer();
+          ensureStateIntegrity();
           if (ch.favorites >= other.favorites) {
             popBetState.phase = "decision";
+            state.streaks.pop = Number(state.streaks.pop || 0) + 1;
             trackProgress("shadow", 1);
             state.stats.pop = Number(state.stats.pop || 0) + 1;
+            saveState();
             playSfx("win");
             renderPopularityGame();
           } else {
             popBetState.phase = "lost";
+            state.streaks.pop = 0;
+            saveState();
             showToast(t("pop_lost"));
             renderPopularityGame();
             popNextTimer = setTimeout(() => {
@@ -7802,16 +8403,18 @@ function classifyStrictRarity(ch) {
       dec.className = "pop-decision-box";
       dec.style.gridColumn = "1 / -1";
       const bonusGems = popBetState.round >= 2 ? popBetState.round - 1 : 0;
-      dec.innerHTML = `<button id="btnPopCashout" class="btn-cashout">${t("pop_cashout")} (+${fmtCompact(popBetState.pot)} 🪙)</button><button id="btnPopDouble" class="btn-double">${t("pop_double")} (${fmtCompact(popBetState.pot * 2)} 🪙)</button>`;
+      const popScaled = computeStreakReward(popBetState.pot, bonusGems, Number(state.streaks?.pop || 0));
+      dec.innerHTML = `<button id="btnPopCashout" class="btn-cashout">${t("pop_cashout")} (+${fmtCompact(popScaled.gold)} 🪙)</button><button id="btnPopDouble" class="btn-double">${t("pop_double")} (${fmtCompact(popBetState.pot * 2)} 🪙)</button>`;
       box.appendChild(dec);
 
       document.getElementById("btnPopCashout").addEventListener("click", () => {
-        state.gold += popBetState.pot;
-        if (bonusGems > 0) state.gems += bonusGems;
+        state.gold += popScaled.gold;
+        if (popScaled.gems > 0) state.gems += popScaled.gems;
+        if (popScaled.dust > 0) state.dust += popScaled.dust;
         saveState();
         updateHud();
         playSfx("win");
-        showToast(t("pop_cashed"));
+        showToast(`${t("pop_cashed")} +${fmtCompact(popScaled.gold)} 🪙 (×${popScaled.multiplier})`);
         popBetState.phase = "bet";
         renderPopularityGame();
       });
@@ -7867,12 +8470,204 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  let deckDuelTeamUids = [];
+  function ensureDeckSlotDefaults() {
+    const validOwned = (state.inventory || []).filter(Boolean);
+    deckDuelTeamUids = deckDuelTeamUids.filter((uidKey) => validOwned.some((c) => (c.uidCard || String(c.charId || c.id)) === uidKey));
+    if (deckDuelTeamUids.length < 3 && validOwned.length) {
+      const byPwr = [...validOwned].sort((a, b) => ((RANK_POWER[b.rarity] || 1) + getCardLevelBonus(b)) - ((RANK_POWER[a.rarity] || 1) + getCardLevelBonus(a)));
+      for (const c of byPwr) {
+        if (deckDuelTeamUids.length >= 3) break;
+        const k = c.uidCard || String(c.charId || c.id);
+        if (!deckDuelTeamUids.includes(k)) deckDuelTeamUids.push(k);
+      }
+    }
+    return deckDuelTeamUids.map((k) => validOwned.find((c) => (c.uidCard || String(c.charId || c.id)) === k)).filter(Boolean);
+  }
+
+  function openDeckCardPicker(slotIdx) {
+    document.getElementById("deckCardPickModal")?.remove();
+    const owned = [...(state.inventory || [])].sort((a, b) => ((RANK_POWER[b.rarity] || 1) + getCardLevelBonus(b)) - ((RANK_POWER[a.rarity] || 1) + getCardLevelBonus(a)));
+    if (!owned.length) return showToast(t("msg_no_cards"));
+
+    const ov = document.createElement("div");
+    ov.id = "deckCardPickModal";
+    ov.className = "mpro-overlay";
+    ov.innerHTML = `
+      <div class="mpro-box" style="max-width:410px;border-color:#a855f7;">
+        <div class="mpro-head">
+          <h3 style="margin:0;color:#e9d5ff;">🃏 ${pickLang({ ar: `اختر بطاقة للمركز ${slotIdx + 1}`, en: `Select Card Slot #${slotIdx + 1}`, fr: `Choisir Carte #${slotIdx + 1}`, ja: `スロット${slotIdx + 1}を選択` })}</h3>
+          <button type="button" class="mpro-close" id="btnCloseDeckPick">✕</button>
+        </div>
+        <div class="mpro-scroll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:58vh;"></div>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("#btnCloseDeckPick").onclick = () => ov.remove();
+    ov.onclick = (ev) => { if (ev.target === ov) ov.remove(); };
+
+    const grid = ov.querySelector(".mpro-scroll");
+    const chosenSet = new Set(deckDuelTeamUids);
+    owned.slice(0, 90).forEach((card) => {
+      const k = card.uidCard || String(card.charId || card.id);
+      const isPickedElsewhere = chosenSet.has(k) && deckDuelTeamUids[slotIdx] !== k;
+      const lvl = getCardLevel(card);
+      const el = document.createElement("div");
+      el.style.cssText = `background:#0f172a;border:1px solid ${isPickedElsewhere ? "#475569" : "#7e22ce"};opacity:${isPickedElsewhere ? "0.45" : "1"};border-radius:10px;padding:6px;text-align:center;cursor:${isPickedElsewhere ? "not-allowed" : "pointer"};`;
+      el.innerHTML = `
+        <img src="${resolveImgForOffline(card.image)}" alt="" style="width:100%;height:84px;object-fit:cover;border-radius:7px;" />
+        <div style="font-size:0.68rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;">${card.name}</div>
+        <div style="font-size:0.64rem;color:#fbbf24;">${card.rarity}${lvl > 1 ? ` • Lv.${lvl}` : ""}</div>
+      `;
+      if (!isPickedElsewhere) {
+        el.onclick = () => {
+          deckDuelTeamUids[slotIdx] = k;
+          ov.remove();
+          playSfx("click");
+          renderDeckDuelPane();
+        };
+      }
+      grid.appendChild(el);
+    });
+  }
+
+  function renderDeckDuelPane(lastResult = null) {
+    const pane = document.getElementById("soloDeckPane");
+    if (!pane) return;
+    const myTeam = ensureDeckSlotDefaults();
+    const mySynergy = computeTeamSynergyAndSkills(myTeam);
+
+    const slotsHtml = [0, 1, 2].map((i) => {
+      const card = myTeam[i];
+      if (!card) {
+        return `<div class="deck-slot" data-dslot="${i}" style="display:flex;align-items:center;justify-content:center;min-height:120px;color:#94a3b8;">➕</div>`;
+      }
+      const lvl = getCardLevel(card);
+      return `
+        <div class="deck-slot filled" data-dslot="${i}">
+          <span class="card-rarity-pill r-${card.rarity}" style="margin:0;position:relative;">${card.rarity}</span>
+          ${lvl > 1 ? `<span class="card-lvl-badge" style="position:static;margin-inline-start:3px;">Lv.${lvl}</span>` : ""}
+          <img src="${resolveImgForOffline(card.image)}" alt="${card.name}" onerror="this.onerror=null;this.src='${makeFallbackSvg(card.name, card.rarity)}'" />
+          <div style="font-size:0.7rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;">${card.name}</div>
+          <div style="font-size:0.62rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.anime || ""}</div>
+        </div>
+      `;
+    }).join("");
+
+    const skillsHtml = [
+      mySynergy.synergyBonus > 0 ? `<span class="synergy-chip">🔥 ${pickLang({ ar: `تناغم ${mySynergy.synergyLabel}: +${mySynergy.synergyBonus}`, en: `Synergy ${mySynergy.synergyLabel}: +${mySynergy.synergyBonus}`, fr: `Synergie +${mySynergy.synergyBonus}`, ja: `シナジー +${mySynergy.synergyBonus}` })}</span>` : "",
+      ...mySynergy.skills.map((s) => `<span class="synergy-chip">${s.icon} ${pickLang({ ar: s.nameAr, en: s.nameEn, fr: s.nameEn, ja: s.nameEn })}</span>`)
+    ].filter(Boolean).join("");
+
+    const breakdownHtml = lastResult ? `
+      <div class="duel-breakdown-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;color:${lastResult.iWon ? "#4ade80" : "#fb7185"};margin-bottom:6px;">
+          <span>${lastResult.iWon ? `🏆 ${t("msg_win")}` : `❌ ${t("msg_lose")}`}</span>
+          <span class="ltr-num">${lastResult.match.teamA.total} VS ${lastResult.match.teamB.total}</span>
+        </div>
+        <div style="font-size:0.72rem;color:#cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <b>${pickLang({ ar: "تشكيلتك", en: "Your Team", fr: "Votre équipe", ja: "あなた" })}:</b>
+            <br>${pickLang({ ar: "الأساس", en: "Base", fr: "Base", ja: "基本" })}: ${lastResult.match.teamA.basePower} | Lv: +${lastResult.match.teamA.levelBonus}
+            <br>${pickLang({ ar: "التناغم", en: "Synergy", fr: "Synergie", ja: "連携" })}: +${lastResult.match.teamA.synergyBonus} | ${pickLang({ ar: "مهارات", en: "Skills", fr: "Compétences", ja: "スキル" })}: +${lastResult.match.teamA.selfSkillBonus}${lastResult.match.teamA.penaltyTaken ? ` (-${lastResult.match.teamA.penaltyTaken} 🔱)` : ""}
+          </div>
+          <div>
+            <b>🤖 ${pickLang({ ar: "الخصم", en: "Bot Team", fr: "Bot", ja: "ボット" })}:</b>
+            <br>${lastResult.botTeam.map((x) => `${x.name} (${x.rarity})`).join(", ")}
+            <br>${pickLang({ ar: "المجموع", en: "Total", fr: "Total", ja: "合計" })}: ${lastResult.match.teamB.total}${lastResult.match.teamB.penaltyTaken ? ` (-${lastResult.match.teamB.penaltyTaken} 🔱)` : ""}
+          </div>
+        </div>
+      </div>
+    ` : "";
+
+    pane.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;">⚔️ ${pickLang({ ar: "نزال التشكيلة (3 ضد 3)", en: "Team Deck Duel (3v3)", fr: "Duel d'Équipe (3v3)", ja: "チームデッキ戦 (3v3)" })}</h3>
+        <span class="status-badge ltr-num">⚡ ${mySynergy.rawTotal}</span>
+      </div>
+      <p class="muted-text" style="font-size:0.74rem;margin:0 0 8px;">${pickLang({ ar: "اضغط على أي بطاقة لتبديلها. تطابق السلسلة (+2/+5) ومهارات SP/UR/SSR تزيد قوتك!", en: "Tap a slot to swap. Matching series (+2/+5) & SP/UR/SSR skills boost power!", fr: "Touchez un slot pour changer. Synergie (+2/+5) & compétences actives !", ja: "タップで変更。シリーズ一致(+2/+5)＆SP/UR/SSRスキル発動！" })}</p>
+      <div class="deck-slots-grid">${slotsHtml}</div>
+      ${skillsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;">${skillsHtml}</div>` : ""}
+      <button type="button" id="btnStartDeckDuel" class="primary-btn full-w" ${myTeam.length < 3 ? "disabled" : ""} style="margin-top:8px;">
+        ⚔️ ${pickLang({ ar: "ابدأ نزال التشكيلة", en: "Start Team Duel", fr: "Lancer le Duel", ja: "チーム戦を開始" })}
+      </button>
+      ${breakdownHtml}
+    `;
+
+    pane.querySelectorAll("[data-dslot]").forEach((slotEl) => {
+      slotEl.addEventListener("click", () => openDeckCardPicker(Number(slotEl.dataset.dslot)));
+    });
+    pane.querySelector("#btnStartDeckDuel")?.addEventListener("click", () => {
+      const teamA = ensureDeckSlotDefaults();
+      if (teamA.length < 3) return showToast(t("msg_no_cards"));
+      const catArr = getCatalogArrayFast().filter((c) => c && c.id);
+      if (catArr.length < 3) return showToast(t("msg_loading_heroes"));
+      const botTeam = [];
+      const used = new Set();
+      while (botTeam.length < 3 && used.size < catArr.length) {
+        const cand = catArr[Math.floor(Math.random() * catArr.length)];
+        if (cand && !used.has(cand.id)) {
+          used.add(cand.id);
+          botTeam.push(cand);
+        }
+      }
+      const match = computeMatchupBreakdown(teamA, botTeam);
+      const iWon = match.winner === "A";
+      if (iWon) {
+        state.gold += 260;
+        state.gems += 4;
+        state.trophies += 12;
+        trackProgress("duels", 1);
+        trackProgress("deck", 1);
+        saveState();
+        updateHud();
+        playSfx("win");
+        showToast(`🏆 ${t("msg_win")} +260 🪙 | +4 💎 | +12 🏆`);
+      } else {
+        trackProgress("deck", 1);
+        saveState();
+        playSfx("click");
+        showToast(`❌ ${t("msg_lose")} (${match.teamA.total}-${match.teamB.total})`);
+      }
+      renderDeckDuelPane({ iWon, match, botTeam });
+    });
+  }
+
+  function switchArenaSubTab(soloKey) {
+    stopPopTimer();
+    stopShadowTimer();
+    document.querySelectorAll("#viewArena .sub-tab").forEach((b) => b.classList.toggle("active", b.dataset.solo === soloKey));
+    document.querySelectorAll(".solo-pane").forEach((p) => p.classList.remove("active"));
+    const map = {
+      shuffle: "soloShufflePane",
+      deck: "soloDeckPane",
+      trivia: "soloTriviaPane",
+      pop: "soloPopPane",
+      shadow: "soloShadowPane"
+    };
+    document.getElementById(map[soloKey])?.classList.add("active");
+    if (soloKey === "deck") renderDeckDuelPane();
+    if (soloKey === "trivia") loadNextTriviaQuestion();
+    if (soloKey === "pop") { popBetState.phase = "bet"; renderPopularityGame(); }
+    if (soloKey === "shadow") loadNextShadowQuestion();
+  }
+
   function injectShadowModeUi() {
     shadowMode = "silhouette";
     const arena = document.getElementById("viewArena");
     if (!arena) return;
 
     const firstSubTab = arena.querySelector(".sub-tab");
+    if (firstSubTab && !document.getElementById("btnSubTabDeck")) {
+      const deckBtn = document.createElement("button");
+      deckBtn.id = "btnSubTabDeck";
+      deckBtn.type = "button";
+      deckBtn.className = "sub-tab";
+      deckBtn.dataset.solo = "deck";
+      deckBtn.textContent = pickLang({ ar: "⚔️ التشكيلة", en: "⚔️ Deck", fr: "⚔️ Équipe", ja: "⚔️ デッキ" });
+      deckBtn.addEventListener("click", () => switchArenaSubTab("deck"));
+      firstSubTab.parentElement.appendChild(deckBtn);
+    }
+
     if (firstSubTab && !document.getElementById("btnSubTabShadow")) {
       const btn = document.createElement("button");
       btn.id = "btnSubTabShadow";
@@ -7880,11 +8675,20 @@ function classifyStrictRarity(ch) {
       btn.className = "sub-tab";
       btn.dataset.solo = "shadow";
       btn.textContent = t("solo_shadow");
+      btn.addEventListener("click", () => switchArenaSubTab("shadow"));
       firstSubTab.parentElement.appendChild(btn);
     }
 
     const popPane = document.getElementById("soloPopPane");
-    if (popPane && !document.getElementById("soloShadowPane")) {
+    if (popPane && !document.getElementById("soloDeckPane")) {
+      const deckPane = document.createElement("div");
+      deckPane.id = "soloDeckPane";
+      deckPane.className = "solo-pane panel-card";
+      popPane.insertAdjacentElement("afterend", deckPane);
+    }
+
+    const afterDeckAnchor = document.getElementById("soloDeckPane") || popPane;
+    if (afterDeckAnchor && !document.getElementById("soloShadowPane")) {
       const pane = document.createElement("div");
       pane.id = "soloShadowPane";
       pane.className = "solo-pane panel-card";
@@ -7904,7 +8708,7 @@ function classifyStrictRarity(ch) {
         </div>
         <div id="shadowOptions" class="options-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
       `;
-      popPane.insertAdjacentElement("afterend", pane);
+      afterDeckAnchor.insertAdjacentElement("afterend", pane);
     }
   }
 
@@ -7928,6 +8732,9 @@ function classifyStrictRarity(ch) {
         stopShadowTimer();
         shadowLocked = true;
         shadowStreak = 0;
+        ensureStateIntegrity();
+        state.streaks.shadow = 0;
+        saveState();
         revealShadowPortrait();
         document.querySelectorAll("#shadowOptions .opt-btn").forEach((b) => {
           b.disabled = true;
@@ -8007,6 +8814,7 @@ function classifyStrictRarity(ch) {
     if (shadowLocked) return;
     shadowLocked = true;
     stopShadowTimer();
+    ensureStateIntegrity();
 
     revealShadowPortrait();
 
@@ -8016,24 +8824,30 @@ function classifyStrictRarity(ch) {
     });
 
     if (isCorrect) {
-      shadowStreak++;
-      const goldWin = 140;
-      state.gold += goldWin;
-      const bonusGem = shadowStreak % 3 === 0 ? 1 : 0;
-      if (bonusGem) state.gems += bonusGem;
+      shadowStreak = Number(state.streaks?.shadow || shadowStreak || 0) + 1;
+      state.streaks.shadow = shadowStreak;
+      const sr = computeStreakReward(140, 0, shadowStreak);
+      state.gold += sr.gold;
+      if (sr.gems > 0) state.gems += sr.gems;
+      if (sr.dust > 0) state.dust += sr.dust;
       trackProgress("shadow", 1);
       saveState();
       updateHud();
       playSfx("win");
-      showToast(`✅ +${goldWin} 🪙${bonusGem ? " | +1 💎" : ""}`);
+      showToast(`✅ +${sr.gold} 🪙 (×${sr.multiplier})${sr.gems > 0 ? ` | +${sr.gems} 💎` : ""}${sr.dust > 0 ? ` | +${sr.dust} ✨` : ""}`);
     } else {
       btn.classList.add("wrong");
       shadowStreak = 0;
+      state.streaks.shadow = 0;
+      saveState();
       showToast(`❌ ${currentShadowAnswer.name}`);
     }
 
     const sv = document.getElementById("shadowStreakVal");
-    if (sv) sv.textContent = String(shadowStreak);
+    if (sv) {
+      const m = computeStreakReward(140, 0, shadowStreak).multiplier;
+      sv.textContent = shadowStreak > 1 ? `${shadowStreak} (×${m})` : String(shadowStreak);
+    }
 
     shadowNextTimer = setTimeout(() => {
       shadowNextTimer = null;
@@ -8233,6 +9047,18 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  let onlinePresenceRef = null;
+  let onlineForfeitTimer = null;
+  let onlineForfeitSecLeft = 0;
+
+  function clearOnlineForfeitTimer() {
+    if (onlineForfeitTimer) {
+      clearInterval(onlineForfeitTimer);
+      onlineForfeitTimer = null;
+    }
+    onlineForfeitSecLeft = 0;
+  }
+
   function attachToRoom(code, role) {
     leaveCurrentRoom(false);
     currentRoomCode = code;
@@ -8243,6 +9069,17 @@ function classifyStrictRarity(ch) {
     const codeEl = document.getElementById("activeRoomCode");
     if (codeEl) codeEl.textContent = code;
 
+    if (db) {
+      try {
+        onlinePresenceRef = db.ref(`duels/${code}/presence/${role}`);
+        onlinePresenceRef.set({ online: true, at: Date.now() }).catch(() => {});
+        const onDisc = typeof onlinePresenceRef.onDisconnect === "function" ? onlinePresenceRef.onDisconnect() : null;
+        if (onDisc && typeof onDisc.set === "function") {
+          onDisc.set({ online: false, disconnectedAt: Date.now() }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     roomListenerRef = db.ref(`duels/${code}`);
     roomListenerRef.on("value", (snap) => {
       if (!snap.exists()) { leaveCurrentRoom(false); return; }
@@ -8252,9 +9089,18 @@ function classifyStrictRarity(ch) {
 
   function leaveCurrentRoom(removeFromDb = true) {
     stopQuickMatchSearch(false);
+    clearOnlineForfeitTimer();
     if (activePreviewTimer) { clearInterval(activePreviewTimer); activePreviewTimer = null; }
     if (activeShuffleInterval) { clearInterval(activeShuffleInterval); activeShuffleInterval = null; }
     if (ensureFaceUpInterval) { clearInterval(ensureFaceUpInterval); ensureFaceUpInterval = null; }
+    if (onlinePresenceRef) {
+      try {
+        const onDisc = typeof onlinePresenceRef.onDisconnect === "function" ? onlinePresenceRef.onDisconnect() : null;
+        onDisc?.cancel?.().catch?.(() => {});
+        onlinePresenceRef.set({ online: false, disconnectedAt: Date.now() }).catch(() => {});
+      } catch (_) {}
+      onlinePresenceRef = null;
+    }
     if (roomListenerRef) { roomListenerRef.off(); roomListenerRef = null; }
     if (removeFromDb && currentRoomCode && db && lastOnlineRoomSnapshot?.status !== "finished") {
       db.ref(`duels/${currentRoomCode}`).remove().catch(() => {});
@@ -8410,16 +9256,48 @@ function classifyStrictRarity(ch) {
     }
 
     consentBar?.classList.add("hidden");
+    const oppRole = currentRole === "p1" ? "p2" : "p1";
+    const oppPresence = room.presence?.[oppRole];
+    if ((room.status === "preview" || room.status === "playing") && oppPresence && oppPresence.online === false) {
+      if (!onlineForfeitTimer) {
+        const elapsedSec = oppPresence.disconnectedAt ? Math.floor((Date.now() - Number(oppPresence.disconnectedAt)) / 1000) : 0;
+        onlineForfeitSecLeft = Math.max(1, 15 - Math.max(0, elapsedSec));
+        onlineForfeitTimer = setInterval(() => {
+          onlineForfeitSecLeft = Math.max(0, onlineForfeitSecLeft - 1);
+          const sb = document.getElementById("onlineDuelStatus");
+          if (sb && onlineForfeitSecLeft > 0) {
+            sb.textContent = pickLang({
+              ar: `⏳ انقطع اتصال الخصم — فوز تلقائي خلال ${onlineForfeitSecLeft}ث`,
+              en: `⏳ Opponent disconnected — auto-win in ${onlineForfeitSecLeft}s`,
+              fr: `⏳ Adversaire déconnecté — victoire dans ${onlineForfeitSecLeft}s`,
+              ja: `⏳ 相手が切断 — ${onlineForfeitSecLeft}秒後に不戦勝`
+            });
+          }
+          if (onlineForfeitSecLeft <= 0) {
+            clearOnlineForfeitTimer();
+            if (db && currentRoomCode && currentRole) {
+              db.ref(`duels/${currentRoomCode}`).update({ status: "finished", forfeitWinner: currentRole }).catch(() => {});
+            }
+          }
+        }, 1000);
+      }
+    } else {
+      clearOnlineForfeitTimer();
+    }
+
     if (room.status === "preview") {
       startOnlineVisibleShuffle(room);
       return;
     }
     if (room.status === "playing") {
-      if (statusBanner) statusBanner.textContent = room.turn === currentRole ? t("msg_your_turn") : t("msg_opp_turn");
+      if (statusBanner && !onlineForfeitTimer) {
+        statusBanner.textContent = room.turn === currentRole ? t("msg_your_turn") : t("msg_opp_turn");
+      }
       renderOnlineBoard(room, false);
       return;
     }
     if (room.status === "finished") {
+      clearOnlineForfeitTimer();
       renderOnlineBoard(room, true);
       finalizeOnlineMatchRewards(room);
     }
@@ -8474,15 +9352,19 @@ function classifyStrictRarity(ch) {
     rewardedRooms.add(room.code);
 
     const picked = room.picked || [];
-    let p1Score = 0;
-    let p2Score = 0;
+    const p1Cards = [];
+    const p2Cards = [];
     (room.cards || []).forEach((c, i) => {
-      const p = RANK_POWER[c.rarity] || 1;
-      if (picked[i] === "p1") p1Score += p;
-      else if (picked[i] === "p2") p2Score += p;
+      if (picked[i] === "p1") p1Cards.push(c);
+      else if (picked[i] === "p2") p2Cards.push(c);
     });
+    const match = computeMatchupBreakdown(p1Cards, p2Cards);
+    const p1Score = match.teamA.total;
+    const p2Score = match.teamB.total;
 
-    const winnerRole = p1Score >= p2Score ? "p1" : "p2";
+    const winnerRole = (room.forfeitWinner === "p1" || room.forfeitWinner === "p2")
+      ? room.forfeitWinner
+      : (p1Score >= p2Score ? "p1" : "p2");
     const loserRole = winnerRole === "p1" ? "p2" : "p1";
     const iWon = winnerRole === currentRole;
     const statusBanner = document.getElementById("onlineDuelStatus");
@@ -8855,6 +9737,7 @@ function classifyStrictRarity(ch) {
   const DAILY_MISSIONS = [
     { id: "m_packs", stat: "packs", target: 5, gold: 400, gems: 10, dust: 20 },
     { id: "m_duels", stat: "duels", target: 3, gold: 500, gems: 15, dust: 25 },
+    { id: "m_deck", stat: "deck", target: 2, gold: 550, gems: 18, dust: 30 },
     { id: "m_trivia", stat: "trivia", target: 5, gold: 450, gems: 12, dust: 20 },
     { id: "m_shadow", stat: "shadow", target: 3, gold: 450, gems: 12, dust: 20 }
   ];
@@ -10134,11 +11017,14 @@ function classifyStrictRarity(ch) {
       const pct = Math.round((cur / m.target) * 100);
       const claimed = Boolean(state.daily.claimed[m.id]);
       const ready = cur >= m.target && !claimed;
+      const mTitle = m.id === "m_deck"
+        ? pickLang({ ar: "⚔️ العب نزال التشكيلة (3 ضد 3)", en: "⚔️ Play Team Deck Duels (3v3)", fr: "⚔️ Jouer Duel d'Équipe (3v3)", ja: "⚔️ チームデッキ戦をプレイ (3v3)" })
+        : t(m.id);
       return `
         <div class="mpro-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:0.84rem;">${t(m.id)}</div>
+              <div style="font-weight:800;font-size:0.84rem;">${mTitle}</div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
                 <span class="ltr-num">+${m.gold}</span> 🪙 | <span class="ltr-num">+${m.gems}</span> 💎 | <span class="ltr-num">+${m.dust}</span> ✨ <span class="ltr-num">(${cur}/${m.target})</span>
               </div>
@@ -10347,10 +11233,32 @@ function classifyStrictRarity(ch) {
       if (isAlbumFavorited(allAlbums[i].anime)) favCount++;
     }
 
-    const btnAn = body.querySelector("#btnAlbumCatAnime");
+    let btnAn = body.querySelector("#btnAlbumCatAnime");
     const btnMh = body.querySelector("#btnAlbumCatManhwa");
-    const btnPh = body.querySelector("#btnAlbumCatPhotos");
+    let btnPh = body.querySelector("#btnAlbumCatPhotos");
     const btnFav = body.querySelector("#btnAlbumCatFav");
+    const tabsGrid = btnAn?.parentElement || body.querySelector(".mpro-tab")?.parentElement;
+    if (tabsGrid) {
+      tabsGrid.style.gridTemplateColumns = `repeat(${ownerAllowed ? 2 : 3},minmax(0,1fr))`;
+    }
+    if (ownerAllowed && !btnPh && tabsGrid) {
+      btnPh = document.createElement("button");
+      btnPh.type = "button";
+      btnPh.id = "btnAlbumCatPhotos";
+      btnPh.className = `mpro-tab${hubAlbumCategory === "photos" ? " active" : ""}`;
+      btnPh.style.textAlign = "center";
+      if (btnAn && btnAn.parentElement === tabsGrid) {
+        tabsGrid.insertBefore(btnPh, btnAn.nextSibling);
+      } else {
+        tabsGrid.insertBefore(btnPh, tabsGrid.firstChild);
+      }
+      btnPh.addEventListener("click", () => {
+        if (!isOwnerPhotoAlbumAllowed()) return;
+        hubAlbumCategory = "photos";
+        hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+        renderHubAlbumsListOnly();
+      });
+    }
     if (btnAn) {
       btnAn.textContent = `${t("albums_tab_anime")} (${animeCount})`;
       btnAn.classList.toggle("active", hubAlbumCategory === "anime");
@@ -10361,8 +11269,9 @@ function classifyStrictRarity(ch) {
     }
     if (btnPh) {
       if (!ownerAllowed) {
-        btnPh.remove();
+        btnPh.style.display = "none";
       } else {
+        btnPh.style.display = "";
         const photoAlbStats = typeof window._monarchGetOwnerPhotoAlbumStats === "function"
           ? window._monarchGetOwnerPhotoAlbumStats()
           : { albumCount: 0, photoCount: 0 };
@@ -10432,7 +11341,7 @@ function classifyStrictRarity(ch) {
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(${ownerAllowed ? 2 : 3},minmax(0,1fr));gap:6px;margin-bottom:10px;">
         <button type="button" id="btnAlbumCatAnime" class="mpro-tab${hubAlbumCategory === "anime" ? " active" : ""}" style="text-align:center;">${t("albums_tab_anime")}</button>
-        ${ownerAllowed ? `<button type="button" id="btnAlbumCatPhotos" class="mpro-tab${hubAlbumCategory === "photos" ? " active" : ""}" style="text-align:center;">${photosLbl}</button>` : ""}
+        <button type="button" id="btnAlbumCatPhotos" class="mpro-tab${hubAlbumCategory === "photos" ? " active" : ""}" style="text-align:center;${ownerAllowed ? "" : "display:none;"}">${photosLbl}</button>
         <button type="button" id="btnAlbumCatManhwa" class="mpro-tab${hubAlbumCategory === "manhwa" ? " active" : ""}" style="text-align:center;">${t("albums_tab_manhwa")}</button>
         <button type="button" id="btnAlbumCatFav" class="mpro-tab${hubAlbumCategory === "favorites" ? " active" : ""}" style="text-align:center;">${t("albums_tab_fav")}</button>
       </div>
@@ -10485,6 +11394,29 @@ function classifyStrictRarity(ch) {
       setTimeout(() => { window._monarchEnsureFamousManhwaSeeded(); }, 450);
     }
   }
+
+  window._monarchRefreshOwnerPhotoAlbumTab = () => {
+    try {
+      if (typeof window._monarchRenderOwnerSettingsBtn === "function") {
+        const sm = document.getElementById("settingsModal");
+        if (sm) window._monarchRenderOwnerSettingsBtn(sm);
+      }
+    } catch (_) {}
+    try {
+      if (activeHubAlbumsBody && typeof document !== "undefined" && document.body.contains(activeHubAlbumsBody)) {
+        renderHubAlbumsListOnly();
+      }
+    } catch (_) {}
+    try {
+      if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+    } catch (_) {}
+    try {
+      if (typeof document !== "undefined") {
+        if (document.getElementById("viewCodex")?.classList.contains("active") && typeof renderCodex === "function") renderCodex();
+        if (document.getElementById("viewCards")?.classList.contains("active") && typeof renderInventory === "function") renderInventory(false);
+      }
+    } catch (_) {}
+  };
 
   window._monarchRefreshAlbumsUi = () => {
     const hub = document.getElementById("royalHubModal");
@@ -11062,6 +11994,7 @@ function classifyStrictRarity(ch) {
     if (tabId === "viewShop") renderShop();
     if (tabId === "viewOnline") populateMyStakeCardsRow();
     if (tabId === "viewArena") {
+      if (document.getElementById("soloDeckPane")?.classList.contains("active")) renderDeckDuelPane();
       if (document.getElementById("soloPopPane")?.classList.contains("active")) renderPopularityGame();
       if (document.getElementById("soloShadowPane")?.classList.contains("active")) loadNextShadowQuestion();
     }
@@ -11118,21 +12051,7 @@ function classifyStrictRarity(ch) {
 
     document.querySelectorAll("#viewArena .sub-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
-        stopPopTimer();
-        stopShadowTimer();
-        document.querySelectorAll("#viewArena .sub-tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".solo-pane").forEach((p) => p.classList.remove("active"));
-        const map = {
-          shuffle: "soloShufflePane",
-          trivia: "soloTriviaPane",
-          pop: "soloPopPane",
-          shadow: "soloShadowPane"
-        };
-        document.getElementById(map[btn.dataset.solo])?.classList.add("active");
-        if (btn.dataset.solo === "trivia") loadNextTriviaQuestion();
-        if (btn.dataset.solo === "pop") { popBetState.phase = "bet"; renderPopularityGame(); }
-        if (btn.dataset.solo === "shadow") loadNextShadowQuestion();
+        switchArenaSubTab(btn.dataset.solo);
       });
     });
 
@@ -11309,6 +12228,12 @@ function classifyStrictRarity(ch) {
   const PERSISTED_SESSION_KEY = "monarch_persisted_session_v1";
   const MANUAL_LOGOUT_KEY = "monarch_manual_logout_v1";
   const IDB_PERSISTED_SESSION_KEY = "__persisted_account_session_v1";
+  const OWNER_AUTH_CACHE_KEY = "monarch_owner_auth_cache_v1";
+  const IDB_OWNER_AUTH_CACHE_KEY = "__owner_auth_cache_v1";
+  const OWNER_EMAIL_ALLOWLIST = new Set([
+    "mourdessalouany@gmail.com",
+    "essalouanymourad@gmail.com"
+  ]);
 
   function resolveEffectiveAccountSession({
     firebaseUser = null,
@@ -11347,6 +12272,82 @@ function classifyStrictRarity(ch) {
       };
     }
     return null;
+  }
+
+  function resolveOwnerAuthority({
+    firebaseEmail = "",
+    persistedEmail = "",
+    cachedOwnerEmail = "",
+    stateEmail = "",
+    stateName = "",
+    manualLogoutFlag = false,
+    activeUid = "",
+    cachedOwnerUid = "",
+    allowedEmails = OWNER_EMAIL_ALLOWLIST
+  } = {}) {
+    if (manualLogoutFlag) return false;
+    const norm = (v) => String(v || "").trim().toLowerCase();
+    const isAllowed = (em) => Boolean(em && (allowedEmails instanceof Set ? allowedEmails.has(em) : Array.isArray(allowedEmails) && allowedEmails.includes(em)));
+    const fEmail = norm(firebaseEmail);
+    const pEmail = norm(persistedEmail);
+    const sEmail = norm(stateEmail);
+    const cEmail = norm(cachedOwnerEmail);
+
+    // إذا كان هناك بريد صريح لحساب غير المالك في Firebase أو الجلسة الحالية، نرفض السلطة تماماً
+    if (fEmail && !isAllowed(fEmail)) return false;
+    if (!fEmail && pEmail && !isAllowed(pEmail)) return false;
+
+    const uidCompatible = !activeUid || !cachedOwnerUid || String(activeUid) === String(cachedOwnerUid);
+    const resolvedEmail = isAllowed(fEmail)
+      ? fEmail
+      : (isAllowed(pEmail)
+        ? pEmail
+        : (isAllowed(sEmail)
+          ? sEmail
+          : (uidCompatible && isAllowed(cEmail) ? cEmail : "")));
+    if (!resolvedEmail) return false;
+    return norm(stateName) === "mourad";
+  }
+
+  function saveOwnerAuthCache(email, uid = "", displayName = "") {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail) return;
+    if (!OWNER_EMAIL_ALLOWLIST.has(cleanEmail)) {
+      clearOwnerAuthCache();
+      return;
+    }
+    const payload = {
+      email: cleanEmail,
+      uid: String(uid || "").trim(),
+      displayName: String(displayName || state?.name || "Mourad").trim(),
+      updatedAt: Date.now()
+    };
+    const jsonStr = JSON.stringify(payload);
+    try { localStorage.setItem(OWNER_AUTH_CACHE_KEY, jsonStr); } catch (_) {}
+    try {
+      if (typeof saveTransKeyToVault === "function") saveTransKeyToVault(IDB_OWNER_AUTH_CACHE_KEY, jsonStr);
+    } catch (_) {}
+  }
+
+  function readOwnerAuthCache() {
+    if (isManualLoggedOut()) return null;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(OWNER_AUTH_CACHE_KEY) || "null");
+      if (parsed && parsed.email) return parsed;
+    } catch (_) {}
+    return null;
+  }
+
+  function clearOwnerAuthCache() {
+    try { localStorage.removeItem(OWNER_AUTH_CACHE_KEY); } catch (_) {}
+    try {
+      if (typeof openOfflineDb === "function") {
+        openOfflineDb().then((idb) => {
+          if (!idb) return;
+          try { idb.transaction("trans", "readwrite").objectStore("trans").delete(IDB_OWNER_AUTH_CACHE_KEY); } catch (_) {}
+        }).catch(() => {});
+      }
+    } catch (_) {}
   }
 
   function handleAuthStateTransition({
@@ -11403,9 +12404,12 @@ function classifyStrictRarity(ch) {
   function savePersistedAccountSession(userObj) {
     if (!userObj || !userObj.uid) return null;
     const prev = readPersistedAccountSession();
+    const cachedOwner = readOwnerAuthCache();
+    const uidStr = String(userObj.uid);
+    const fallbackOwnerEmail = (cachedOwner && (!cachedOwner.uid || cachedOwner.uid === uidStr)) ? cachedOwner.email : "";
     const sess = {
-      uid: String(userObj.uid),
-      email: String(userObj.email || prev?.email || state?.authEmail || "").trim(),
+      uid: uidStr,
+      email: String(userObj.email || prev?.email || state?.authEmail || fallbackOwnerEmail || "").trim(),
       displayName: String(userObj.displayName || prev?.displayName || state?.name || "").trim(),
       signedInAt: Number(prev?.signedInAt || Date.now()),
       updatedAt: Date.now(),
@@ -11416,6 +12420,9 @@ function classifyStrictRarity(ch) {
       localStorage.setItem(PERSISTED_SESSION_KEY, JSON.stringify(sess));
       localStorage.setItem("monarch_auth_uid", sess.uid);
     } catch (_) {}
+    if (sess.email) {
+      saveOwnerAuthCache(sess.email, sess.uid, sess.displayName);
+    }
     if (typeof state === "object" && state) {
       state.authUid = sess.uid;
       if (sess.email) state.authEmail = sess.email;
@@ -11442,6 +12449,7 @@ function classifyStrictRarity(ch) {
       localStorage.removeItem(PERSISTED_SESSION_KEY);
       localStorage.removeItem("monarch_auth_uid");
     } catch (_) {}
+    clearOwnerAuthCache();
     if (typeof state === "object" && state) {
       delete state.authUid;
       delete state.authEmail;
@@ -11496,11 +12504,14 @@ function classifyStrictRarity(ch) {
   }
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchResolveEffectiveAccountSession = resolveEffectiveAccountSession;
+    globalThis.__monarchResolveOwnerAuthority = resolveOwnerAuthority;
     globalThis.__monarchHandleAuthStateTransition = handleAuthStateTransition;
     globalThis.__monarchGetEffectiveAuthUser = getEffectiveAuthUser;
     globalThis.__monarchHasActiveSignedInAccount = hasActiveSignedInAccount;
     globalThis.__monarchClearPersistedSession = clearPersistedAccountSession;
     globalThis.__monarchSavePersistedSession = savePersistedAccountSession;
+    globalThis.__monarchSaveOwnerAuthCache = saveOwnerAuthCache;
+    globalThis.__monarchReadOwnerAuthCache = readOwnerAuthCache;
   }
 
   /* === نظام الحسابات والحفظ السحابي التلقائي (Firebase Auth) === */
@@ -12890,6 +13901,7 @@ function classifyStrictRarity(ch) {
       const countEl = box.querySelector("#openRoomsCount");
       const listEl = box.querySelector("#openRoomsList");
       if (titleEl) titleEl.textContent = t.title;
+      if (!listEl) return;
 
       if (!navigator.onLine) {
         if (countEl) countEl.textContent = "0";
@@ -17099,6 +18111,29 @@ function classifyStrictRarity(ch) {
       return null;
     }
 
+    async function loadShadowBlobWithTimeout(url, ensureFn, timeoutMs = 1200) {
+      const clean = upgradeImageUrl(url);
+      if (!clean || /^blob:|^data:/i.test(clean)) return clean;
+      const directHit = resolveImgForOffline(clean);
+      if (directHit && /^blob:/i.test(directHit)) return directHit;
+      if (typeof ensureFn !== "function") return "";
+      let timerId = null;
+      try {
+        const res = await Promise.race([
+          Promise.resolve(ensureFn(clean)).catch(() => ""),
+          new Promise((resTimeout) => {
+            timerId = setTimeout(() => resTimeout(""), Math.max(100, Number(timeoutMs) || 1200));
+          })
+        ]);
+        return typeof res === "string" ? res : "";
+      } finally {
+        if (timerId) clearTimeout(timerId);
+      }
+    }
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchLoadShadowBlobWithTimeout = loadShadowBlobWithTimeout;
+    }
+
     const SHADOW_EMPTY_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     loadNextShadowQuestion = async function () {
       stopShadowTimer();
@@ -17130,122 +18165,155 @@ function classifyStrictRarity(ch) {
       img.src = SHADOW_EMPTY_GIF;
       if (loaderEl) loaderEl.classList.add("active");
 
-      const exclude = new Set([...shadowPlayedIds, ...(lastShadowCharId ? [Number(lastShadowCharId)] : [])]);
-      let target = await pickCharWithVerifiedShadowFigure(400, exclude);
-      if (!target) {
-        target = await pickCharWithVerifiedShadowFigure(0, exclude);
-      }
-      // فقط عند استنفاد كامل دورة الشخصيات الممكنة: نبدأ دورة جديدة مع منع تكرار آخر شخصية مباشرة
-      if (!target && shadowPlayedIds.size > 0) {
-        resetShadowPlayedIds(lastShadowCharId);
-        const backToBackGuard = lastShadowCharId ? new Set([Number(lastShadowCharId)]) : new Set();
-        target = await pickCharWithVerifiedShadowFigure(0, backToBackGuard);
-      }
-      if (!target && lastShadowCharId) {
-        target = await pickCharWithVerifiedShadowFigure(0, new Set());
-      }
-      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-
-      if (!target || !target._shadowCutoutUrl) {
-        if (loaderEl) loaderEl.classList.remove("active");
-        img.className = "shadow-img";
-        img.alt = "?";
-        img.dataset.revealSrc = "";
-        img.src = makeMysteryFallbackSvg("?");
-        optBox.innerHTML = "";
-        if (txt) txt.textContent = "📡";
-        const figureMsgs = {
-          ar: "📡 يتعذر تحميل مجسم شخصية مفرّغ حالياً؛ تأكد من الإنترنت وحاول مجدداً",
-          en: "📡 Could not load a transparent figure cutout; check connection and retry",
-          fr: "📡 Impossible de charger une silhouette détourée ; vérifiez votre connexion",
-          ja: "📡 切り抜きフィギュア画像を読み込めませんでした。接続を確認してください"
-        };
-        showToast(figureMsgs[state.lang] || figureMsgs.en);
-        return;
-      }
-
-      lastShadowCharId = Number(target.id);
-      recordShadowPlayedId(target.id);
-      currentShadowAnswer = target;
-
-      // اختيار 3 خيارات خاطئة مختلفة عن الإجابة الصحيحة
-      const distractors = [];
-      const usedIds = new Set([Number(target.id)]);
-      const sample = pickRandomDistinctChars(16, 0);
-      for (let i = 0; i < sample.length && distractors.length < 3; i++) {
-        if (!usedIds.has(Number(sample[i].id))) {
-          usedIds.add(Number(sample[i].id));
-          distractors.push(sample[i]);
-        }
-      }
-      if (distractors.length < 3) return;
-
-      const cutoutSrc = target._shadowCutoutUrl;
-      const offlineBlob = await ensureOfflineBlobUrl(cutoutSrc);
-      if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-      const displaySrc = offlineBlob || resolveImgForOffline(cutoutSrc);
-      img.dataset.revealSrc = displaySrc;
-
-      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
-      optBox.innerHTML = "";
-      options.forEach((opt) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "opt-btn";
-        b.textContent = opt.name;
-        b.dataset.id = opt.id;
-        b.disabled = true;
-        b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
-        optBox.appendChild(b);
-      });
-
-      const mysteryFb = makeMysteryFallbackSvg(target.rarity);
-      if (!offlineBlob) {
-        await Promise.race([
-          preloadImageSafe(cutoutSrc, 2200),
-          new Promise((res) => setTimeout(() => res(false), 2400))
-        ]);
-        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
-        if (typeof getCachedImageBlob === "function" && navigator.onLine) {
-          getCachedImageBlob(cutoutSrc).catch(() => {});
-        }
-      }
-
-      img.referrerPolicy = "";
-      img.onload = () => {
-        img.onload = null;
+      const finishShadowStageUi = (mysteryFbUrl = "") => {
         if (runId !== shadowRunId) return;
         if (loaderEl) loaderEl.classList.remove("active");
         img.className = "shadow-img masked";
+        if ((!img.complete || img.naturalWidth === 0) && mysteryFbUrl && !navigator.onLine) {
+          img.src = mysteryFbUrl;
+        }
+        optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
+        if (txt && txt.textContent === "⏳ ...") txt.textContent = "8.0s";
+        if (shadowLocked) {
+          shadowLocked = false;
+          startShadowTimer();
+        }
       };
-      img.onerror = () => {
-        if (!img.dataset.wsrvCutoutTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net/i.test(cutoutSrc) && !/^data:|^blob:/i.test(cutoutSrc)) {
-          img.dataset.wsrvCutoutTried = "1";
-          img.src = `https://wsrv.nl/?url=${encodeURIComponent(cutoutSrc)}&w=520&output=png`;
+
+      try {
+        const exclude = new Set([...shadowPlayedIds, ...(lastShadowCharId ? [Number(lastShadowCharId)] : [])]);
+        let target = await pickCharWithVerifiedShadowFigure(400, exclude);
+        if (!target) {
+          target = await pickCharWithVerifiedShadowFigure(0, exclude);
+        }
+        // فقط عند استنفاد كامل دورة الشخصيات الممكنة: نبدأ دورة جديدة مع منع تكرار آخر شخصية مباشرة
+        if (!target && shadowPlayedIds.size > 0) {
+          resetShadowPlayedIds(lastShadowCharId);
+          const backToBackGuard = lastShadowCharId ? new Set([Number(lastShadowCharId)]) : new Set();
+          target = await pickCharWithVerifiedShadowFigure(0, backToBackGuard);
+        }
+        if (!target && lastShadowCharId) {
+          target = await pickCharWithVerifiedShadowFigure(0, new Set());
+        }
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+
+        if (!target || !target._shadowCutoutUrl) {
+          if (loaderEl) loaderEl.classList.remove("active");
+          img.className = "shadow-img";
+          img.alt = "?";
+          img.dataset.revealSrc = "";
+          img.src = makeMysteryFallbackSvg("?");
+          optBox.innerHTML = "";
+          if (txt) txt.textContent = "📡";
+          const figureMsgs = {
+            ar: "📡 يتعذر تحميل مجسم شخصية مفرّغ حالياً؛ تأكد من الإنترنت أو أكمل تنزيل الحزمة وحاول مجدداً",
+            en: "📡 Could not load a transparent figure cutout; check connection or offline pack and retry",
+            fr: "📡 Impossible de charger une silhouette détourée ; vérifiez votre connexion",
+            ja: "📡 切り抜きフィギュア画像を読み込めませんでした。接続を確認してください"
+          };
+          showToast(figureMsgs[state.lang] || figureMsgs.en);
           return;
         }
-        img.onerror = null;
-        if (loaderEl) loaderEl.classList.remove("active");
-        img.className = "shadow-img masked";
-        img.src = mysteryFb;
-      };
-      img.dataset.wsrvCutoutTried = "";
-      img.src = displaySrc;
-      const revealLoadedStage = () => {
-        if (runId !== shadowRunId) return;
-        if (loaderEl) loaderEl.classList.remove("active");
-        img.className = "shadow-img masked";
-      };
-      if (img.complete && img.naturalWidth > 0) {
-        revealLoadedStage();
-      } else if (typeof img.decode === "function") {
-        img.decode().then(() => { if (img.naturalWidth > 0) revealLoadedStage(); }).catch(() => {});
-      }
-      optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
 
-      if (txt) txt.textContent = "8.0s";
-      shadowLocked = false;
-      startShadowTimer();
+        lastShadowCharId = Number(target.id);
+        recordShadowPlayedId(target.id);
+        currentShadowAnswer = target;
+
+        // اختيار 3 خيارات خاطئة مختلفة عن الإجابة الصحيحة
+        const distractors = [];
+        const usedIds = new Set([Number(target.id)]);
+        const sample = pickRandomDistinctChars(16, 0);
+        for (let i = 0; i < sample.length && distractors.length < 3; i++) {
+          if (!usedIds.has(Number(sample[i].id))) {
+            usedIds.add(Number(sample[i].id));
+            distractors.push(sample[i]);
+          }
+        }
+        if (distractors.length < 3) {
+          if (loaderEl) loaderEl.classList.remove("active");
+          if (txt) txt.textContent = "—";
+          shadowLocked = false;
+          return;
+        }
+
+        const cutoutSrc = target._shadowCutoutUrl;
+        const offlineBlob = await withIdbUiPriority(() => loadShadowBlobWithTimeout(cutoutSrc, ensureOfflineBlobUrl, 1200));
+        if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+        const displaySrc = offlineBlob || resolveImgForOffline(cutoutSrc);
+        const mysteryFb = makeMysteryFallbackSvg(target.rarity);
+        img.dataset.revealSrc = displaySrc || mysteryFb;
+
+        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+        optBox.innerHTML = "";
+        options.forEach((opt) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "opt-btn";
+          b.textContent = opt.name;
+          b.dataset.id = opt.id;
+          b.disabled = true;
+          b.addEventListener("click", () => handleShadowPick(b, Number(opt.id) === Number(currentShadowAnswer.id)));
+          optBox.appendChild(b);
+        });
+
+        if (!offlineBlob && navigator.onLine) {
+          await Promise.race([
+            preloadImageSafe(cutoutSrc, 2200),
+            new Promise((res) => setTimeout(() => res(false), 2400))
+          ]);
+          if (runId !== shadowRunId || !document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+          if (typeof getCachedImageBlob === "function") {
+            getCachedImageBlob(cutoutSrc, "shadow").catch(() => {});
+          }
+        }
+
+        img.referrerPolicy = "";
+        img.onload = () => {
+          img.onload = null;
+          if (runId !== shadowRunId) return;
+          if (loaderEl) loaderEl.classList.remove("active");
+          img.className = "shadow-img masked";
+        };
+        img.onerror = () => {
+          if (!img.dataset.wsrvCutoutTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net/i.test(cutoutSrc) && !/^data:|^blob:/i.test(cutoutSrc)) {
+            img.dataset.wsrvCutoutTried = "1";
+            img.src = `https://wsrv.nl/?url=${encodeURIComponent(cutoutSrc)}&w=520&output=png`;
+            return;
+          }
+          img.onerror = null;
+          if (loaderEl) loaderEl.classList.remove("active");
+          img.className = "shadow-img masked";
+          img.src = mysteryFb;
+        };
+        img.dataset.wsrvCutoutTried = "";
+        img.src = (!offlineBlob && !navigator.onLine && !/^blob:|^data:/i.test(displaySrc)) ? mysteryFb : (displaySrc || mysteryFb);
+        const revealLoadedStage = () => {
+          if (runId !== shadowRunId) return;
+          if (loaderEl) loaderEl.classList.remove("active");
+          img.className = "shadow-img masked";
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          revealLoadedStage();
+        } else if (typeof img.decode === "function") {
+          Promise.race([img.decode(), new Promise((r) => setTimeout(r, 900))])
+            .then(() => { if (runId === shadowRunId) revealLoadedStage(); })
+            .catch(() => { if (runId === shadowRunId) revealLoadedStage(); });
+        } else {
+          setTimeout(() => { if (runId === shadowRunId) revealLoadedStage(); }, 700);
+        }
+        optBox.querySelectorAll(".opt-btn").forEach((b) => { b.disabled = false; });
+
+        if (txt) txt.textContent = "8.0s";
+        shadowLocked = false;
+        startShadowTimer();
+      } catch (_) {
+        finishShadowStageUi(makeMysteryFallbackSvg(currentShadowAnswer?.rarity || "?"));
+      } finally {
+        if (runId === shadowRunId && loaderEl && loaderEl.classList.contains("active") && optBox.children.length > 0) {
+          loaderEl.classList.remove("active");
+          img.classList.remove("is-loading");
+        }
+      }
     };
 
     // حماية ألغاز الصور أيضاً من كشف الاسم أوفلاين + القراءة من الكاش أوفلاين
@@ -17757,12 +18825,16 @@ function classifyStrictRarity(ch) {
       if (wasRewarded || room.duelType !== "challenge_card") return;
 
       const picked = room.picked || [];
-      let p1S = 0, p2S = 0;
+      const p1Cards = [];
+      const p2Cards = [];
       (room.cards || []).forEach((c, i) => {
-        const p = RANK_POWER[c.rarity] || 1;
-        if (picked[i] === "p1") p1S += p; else if (picked[i] === "p2") p2S += p;
+        if (picked[i] === "p1") p1Cards.push(c);
+        else if (picked[i] === "p2") p2Cards.push(c);
       });
-      const winner = p1S >= p2S ? "p1" : "p2";
+      const match = computeMatchupBreakdown(p1Cards, p2Cards);
+      const winner = (room.forfeitWinner === "p1" || room.forfeitWinner === "p2")
+        ? room.forfeitWinner
+        : (match.teamA.total >= match.teamB.total ? "p1" : "p2");
 
       if (winner === "p2" && currentRole === "p2") {
         state.gems += (DEFENDER_WIN_GEMS - 20);
@@ -18196,6 +19268,7 @@ function classifyStrictRarity(ch) {
   (function initGemSellingAndPlayerMarket() {
     const SHOP_GEM_PRICES = { N: 1, C: 2, R: 5, S: 12, SR: 25, SSR: 250, UR: 750, SP: 2000 };
     let marketListings = [];
+    let marketTrades = [];
     let marketFilter = "ALL";
     let marketSearch = "";
     let marketListenersBound = false;
@@ -18298,6 +19371,7 @@ function classifyStrictRarity(ch) {
           existing.copies = existing.serials.length;
           existing.count = existing.serials.length;
           existing.maxCopies = cap;
+          existing.lvl = Math.max(getCardLevel(existing), Math.min(5, Number(listing.lvl || 1)));
           existing.acquiredAt = nowTs;
         } else {
           state.inventory.push({
@@ -18305,7 +19379,8 @@ function classifyStrictRarity(ch) {
             charId: cid || rawCid, name: cat?.name || listing.name, nativeName: cat?.nativeName || listing.nativeName || "",
             anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
             bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
-            rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1, acquiredAt: nowTs
+            rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1,
+            lvl: Math.max(1, Math.min(5, Number(listing.lvl || 1))), acquiredAt: nowTs
           });
         }
         if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
@@ -18373,6 +19448,7 @@ function classifyStrictRarity(ch) {
       if (existing) {
         existing.copies = Math.max(1, Number(existing.copies || 1)) + 1;
         existing.count = existing.copies;
+        existing.lvl = Math.max(getCardLevel(existing), Math.min(5, Number(listing.lvl || 1)));
         existing.acquiredAt = Date.now();
       } else {
         state.inventory.push({
@@ -18380,7 +19456,8 @@ function classifyStrictRarity(ch) {
           charId: cid || rawCid, name: cat?.name || listing.name, nativeName: cat?.nativeName || listing.nativeName || "",
           anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
           bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
-          rarity, serial: null, maxCopies: null, copies: 1, count: 1, acquiredAt: Date.now()
+          rarity, serial: null, maxCopies: null, copies: 1, count: 1,
+          lvl: Math.max(1, Math.min(5, Number(listing.lvl || 1))), acquiredAt: Date.now()
         });
       }
       return true;
@@ -18417,7 +19494,28 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 اشتريت ${n} بنجاح!`,
         cancelledToast: "↩️ تم سحب البطاقة وإرجاعها لمخزونك",
         dossierSellBtn: "💎 بيع بالجواهر / عرض في سوق اللاعبين",
-        payoutToast: (buyer, cardName, g) => `💰 اشترى ${buyer} بطاقتك ${cardName} مقابل +${g} 💎!`
+        payoutToast: (buyer, cardName, g) => `💰 اشترى ${buyer} بطاقتك ${cardName} مقابل +${g} 💎 (بعد رسوم 5%)!`,
+        feePreview: (net, fee) => `الصافي بعد رسوم السوق 5%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(رسوم ${fee} 💎)</span>`,
+        avgGuide: (r, avg, cnt) => `📊 متوسط أسعار ${r} في السوق الآن: <b style="color:#fde047;">${avg} 💎</b> (${cnt} عرض)`,
+        noAvgGuide: (r) => `📊 لا توجد عروض ${r} نشطة حالياً للمقارنة.`,
+        tradesTab: "🤝 مقايضات",
+        tradeOfferBtn: "🤝 مقايضة",
+        tradeModalTitle: "🤝 عرض مقايضة مباشر",
+        tradeTargetLabel: "البطاقة المطلوبة:",
+        tradePickCardLabel: "اختر بطاقة من مخزونك لتعرضها:",
+        tradeBonusLabel: "جواهر إضافية مع العرض (اختياري):",
+        tradeSendBtn: "إرسال عرض المقايضة",
+        tradeSentToast: "✅ تم إرسال عرض المقايضة! ستصلك البطاقة عند موافقة البائع.",
+        tradeEmptyInv: "⚠️ لا توجد بطاقات متاحة للمقايضة في مخزونك.",
+        noTrades: "لا توجد عروض مقايضة معلقة حالياً — اضغط «🤝 مقايضة» على أي عرض لاقتراح تبادل!",
+        tradeIncoming: "عرض وارد لك",
+        tradeOutgoing: "عرض مرسل منك",
+        tradeAcceptBtn: "✅ قبول",
+        tradeDeclineBtn: "✕ رفض",
+        tradeCancelBtn: "↩️ سحب",
+        tradeAcceptedToast: "🤝 تم إتمام المقايضة بنجاح! حصلت على البطاقة الجديدة.",
+        tradeDeclinedToast: "✕ تم رفض عرض المقايضة",
+        tradeReturnedToast: "↩️ تم استرجاع بطاقتك وجواهرك من عرض المقايضة"
       },
       en: {
         sellTitle: "Sell Card for Gems",
@@ -18449,7 +19547,28 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 Bought ${n}!`,
         cancelledToast: "↩️ Listing cancelled & card returned",
         dossierSellBtn: "💎 Sell for Gems / Player Market",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} bought your ${cardName} for +${g} 💎!`
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} bought your ${cardName} for +${g} 💎 (after 5% fee)!`,
+        feePreview: (net, fee) => `Net after 5% fee: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(fee ${fee} 💎)</span>`,
+        avgGuide: (r, avg, cnt) => `📊 Live ${r} Market Avg: <b style="color:#fde047;">${avg} 💎</b> (${cnt} active)`,
+        noAvgGuide: (r) => `📊 No active ${r} listings to compare right now.`,
+        tradesTab: "🤝 Trades",
+        tradeOfferBtn: "🤝 Trade",
+        tradeModalTitle: "🤝 Direct Card Trade Offer",
+        tradeTargetLabel: "Requested Card:",
+        tradePickCardLabel: "Choose one of your cards to offer:",
+        tradeBonusLabel: "Optional Bonus Gems:",
+        tradeSendBtn: "Send Trade Offer",
+        tradeSentToast: "✅ Trade offer sent! Card reserved until answered.",
+        tradeEmptyInv: "⚠️ No available cards in your inventory to offer.",
+        noTrades: "No active trade offers yet — tap Trade on any player listing!",
+        tradeIncoming: "Incoming Offer",
+        tradeOutgoing: "Your Offer",
+        tradeAcceptBtn: "✅ Accept",
+        tradeDeclineBtn: "✕ Decline",
+        tradeCancelBtn: "↩️ Cancel",
+        tradeAcceptedToast: "🤝 Trade completed! Cards & gems swapped.",
+        tradeDeclinedToast: "✕ Trade offer declined",
+        tradeReturnedToast: "↩️ Your offered card & gems were returned"
       },
       fr: {
         sellTitle: "Vendre la carte pour des Gemmes",
@@ -18481,7 +19600,28 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 Vous avez acheté ${n} !`,
         cancelledToast: "↩️ Offre annulée et carte restituée",
         dossierSellBtn: "💎 Vendre en Gemmes / Marché",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} a acheté votre ${cardName} pour +${g} 💎 !`
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} a acheté votre ${cardName} pour +${g} 💎 (frais 5% déduits) !`,
+        feePreview: (net, fee) => `Net après frais 5%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(frais ${fee} 💎)</span>`,
+        avgGuide: (r, avg, cnt) => `📊 Moyenne ${r} en direct : <b style="color:#fde047;">${avg} 💎</b> (${cnt} offres)`,
+        noAvgGuide: (r) => `📊 Aucune offre ${r} active à comparer.`,
+        tradesTab: "🤝 Échanges",
+        tradeOfferBtn: "🤝 Échanger",
+        tradeModalTitle: "🤝 Offre d'échange direct",
+        tradeTargetLabel: "Carte demandée :",
+        tradePickCardLabel: "Choisissez une carte à proposer :",
+        tradeBonusLabel: "Gemmes bonus (optionnel) :",
+        tradeSendBtn: "Envoyer l'offre",
+        tradeSentToast: "✅ Offre d'échange envoyée !",
+        tradeEmptyInv: "⚠️ Aucune carte disponible à échanger.",
+        noTrades: "Aucun échange en cours — appuyez sur Échanger sur une offre !",
+        tradeIncoming: "Offre reçue",
+        tradeOutgoing: "Votre offre",
+        tradeAcceptBtn: "✅ Accepter",
+        tradeDeclineBtn: "✕ Refuser",
+        tradeCancelBtn: "↩️ Retirer",
+        tradeAcceptedToast: "🤝 Échange validé avec succès !",
+        tradeDeclinedToast: "✕ Offre refusée",
+        tradeReturnedToast: "↩️ Carte et gemmes restituées"
       },
       ja: {
         sellTitle: "カードをジェムで売却",
@@ -18513,7 +19653,28 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 ${n} を購入しました！`,
         cancelledToast: "↩️ 出品を取り消し、カードを返却しました",
         dossierSellBtn: "💎 ジェム売却 / プレイヤー市場に出品",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} があなたの ${cardName} を +${g} 💎 で購入しました！`
+        payoutToast: (buyer, cardName, g) => `💰 ${buyer} があなたの ${cardName} を +${g} 💎 (手数料5%後) で購入しました！`,
+        feePreview: (net, fee) => `手数料5%後の受取: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(手数料 ${fee} 💎)</span>`,
+        avgGuide: (r, avg, cnt) => `📊 ${r} 市場平均価格: <b style="color:#fde047;">${avg} 💎</b> (${cnt}件)`,
+        noAvgGuide: (r) => `📊 比較できる ${r} の出品はまだありません。`,
+        tradesTab: "🤝 トレード",
+        tradeOfferBtn: "🤝 交換申請",
+        tradeModalTitle: "🤝 ダイレクトトレード提案",
+        tradeTargetLabel: "希望カード:",
+        tradePickCardLabel: "差し出すカードを選択:",
+        tradeBonusLabel: "追加ジェム (任意):",
+        tradeSendBtn: "トレードを送る",
+        tradeSentToast: "✅ トレード提案を送信しました！",
+        tradeEmptyInv: "⚠️ トレード可能なカードがありません。",
+        noTrades: "進行中のトレードはありません。",
+        tradeIncoming: "受信した提案",
+        tradeOutgoing: "送信した提案",
+        tradeAcceptBtn: "✅ 承認",
+        tradeDeclineBtn: "✕ 拒否",
+        tradeCancelBtn: "↩️ 取消",
+        tradeAcceptedToast: "🤝 トレード成立！カードが交換されました。",
+        tradeDeclinedToast: "✕ トレードを拒否しました",
+        tradeReturnedToast: "↩️ カードとジェムが返却されました"
       }
     };
     function ml(k, ...args) {
@@ -18522,13 +19683,16 @@ function classifyStrictRarity(ch) {
       return typeof val === "function" ? val(...args) : val;
     }
 
-    // 1) نافذة بيع البطاقة بالجواهر (للمتجر أو للاعبين بسعر مخصص)
+    // 1) نافذة بيع البطاقة بالجواهر (للمتجر أو للاعبين بسعر مخصص مع مؤشر متوسط السوق ورسوم 5%)
     function openSellForGemsModal(card) {
       document.getElementById("sellGemsModal")?.remove();
       const rarity = card.rarity || "N";
       const isLimited = Boolean(LIMITED_CAPS[rarity]);
       const shopPrice = SHOP_GEM_PRICES[rarity] || 1;
-      const defaultPlayerPrice = Math.max(10, shopPrice * 2);
+      const avgMap = computeRarityAvgPrices(marketListings);
+      const avgStat = avgMap[rarity] || null;
+      const defaultPlayerPrice = avgStat ? Math.max(10, avgStat.avg) : Math.max(10, shopPrice * 2);
+      const initPayout = calculateMarketPayout(defaultPlayerPrice);
 
       const overlay = document.createElement("div");
       overlay.id = "sellGemsModal";
@@ -18563,15 +19727,21 @@ function classifyStrictRarity(ch) {
 
           <div class="mpro-card" style="border-color:rgba(251,191,36,0.45);margin-bottom:0;">
             <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:4px;">🤝 ${ml("listMarketTitle")}</div>
-            <div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:8px;">
+            <div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:6px;">
               ${ml("listMarketDesc")}
             </div>
-            <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <div style="font-size:0.72rem;padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.28);color:#e2e8f0;margin-bottom:8px;">
+              ${avgStat ? ml("avgGuide", rarity, avgStat.avg.toLocaleString(), avgStat.count) : ml("noAvgGuide", rarity)}
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
               <input id="inpMarketGemPrice" type="number" min="5" max="100000" value="${defaultPlayerPrice}"
                 style="flex:1;padding:9px;border-radius:10px;border:1px solid #38bdf8;background:#020617;color:#fde047;font-weight:900;font-size:0.95rem;text-align:center;" />
               <button type="button" id="btnListPlayerMarket" class="primary-btn" style="padding:9px 14px;font-size:0.82rem;white-space:nowrap;">
                 🏪 ${ml("listNowBtn")}
               </button>
+            </div>
+            <div id="mktFeePreview" style="font-size:0.72rem;color:#cbd5e1;margin-bottom:8px;text-align:center;">
+              ${ml("feePreview", initPayout.net.toLocaleString(), initPayout.fee.toLocaleString())}
             </div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
               ${[50, 250, 1000, 3000].map((v) => `<button type="button" data-mp="${v}" style="padding:5px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.72rem;font-weight:800;cursor:pointer;">${v} 💎</button>`).join("")}
@@ -18581,10 +19751,21 @@ function classifyStrictRarity(ch) {
       `;
 
       document.body.appendChild(overlay);
+      const priceInputEl = overlay.querySelector("#inpMarketGemPrice");
+      const feePreviewEl = overlay.querySelector("#mktFeePreview");
+      const updateFeePreviewUi = () => {
+        if (!feePreviewEl || !priceInputEl) return;
+        const p = calculateMarketPayout(priceInputEl.value || 0);
+        feePreviewEl.innerHTML = ml("feePreview", p.net.toLocaleString(), p.fee.toLocaleString());
+      };
+      priceInputEl?.addEventListener("input", updateFeePreviewUi);
       overlay.querySelector("#btnCloseSellGems").onclick = () => overlay.remove();
       overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
       overlay.querySelectorAll("[data-mp]").forEach((b) => {
-        b.onclick = () => { overlay.querySelector("#inpMarketGemPrice").value = b.dataset.mp; };
+        b.onclick = () => {
+          if (priceInputEl) priceInputEl.value = b.dataset.mp;
+          updateFeePreviewUi();
+        };
       });
 
       overlay.querySelector("#btnInstantSellShop").onclick = async () => {
@@ -18744,7 +19925,8 @@ function classifyStrictRarity(ch) {
             name: removed.name, nativeName: removed.nativeName || "",
             anime: removed.anime || "Anime Legend", image: removed.image || "",
             bioEn: removed.bioEn || "", favorites: Number(removed.favorites || 0),
-            rarity: removed.rarity, serial: safeSlot || removed.serial || null, maxCopies: cap || removed.maxCopies || null,
+            rarity: removed.rarity, lvl: getCardLevel(removed),
+            serial: safeSlot || removed.serial || null, maxCopies: cap || removed.maxCopies || null,
             status: "active", createdAt: getSvTs()
           });
           pushInboxLog(`🏪 ${removed.name} → ${price} 💎`);
@@ -18796,13 +19978,122 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    function openDirectTradeModal(listing) {
+      document.getElementById("directTradeModal")?.remove();
+      const database = getRtDb();
+      if (!database || !navigator.onLine) return showToast(t("msg_offline"));
+      const offerable = (state.inventory || []).filter((c) => c && (c.copies > 0 || c.count > 0 || c.serial || c.charId));
+      const overlay = document.createElement("div");
+      overlay.id = "directTradeModal";
+      overlay.className = "mpro-overlay";
+      overlay.style.zIndex = "10088";
+      const fbTgt = makeFallbackSvg(listing.name, listing.rarity);
+      overlay.innerHTML = `
+        <div class="mpro-box" style="max-width:380px;border-color:#a855f7;">
+          <div class="mpro-head">
+            <h3 style="margin:0;font-size:0.96rem;color:#e9d5ff;">${ml("tradeModalTitle")}</h3>
+            <button type="button" class="mpro-close" id="btnCloseDirectTrade">✕</button>
+          </div>
+          <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:4px;">${ml("tradeTargetLabel")}</div>
+          <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
+            <img referrerpolicy="no-referrer" src="${resolveImgForOffline(listing.image)}" data-orig-src="${upgradeImageUrl(listing.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:44px;height:58px;object-fit:cover;border-radius:8px;" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:900;font-size:0.86rem;">${listing.name}</div>
+              <div style="font-size:0.72rem;color:#94a3b8;">
+                <span class="card-rarity-pill r-${listing.rarity}" style="margin:0;">${listing.rarity}</span>
+                • 👤 ${listing.sellerName}
+              </div>
+            </div>
+          </div>
+          <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">${ml("tradePickCardLabel")}</div>
+          ${offerable.length
+            ? `<select id="selTradeOfferCard" style="width:100%;padding:8px;border-radius:10px;border:1px solid #475569;background:#020617;color:#fff;font-size:0.8rem;margin-bottom:10px;">
+                ${offerable.slice(0, 120).map((c, idx) => `<option value="${idx}">[${c.rarity}] ${c.name} (Lv.${getCardLevel(c)})${c.serial ? ` #${c.serial}` : ""}</option>`).join("")}
+              </select>`
+            : `<p class="muted-text" style="font-size:0.78rem;margin:6px 0 10px 0;">${ml("tradeEmptyInv")}</p>`}
+          <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">${ml("tradeBonusLabel")}</div>
+          <input id="inpTradeBonusGems" type="number" min="0" max="${Math.max(0, Number(state.gems || 0))}" value="0"
+            style="width:100%;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid #38bdf8;background:#020617;color:#fde047;font-weight:800;text-align:center;margin-bottom:12px;" />
+          <button type="button" id="btnSendTradeOffer" class="primary-btn full-w" ${!offerable.length ? "disabled" : ""} style="background:linear-gradient(135deg,#7c3aed,#a855f7);">
+            ${ml("tradeSendBtn")}
+          </button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector("#btnCloseDirectTrade").onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.querySelector("#btnSendTradeOffer")?.addEventListener("click", async () => {
+        const chosen = offerable[Number(overlay.querySelector("#selTradeOfferCard")?.value || 0)];
+        const bonusGems = Math.max(0, Math.floor(Number(overlay.querySelector("#inpTradeBonusGems")?.value || 0)));
+        if (!chosen) return;
+        if (bonusGems > Number(state.gems || 0)) return showToast(t("msg_no_gems"));
+        const removed = removeOneCardFromInventory(chosen, chosen.serial);
+        if (!removed) return;
+        if (bonusGems > 0) state.gems = Math.max(0, Number(state.gems || 0) - bonusGems);
+        const tradeId = "trd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const rawCid = Number(removed.charId || removed.id);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function" ? window._monarchResolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+        try {
+          await database.ref(`playerMarket/trades/${tradeId}`).set({
+            id: tradeId,
+            listingId: listing.id,
+            targetUid: listing.sellerUid,
+            targetName: listing.sellerName || "Player",
+            targetCard: {
+              charId: Number(listing.charId || listing.id || 0),
+              rawCharId: Number(listing.rawCharId || listing.charId || 0),
+              name: listing.name,
+              nativeName: listing.nativeName || "",
+              anime: listing.anime || "Anime Legend",
+              image: listing.image || "",
+              bioEn: listing.bioEn || "",
+              favorites: Number(listing.favorites || 0),
+              rarity: listing.rarity,
+              lvl: Number(listing.lvl || 1),
+              serial: listing.serial || null,
+              maxCopies: listing.maxCopies || null
+            },
+            proposerUid: state.uid,
+            proposerName: state.name || "Player",
+            offeredCard: {
+              charId: cid,
+              rawCharId: rawCid,
+              name: removed.name,
+              nativeName: removed.nativeName || "",
+              anime: removed.anime || "Anime Legend",
+              image: removed.image || "",
+              bioEn: removed.bioEn || "",
+              favorites: Number(removed.favorites || 0),
+              rarity: removed.rarity,
+              lvl: getCardLevel(removed),
+              serial: removed.serial || null,
+              maxCopies: removed.maxCopies || null
+            },
+            bonusGems,
+            status: "pending",
+            createdAt: getSvTs()
+          });
+          flushSaveNow(); updateHud(); renderInventory(false);
+          if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+          overlay.remove();
+          showToast(ml("tradeSentToast"));
+        } catch (_) {
+          if (bonusGems > 0) state.gems = Number(state.gems || 0) + bonusGems;
+          await addPurchasedCardToInventory(removed, state.uid);
+          flushSaveNow(); updateHud(); renderInventory(false);
+          showToast(ml("listErrToast"));
+        }
+      });
+    }
+
     function renderMarketFiltersRow() {
       const filtersEl = document.getElementById("mktFiltersRow");
       if (!filtersEl) return;
-      const filters = ["ALL", "MINE", "SP", "UR", "SSR", "SR", "S", "R", "C", "N"];
+      const pendingIncoming = (marketTrades || []).filter((tr) => tr && tr.status === "pending" && tr.targetUid === state.uid).length;
+      const filters = ["ALL", "MINE", "TRADES", "SP", "UR", "SSR", "SR", "S", "R", "C", "N"];
       filtersEl.innerHTML = filters.map((f) => `
         <button type="button" class="mpro-tab${marketFilter === f ? " active" : ""}" data-mf="${f}">
-          ${f === "ALL" ? ml("filterAll") : f === "MINE" ? ml("filterMine") : f}
+          ${f === "ALL" ? ml("filterAll") : f === "MINE" ? ml("filterMine") : f === "TRADES" ? `${ml("tradesTab")}${pendingIncoming ? ` (${pendingIncoming})` : ""}` : f}
         </button>
       `).join("");
       filtersEl.querySelectorAll("[data-mf]").forEach((b) => {
@@ -18820,6 +20111,139 @@ function classifyStrictRarity(ch) {
       const activeItems = (marketListings || []).filter((l) => l && l.status === "active");
       if (countBadge) countBadge.textContent = ml("activeBadge", activeItems.length);
       if (!container) return;
+
+      if (marketFilter === "TRADES") {
+        if (!navigator.onLine) {
+          container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("offlineList")}</p>`;
+          return;
+        }
+        const myTrades = (marketTrades || [])
+          .filter((tr) => tr && tr.status === "pending" && (tr.targetUid === state.uid || tr.proposerUid === state.uid))
+          .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        if (!myTrades.length) {
+          container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("noTrades")}</p>`;
+          return;
+        }
+        container.innerHTML = myTrades.map((tr) => {
+          const isIncoming = tr.targetUid === state.uid;
+          const off = tr.offeredCard || {};
+          const tgt = tr.targetCard || {};
+          const bonus = Number(tr.bonusGems || 0);
+          return `
+            <div class="trade-offer-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;margin-bottom:6px;">
+                <span style="color:${isIncoming ? "#fde047" : "#7dd3fc"};font-weight:800;">${isIncoming ? ml("tradeIncoming") : ml("tradeOutgoing")}</span>
+                <span style="color:#94a3b8;">👤 ${isIncoming ? tr.proposerName : tr.targetName}</span>
+              </div>
+              <div style="font-size:0.78rem;color:#f8fafc;line-height:1.45;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <b dir="ltr">[${off.rarity || "N"}] ${off.name || "?"}</b>${bonus > 0 ? ` <b dir="ltr" style="color:#38bdf8;">+${bonus} 💎</b>` : ""} <span>⇄</span> <b dir="ltr">[${tgt.rarity || "N"}] ${tgt.name || "?"}</b>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${isIncoming
+                  ? `<button type="button" class="mpro-btn" data-tr-accept="${tr.id}">${ml("tradeAcceptBtn")}</button>
+                     <button type="button" class="danger-btn-sm" data-tr-decline="${tr.id}">${ml("tradeDeclineBtn")}</button>`
+                  : `<button type="button" class="danger-btn-sm" data-tr-cancel="${tr.id}">${ml("tradeCancelBtn")}</button>`}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-tr-accept]").forEach((b) => {
+          b.onclick = async () => {
+            const tr = myTrades.find((x) => x.id === b.dataset.trAccept);
+            const database = getRtDb();
+            if (!tr || !database || !navigator.onLine) return;
+            b.disabled = true;
+            database.ref(`playerMarket/listings/${tr.listingId}`).transaction(
+              (cur) => {
+                if (!cur || cur.status !== "active" || cur.sellerUid !== state.uid) return;
+                return { ...cur, status: "traded", buyerUid: tr.proposerUid, buyerName: tr.proposerName || "Player", soldAt: getSvTs() };
+              },
+              async (errL, commL) => {
+                if (errL || !commL) {
+                  showToast(ml("alreadySold"));
+                  return;
+                }
+                database.ref(`playerMarket/trades/${tr.id}`).transaction(
+                  (curT) => {
+                    if (!curT || curT.status !== "pending") return;
+                    return { ...curT, status: "accepted", acceptedAt: getSvTs() };
+                  },
+                  async (errT, commT) => {
+                    if (errT || !commT) return;
+                    if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, tr.proposerUid);
+                    const bonus = Number(tr.bonusGems || 0);
+                    if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
+                    await database.ref(`playerMarket/tradePayouts/${tr.proposerUid}/${tr.id}`).set({
+                      type: "accepted",
+                      card: tr.targetCard,
+                      sellerUid: tr.targetUid,
+                      sellerName: state.name || "Player",
+                      claimed: false,
+                      at: getSvTs()
+                    }).catch(() => {});
+                    flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+                    if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+                    if (typeof playSfx === "function") playSfx("win");
+                    showToast(ml("tradeAcceptedToast"));
+                  }
+                );
+              }
+            );
+          };
+        });
+
+        container.querySelectorAll("[data-tr-decline]").forEach((b) => {
+          b.onclick = () => {
+            const tr = myTrades.find((x) => x.id === b.dataset.trDecline);
+            const database = getRtDb();
+            if (!tr || !database || !navigator.onLine) return;
+            b.disabled = true;
+            database.ref(`playerMarket/trades/${tr.id}`).transaction(
+              (curT) => {
+                if (!curT || curT.status !== "pending") return;
+                return { ...curT, status: "declined" };
+              },
+              async (err, committed) => {
+                if (err || !committed) return;
+                await database.ref(`playerMarket/tradePayouts/${tr.proposerUid}/${tr.id}`).set({
+                  type: "refund",
+                  card: tr.offeredCard,
+                  bonusGems: Number(tr.bonusGems || 0),
+                  claimed: false,
+                  at: getSvTs()
+                }).catch(() => {});
+                showToast(ml("tradeDeclinedToast"));
+              }
+            );
+          };
+        });
+
+        container.querySelectorAll("[data-tr-cancel]").forEach((b) => {
+          b.onclick = () => {
+            const tr = myTrades.find((x) => x.id === b.dataset.trCancel);
+            const database = getRtDb();
+            if (!tr || !database || !navigator.onLine) return;
+            b.disabled = true;
+            database.ref(`playerMarket/trades/${tr.id}`).transaction(
+              (curT) => {
+                if (!curT || curT.status !== "pending" || curT.proposerUid !== state.uid) return;
+                return { ...curT, status: "cancelled" };
+              },
+              async (err, committed) => {
+                if (err || !committed) return;
+                if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, state.uid);
+                const bonus = Number(tr.bonusGems || 0);
+                if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
+                flushSaveNow(); updateHud(); renderInventory(false);
+                if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+                showToast(ml("tradeReturnedToast"));
+              }
+            );
+          };
+        });
+        return;
+      }
 
       const q = marketSearch.trim().toLowerCase();
       const filtered = activeItems
@@ -18852,18 +20276,28 @@ function classifyStrictRarity(ch) {
                 <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
               </div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
-                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
+                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}${Number(l.lvl || 1) > 1 ? ` • Lv.${l.lvl}` : ""}
               </div>
               <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
             </div>
             ${
               isMine
                 ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${l.id}">${ml("cancelBtn")}</button>`
-                : `<button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${ml("buyBtn")}</button>`
+                : `<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+                     <button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${ml("buyBtn")}</button>
+                     <button type="button" class="mpro-btn" data-mkt-trade="${l.id}" style="background:linear-gradient(135deg,#7c3aed,#a855f7);font-size:0.72rem;padding:4px 8px;">${ml("tradeOfferBtn")}</button>
+                   </div>`
             }
           </div>
         `;
       }).join("");
+
+      container.querySelectorAll("[data-mkt-trade]").forEach((b) => {
+        b.onclick = () => {
+          const item = marketListings.find((x) => x.id === b.dataset.mktTrade);
+          if (item && item.sellerUid !== state.uid) openDirectTradeModal(item);
+        };
+      });
 
       container.querySelectorAll("[data-mkt-buy]").forEach((b) => {
         b.onclick = () => {
@@ -18928,8 +20362,11 @@ function classifyStrictRarity(ch) {
                 ? window._monarchResolveCanonicalCharId(rawCid)
                 : rawCid) || rawCid;
               const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
+              const payout = calculateMarketPayout(cost);
               await database.ref(`playerMarket/payouts/${item.sellerUid}/${item.id}`).set({
-                gems: cost,
+                gems: payout.net,
+                grossGems: payout.gross,
+                feeGems: payout.fee,
                 buyerName: state.name || "Player",
                 buyerUid: state.uid,
                 sellerUid: item.sellerUid,
@@ -19468,6 +20905,32 @@ function classifyStrictRarity(ch) {
           if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
         }
       });
+
+      database.ref("playerMarket/trades").on("value", (snap) => {
+        const all = Object.values(snap.val() || {});
+        marketTrades = all.filter((tr) => tr && (tr.targetUid === state.uid || tr.proposerUid === state.uid));
+        renderMarketFiltersRow();
+        if (marketFilter === "TRADES") renderMarketListingsGrid();
+      });
+
+      database.ref(`playerMarket/tradePayouts/${state.uid}`).on("value", (snap) => {
+        if (!snap.exists()) return;
+        Object.entries(snap.val() || {}).forEach(([tid, tp]) => {
+          if (!tp || tp.claimed === true) return;
+          database.ref(`playerMarket/tradePayouts/${state.uid}/${tid}/claimed`).transaction(
+            (cur) => { if (cur === true) return; return true; },
+            async (err, committed) => {
+              if (err || !committed) return;
+              if (tp.card) await addPurchasedCardToInventory(tp.card, tp.sellerUid || "__market__");
+              const bg = Number(tp.bonusGems || 0);
+              if (bg > 0) state.gems = Number(state.gems || 0) + bg;
+              flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+              showToast(tp.type === "accepted" ? ml("tradeAcceptedToast") : ml("tradeReturnedToast"));
+            }
+          );
+        });
+      });
     }
 
     bindMarketFirebase();
@@ -19841,12 +21304,16 @@ function classifyStrictRarity(ch) {
           : "";
 
         const div = document.createElement("div");
-        div.className = "inv-card" + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
+        const isFoilInv = card.rarity === "SP" || card.rarity === "UR";
+        const invLvl = getCardLevel(card);
+        const lvlBadgeHtml = invLvl > 1 ? `<span class="card-lvl-badge">Lv.${invLvl}</span>` : "";
+        div.className = "inv-card" + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
         div.innerHTML = `
           <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
           <div class="inv-card-top">
             <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
             ${serialHtml}
+            ${lvlBadgeHtml}
           </div>
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
@@ -19879,6 +21346,7 @@ function classifyStrictRarity(ch) {
       });
 
       grid.appendChild(frag);
+      if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(grid).catch(() => {});
       loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
     };
 
@@ -20429,10 +21897,14 @@ function classifyStrictRarity(ch) {
       const copy = JSON.parse(JSON.stringify(raw));
       copy.inventory = toSafeArray(copy.inventory).map((c) => {
         if (c && c.serials) c.serials = toSafeArray(c.serials).map(Number).filter((n) => n > 0);
+        if (c) c.lvl = Math.min(5, Math.max(1, Number(c.lvl || 1)));
         return c;
       });
       copy.unlockedTitles = toSafeArray(copy.unlockedTitles);
       copy.inboxHistory = toSafeArray(copy.inboxHistory);
+      if (copy.authEmail) copy.authEmail = String(copy.authEmail).trim();
+      if (copy.streaks && typeof copy.streaks === "object") copy.streaks = { ...copy.streaks };
+      if (copy.weeklyExchange && typeof copy.weeklyExchange === "object") copy.weeklyExchange = { ...copy.weeklyExchange };
       return copy;
     }
 
@@ -21229,11 +22701,16 @@ function classifyStrictRarity(ch) {
     function applyRestoredStateAndReload(cloudData, authUid) {
       const clean = sanitizeCloudState(cloudData);
       if (!clean) return;
+      const preservedEmail = String(clean.authEmail || state?.authEmail || (typeof firebase !== "undefined" && firebase?.auth?.()?.currentUser?.email) || "").trim();
       state = { ...state, ...clean, authUid };
+      if (preservedEmail) state.authEmail = preservedEmail;
       ensureStateIntegrity();
       normalizeAndDedupeInventory(false);
       safeLocalStorageSet(STORAGE_KEY, JSON.stringify(state), true);
       safeLocalStorageSet("monarch_auth_uid", authUid, true);
+      if (preservedEmail && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+        window._monarchSavePersistedSession({ uid: authUid, email: preservedEmail, displayName: state.name || "" });
+      }
       if (consumeBootReloadBudget()) {
         setTimeout(() => location.reload(), 450);
         return;
@@ -21243,6 +22720,7 @@ function classifyStrictRarity(ch) {
       if (typeof renderCodex === "function") renderCodex();
       if (typeof renderShop === "function") renderShop();
       if (typeof upgradeSecureAuthUi === "function") upgradeSecureAuthUi();
+      try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
     }
 
     // 4) استبدال صندوق الحساب داخل الإعدادات بنسخة آمنة لا تخلط الحسابات ولا تخرج تلقائياً أبداً
@@ -23671,9 +25149,25 @@ function classifyStrictRarity(ch) {
             .slice(0, keys.length - 900)
             .forEach((k) => { delete epicArtMap[k]; });
         }
-        localStorage.setItem(EPIC_ART_CACHE_KEY, JSON.stringify(epicArtMap));
+        const jsonStr = JSON.stringify(epicArtMap);
+        try {
+          if (typeof saveTransKeyToVault === "function") saveTransKeyToVault("__epic_art_v9", jsonStr);
+        } catch (_) {}
+        safeLocalStorageSet(EPIC_ART_CACHE_KEY, jsonStr, false);
       } catch (_) {}
     }
+
+    window._monarchMergeEpicArtMap = (incoming) => {
+      if (!incoming || typeof incoming !== "object") return;
+      let changed = false;
+      Object.keys(incoming).forEach((k) => {
+        if (!epicArtMap[k] && incoming[k]) {
+          epicArtMap[k] = incoming[k];
+          changed = true;
+        }
+      });
+      if (changed) safeLocalStorageSet(EPIC_ART_CACHE_KEY, JSON.stringify(epicArtMap), false);
+    };
 
     function persistUserPickedArt() {
       try {
@@ -24810,9 +26304,11 @@ function classifyStrictRarity(ch) {
       }
       const cid = Number(charObj.id);
       const rec = epicArtMap[cid];
-      const rawGallery = (Array.isArray(rec?.gallery) && rec.gallery.length)
+      const ownerGal = (typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap()[cid] : null) || [];
+      const baseGallery = (Array.isArray(rec?.gallery) && rec.gallery.length)
         ? rec.gallery
         : (Array.isArray(charObj.epicGallery) && charObj.epicGallery.length ? charObj.epicGallery : []);
+      const rawGallery = dedupeImageUrls([...(baseGallery || []), ...(Array.isArray(ownerGal) ? ownerGal : [])]);
       const gallery = sanitizeEpicGalleryList(rawGallery, cid);
 
       if (rec && Array.isArray(rec.gallery) && rec.gallery.length !== gallery.length) {
@@ -24936,11 +26432,22 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    function getEffectiveCharGalleryForOwner(cid, charObj) {
+      const rec = epicArtMap[cid];
+      const ownerGal = (typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap()[cid] : null) || [];
+      const combined = dedupeImageUrls([
+        ...(Array.isArray(rec?.gallery) ? rec.gallery : []),
+        ...(Array.isArray(charObj?.epicGallery) ? charObj.epicGallery : []),
+        ...(Array.isArray(ownerGal) ? ownerGal : [])
+      ]);
+      return combined.filter((u) => u && !isRejectedCharImg(cid, u)).slice(0, MAX_EPIC_GALLERY);
+    }
+
     function syncEpicBtnLabel(charObj, btn) {
       if (!btn || !charObj?.id || !isOwnerArtEditor()) return;
       const cid = Number(charObj.id);
       const rec = epicArtMap[cid];
-      const safeGallery = (Array.isArray(rec?.gallery) ? rec.gallery : []).filter((u) => u && !isRejectedCharImg(cid, u));
+      const safeGallery = getEffectiveCharGalleryForOwner(cid, charObj);
       if (safeGallery.length >= 2) {
         const activeClean = upgradeImageUrl(charObj.image || "");
         const idxMatch = safeGallery.findIndex((u) => upgradeImageUrl(u) === activeClean);
@@ -24956,9 +26463,7 @@ function classifyStrictRarity(ch) {
       if (!charObj || !charObj.id) return { ok: false, reason: "invalid" };
       const cid = Number(charObj.id);
       const rec = epicArtMap[cid];
-      const gallery = (Array.isArray(rec?.gallery) && rec.gallery.length)
-        ? rec.gallery.filter((u) => u && !isRejectedCharImg(cid, u)).slice(0, MAX_EPIC_GALLERY)
-        : [];
+      const gallery = getEffectiveCharGalleryForOwner(cid, charObj);
       if (!gallery.length) return;
 
       const safeIdx = ((Number(nextIdx) % gallery.length) + gallery.length) % gallery.length;
@@ -25429,7 +26934,7 @@ function classifyStrictRarity(ch) {
 
       try {
         let rec = epicArtMap[cid];
-        const safeCachedGal = (rec && Array.isArray(rec.gallery)) ? rec.gallery.filter((u) => !isRejectedCharImg(cid, u)) : [];
+        const safeCachedGal = getEffectiveCharGalleryForOwner(cid, charObj);
         const hasGallery = safeCachedGal.length >= 2;
         const activeClean = upgradeImageUrl(charObj.image || "");
         const idxMatch = hasGallery ? safeCachedGal.findIndex((u) => upgradeImageUrl(u) === activeClean) : -1;
@@ -25447,9 +26952,7 @@ function classifyStrictRarity(ch) {
           rec = epicArtMap[cid];
         }
 
-        const gallery = (Array.isArray(rec?.gallery) && rec.gallery.length)
-          ? rec.gallery.filter((u) => !isRejectedCharImg(cid, u)).slice(0, MAX_EPIC_GALLERY)
-          : [];
+        const gallery = getEffectiveCharGalleryForOwner(cid, charObj);
         if (gallery.length < 2) {
           syncEpicBtnLabel(charObj, btn);
           renderEpicStrip(charObj, modal, btn);
@@ -26322,11 +27825,54 @@ function classifyStrictRarity(ch) {
           const eff = window._monarchGetEffectiveAuthUser();
           if (eff && eff.email) return String(eff.email).trim().toLowerCase();
         }
+        const manualOut = typeof window !== "undefined" && typeof window._monarchIsManualLoggedOut === "function"
+          ? Boolean(window._monarchIsManualLoggedOut())
+          : (localStorage.getItem("monarch_manual_logout_v1") === "1");
+        if (!manualOut) {
+          if (state?.authEmail) return String(state.authEmail).trim().toLowerCase();
+          if (typeof globalThis !== "undefined" && typeof globalThis.__monarchReadOwnerAuthCache === "function") {
+            const c = globalThis.__monarchReadOwnerAuthCache();
+            if (c && c.email && (!c.uid || !state?.authUid || c.uid === state.authUid)) {
+              return String(c.email).trim().toLowerCase();
+            }
+          }
+        }
       } catch (_) {}
       return "";
     };
 
     function isOwnerAccount() {
+      const manualOut = typeof window !== "undefined" && typeof window._monarchIsManualLoggedOut === "function"
+        ? Boolean(window._monarchIsManualLoggedOut())
+        : (localStorage.getItem("monarch_manual_logout_v1") === "1");
+      if (manualOut) return false;
+      let fbEmail = "";
+      try {
+        fbEmail = String(
+          (typeof firebase !== "undefined" && typeof firebase.auth === "function" && firebase.auth()?.currentUser?.email)
+          || (typeof window !== "undefined" && window.firebase && typeof window.firebase.auth === "function" && window.firebase.auth()?.currentUser?.email)
+          || ""
+        ).trim().toLowerCase();
+      } catch (_) {}
+      const eff = (typeof window !== "undefined" && typeof window._monarchGetEffectiveAuthUser === "function")
+        ? window._monarchGetEffectiveAuthUser()
+        : null;
+      const ownerCache = (typeof globalThis !== "undefined" && typeof globalThis.__monarchReadOwnerAuthCache === "function")
+        ? globalThis.__monarchReadOwnerAuthCache()
+        : null;
+      if (typeof globalThis !== "undefined" && typeof globalThis.__monarchResolveOwnerAuthority === "function") {
+        return globalThis.__monarchResolveOwnerAuthority({
+          firebaseEmail: fbEmail,
+          persistedEmail: eff?.email || "",
+          cachedOwnerEmail: ownerCache?.email || "",
+          stateEmail: state?.authEmail || "",
+          stateName: state?.name || "",
+          manualLogoutFlag: manualOut,
+          activeUid: eff?.uid || state?.authUid || "",
+          cachedOwnerUid: ownerCache?.uid || "",
+          allowedEmails: OWNER_ALLOWED_EMAILS
+        });
+      }
       const email = getAuthEmail();
       const playerName = String(state?.name || "").trim().toLowerCase();
       return OWNER_ALLOWED_EMAILS.has(email) && playerName === "mourad";
@@ -26397,9 +27943,21 @@ function classifyStrictRarity(ch) {
 
     function persistLocalMod() {
       try {
-        safeLocalStorageSet(OWNER_MOD_KEY, JSON.stringify(modState), false);
+        const jsonStr = JSON.stringify(modState);
+        if (typeof saveTransKeyToVault === "function") saveTransKeyToVault("__owner_mod_v1", jsonStr);
+        safeLocalStorageSet(OWNER_MOD_KEY, jsonStr, false);
       } catch (_) {}
     }
+
+    window._monarchSyncOwnerModFromLs = () => {
+      try {
+        const cached = JSON.parse(localStorage.getItem(OWNER_MOD_KEY) || "null");
+        if (cached && Number(cached.updatedAt || 0) >= Number(modState.updatedAt || 0)) {
+          modState = sanitizeModerationPayload(cached);
+          applyOwnerModerationToGame();
+        }
+      } catch (_) {}
+    };
 
     async function syncModerationToRtDb(subPath = "", value = null) {
       if (!isOwnerAccount()) return false;
@@ -27479,6 +29037,7 @@ function classifyStrictRarity(ch) {
       return out;
     }
 
+    let ownerPhotoHydratePromise = null;
     function persistOwnerPhotoAlbumMap() {
       try {
         const jsonStr = JSON.stringify(ownerPhotoAlbumMap);
@@ -27486,36 +29045,61 @@ function classifyStrictRarity(ch) {
           if (typeof saveTransKeyToVault === "function") saveTransKeyToVault(OWNER_PHOTO_IDB_KEY, jsonStr);
         } catch (_) {}
         try {
-          if (typeof safeLocalStorageSet === "function") safeLocalStorageSet(OWNER_PHOTO_ALBUM_KEY, jsonStr, false);
-          else localStorage.setItem(OWNER_PHOTO_ALBUM_KEY, jsonStr);
+          // تخزين نسخة مضغوطة في localStorage لتجنب تجاوز حصة 5MB مع بقاء النسخة الكاملة في IndexedDB
+          const entries = Object.entries(ownerPhotoAlbumMap);
+          const lsPayload = entries.length > 600
+            ? JSON.stringify(Object.fromEntries(entries.slice(-600)))
+            : jsonStr;
+          if (typeof safeLocalStorageSet === "function") safeLocalStorageSet(OWNER_PHOTO_ALBUM_KEY, lsPayload, false);
+          else localStorage.setItem(OWNER_PHOTO_ALBUM_KEY, lsPayload);
         } catch (_) {}
       } catch (_) {}
     }
 
-    async function hydrateOwnerPhotoAlbumFromIdb() {
-      if (ownerPhotoHydrated) return;
-      ownerPhotoHydrated = true;
-      try {
-        if (typeof idbGet !== "function") return;
-        const rec = await idbGet("trans", OWNER_PHOTO_IDB_KEY);
-        if (rec?.v) {
-          const parsed = JSON.parse(rec.v);
-          if (parsed && typeof parsed === "object") {
-            let changed = false;
-            Object.keys(parsed).forEach((k) => {
-              const cid = Number(k || 0);
-              if (!cid) return;
-              const merged = mergeUniquePhotos(cid, ownerPhotoAlbumMap[cid], parsed[k]);
-              if (merged.length > (ownerPhotoAlbumMap[cid]?.length || 0)) {
-                ownerPhotoAlbumMap[cid] = merged;
-                changed = true;
-              }
-            });
-            if (changed) persistOwnerPhotoAlbumMap();
-          }
+    function mergeOwnerPhotoPayload(parsed) {
+      if (!parsed || typeof parsed !== "object") return false;
+      let changed = false;
+      Object.keys(parsed).forEach((k) => {
+        const cid = Number(k || 0);
+        if (!cid) return;
+        const merged = mergeUniquePhotos(cid, ownerPhotoAlbumMap[cid], parsed[k]);
+        if (merged.length > (ownerPhotoAlbumMap[cid]?.length || 0)) {
+          ownerPhotoAlbumMap[cid] = merged;
+          changed = true;
         }
-      } catch (_) {}
+      });
+      return changed;
     }
+
+    async function hydrateOwnerPhotoAlbumFromIdb(directJson = null) {
+      if (directJson) {
+        try {
+          const parsedDirect = typeof directJson === "string" ? JSON.parse(directJson) : directJson;
+          if (mergeOwnerPhotoPayload(parsedDirect)) {
+            if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+            if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+          }
+        } catch (_) {}
+      }
+      if (ownerPhotoHydrated) return;
+      if (ownerPhotoHydratePromise) return ownerPhotoHydratePromise;
+      ownerPhotoHydratePromise = (async () => {
+        try {
+          if (typeof idbGet !== "function") return;
+          const rec = await idbGet("trans", OWNER_PHOTO_IDB_KEY);
+          if (rec?.v) {
+            const parsed = typeof rec.v === "string" ? JSON.parse(rec.v) : rec.v;
+            if (mergeOwnerPhotoPayload(parsed)) {
+              if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+              if (typeof window._monarchRefreshCardDossier === "function") window._monarchRefreshCardDossier();
+            }
+          }
+          ownerPhotoHydrated = true;
+        } catch (_) {}
+      })();
+      return ownerPhotoHydratePromise;
+    }
+    window._monarchHydrateOwnerPhotoAlbum = hydrateOwnerPhotoAlbumFromIdb;
 
     function recordOwnerPhotos(cid, urls) {
       const idNum = Number(cid || 0);
@@ -28075,6 +29659,14 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
     }
 
+    const OFFLINE_SKIP_ALBUMS_KEY = "monarch_offline_skip_albums_v1";
+    function isFastPackSkipAlbumsEnabled() {
+      try { return localStorage.getItem(OFFLINE_SKIP_ALBUMS_KEY) === "1"; } catch (_) { return false; }
+    }
+    function setFastPackSkipAlbumsEnabled(val) {
+      try { localStorage.setItem(OFFLINE_SKIP_ALBUMS_KEY, val ? "1" : "0"); } catch (_) {}
+    }
+
     function planOfflinePreloadQueue({
       catalogChars = [],
       inventoryChars = [],
@@ -28087,6 +29679,7 @@ function classifyStrictRarity(ch) {
       attemptedInfoMap = {},
       now = Date.now(),
       ignoreCooldowns = false,
+      skipAlbums = false,
       lang = "ar",
       maxShadowWarmup = 42,
       maxTransWarmup = 220
@@ -28182,20 +29775,22 @@ function classifyStrictRarity(ch) {
           if (!hasTransKey) translationItems.push(c);
         }
 
-        const epicRec = epicMap?.[cid] || epicMap?.[String(cid)];
-        const ownerArr = ownerPhotoMap?.[cid] || ownerPhotoMap?.[String(cid)];
-        const galPool = [
-          ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
-          ...(Array.isArray(c.epicGallery) ? c.epicGallery : []),
-          ...(Array.isArray(ownerArr) ? ownerArr : [])
-        ].map(cleanU).filter(isValidHttp);
+        if (!skipAlbums) {
+          const epicRec = epicMap?.[cid] || epicMap?.[String(cid)];
+          const ownerArr = ownerPhotoMap?.[cid] || ownerPhotoMap?.[String(cid)];
+          const galPool = [
+            ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
+            ...(Array.isArray(c.epicGallery) ? c.epicGallery : []),
+            ...(Array.isArray(ownerArr) ? ownerArr : [])
+          ].map(cleanU).filter(isValidHttp);
 
-        galPool.forEach((u) => {
-          if (!portraitSeen.has(u) && !albumSeen.has(u)) {
-            albumSeen.add(u);
-            if (!hasCachedUrl(u) && !isOnFailCooldown(u)) photoAlbumUrls.push(u);
-          }
-        });
+          galPool.forEach((u) => {
+            if (!portraitSeen.has(u) && !albumSeen.has(u)) {
+              albumSeen.add(u);
+              if (!hasCachedUrl(u) && !isOnFailCooldown(u)) photoAlbumUrls.push(u);
+            }
+          });
+        }
 
         const shRec = shadowCache?.[cid] || shadowCache?.[String(cid)];
         if (shRec?.url) {
@@ -28230,6 +29825,7 @@ function classifyStrictRarity(ch) {
       const corePendingCount = portraitUrls.length + totalShadowSteps;
       const mediaPendingCount = portraitUrls.length + photoAlbumUrls.length + totalShadowSteps;
       const totalPending = portraitUrls.length + totalInfoSteps + photoAlbumUrls.length + totalShadowSteps;
+      const stageOrder = skipAlbums ? ["shadow", "portraits", "info"] : ["shadow", "portraits", "info", "albums"];
 
       return {
         existingCharCount: charById.size,
@@ -28243,7 +29839,9 @@ function classifyStrictRarity(ch) {
         totalShadowSteps,
         corePendingCount,
         mediaPendingCount,
-        totalPending
+        totalPending,
+        skipAlbums: Boolean(skipAlbums),
+        stageOrder
       };
     }
 
@@ -28531,8 +30129,9 @@ function classifyStrictRarity(ch) {
               finish(false);
               return;
             }
-            try { worker.postMessage({ type: "pause", paused: Boolean(syncState.paused) }); } catch (_) {}
-          }, 300);
+            const shouldYieldToUi = typeof window !== "undefined" && typeof window._monarchIsIdbUiBusy === "function" && window._monarchIsIdbUiBusy();
+            try { worker.postMessage({ type: "pause", paused: Boolean(syncState.paused || shouldYieldToUi) }); } catch (_) {}
+          }, 250);
           worker.onmessage = (e) => {
             const d = e.data || {};
             if (d.type === "item") {
@@ -28551,6 +30150,63 @@ function classifyStrictRarity(ch) {
           finish(true);
         }
       });
+    }
+
+    async function refreshLoaderStorageBar() {
+      const ov = document.getElementById("monarchLegendaryOfflineLoader");
+      if (!ov) return;
+      const txtEl = ov.querySelector("#mloStorageText");
+      const fillEl = ov.querySelector("#mloStorageFill");
+      if (!txtEl || !fillEl) return;
+      try {
+        if (navigator.storage?.estimate) {
+          const est = await navigator.storage.estimate();
+          const usedMb = Math.round((Number(est.usage || 0) / (1024 * 1024)) * 10) / 10;
+          const quotaMb = Math.max(1, Math.round(Number(est.quota || 0) / (1024 * 1024)));
+          const pct = Math.min(100, Math.max(2, Math.round((usedMb / quotaMb) * 100)));
+          fillEl.style.width = `${pct}%`;
+          txtEl.textContent = `${usedMb} MB / ${quotaMb} MB`;
+          return;
+        }
+      } catch (_) {}
+      txtEl.textContent = "—";
+    }
+
+    async function purgeAlbumCacheOnly() {
+      try {
+        if (typeof openOfflineDb !== "function") return 0;
+        const idb = await openOfflineDb();
+        if (!idb) return 0;
+        const removed = await new Promise((resolve) => {
+          let count = 0;
+          try {
+            const tx = idb.transaction("images", "readwrite");
+            const store = tx.objectStore("images");
+            const curReq = store.openCursor();
+            curReq.onsuccess = () => {
+              const cur = curReq.result;
+              if (!cur) return;
+              const rec = cur.value;
+              if (rec && rec.kind === "album") {
+                store.delete(cur.key);
+                if (typeof cachedImgKeySet !== "undefined") cachedImgKeySet.delete(cleanU(cur.key));
+                count++;
+              }
+              cur.continue();
+            };
+            tx.oncomplete = () => resolve(count);
+            tx.onerror = () => resolve(count);
+          } catch (_) { resolve(count); }
+        });
+        await refreshLoaderStorageBar();
+        showToast(pickLang({
+          ar: `🗑️ تم تنظيف ${removed} صورة من ألبوم الصور مع بقاء الشخصيات والظل محفوظة!`,
+          en: `🗑️ Purged ${removed} album image(s) while preserving portraits & shadows!`,
+          fr: `🗑️ ${removed} image(s) d'album supprimée(s) !`,
+          ja: `🗑️ アルバム画像 ${removed}件を削除しました（キャラとシルエットは保持）`
+        }));
+        return removed;
+      } catch (_) { return 0; }
     }
 
     function updateMiniPill() {
@@ -28635,6 +30291,7 @@ function classifyStrictRarity(ch) {
         showToast(pickLang({ ar: "📡 لا يوجد اتصال بالإنترنت حالياً", en: "📡 Currently offline", fr: "📡 Hors-ligne actuellement", ja: "📡 オフラインです" }));
         return;
       }
+      try { navigator.storage?.persist?.().catch?.(() => {}); } catch (_) {}
       if (syncState.bgWorker) {
         try { syncState.bgWorker.postMessage({ type: "cancel" }); } catch (_) {}
       }
@@ -28672,6 +30329,7 @@ function classifyStrictRarity(ch) {
         const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
         const ownerPhotoMap = typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap() : {};
         const shadowCache = typeof window.__monarchGetShadowCache === "function" ? window.__monarchGetShadowCache() : {};
+        const skipAlbums = isFastPackSkipAlbumsEnabled();
 
         const plan = planOfflinePreloadQueue({
           catalogChars: Array.from(characterCatalog.values()),
@@ -28684,6 +30342,7 @@ function classifyStrictRarity(ch) {
           failedUrlMap,
           attemptedInfoMap,
           ignoreCooldowns: Boolean(clearCooldowns),
+          skipAlbums,
           lang: state?.lang || "ar"
         });
 
@@ -28696,15 +30355,15 @@ function classifyStrictRarity(ch) {
           shadow: { done: 0, total: plan.totalShadowSteps }
         };
         syncState.pendingImageUrls = new Set([
+          ...plan.shadowBlobUrls,
           ...plan.portraitUrls,
-          ...plan.photoAlbumUrls,
-          ...plan.shadowBlobUrls
+          ...plan.photoAlbumUrls
         ]);
         saveBgQueueCheckpoint(true, plan.totalPending > 0);
         scheduleHostServiceWorkerBackgroundDownload([
+          ...plan.shadowBlobUrls,
           ...plan.portraitUrls,
-          ...plan.photoAlbumUrls,
-          ...plan.shadowBlobUrls
+          ...plan.photoAlbumUrls
         ]);
         refreshLoaderDom();
 
@@ -28719,9 +30378,9 @@ function classifyStrictRarity(ch) {
           return;
         }
 
-        // عدم التوقف أبداً عند تصغير اللعبة أو إطفاء الشاشة (التوقف فقط عند الضغط على إيقاف مؤقت يدوياً أو فقدان الإنترنت)
+        // عدم التوقف أبداً عند تصغير اللعبة أو إطفاء الشاشة (التوقف فقط عند الإيقاف المؤقت أو أولوية واجهة IDB أو فقدان الإنترنت)
         const waitIfPaused = async () => {
-          while (syncState.paused && syncState.cancelToken === token) {
+          while ((syncState.paused || (typeof window !== "undefined" && window._monarchIsIdbUiBusy?.())) && syncState.cancelToken === token) {
             await new Promise((r) => setTimeout(r, 250));
           }
           return syncState.cancelToken === token && navigator.onLine;
@@ -28801,20 +30460,46 @@ function classifyStrictRarity(ch) {
           saveFailedUrlMap(failedUrlMap);
         };
 
-        // 1) تنزيل صور الشخصيات الموجودة في الخلفية عبر Worker مستقل (مع وسم kind="portrait")
+        // 1) الأولوية القصوى: تجهيز وتخزين مجسمات لغز الظل أولاً لتشغيل اللغز فوراً أوفلاين (kind="shadow")
+        await runImageDownloadStage(
+          plan.shadowBlobUrls,
+          "shadow",
+          pickLang({ ar: "🌑 [1/4] حفظ مجسمات لغز الظل أولاً...", en: "🌑 [1/4] Caching Shadow silhouettes first...", fr: "🌑 [1/4] Silhouettes d'abord...", ja: "🌑 [1/4] シルエット画像を優先保存中..." }),
+          "shadow"
+        );
+        if (plan.shadowWarmupChars.length && typeof globalThis.__monarchFetchShadowFigureCutoutForChar === "function") {
+          await runPool(plan.shadowWarmupChars, 3, async (ch) => {
+            syncState.currentLabel = `🌑 ${ch.name || ""}`;
+            const cid = Number(ch.charId || ch.id || 0);
+            try {
+              const cutout = await globalThis.__monarchFetchShadowFigureCutoutForChar(ch);
+              if (cutout) await getCachedImageBlob(cutout, "shadow").catch(() => {});
+            } catch (_) {}
+            if (cid) attemptedInfoMap[`sh_${cid}`] = Date.now();
+            if (syncState.cancelToken !== token) return;
+            syncState.cats.shadow.done++;
+            syncState.completed++;
+            saveBgQueueCheckpoint(false, true);
+            refreshLoaderDom();
+          });
+          saveAttemptedInfoMap(attemptedInfoMap);
+        }
+        if (syncState.cancelToken !== token) return;
+
+        // 2) تنزيل بورتريهات الشخصيات الموجودة (kind="portrait") قبل الألبومات الضخمة
         await runImageDownloadStage(
           plan.portraitUrls,
           "portraits",
-          pickLang({ ar: "🖼️ تحميل صور الشخصيات في الخلفية...", en: "🖼️ Downloading portraits in background...", fr: "🖼️ Téléchargement des portraits...", ja: "🖼️ キャラ画像を保存中..." }),
+          pickLang({ ar: "🖼️ [2/4] تحميل صور الشخصيات الموجودة...", en: "🖼️ [2/4] Downloading character portraits...", fr: "🖼️ [2/4] Téléchargement des portraits...", ja: "🖼️ [2/4] キャラ画像を保存中..." }),
           "portrait"
         );
         if (syncState.cancelToken !== token) return;
 
-        // 2) تنزيل وتخزين السير والألغاز والمعلومات للشخصيات الموجودة فقط
+        // 3) تنزيل وتخزين السير والألغاز والمعلومات للشخصيات الموجودة فقط
         if (plan.bioBatchIds.length && typeof fetchRichBioBatch === "function") {
           for (let i = 0; i < plan.bioBatchIds.length; i += 50) {
             if (!(await waitIfPaused())) return;
-            syncState.currentLabel = pickLang({ ar: "📜 حفظ معلومات وسير الشخصيات...", en: "📜 Caching bios & lore...", fr: "📜 Sauvegarde des bios...", ja: "📜 プロフィール情報を保存中..." });
+            syncState.currentLabel = pickLang({ ar: "📜 [3/4] حفظ معلومات وسير الشخصيات...", en: "📜 [3/4] Caching bios & lore...", fr: "📜 [3/4] Sauvegarde des bios...", ja: "📜 [3/4] プロフィール情報を保存中..." });
             const batchIds = plan.bioBatchIds.slice(i, i + 50);
             await fetchRichBioBatch(batchIds).catch(() => {});
             const ts = Date.now();
@@ -28849,39 +30534,16 @@ function classifyStrictRarity(ch) {
         saveAttemptedInfoMap(attemptedInfoMap);
         if (syncState.cancelToken !== token) return;
 
-        // 3) تنزيل صور ألبومات الصور المحفوظة للشخصيات الموجودة عبر Worker الخلفي
-        await runImageDownloadStage(
-          plan.photoAlbumUrls,
-          "albums",
-          pickLang({ ar: "📸 حفظ صور ألبوم الصور في الخلفية...", en: "📸 Caching photo album gallery...", fr: "📸 Sauvegarde de la galerie...", ja: "📸 写真アルバムを保存中..." }),
-          "album"
-        );
-        if (syncState.cancelToken !== token) return;
-
-        // 4) تجهيز وتخزين مجسمات لغز الظل للعمل الفوري وأوفلاين (مع وسم kind="shadow")
-        await runImageDownloadStage(
-          plan.shadowBlobUrls,
-          "shadow",
-          pickLang({ ar: "🌑 حفظ مجسمات لغز الظل...", en: "🌑 Caching Shadow silhouettes...", fr: "🌑 Sauvegarde des silhouettes...", ja: "🌑 シルエット画像を保存中..." }),
-          "shadow"
-        );
-        if (plan.shadowWarmupChars.length && typeof globalThis.__monarchFetchShadowFigureCutoutForChar === "function") {
-          await runPool(plan.shadowWarmupChars, 3, async (ch) => {
-            syncState.currentLabel = `🌑 ${ch.name || ""}`;
-            const cid = Number(ch.charId || ch.id || 0);
-            try {
-              const cutout = await globalThis.__monarchFetchShadowFigureCutoutForChar(ch);
-              if (cutout) await getCachedImageBlob(cutout, "shadow").catch(() => {});
-            } catch (_) {}
-            if (cid) attemptedInfoMap[`sh_${cid}`] = Date.now();
-            if (syncState.cancelToken !== token) return;
-            syncState.cats.shadow.done++;
-            syncState.completed++;
-            saveBgQueueCheckpoint(false, true);
-            refreshLoaderDom();
-          });
-          saveAttemptedInfoMap(attemptedInfoMap);
+        // 4) ألبومات الصور المحفوظة أخيراً (أو تُتخطى في الحزمة السريعة)
+        if (!skipAlbums) {
+          await runImageDownloadStage(
+            plan.photoAlbumUrls,
+            "albums",
+            pickLang({ ar: "📸 [4/4] حفظ صور ألبوم الصور في الخلفية...", en: "📸 [4/4] Caching photo album gallery...", fr: "📸 [4/4] Sauvegarde de la galerie...", ja: "📸 [4/4] 写真アルバムを保存中..." }),
+            "album"
+          );
         }
+        if (syncState.cancelToken !== token) return;
 
         if (typeof saveCatalogItemsToVault === "function") {
           saveCatalogItemsToVault(Array.from(characterCatalog.values()));
@@ -28943,10 +30605,10 @@ function classifyStrictRarity(ch) {
             </h2>
             <p style="margin:0;text-align:center;font-size:0.76rem;color:#94a3b8;line-height:1.45;">
               ${pickLang({
-                ar: "يتم الآن حفظ صور ومعلومات الشخصيات الموجودة وألغازها وألبوم الصور ومجسمات الظل للعمل بدون إنترنت — يستمر التحميل في الخلفية",
-                en: "Downloading existing characters, bios, riddles, photo album & shadow cutouts — continues in background",
-                fr: "Téléchargement des personnages existants, infos, énigmes et silhouettes en arrière-plan",
-                ja: "既存キャラ・プロフィール・クイズ・アルバム・シルエットをバックグラウンド保存中"
+                ar: "الأولوية لمجسمات الظل ثم صور الشخصيات ثم المعلومات والألغاز ثم الألبوم — يستمر التحميل في الخلفية",
+                en: "Priority: Shadow cutouts, then Portraits, Lore & Albums — continues in background",
+                fr: "Priorité : Silhouettes, Portraits, Infos & Albums en arrière-plan",
+                ja: "シルエット・キャラ画像・情報・アルバムを優先順で保存中"
               })}
             </p>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:800;color:#fde047;">
@@ -28955,6 +30617,10 @@ function classifyStrictRarity(ch) {
             </div>
             <div class="mlo-progress-track"><div id="mloProgressFill" class="mlo-progress-fill"></div></div>
             <div class="mlo-tasks-grid">
+              <div id="mloTaskShadow" class="mlo-task-box">
+                <div style="font-weight:800;color:#c4b5fd;">🌑 ${pickLang({ ar: "مجسمات لغز الظل", en: "Shadow Cutouts", fr: "Silhouettes", ja: "シルエット" })}</div>
+                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
+              </div>
               <div id="mloTaskPortraits" class="mlo-task-box">
                 <div style="font-weight:800;color:#fde047;">🖼️ ${pickLang({ ar: "صور الشخصيات", en: "Portraits", fr: "Portraits", ja: "キャラ画像" })}</div>
                 <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
@@ -28967,11 +30633,21 @@ function classifyStrictRarity(ch) {
                 <div style="font-weight:800;color:#f0abfc;">📸 ${pickLang({ ar: "ألبوم الصور", en: "Photo Albums", fr: "Albums Photos", ja: "写真アルバム" })}</div>
                 <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
               </div>
-              <div id="mloTaskShadow" class="mlo-task-box">
-                <div style="font-weight:800;color:#c4b5fd;">🌑 ${pickLang({ ar: "مجسمات لغز الظل", en: "Shadow Cutouts", fr: "Silhouettes", ja: "シルエット" })}</div>
-                <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
-              </div>
             </div>
+            <label class="mlo-fast-toggle">
+              <span>⚡ ${pickLang({ ar: "الحزمة السريعة (تخطي ألبومات الصور الضخمة)", en: "Fast Pack (skip bulky Photo Albums)", fr: "Pack Rapide (ignorer albums photos)", ja: "高速パック（アルバム画像をスキップ）" })}</span>
+              <input type="checkbox" id="mloFastPackToggle" ${isFastPackSkipAlbumsEnabled() ? "checked" : ""} />
+            </label>
+            <div style="padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.2);">
+              <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#cbd5e1;">
+                <span>💾 ${pickLang({ ar: "مساحة التخزين المستخدمة", en: "Device Storage", fr: "Stockage", ja: "ストレージ使用量" })}</span>
+                <span id="mloStorageText" class="ltr-num">—</span>
+              </div>
+              <div class="mlo-storage-bar"><div id="mloStorageFill" class="mlo-storage-fill"></div></div>
+            </div>
+            <button type="button" id="mloBtnPurgeAlbums" class="mlo-purge-btn">
+              🗑️ ${pickLang({ ar: "مسح كاش ألبوم الصور فقط (توفير المساحة)", en: "Clear Photo Album Cache Only", fr: "Vider cache albums photos", ja: "写真アルバムキャッシュのみ削除" })}
+            </button>
             <div style="display:flex;gap:8px;margin-top:4px;">
               <button type="button" id="mloBtnBgPlay" class="primary-btn" style="flex:1;padding:11px;border-radius:12px;font-weight:900;font-size:0.84rem;cursor:pointer;background:linear-gradient(135deg,#d97706,#f59e0b);color:#0f172a;border:none;">
                 ⬇️ ${pickLang({ ar: "متابعة اللعب بالخلفية", en: "Play in Background", fr: "Jouer en arrière-plan", ja: "バックグラウンドで遊ぶ" })}
@@ -28996,6 +30672,15 @@ function classifyStrictRarity(ch) {
         };
         ov.querySelector("#mloBtnClose").onclick = minimizeLoader;
         ov.querySelector("#mloBtnBgPlay").onclick = minimizeLoader;
+        ov.querySelector("#mloFastPackToggle")?.addEventListener("change", (ev) => {
+          setFastPackSkipAlbumsEnabled(Boolean(ev.target.checked));
+          if (syncState.running || syncState.done) {
+            runOfflinePreloadWorker(true, false, false);
+          }
+        });
+        ov.querySelector("#mloBtnPurgeAlbums")?.addEventListener("click", () => {
+          purgeAlbumCacheOnly();
+        });
         ov.querySelector("#mloBtnPause").onclick = () => {
           if (!syncState.running) {
             runOfflinePreloadWorker(true, false, true);
@@ -29009,6 +30694,7 @@ function classifyStrictRarity(ch) {
       saveMetaInfo({ ...getMetaInfo(), preferBackground: false });
       ov.classList.remove("hidden");
       refreshLoaderDom();
+      refreshLoaderStorageBar();
       if (autoStart && !syncState.running) {
         runOfflinePreloadWorker(false, false, clearCooldowns);
       }
@@ -29037,6 +30723,7 @@ function classifyStrictRarity(ch) {
       const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
       const ownerPhotoMap = typeof window._monarchGetOwnerPhotoMap === "function" ? window._monarchGetOwnerPhotoMap() : {};
       const shadowCache = typeof window.__monarchGetShadowCache === "function" ? window.__monarchGetShadowCache() : {};
+      const skipAlbums = isFastPackSkipAlbumsEnabled();
       const plan = planOfflinePreloadQueue({
         catalogChars: Array.from(characterCatalog.values()),
         inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
@@ -29047,6 +30734,7 @@ function classifyStrictRarity(ch) {
         transCacheMap: typeof transCache !== "undefined" ? transCache : {},
         failedUrlMap,
         attemptedInfoMap,
+        skipAlbums,
         lang: state?.lang || "ar"
       });
 
