@@ -70,6 +70,19 @@
     });
   }
 
+  function ensureGuestFirebaseAuth() {
+    try {
+      if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
+      const auth = firebase.auth();
+      if (!auth || auth.currentUser) return;
+      if (localStorage.getItem("monarch_manual_logout_v1") === "1") return;
+      if (typeof auth.signInAnonymously === "function") {
+        auth.signInAnonymously().catch(() => {});
+      }
+    } catch (_) {}
+  }
+  setTimeout(ensureGuestFirebaseAuth, 350);
+
   /* =========================================================
      2. تنسيقات الواجهة الموحّدة (فائقة الخفة بدون التغبيش الثقيل)
   ========================================================= */
@@ -1614,6 +1627,15 @@ function classifyStrictRarity(ch) {
     if (a >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
     if (a >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
     return String(Math.floor(v));
+  }
+
+  function safeEscHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function vibrate(pattern) {
@@ -6222,13 +6244,13 @@ function classifyStrictRarity(ch) {
           ? `<span class="status-badge">🏪 ${t("nav_shop")}</span>`
           : (!isMe
             ? `<div style="display:flex;gap:5px;">
-                ${hasChCard ? `<button class="mpro-btn btn-dossier-chcard" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">🎟️ ${rarity}</button>` : ""}
-                <button class="danger-btn-sm btn-dossier-ch" data-cid="${cid}" data-slot="${slot}" data-ouid="${ow.uid}" data-oname="${ow.name}">${t("btn_challenge")}</button>
+                ${hasChCard ? `<button class="mpro-btn btn-dossier-chcard" data-cid="${cid}" data-slot="${slot}" data-ouid="${safeEscHtml(ow.uid)}" data-oname="${safeEscHtml(ow.name)}">🎟️ ${rarity}</button>` : ""}
+                <button class="danger-btn-sm btn-dossier-ch" data-cid="${cid}" data-slot="${slot}" data-ouid="${safeEscHtml(ow.uid)}" data-oname="${safeEscHtml(ow.name)}">${t("btn_challenge")}</button>
               </div>`
             : `<span class="status-badge">👑 ${t("lbl_you")}</span>`);
         rowsHtml += `
           <div class="dossier-owner-row">
-            <span>${isMarket ? ow.name : isMe ? "👑 " + ow.name : "👤 " + ow.name} <small dir="ltr" style="color:var(--gold);">#${slot}/${maxCopies}</small></span>
+            <span>${isMarket ? safeEscHtml(ow.name) : isMe ? "👑 " + safeEscHtml(ow.name) : "👤 " + safeEscHtml(ow.name)} <small dir="ltr" style="color:var(--gold);">#${slot}/${maxCopies}</small></span>
             ${btnHtml}
           </div>`;
       });
@@ -6261,7 +6283,7 @@ function classifyStrictRarity(ch) {
     body.innerHTML = `
       <div class="dossier-hero">
         <div class="dossier-poster-wrap${isFoilDossier ? " foil-shimmer" : ""}">
-          <img class="dossier-poster" style="cursor:zoom-in;" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${catalogChar.name}" onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;}" />
+          <img class="dossier-poster" style="cursor:zoom-in;" src="${dossierImgSrc}" data-orig-src="${upgradeImageUrl(catalogChar.image)}" alt="${safeEscHtml(catalogChar.name)}" onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;}" />
           ${canEditArt ? `<button id="btnPosterDeleteArt" type="button" class="dossier-poster-del" title="${t("btn_delete_thumb")}" aria-label="${t("btn_delete_thumb")}">${trashIconSvg}</button>` : ""}
           <button id="btnPosterZoomArt" type="button" class="dossier-poster-zoom" title="🔍" aria-label="Zoom">🔍</button>
         </div>
@@ -6269,8 +6291,8 @@ function classifyStrictRarity(ch) {
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
           </div>
-          ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
-          <div class="muted-text"><b>${t("lbl_anime")}:</b> ${catalogChar.anime || "Anime Legend"}</div>
+          ${catalogChar.nativeName ? `<div class="dossier-native">${safeEscHtml(catalogChar.nativeName)}</div>` : ""}
+          <div class="muted-text"><b>${t("lbl_anime")}:</b> ${safeEscHtml(catalogChar.anime || "Anime Legend")}</div>
           <div class="dossier-stat-row">
             <div class="dossier-stat-box">${t("lbl_pop")}<b>❤️ ${(catalogChar.favorites || 0).toLocaleString()}</b></div>
             <div class="dossier-stat-box">${t("lbl_serial")}<b>${serialDisplay}</b></div>
@@ -6505,14 +6527,14 @@ function classifyStrictRarity(ch) {
       const isCodexFoil = ch.rarity === "SP" || ch.rarity === "UR";
       card.className = `codex-card tier-${ch.rarity}` + (isCodexFoil ? " foil-shimmer" : "");
       card.innerHTML = `
-        <img class="codex-card-img" referrerpolicy="no-referrer" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" data-fallback-src="${fallback}" alt="${ch.name}" decoding="async" />
+        <img class="codex-card-img" referrerpolicy="no-referrer" src="${codexImgSrc}" data-orig-src="${upgradeImageUrl(ch.image)}" data-fallback-src="${fallback}" alt="${safeEscHtml(ch.name)}" decoding="async" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${ch.rarity}">${ch.rarity}</span>
           <span class="serial-tag">${freeCount}/${max}</span>
         </div>
         <div class="codex-card-body">
-          <h4>${ch.name}</h4>
-          <div class="anime-sub">${ch.anime || "Anime Legend"}</div>
+          <h4>${safeEscHtml(ch.name)}</h4>
+          <div class="anime-sub">${safeEscHtml(ch.anime || "Anime Legend")}</div>
           <div class="codex-card-foot">
             <span style="color:${freeCount > 0 ? "#4ade80" : "#fb7185"};">${t("lbl_free_slots")}: ${freeCount}/${max}</span>
             <span style="color:var(--gold);">ℹ️</span>
@@ -6636,8 +6658,8 @@ function classifyStrictRarity(ch) {
       const penTxt = isChCard ? ` (${t("ch_cards_refuse_pay")}: <span class="ltr-num">${ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100}</span> 💎)` : "";
       div.innerHTML = `
         <div class="codex-meta">
-          <h4>⚔️ ${ch.fromName}</h4>
-          <p class="muted-text"><b>${ch.charName} (<span class="ltr-num">${ch.rarity} #${ch.slot}</span>)</b>${penTxt}</p>
+          <h4>⚔️ ${safeEscHtml(ch.fromName)}</h4>
+          <p class="muted-text"><b>${safeEscHtml(ch.charName)} (<span class="ltr-num">${safeEscHtml(ch.rarity)} #${Number(ch.slot || 1)}</span>)</b>${penTxt}</p>
         </div>
         <div class="row-gap">
           <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
@@ -7079,8 +7101,8 @@ function classifyStrictRarity(ch) {
             <div class="codex-item lb-player-row" data-lb-idx="${idx}" title="${t("lb_tap_hint")}">
               <b class="ltr-num" style="font-size:1rem;color:var(--gold);width:32px;text-align:center;">#${idx + 1}</b>
               <div class="codex-meta">
-                <h4><span class="lb-online-dot ${online ? "on" : "off"}"></span>${av}${rk} ${p.uid === state.uid ? "★ " + p.name : p.name}</h4>
-                <p class="muted-text">${locTitle ? `🏷️ ${locTitle} • ` : ""}👑 <span class="ltr-num">${p.rareCount || 0}</span></p>
+                <h4><span class="lb-online-dot ${online ? "on" : "off"}"></span>${av}${rk} ${p.uid === state.uid ? "★ " + safeEscHtml(p.name) : safeEscHtml(p.name)}</h4>
+                <p class="muted-text">${locTitle ? `🏷️ ${safeEscHtml(locTitle)} • ` : ""}👑 <span class="ltr-num">${p.rareCount || 0}</span></p>
               </div>
               <span class="status-badge">${badgeVal}</span>
             </div>
@@ -18617,8 +18639,8 @@ function classifyStrictRarity(ch) {
         const note = ch.kind === "challenge_card" ? ct("incomingNote") : "";
         div.innerHTML = `
           <div class="codex-meta">
-            <h4>⚔️ ${ch.fromName}</h4>
-            <p class="muted-text"><b>${ch.charName} (${ch.rarity} #${ch.slot})</b>${note}</p>
+            <h4>⚔️ ${safeEscHtml(ch.fromName)}</h4>
+            <p class="muted-text"><b>${safeEscHtml(ch.charName)} (${safeEscHtml(ch.rarity)} #${Number(ch.slot || 1)})</b>${note}</p>
           </div>
           <div class="row-gap">
             <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
@@ -19018,6 +19040,7 @@ function classifyStrictRarity(ch) {
     let marketListings = [];
     let marketTrades = [];
     let marketFilter = "ALL";
+    let marketSort = "newest";
     let marketSearch = "";
     let marketListenersBound = false;
 
@@ -19261,7 +19284,11 @@ function classifyStrictRarity(ch) {
         tradeCancelBtn: "↩️ سحب",
         tradeAcceptedToast: "🤝 تم إتمام المقايضة بنجاح! حصلت على البطاقة الجديدة.",
         tradeDeclinedToast: "✕ تم رفض عرض المقايضة",
-        tradeReturnedToast: "↩️ تم استرجاع بطاقتك وجواهرك من عرض المقايضة"
+        tradeReturnedToast: "↩️ تم استرجاع بطاقتك وجواهرك من عرض المقايضة",
+        sortNewest: "🕒 الأحدث",
+        sortCheap: "💎 الأرخص",
+        sortExpensive: "💰 الأغلى",
+        sortRarity: "👑 الندرة"
       },
       en: {
         sellTitle: "Sell Card for Gems",
@@ -19314,7 +19341,11 @@ function classifyStrictRarity(ch) {
         tradeCancelBtn: "↩️ Cancel",
         tradeAcceptedToast: "🤝 Trade completed! Cards & gems swapped.",
         tradeDeclinedToast: "✕ Trade offer declined",
-        tradeReturnedToast: "↩️ Your offered card & gems were returned"
+        tradeReturnedToast: "↩️ Your offered card & gems were returned",
+        sortNewest: "🕒 Newest",
+        sortCheap: "💎 Cheapest",
+        sortExpensive: "💰 Highest",
+        sortRarity: "👑 Rarity"
       },
       fr: {
         sellTitle: "Vendre la carte pour des Gemmes",
@@ -19712,7 +19743,8 @@ function classifyStrictRarity(ch) {
         <p id="mktDescTxt" class="muted-text" style="margin:0 0 10px 0;font-size:0.78rem;line-height:1.45;"></p>
         <input id="inpMktSearch" type="search"
           style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;margin-bottom:8px;" />
-        <div id="mktFiltersRow" class="mpro-tabs" style="margin-bottom:10px;"></div>
+        <div id="mktFiltersRow" class="mpro-tabs" style="margin-bottom:6px;"></div>
+        <div id="mktSortRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
         <div id="mktListContainer" class="mpro-scroll" style="max-height:58vh;"></div>
       `;
 
@@ -19798,10 +19830,10 @@ function classifyStrictRarity(ch) {
           <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
             <img referrerpolicy="no-referrer" src="${resolveImgForOffline(listing.image)}" data-orig-src="${upgradeImageUrl(listing.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:44px;height:58px;object-fit:cover;object-position:top center;border-radius:8px;" />
             <div style="min-width:0;flex:1;">
-              <div style="font-weight:900;font-size:0.86rem;text-align:start;unicode-bidi:plaintext;">${listing.name}</div>
+              <div style="font-weight:900;font-size:0.86rem;text-align:start;unicode-bidi:plaintext;">${safeEscHtml(listing.name)}</div>
               <div style="font-size:0.72rem;color:#94a3b8;">
-                <span class="card-rarity-pill r-${listing.rarity}" style="margin:0;">${listing.rarity}</span>
-                • 👤 ${listing.sellerName}${listing.serial ? ` • #${listing.serial}/${listing.maxCopies}` : ""}
+                <span class="card-rarity-pill r-${safeEscHtml(listing.rarity)}" style="margin:0;">${safeEscHtml(listing.rarity)}</span>
+                • 👤 ${safeEscHtml(listing.sellerName)}${listing.serial ? ` • #${Number(listing.serial)}/${Number(listing.maxCopies || 1)}` : ""}
               </div>
             </div>
           </div>
@@ -19857,13 +19889,13 @@ function classifyStrictRarity(ch) {
             : (copies > 1 ? `×${copies}` : "");
           return `
             <button type="button" class="trade-pick-item${isSel ? " selected" : ""}" data-trade-idx="${idx}">
-              <img referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="${c.name || ""}" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
+              <img referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="${safeEscHtml(c.name || "")}" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
               <div class="trade-pick-meta">
-                <div class="trade-pick-name" style="text-align:start;unicode-bidi:plaintext;">${c.name || "Unknown"}</div>
+                <div class="trade-pick-name" style="text-align:start;unicode-bidi:plaintext;">${safeEscHtml(c.name || "Unknown")}</div>
                 <div class="trade-pick-sub">
-                  <span class="card-rarity-pill r-${c.rarity}" style="margin:0;font-size:0.64rem;">${c.rarity}</span>
+                  <span class="card-rarity-pill r-${safeEscHtml(c.rarity)}" style="margin:0;font-size:0.64rem;">${safeEscHtml(c.rarity)}</span>
                   ${badgeTxt ? `<span class="ltr-num" style="color:#fde047;font-weight:800;">${badgeTxt}</span>` : ""}
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.anime || ""}</span>
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(c.anime || "")}</span>
                 </div>
               </div>
               <span class="trade-pick-check" aria-hidden="true">✓</span>
@@ -20025,6 +20057,30 @@ function classifyStrictRarity(ch) {
       if (countBadge) countBadge.textContent = ml("activeBadge", activeItems.length);
       if (!container) return;
 
+      const sortRowEl = document.getElementById("mktSortRow");
+      if (sortRowEl) {
+        if (marketFilter === "TRADES") {
+          sortRowEl.style.display = "none";
+        } else {
+          sortRowEl.style.display = "flex";
+          const sortDefs = [
+            { id: "newest", label: ml("sortNewest") || "🕒" },
+            { id: "cheap", label: ml("sortCheap") || "💎 ↑" },
+            { id: "expensive", label: ml("sortExpensive") || "💎 ↓" },
+            { id: "rarity", label: ml("sortRarity") || "👑" }
+          ];
+          sortRowEl.innerHTML = sortDefs.map((sd) => `
+            <button type="button" class="r-chip${marketSort === sd.id ? " active" : ""}" data-msort="${sd.id}" style="font-size:0.72rem;padding:4px 9px;">${sd.label}</button>
+          `).join("");
+          sortRowEl.querySelectorAll("[data-msort]").forEach((sb) => {
+            sb.onclick = () => {
+              marketSort = sb.dataset.msort;
+              renderMarketListingsGrid();
+            };
+          });
+        }
+      }
+
       if (marketFilter === "TRADES") {
         if (!navigator.onLine) {
           container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("offlineList")}</p>`;
@@ -20048,13 +20104,13 @@ function classifyStrictRarity(ch) {
             <div class="trade-offer-card">
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;margin-bottom:8px;">
                 <span style="color:${isIncoming ? "#fde047" : "#7dd3fc"};font-weight:800;">${isIncoming ? ml("tradeIncoming") : ml("tradeOutgoing")}</span>
-                <span style="color:#94a3b8;">👤 ${isIncoming ? tr.proposerName : tr.targetName}</span>
+                <span style="color:#94a3b8;">👤 ${safeEscHtml(isIncoming ? tr.proposerName : tr.targetName)}</span>
               </div>
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;">
                 <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(2,6,23,0.55);padding:5px;border-radius:9px;">
                   <img referrerpolicy="no-referrer" src="${resolveImgForOffline(off.image)}" data-orig-src="${upgradeImageUrl(off.image)}" onerror="this.onerror=null;this.src='${fbOff}'" style="width:34px;height:46px;object-fit:cover;object-position:top center;border-radius:6px;flex-shrink:0;" />
                   <div style="min-width:0;">
-                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${off.rarity || "N"}] ${off.name || "?"}</div>
+                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${safeEscHtml(off.rarity || "N")}] ${safeEscHtml(off.name || "?")}</div>
                     ${bonus > 0 ? `<div dir="ltr" style="font-size:0.7rem;color:#38bdf8;font-weight:900;">+${bonus} 💎</div>` : ""}
                   </div>
                 </div>
@@ -20062,15 +20118,15 @@ function classifyStrictRarity(ch) {
                 <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(2,6,23,0.55);padding:5px;border-radius:9px;">
                   <img referrerpolicy="no-referrer" src="${resolveImgForOffline(tgt.image)}" data-orig-src="${upgradeImageUrl(tgt.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:34px;height:46px;object-fit:cover;object-position:top center;border-radius:6px;flex-shrink:0;" />
                   <div style="min-width:0;">
-                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${tgt.rarity || "N"}] ${tgt.name || "?"}</div>
+                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${safeEscHtml(tgt.rarity || "N")}] ${safeEscHtml(tgt.name || "?")}</div>
                   </div>
                 </div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${isIncoming
-                  ? `<button type="button" class="mpro-btn" data-tr-accept="${tr.id}">${ml("tradeAcceptBtn")}</button>
-                     <button type="button" class="danger-btn-sm" data-tr-decline="${tr.id}">${ml("tradeDeclineBtn")}</button>`
-                  : `<button type="button" class="danger-btn-sm" data-tr-cancel="${tr.id}">${ml("tradeCancelBtn")}</button>`}
+                  ? `<button type="button" class="mpro-btn" data-tr-accept="${safeEscHtml(tr.id)}">${ml("tradeAcceptBtn")}</button>
+                     <button type="button" class="danger-btn-sm" data-tr-decline="${safeEscHtml(tr.id)}">${ml("tradeDeclineBtn")}</button>`
+                  : `<button type="button" class="danger-btn-sm" data-tr-cancel="${safeEscHtml(tr.id)}">${ml("tradeCancelBtn")}</button>`}
               </div>
             </div>
           `;
@@ -20093,32 +20149,50 @@ function classifyStrictRarity(ch) {
                   return;
                 }
                 const listingSnapshot = snapL?.val() || null;
-                database.ref(`playerMarket/listings/${tr.listingId}/trades/${tr.id}`).transaction(
-                  (curT) => {
-                    if (!curT || curT.status !== "pending") return;
-                    return { ...curT, status: "accepted", acceptedAt: getSvTs() };
-                  },
-                  async (errT, commT) => {
-                    if (errT || !commT) return;
-                    if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, tr.proposerUid);
-                    const bonus = Number(tr.bonusGems || 0);
-                    if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
-                    await database.ref(`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`).set({
-                      tradeType: "accepted",
-                      card: sanitizeTradeCard(tr.targetCard),
-                      sellerUid: tr.targetUid,
-                      sellerName: state.name || "Player",
+                const atomicUpdates = {};
+                atomicUpdates[`playerMarket/listings/${tr.listingId}/trades/${tr.id}/status`] = "accepted";
+                atomicUpdates[`playerMarket/listings/${tr.listingId}/trades/${tr.id}/acceptedAt`] = getSvTs();
+                atomicUpdates[`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`] = {
+                  tradeType: "accepted",
+                  card: sanitizeTradeCard(tr.targetCard),
+                  sellerUid: tr.targetUid,
+                  sellerName: state.name || "Player",
+                  gems: 0,
+                  claimed: false,
+                  at: getSvTs()
+                };
+                const tradesObj = (listingSnapshot && listingSnapshot.trades) || tr._siblingTrades || {};
+                Object.values(tradesObj).forEach((otherTr) => {
+                  if (!otherTr || !otherTr.id || otherTr.id === tr.id || otherTr.status !== "pending") return;
+                  atomicUpdates[`playerMarket/listings/${tr.listingId}/trades/${otherTr.id}/status`] = "declined";
+                  if (otherTr.proposerUid) {
+                    atomicUpdates[`playerMarket/payouts/${otherTr.proposerUid}/trpay_${otherTr.id}`] = {
+                      tradeType: "refund",
+                      card: sanitizeTradeCard(otherTr.offeredCard),
+                      bonusGems: Math.max(0, Math.floor(Number(otherTr.bonusGems || 0))),
                       gems: 0,
                       claimed: false,
                       at: getSvTs()
-                    }).catch(() => {});
-                    refundCompetingPendingTrades(database, listingSnapshot || { id: tr.listingId, trades: tr._siblingTrades }, tr.id);
-                    flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
-                    if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
-                    if (typeof playSfx === "function") playSfx("win");
-                    showToast(ml("tradeAcceptedToast"));
+                    };
                   }
-                );
+                });
+                let atomicOk = false;
+                try {
+                  await database.ref().update(atomicUpdates);
+                  atomicOk = true;
+                } catch (_) {
+                  await database.ref(`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`).set(atomicUpdates[`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`]).catch(() => {});
+                  refundCompetingPendingTrades(database, listingSnapshot || { id: tr.listingId, trades: tr._siblingTrades }, tr.id);
+                  atomicOk = true;
+                }
+                if (!atomicOk) return;
+                if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, tr.proposerUid);
+                const bonus = Number(tr.bonusGems || 0);
+                if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
+                flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+                if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+                if (typeof playSfx === "function") playSfx("win");
+                showToast(ml("tradeAcceptedToast"));
               }
             );
           };
@@ -20185,7 +20259,12 @@ function classifyStrictRarity(ch) {
           if (q && !String(l.name || "").toLowerCase().includes(q) && !String(l.anime || "").toLowerCase().includes(q)) return false;
           return true;
         })
-        .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        .sort((a, b) => {
+          if (marketSort === "cheap") return Number(a.priceGems || 0) - Number(b.priceGems || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
+          if (marketSort === "expensive") return Number(b.priceGems || 0) - Number(a.priceGems || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
+          if (marketSort === "rarity") return (RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0) || Number(a.priceGems || 0) - Number(b.priceGems || 0);
+          return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+        });
 
       if (!navigator.onLine) {
         container.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">${ml("offlineList")}</p>`;
@@ -20204,20 +20283,20 @@ function classifyStrictRarity(ch) {
             <img referrerpolicy="no-referrer" src="${resolveImgForOffline(l.image)}" data-orig-src="${upgradeImageUrl(l.image)}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
               <div style="display:flex;align-items:center;gap:5px;">
-                <span class="card-rarity-pill r-${l.rarity}" style="margin:0;font-size:0.65rem;">${l.rarity}</span>
-                <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
+                <span class="card-rarity-pill r-${safeEscHtml(l.rarity)}" style="margin:0;font-size:0.65rem;">${safeEscHtml(l.rarity)}</span>
+                <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(l.name)}</b>
               </div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
-                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
+                👤 ${safeEscHtml(l.sellerName)}${l.serial ? ` • #${Number(l.serial)}/${Number(l.maxCopies || 1)}` : ""}
               </div>
               <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
             </div>
             ${
               isMine
-                ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${l.id}">${ml("cancelBtn")}</button>`
+                ? `<button type="button" class="danger-btn-sm" data-mkt-cancel="${safeEscHtml(l.id)}">${ml("cancelBtn")}</button>`
                 : `<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
-                     <button type="button" class="mpro-btn" data-mkt-buy="${l.id}">${ml("buyBtn")}</button>
-                     <button type="button" class="mpro-btn" data-mkt-trade="${l.id}" style="background:linear-gradient(135deg,#7c3aed,#a855f7);font-size:0.72rem;padding:4px 8px;">${ml("tradeOfferBtn")}</button>
+                     <button type="button" class="mpro-btn" data-mkt-buy="${safeEscHtml(l.id)}">${ml("buyBtn")}</button>
+                     <button type="button" class="mpro-btn" data-mkt-trade="${safeEscHtml(l.id)}" style="background:linear-gradient(135deg,#7c3aed,#a855f7);font-size:0.72rem;padding:4px 8px;">${ml("tradeOfferBtn")}</button>
                    </div>`
             }
           </div>
@@ -21258,15 +21337,15 @@ function classifyStrictRarity(ch) {
         const isFoilInv = card.rarity === "SP" || card.rarity === "UR";
         div.className = "inv-card" + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
         div.innerHTML = `
-          <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
+          <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${safeEscHtml(card.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
           <div class="inv-card-top">
-            <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
+            <span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span>
             ${serialHtml}
           </div>
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
           ${copyHtml}
-          <div class="inv-card-name">${card.name}</div>
+          <div class="inv-card-name">${safeEscHtml(card.name)}</div>
         `;
 
         div.querySelector(".inv-fav-btn").addEventListener("click", (e) => {
