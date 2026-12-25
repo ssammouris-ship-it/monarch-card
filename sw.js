@@ -1,21 +1,16 @@
-const CACHE_NAME = "monarch-anime-cards-v121";
-const IMAGE_CACHE = "monarch-card-images-v1";
-
-const CORE_ASSETS = [
+const CACHE_NAME = "anime-card-legends-v2026-1";
+const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./icon.png",
-  "./bgm.mp3"
+  "./icon.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
-    )
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -23,11 +18,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => k !== CACHE_NAME && k !== IMAGE_CACHE)
-          .map((k) => caches.delete(k))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -36,74 +27,38 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
-  // عدم تخزين طلبات السيرفر الحية (Firebase API و AniList GraphQL)
-  if (
-    url.hostname.includes("firebasedatabase.app") ||
-    url.hostname.includes("googleapis.com") ||
-    url.hostname.includes("graphql.anilist.co") ||
-    url.hostname.includes("mymemory.translated.net")
-  ) {
-    return;
-  }
+  const isCodeOrDoc =
+    req.mode === "navigate" ||
+    /\.(html|js|css|json)(\?.*)?$/i.test(url.pathname);
 
-  // 1) صور البطاقات (AniList) -> من الكاش أولاً وتُحفظ للأوفلاين بشكل دائم
-  if (
-    url.hostname.includes("anilist.co") ||
-    req.destination === "image"
-  ) {
-    event.respondWith(
-      caches.open(IMAGE_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req)
-            .then((res) => {
-              if (res && (res.ok || res.type === "opaque")) {
-                cache.put(req, res.clone()).catch(() => {});
-              }
-              return res;
-            })
-            .catch(() => cached || Response.error());
-        })
-      )
-    );
-    return;
-  }
-
-  // 2) مكتبات Firebase SDK (gstatic) -> من الكاش أولاً لعدم التعليق أوفلاين
-  if (url.hostname.includes("gstatic.com")) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req)
-            .then((res) => {
-              if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-              return res;
-            })
-            .catch(() => cached || Response.error());
-        })
-      )
-    );
-    return;
-  }
-
-  // 3) ملفات اللعبة الأساسية -> تحديث من النت عند توفره، والرجوع الفوري للكاش أوفلاين
-  if (url.origin === self.location.origin) {
+  if (isCodeOrDoc) {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() =>
-          caches.match(req).then((cached) => cached || caches.match("./index.html"))
-        )
+        .catch(() => caches.match(req))
     );
+    return;
   }
+
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      });
+    })
+  );
 });
