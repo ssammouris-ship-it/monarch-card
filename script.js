@@ -573,30 +573,11 @@
         will-change: transform;
         animation: monarchFoilSweep 3.8s ease-in-out infinite;
       }
-      .card-lvl-badge {
-        display: inline-flex; align-items: center; gap: 2px;
-        padding: 1px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 900;
-        background: linear-gradient(135deg,#0ea5e9,#6366f1); color: #fff;
-        border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.02em;
-      }
       .synergy-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
         border-radius: 8px; font-size: 0.72rem; font-weight: 800;
         background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.42); color: #6ee7b7;
       }
-      .duel-breakdown-box {
-        margin: 8px 0; padding: 8px 10px; border-radius: 10px;
-        background: rgba(15,23,42,0.82); border: 1px solid rgba(245,197,66,0.35);
-        font-size: 0.74rem; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px;
-      }
-      .deck-slots-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-      .deck-slot {
-        border-radius: 12px; border: 1.5px dashed #475569; background: rgba(15,23,42,0.82);
-        padding: 6px; text-align: center; min-height: 112px; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-      }
-      .deck-slot.filled { border-style: solid; border-color: rgba(245,197,66,0.55); background: rgba(30,41,59,0.9); }
-      .deck-slot img { width: 54px; height: 70px; object-fit: cover; object-position: top center; border-radius: 8px; }
       .gold-sink-box {
         margin: 12px 0; padding: 12px; border-radius: 14px;
         background: linear-gradient(135deg, rgba(120,53,15,0.28), rgba(15,23,42,0.9));
@@ -605,6 +586,45 @@
       .trade-offer-card {
         padding: 10px; border-radius: 12px; background: rgba(15,23,42,0.86);
         border: 1px solid rgba(56,189,248,0.35); margin-bottom: 8px;
+      }
+      .trade-pick-list {
+        display: flex; flex-direction: column; gap: 7px;
+        max-height: 235px; overflow-y: auto; padding: 4px;
+        background: #020617; border: 1px solid #334155; border-radius: 12px;
+        margin-bottom: 10px;
+      }
+      .trade-pick-item {
+        width: 100%; display: flex; align-items: center; gap: 10px;
+        padding: 7px 9px; border-radius: 10px;
+        border: 1.5px solid #1e293b; background: #0f172a; color: #f8fafc;
+        text-align: start; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .trade-pick-item:hover { border-color: rgba(168,85,247,0.55); background: #172033; }
+      .trade-pick-item.selected {
+        border-color: #a855f7; background: rgba(126,34,206,0.28);
+        box-shadow: 0 0 0 1px rgba(192,132,252,0.35);
+      }
+      .trade-pick-item img {
+        width: 42px; height: 56px; object-fit: cover; object-position: top center;
+        border-radius: 7px; flex-shrink: 0; background: #1e293b;
+      }
+      .trade-pick-meta { flex: 1; min-width: 0; }
+      .trade-pick-name {
+        font-size: 0.82rem; font-weight: 800; color: #f8fafc;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .trade-pick-sub {
+        display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+        font-size: 0.7rem; color: #94a3b8; margin-top: 3px;
+      }
+      .trade-pick-check {
+        width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.75rem; font-weight: 900;
+        border: 1.5px solid #475569; color: transparent; background: transparent;
+      }
+      .trade-pick-item.selected .trade-pick-check {
+        border-color: #c084fc; background: #9333ea; color: #fff;
       }
       .mlo-fast-toggle {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1703,7 +1723,6 @@ function classifyStrictRarity(ch) {
     state.stats = {
       packs: 0,
       duels: 0,
-      deck: 0,
       trivia: 0,
       shadow: 0,
       pop: 0,
@@ -1729,7 +1748,7 @@ function classifyStrictRarity(ch) {
     const today = getTodayKey();
     if (state.daily.missionDate !== today) {
       state.daily.missionDate = today;
-      state.daily.progress = { packs: 0, duels: 0, deck: 0, trivia: 0, shadow: 0 };
+      state.daily.progress = { packs: 0, duels: 0, trivia: 0, shadow: 0 };
       state.daily.claimed = {};
     }
   }
@@ -1742,40 +1761,6 @@ function classifyStrictRarity(ch) {
     const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
     const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
     return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-  }
-
-  function getCardLevel(card) {
-    return Math.min(5, Math.max(1, Math.floor(Number(card?.lvl || 1))));
-  }
-
-  function getCardLevelBonus(card) {
-    return getCardLevel(card) - 1;
-  }
-
-  const UPGRADE_RARITY_SCALE = { N: 1, C: 1.2, R: 1.6, SR: 2.2, S: 2.6, SSR: 3.5, UR: 5, SP: 7 };
-  function getCardUpgradeCost(card, isOwner = false) {
-    const lvl = getCardLevel(card);
-    if (lvl >= 5) return null;
-    const scale = UPGRADE_RARITY_SCALE[String(card?.rarity || "N").toUpperCase()] || 1;
-    const discount = isOwner ? 0.5 : 1;
-    return {
-      currentLevel: lvl,
-      nextLevel: lvl + 1,
-      gold: Math.max(150, Math.round(600 * lvl * scale * discount)),
-      dust: Math.max(8, Math.round(15 * lvl * Math.max(1, scale * 0.8) * discount))
-    };
-  }
-
-  function applyCardUpgrade(card, targetState, isOwner = false) {
-    if (!card || !targetState) return { ok: false, reason: "invalid" };
-    const cost = getCardUpgradeCost(card, isOwner);
-    if (!cost) return { ok: false, reason: "max_level", newLevel: 5 };
-    if (Number(targetState.gold || 0) < cost.gold) return { ok: false, reason: "no_gold", cost };
-    if (Number(targetState.dust || 0) < cost.dust) return { ok: false, reason: "no_dust", cost };
-    targetState.gold = Number(targetState.gold || 0) - cost.gold;
-    targetState.dust = Number(targetState.dust || 0) - cost.dust;
-    card.lvl = cost.nextLevel;
-    return { ok: true, newLevel: card.lvl, cost };
   }
 
   function chooseSmartBotCardIndex(cards, picked, seenIndices = [], diff = "normal", rng = Math.random) {
@@ -1808,7 +1793,6 @@ function classifyStrictRarity(ch) {
     const list = (Array.isArray(teamCards) ? teamCards : []).filter(Boolean);
     const rankPwr = typeof RANK_POWER !== "undefined" ? RANK_POWER : { N: 1, C: 2, R: 3, SR: 5, S: 6, SSR: 8, UR: 11, SP: 15 };
     let basePower = 0;
-    let levelBonus = 0;
     const seriesMap = new Map();
     const rarities = new Set();
 
@@ -1816,7 +1800,6 @@ function classifyStrictRarity(ch) {
       const r = String(c.rarity || "N").toUpperCase();
       rarities.add(r);
       basePower += rankPwr[r] || 1;
-      levelBonus += getCardLevelBonus(c);
       const rawAnime = String(c.anime || "").trim();
       if (rawAnime && rawAnime.toLowerCase() !== "anime legend") {
         const key = (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(rawAnime) : "") || rawAnime.toLowerCase();
@@ -1855,14 +1838,13 @@ function classifyStrictRarity(ch) {
 
     return {
       basePower,
-      levelBonus,
       synergyBonus,
       synergyLabel,
       selfSkillBonus,
       oppBreakPower,
       hasSsrShield,
       skills,
-      rawTotal: basePower + levelBonus + synergyBonus + selfSkillBonus
+      rawTotal: basePower + synergyBonus + selfSkillBonus
     };
   }
 
@@ -1932,10 +1914,6 @@ function classifyStrictRarity(ch) {
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchGameplayUpgradeApi = {
       getCurrentIsoWeekKey,
-      getCardLevel,
-      getCardLevelBonus,
-      getCardUpgradeCost,
-      applyCardUpgrade,
       chooseSmartBotCardIndex,
       computeTeamSynergyAndSkills,
       computeMatchupBreakdown,
@@ -6158,20 +6136,17 @@ function classifyStrictRarity(ch) {
     slice.forEach((card) => {
       const div = document.createElement("div");
       const isFoil = card.rarity === "SP" || card.rarity === "UR";
-      const lvl = getCardLevel(card);
       div.className = "inv-card" + (isFoil ? " foil-shimmer" : "");
       const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
-      const lvlHtml = lvl > 1 ? `<span class="card-lvl-badge">Lv.${lvl}</span>` : "";
       const copies = Math.max(1, Number(card.copies || card.count || 1));
       const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
       const cardImgSrc = resolveImgForOffline(card.image);
       div.innerHTML = `
-        <img referrerpolicy="no-referrer" src="${cardImgSrc}" data-orig-src="${upgradeImageUrl(card.image)}" data-fallback-src="${fallback}" alt="${card.name}" decoding="async" />
+        <img referrerpolicy="no-referrer" src="${cardImgSrc}" data-orig-src="${upgradeImageUrl(card.image)}" data-fallback-src="${fallback}" alt="${card.name}" loading="lazy" decoding="async" />
         <div class="inv-card-top">
           <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
           ${serialHtml}
-          ${lvlHtml}
         </div>
         ${copyHtml}
         <div class="inv-card-name">${card.name}</div>
@@ -6271,20 +6246,6 @@ function classifyStrictRarity(ch) {
       </div>`
       : "";
     if (isOwnedCard) {
-      const curLvl = getCardLevel(cardOrChar);
-      const upCost = getCardUpgradeCost(cardOrChar, canEditArt);
-      if (upCost) {
-        const costChip = `<span style="white-space:nowrap;">${upCost.gold.toLocaleString()} 🪙</span> + <span style="white-space:nowrap;">${upCost.dust} ✨</span>`;
-        const upLabel = pickLang({
-          ar: `⚡ ترقية البطاقة إلى Lv.${upCost.nextLevel} (+1 قوة) • ${costChip}`,
-          en: `⚡ Upgrade Card to Lv.${upCost.nextLevel} (+1 Power) • ${costChip}`,
-          fr: `⚡ Améliorer Lv.${upCost.nextLevel} (+1 Puissance) • ${costChip}`,
-          ja: `⚡ カード強化 Lv.${upCost.nextLevel} (+1) • ${costChip}`
-        });
-        footerActionHtml += `<button id="btnUpgradeCardLevel" type="button" class="primary-btn full-w" style="margin-top:8px;background:linear-gradient(135deg,#7c3aed,#db2777);">${upLabel}</button>`;
-      } else {
-        footerActionHtml += `<div class="status-badge" style="display:block;text-align:center;margin-top:8px;border-color:rgba(250,204,21,0.45);color:#fde047;">👑 Lv.${curLvl} MAX (+${curLvl - 1} ${pickLang({ ar: "قوة", en: "PWR", fr: "PWR", ja: "力" })})</div>`;
-      }
       footerActionHtml += `<button id="btnSetCardAvatar" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,197,66,0.45);">🖼️ ${t("profile_avatar")}</button>`;
     }
     if (isOwnedCard && !isLimited) {
@@ -6297,7 +6258,6 @@ function classifyStrictRarity(ch) {
 
     const dossierImgSrc = resolveImgForOffline(catalogChar.image);
     const isFoilDossier = rarity === "SP" || rarity === "UR";
-    const dossierLvl = isOwnedCard ? getCardLevel(cardOrChar) : 1;
     body.innerHTML = `
       <div class="dossier-hero">
         <div class="dossier-poster-wrap${isFoilDossier ? " foil-shimmer" : ""}">
@@ -6308,7 +6268,6 @@ function classifyStrictRarity(ch) {
         <div class="dossier-side">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
-            ${isOwnedCard ? `<span class="card-lvl-badge" style="position:static;">Lv.${dossierLvl}${dossierLvl > 1 ? ` (+${dossierLvl - 1})` : ""}</span>` : ""}
           </div>
           ${catalogChar.nativeName ? `<div class="dossier-native">${catalogChar.nativeName}</div>` : ""}
           <div class="muted-text"><b>${t("lbl_anime")}:</b> ${catalogChar.anime || "Anime Legend"}</div>
@@ -6440,30 +6399,6 @@ function classifyStrictRarity(ch) {
         });
       }
     }
-
-    document.getElementById("btnUpgradeCardLevel")?.addEventListener("click", () => {
-      const targetOwned = cardOrChar?.uidCard
-        ? (state.inventory.find((x) => x.uidCard === cardOrChar.uidCard) || cardOrChar)
-        : (state.inventory.find((x) => Number(x.charId || x.id) === cid) || cardOrChar);
-      const res = applyCardUpgrade(targetOwned, state, canEditArt);
-      if (!res.ok) {
-        if (res.reason === "no_gold") return showToast(`${t("msg_no_gold")} (${res.cost?.gold?.toLocaleString() || 0} 🪙)`);
-        if (res.reason === "no_dust") return showToast(`⚠️ ${res.cost?.dust || 0} ✨`);
-        return;
-      }
-      if (targetOwned !== cardOrChar) cardOrChar.lvl = res.newLevel;
-      flushSaveNow();
-      updateHud();
-      renderInventory(false);
-      playSfx("levelup");
-      showToast(pickLang({
-        ar: `⚡ تمت ترقية ${catalogChar.name} إلى Lv.${res.newLevel}! (+1 قوة قتالية)`,
-        en: `⚡ Upgraded ${catalogChar.name} to Lv.${res.newLevel}! (+1 Power)`,
-        fr: `⚡ ${catalogChar.name} amélioré au Lv.${res.newLevel} !`,
-        ja: `⚡ ${catalogChar.name} が Lv.${res.newLevel} に強化されました！`
-      }));
-      openCardDossierModal(targetOwned, true);
-    });
 
     document.getElementById("btnSetCardAvatar")?.addEventListener("click", () => {
       state.avatar = catalogChar.image || "";
@@ -8470,168 +8405,6 @@ function classifyStrictRarity(ch) {
     }
   }
 
-  let deckDuelTeamUids = [];
-  function ensureDeckSlotDefaults() {
-    const validOwned = (state.inventory || []).filter(Boolean);
-    deckDuelTeamUids = deckDuelTeamUids.filter((uidKey) => validOwned.some((c) => (c.uidCard || String(c.charId || c.id)) === uidKey));
-    if (deckDuelTeamUids.length < 3 && validOwned.length) {
-      const byPwr = [...validOwned].sort((a, b) => ((RANK_POWER[b.rarity] || 1) + getCardLevelBonus(b)) - ((RANK_POWER[a.rarity] || 1) + getCardLevelBonus(a)));
-      for (const c of byPwr) {
-        if (deckDuelTeamUids.length >= 3) break;
-        const k = c.uidCard || String(c.charId || c.id);
-        if (!deckDuelTeamUids.includes(k)) deckDuelTeamUids.push(k);
-      }
-    }
-    return deckDuelTeamUids.map((k) => validOwned.find((c) => (c.uidCard || String(c.charId || c.id)) === k)).filter(Boolean);
-  }
-
-  function openDeckCardPicker(slotIdx) {
-    document.getElementById("deckCardPickModal")?.remove();
-    const owned = [...(state.inventory || [])].sort((a, b) => ((RANK_POWER[b.rarity] || 1) + getCardLevelBonus(b)) - ((RANK_POWER[a.rarity] || 1) + getCardLevelBonus(a)));
-    if (!owned.length) return showToast(t("msg_no_cards"));
-
-    const ov = document.createElement("div");
-    ov.id = "deckCardPickModal";
-    ov.className = "mpro-overlay";
-    ov.innerHTML = `
-      <div class="mpro-box" style="max-width:410px;border-color:#a855f7;">
-        <div class="mpro-head">
-          <h3 style="margin:0;color:#e9d5ff;">🃏 ${pickLang({ ar: `اختر بطاقة للمركز ${slotIdx + 1}`, en: `Select Card Slot #${slotIdx + 1}`, fr: `Choisir Carte #${slotIdx + 1}`, ja: `スロット${slotIdx + 1}を選択` })}</h3>
-          <button type="button" class="mpro-close" id="btnCloseDeckPick">✕</button>
-        </div>
-        <div class="mpro-scroll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:58vh;"></div>
-      </div>`;
-    document.body.appendChild(ov);
-    ov.querySelector("#btnCloseDeckPick").onclick = () => ov.remove();
-    ov.onclick = (ev) => { if (ev.target === ov) ov.remove(); };
-
-    const grid = ov.querySelector(".mpro-scroll");
-    const chosenSet = new Set(deckDuelTeamUids);
-    owned.slice(0, 90).forEach((card) => {
-      const k = card.uidCard || String(card.charId || card.id);
-      const isPickedElsewhere = chosenSet.has(k) && deckDuelTeamUids[slotIdx] !== k;
-      const lvl = getCardLevel(card);
-      const el = document.createElement("div");
-      el.style.cssText = `background:#0f172a;border:1px solid ${isPickedElsewhere ? "#475569" : "#7e22ce"};opacity:${isPickedElsewhere ? "0.45" : "1"};border-radius:10px;padding:6px;text-align:center;cursor:${isPickedElsewhere ? "not-allowed" : "pointer"};`;
-      el.innerHTML = `
-        <img src="${resolveImgForOffline(card.image)}" alt="" style="width:100%;height:84px;object-fit:cover;border-radius:7px;" />
-        <div style="font-size:0.68rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;">${card.name}</div>
-        <div style="font-size:0.64rem;color:#fbbf24;">${card.rarity}${lvl > 1 ? ` • Lv.${lvl}` : ""}</div>
-      `;
-      if (!isPickedElsewhere) {
-        el.onclick = () => {
-          deckDuelTeamUids[slotIdx] = k;
-          ov.remove();
-          playSfx("click");
-          renderDeckDuelPane();
-        };
-      }
-      grid.appendChild(el);
-    });
-  }
-
-  function renderDeckDuelPane(lastResult = null) {
-    const pane = document.getElementById("soloDeckPane");
-    if (!pane) return;
-    const myTeam = ensureDeckSlotDefaults();
-    const mySynergy = computeTeamSynergyAndSkills(myTeam);
-
-    const slotsHtml = [0, 1, 2].map((i) => {
-      const card = myTeam[i];
-      if (!card) {
-        return `<div class="deck-slot" data-dslot="${i}" style="display:flex;align-items:center;justify-content:center;min-height:120px;color:#94a3b8;">➕</div>`;
-      }
-      const lvl = getCardLevel(card);
-      return `
-        <div class="deck-slot filled" data-dslot="${i}">
-          <span class="card-rarity-pill r-${card.rarity}" style="margin:0;position:relative;">${card.rarity}</span>
-          ${lvl > 1 ? `<span class="card-lvl-badge" style="position:static;margin-inline-start:3px;">Lv.${lvl}</span>` : ""}
-          <img src="${resolveImgForOffline(card.image)}" alt="${card.name}" onerror="this.onerror=null;this.src='${makeFallbackSvg(card.name, card.rarity)}'" />
-          <div style="font-size:0.7rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;">${card.name}</div>
-          <div style="font-size:0.62rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.anime || ""}</div>
-        </div>
-      `;
-    }).join("");
-
-    const skillsHtml = [
-      mySynergy.synergyBonus > 0 ? `<span class="synergy-chip">🔥 ${pickLang({ ar: `تناغم ${mySynergy.synergyLabel}: +${mySynergy.synergyBonus}`, en: `Synergy ${mySynergy.synergyLabel}: +${mySynergy.synergyBonus}`, fr: `Synergie +${mySynergy.synergyBonus}`, ja: `シナジー +${mySynergy.synergyBonus}` })}</span>` : "",
-      ...mySynergy.skills.map((s) => `<span class="synergy-chip">${s.icon} ${pickLang({ ar: s.nameAr, en: s.nameEn, fr: s.nameEn, ja: s.nameEn })}</span>`)
-    ].filter(Boolean).join("");
-
-    const breakdownHtml = lastResult ? `
-      <div class="duel-breakdown-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;color:${lastResult.iWon ? "#4ade80" : "#fb7185"};margin-bottom:6px;">
-          <span>${lastResult.iWon ? `🏆 ${t("msg_win")}` : `❌ ${t("msg_lose")}`}</span>
-          <span class="ltr-num">${lastResult.match.teamA.total} VS ${lastResult.match.teamB.total}</span>
-        </div>
-        <div style="font-size:0.72rem;color:#cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div>
-            <b>${pickLang({ ar: "تشكيلتك", en: "Your Team", fr: "Votre équipe", ja: "あなた" })}:</b>
-            <br>${pickLang({ ar: "الأساس", en: "Base", fr: "Base", ja: "基本" })}: ${lastResult.match.teamA.basePower} | Lv: +${lastResult.match.teamA.levelBonus}
-            <br>${pickLang({ ar: "التناغم", en: "Synergy", fr: "Synergie", ja: "連携" })}: +${lastResult.match.teamA.synergyBonus} | ${pickLang({ ar: "مهارات", en: "Skills", fr: "Compétences", ja: "スキル" })}: +${lastResult.match.teamA.selfSkillBonus}${lastResult.match.teamA.penaltyTaken ? ` (-${lastResult.match.teamA.penaltyTaken} 🔱)` : ""}
-          </div>
-          <div>
-            <b>🤖 ${pickLang({ ar: "الخصم", en: "Bot Team", fr: "Bot", ja: "ボット" })}:</b>
-            <br>${lastResult.botTeam.map((x) => `${x.name} (${x.rarity})`).join(", ")}
-            <br>${pickLang({ ar: "المجموع", en: "Total", fr: "Total", ja: "合計" })}: ${lastResult.match.teamB.total}${lastResult.match.teamB.penaltyTaken ? ` (-${lastResult.match.teamB.penaltyTaken} 🔱)` : ""}
-          </div>
-        </div>
-      </div>
-    ` : "";
-
-    pane.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <h3 style="margin:0;font-size:1rem;">⚔️ ${pickLang({ ar: "نزال التشكيلة (3 ضد 3)", en: "Team Deck Duel (3v3)", fr: "Duel d'Équipe (3v3)", ja: "チームデッキ戦 (3v3)" })}</h3>
-        <span class="status-badge ltr-num">⚡ ${mySynergy.rawTotal}</span>
-      </div>
-      <p class="muted-text" style="font-size:0.74rem;margin:0 0 8px;">${pickLang({ ar: "اضغط على أي بطاقة لتبديلها. تطابق السلسلة (+2/+5) ومهارات SP/UR/SSR تزيد قوتك!", en: "Tap a slot to swap. Matching series (+2/+5) & SP/UR/SSR skills boost power!", fr: "Touchez un slot pour changer. Synergie (+2/+5) & compétences actives !", ja: "タップで変更。シリーズ一致(+2/+5)＆SP/UR/SSRスキル発動！" })}</p>
-      <div class="deck-slots-grid">${slotsHtml}</div>
-      ${skillsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;">${skillsHtml}</div>` : ""}
-      <button type="button" id="btnStartDeckDuel" class="primary-btn full-w" ${myTeam.length < 3 ? "disabled" : ""} style="margin-top:8px;">
-        ⚔️ ${pickLang({ ar: "ابدأ نزال التشكيلة", en: "Start Team Duel", fr: "Lancer le Duel", ja: "チーム戦を開始" })}
-      </button>
-      ${breakdownHtml}
-    `;
-
-    pane.querySelectorAll("[data-dslot]").forEach((slotEl) => {
-      slotEl.addEventListener("click", () => openDeckCardPicker(Number(slotEl.dataset.dslot)));
-    });
-    pane.querySelector("#btnStartDeckDuel")?.addEventListener("click", () => {
-      const teamA = ensureDeckSlotDefaults();
-      if (teamA.length < 3) return showToast(t("msg_no_cards"));
-      const catArr = getCatalogArrayFast().filter((c) => c && c.id);
-      if (catArr.length < 3) return showToast(t("msg_loading_heroes"));
-      const botTeam = [];
-      const used = new Set();
-      while (botTeam.length < 3 && used.size < catArr.length) {
-        const cand = catArr[Math.floor(Math.random() * catArr.length)];
-        if (cand && !used.has(cand.id)) {
-          used.add(cand.id);
-          botTeam.push(cand);
-        }
-      }
-      const match = computeMatchupBreakdown(teamA, botTeam);
-      const iWon = match.winner === "A";
-      if (iWon) {
-        state.gold += 260;
-        state.gems += 4;
-        state.trophies += 12;
-        trackProgress("duels", 1);
-        trackProgress("deck", 1);
-        saveState();
-        updateHud();
-        playSfx("win");
-        showToast(`🏆 ${t("msg_win")} +260 🪙 | +4 💎 | +12 🏆`);
-      } else {
-        trackProgress("deck", 1);
-        saveState();
-        playSfx("click");
-        showToast(`❌ ${t("msg_lose")} (${match.teamA.total}-${match.teamB.total})`);
-      }
-      renderDeckDuelPane({ iWon, match, botTeam });
-    });
-  }
-
   function switchArenaSubTab(soloKey) {
     stopPopTimer();
     stopShadowTimer();
@@ -8639,13 +8412,11 @@ function classifyStrictRarity(ch) {
     document.querySelectorAll(".solo-pane").forEach((p) => p.classList.remove("active"));
     const map = {
       shuffle: "soloShufflePane",
-      deck: "soloDeckPane",
       trivia: "soloTriviaPane",
       pop: "soloPopPane",
       shadow: "soloShadowPane"
     };
     document.getElementById(map[soloKey])?.classList.add("active");
-    if (soloKey === "deck") renderDeckDuelPane();
     if (soloKey === "trivia") loadNextTriviaQuestion();
     if (soloKey === "pop") { popBetState.phase = "bet"; renderPopularityGame(); }
     if (soloKey === "shadow") loadNextShadowQuestion();
@@ -8657,17 +8428,6 @@ function classifyStrictRarity(ch) {
     if (!arena) return;
 
     const firstSubTab = arena.querySelector(".sub-tab");
-    if (firstSubTab && !document.getElementById("btnSubTabDeck")) {
-      const deckBtn = document.createElement("button");
-      deckBtn.id = "btnSubTabDeck";
-      deckBtn.type = "button";
-      deckBtn.className = "sub-tab";
-      deckBtn.dataset.solo = "deck";
-      deckBtn.textContent = pickLang({ ar: "⚔️ التشكيلة", en: "⚔️ Deck", fr: "⚔️ Équipe", ja: "⚔️ デッキ" });
-      deckBtn.addEventListener("click", () => switchArenaSubTab("deck"));
-      firstSubTab.parentElement.appendChild(deckBtn);
-    }
-
     if (firstSubTab && !document.getElementById("btnSubTabShadow")) {
       const btn = document.createElement("button");
       btn.id = "btnSubTabShadow";
@@ -8680,15 +8440,7 @@ function classifyStrictRarity(ch) {
     }
 
     const popPane = document.getElementById("soloPopPane");
-    if (popPane && !document.getElementById("soloDeckPane")) {
-      const deckPane = document.createElement("div");
-      deckPane.id = "soloDeckPane";
-      deckPane.className = "solo-pane panel-card";
-      popPane.insertAdjacentElement("afterend", deckPane);
-    }
-
-    const afterDeckAnchor = document.getElementById("soloDeckPane") || popPane;
-    if (afterDeckAnchor && !document.getElementById("soloShadowPane")) {
+    if (popPane && !document.getElementById("soloShadowPane")) {
       const pane = document.createElement("div");
       pane.id = "soloShadowPane";
       pane.className = "solo-pane panel-card";
@@ -8708,7 +8460,7 @@ function classifyStrictRarity(ch) {
         </div>
         <div id="shadowOptions" class="options-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
       `;
-      afterDeckAnchor.insertAdjacentElement("afterend", pane);
+      popPane.insertAdjacentElement("afterend", pane);
     }
   }
 
@@ -9737,7 +9489,6 @@ function classifyStrictRarity(ch) {
   const DAILY_MISSIONS = [
     { id: "m_packs", stat: "packs", target: 5, gold: 400, gems: 10, dust: 20 },
     { id: "m_duels", stat: "duels", target: 3, gold: 500, gems: 15, dust: 25 },
-    { id: "m_deck", stat: "deck", target: 2, gold: 550, gems: 18, dust: 30 },
     { id: "m_trivia", stat: "trivia", target: 5, gold: 450, gems: 12, dust: 20 },
     { id: "m_shadow", stat: "shadow", target: 3, gold: 450, gems: 12, dust: 20 }
   ];
@@ -11017,9 +10768,7 @@ function classifyStrictRarity(ch) {
       const pct = Math.round((cur / m.target) * 100);
       const claimed = Boolean(state.daily.claimed[m.id]);
       const ready = cur >= m.target && !claimed;
-      const mTitle = m.id === "m_deck"
-        ? pickLang({ ar: "⚔️ العب نزال التشكيلة (3 ضد 3)", en: "⚔️ Play Team Deck Duels (3v3)", fr: "⚔️ Jouer Duel d'Équipe (3v3)", ja: "⚔️ チームデッキ戦をプレイ (3v3)" })
-        : t(m.id);
+      const mTitle = t(m.id);
       return `
         <div class="mpro-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -11994,7 +11743,6 @@ function classifyStrictRarity(ch) {
     if (tabId === "viewShop") renderShop();
     if (tabId === "viewOnline") populateMyStakeCardsRow();
     if (tabId === "viewArena") {
-      if (document.getElementById("soloDeckPane")?.classList.contains("active")) renderDeckDuelPane();
       if (document.getElementById("soloPopPane")?.classList.contains("active")) renderPopularityGame();
       if (document.getElementById("soloShadowPane")?.classList.contains("active")) loadNextShadowQuestion();
     }
@@ -19371,7 +19119,6 @@ function classifyStrictRarity(ch) {
           existing.copies = existing.serials.length;
           existing.count = existing.serials.length;
           existing.maxCopies = cap;
-          existing.lvl = Math.max(getCardLevel(existing), Math.min(5, Number(listing.lvl || 1)));
           existing.acquiredAt = nowTs;
         } else {
           state.inventory.push({
@@ -19380,7 +19127,7 @@ function classifyStrictRarity(ch) {
             anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
             bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
             rarity, serial: slot, serials: [slot], maxCopies: cap, copies: 1, count: 1,
-            lvl: Math.max(1, Math.min(5, Number(listing.lvl || 1))), acquiredAt: nowTs
+            acquiredAt: nowTs
           });
         }
         if (!limitedRegistry[cid]) limitedRegistry[cid] = { owners: {} };
@@ -19448,7 +19195,6 @@ function classifyStrictRarity(ch) {
       if (existing) {
         existing.copies = Math.max(1, Number(existing.copies || 1)) + 1;
         existing.count = existing.copies;
-        existing.lvl = Math.max(getCardLevel(existing), Math.min(5, Number(listing.lvl || 1)));
         existing.acquiredAt = Date.now();
       } else {
         state.inventory.push({
@@ -19457,7 +19203,7 @@ function classifyStrictRarity(ch) {
           anime: cat?.anime || listing.anime || "Anime Legend", image: cat?.image || listing.image || "",
           bioEn: cat?.bioEn || listing.bioEn || "", favorites: Number(cat?.favorites || listing.favorites || 0),
           rarity, serial: null, maxCopies: null, copies: 1, count: 1,
-          lvl: Math.max(1, Math.min(5, Number(listing.lvl || 1))), acquiredAt: Date.now()
+          acquiredAt: Date.now()
         });
       }
       return true;
@@ -19925,7 +19671,7 @@ function classifyStrictRarity(ch) {
             name: removed.name, nativeName: removed.nativeName || "",
             anime: removed.anime || "Anime Legend", image: removed.image || "",
             bioEn: removed.bioEn || "", favorites: Number(removed.favorites || 0),
-            rarity: removed.rarity, lvl: getCardLevel(removed),
+            rarity: removed.rarity || "N",
             serial: safeSlot || removed.serial || null, maxCopies: cap || removed.maxCopies || null,
             status: "active", createdAt: getSvTs()
           });
@@ -19978,38 +19724,92 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    function sanitizeTradeCard(raw, fallbackCid = 0, fallbackRawCid = 0) {
+      const c = raw || {};
+      const rCid = Number(c.rawCharId || fallbackRawCid || c.charId || c.id || 0) || 0;
+      const cid = Number(c.charId || fallbackCid || c.id || rCid || 0) || 0;
+      const rarity = String(c.rarity || "N").toUpperCase();
+      const cap = LIMITED_CAPS[rarity] || null;
+      const safeSerial = cap
+        ? (rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(c.serial) || 1)))
+        : (c.serial != null ? Number(c.serial) || null : null);
+      return {
+        charId: cid,
+        rawCharId: rCid,
+        name: String(c.name || "Unknown"),
+        nativeName: String(c.nativeName || ""),
+        anime: String(c.anime || "Anime Legend"),
+        image: String(c.image || ""),
+        bioEn: String(c.bioEn || ""),
+        favorites: Number(c.favorites || 0) || 0,
+        rarity,
+        serial: safeSerial,
+        maxCopies: cap || (c.maxCopies != null ? Number(c.maxCopies) || null : null)
+      };
+    }
+
+    function refundCompetingPendingTrades(database, listingObj, excludeTradeId = "") {
+      if (!database || !listingObj || !listingObj.id || !listingObj.trades || typeof listingObj.trades !== "object") return;
+      Object.values(listingObj.trades).forEach((otherTr) => {
+        if (!otherTr || !otherTr.id || otherTr.id === excludeTradeId || otherTr.status !== "pending") return;
+        database.ref(`playerMarket/listings/${listingObj.id}/trades/${otherTr.id}`).transaction(
+          (curT) => {
+            if (!curT || curT.status !== "pending") return;
+            return { ...curT, status: "declined" };
+          },
+          (err, committed) => {
+            if (err || !committed || !otherTr.proposerUid) return;
+            database.ref(`playerMarket/payouts/${otherTr.proposerUid}/trpay_${otherTr.id}`).set({
+              tradeType: "refund",
+              card: sanitizeTradeCard(otherTr.offeredCard),
+              bonusGems: Math.max(0, Math.floor(Number(otherTr.bonusGems || 0))),
+              gems: 0,
+              claimed: false,
+              at: getSvTs()
+            }).catch(() => {});
+          }
+        );
+      });
+    }
+
     function openDirectTradeModal(listing) {
       document.getElementById("directTradeModal")?.remove();
       const database = getRtDb();
       if (!database || !navigator.onLine) return showToast(t("msg_offline"));
-      const offerable = (state.inventory || []).filter((c) => c && (c.copies > 0 || c.count > 0 || c.serial || c.charId));
+      const offerable = (state.inventory || [])
+        .filter((c) => c && (c.copies > 0 || c.count > 0 || c.serial || c.charId))
+        .sort((a, b) => (RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0) || (Number(b.favorites || 0) - Number(a.favorites || 0)));
+
+      let selectedOfferIdx = offerable.length ? 0 : -1;
+      let pickSearchQuery = "";
+
       const overlay = document.createElement("div");
       overlay.id = "directTradeModal";
       overlay.className = "mpro-overlay";
       overlay.style.zIndex = "10088";
       const fbTgt = makeFallbackSvg(listing.name, listing.rarity);
       overlay.innerHTML = `
-        <div class="mpro-box" style="max-width:380px;border-color:#a855f7;">
+        <div class="mpro-box" style="max-width:400px;border-color:#a855f7;">
           <div class="mpro-head">
             <h3 style="margin:0;font-size:0.96rem;color:#e9d5ff;">${ml("tradeModalTitle")}</h3>
             <button type="button" class="mpro-close" id="btnCloseDirectTrade">✕</button>
           </div>
           <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:4px;">${ml("tradeTargetLabel")}</div>
           <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
-            <img referrerpolicy="no-referrer" src="${resolveImgForOffline(listing.image)}" data-orig-src="${upgradeImageUrl(listing.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:44px;height:58px;object-fit:cover;border-radius:8px;" />
+            <img referrerpolicy="no-referrer" src="${resolveImgForOffline(listing.image)}" data-orig-src="${upgradeImageUrl(listing.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:44px;height:58px;object-fit:cover;object-position:top center;border-radius:8px;" />
             <div style="min-width:0;flex:1;">
-              <div style="font-weight:900;font-size:0.86rem;">${listing.name}</div>
+              <div style="font-weight:900;font-size:0.86rem;text-align:start;unicode-bidi:plaintext;">${listing.name}</div>
               <div style="font-size:0.72rem;color:#94a3b8;">
                 <span class="card-rarity-pill r-${listing.rarity}" style="margin:0;">${listing.rarity}</span>
-                • 👤 ${listing.sellerName}
+                • 👤 ${listing.sellerName}${listing.serial ? ` • #${listing.serial}/${listing.maxCopies}` : ""}
               </div>
             </div>
           </div>
-          <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">${ml("tradePickCardLabel")}</div>
+          <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:6px;">${ml("tradePickCardLabel")}</div>
           ${offerable.length
-            ? `<select id="selTradeOfferCard" style="width:100%;padding:8px;border-radius:10px;border:1px solid #475569;background:#020617;color:#fff;font-size:0.8rem;margin-bottom:10px;">
-                ${offerable.slice(0, 120).map((c, idx) => `<option value="${idx}">[${c.rarity}] ${c.name} (Lv.${getCardLevel(c)})${c.serial ? ` #${c.serial}` : ""}</option>`).join("")}
-              </select>`
+            ? `<input id="inpTradeCardSearch" type="search" placeholder="${ml("searchPh")}"
+                style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:9px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.78rem;margin-bottom:7px;" />
+               <div id="tradeOfferCardList" class="trade-pick-list"></div>`
             : `<p class="muted-text" style="font-size:0.78rem;margin:6px 0 10px 0;">${ml("tradeEmptyInv")}</p>`}
           <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">${ml("tradeBonusLabel")}</div>
           <input id="inpTradeBonusGems" type="number" min="0" max="${Math.max(0, Number(state.gems || 0))}" value="0"
@@ -20019,68 +19819,181 @@ function classifyStrictRarity(ch) {
           </button>
         </div>
       `;
+
+      const renderOfferCardList = () => {
+        const listEl = overlay.querySelector("#tradeOfferCardList");
+        const sendBtn = overlay.querySelector("#btnSendTradeOffer");
+        if (!listEl) return;
+        const q = pickSearchQuery.trim().toLowerCase();
+        const matches = offerable
+          .map((c, idx) => ({ c, idx }))
+          .filter(({ c }) => {
+            if (!q) return true;
+            return (
+              String(c.name || "").toLowerCase().includes(q) ||
+              String(c.anime || "").toLowerCase().includes(q) ||
+              String(c.rarity || "").toLowerCase().includes(q)
+            );
+          })
+          .slice(0, 140);
+
+        if (!matches.length) {
+          listEl.innerHTML = `<div class="muted-text" style="text-align:center;padding:18px;font-size:0.78rem;">${t("msg_no_cards")}</div>`;
+          if (sendBtn) sendBtn.disabled = true;
+          return;
+        }
+
+        if (!matches.some((m) => m.idx === selectedOfferIdx)) {
+          selectedOfferIdx = matches[0].idx;
+        }
+
+        listEl.innerHTML = matches.map(({ c, idx }) => {
+          const isSel = idx === selectedOfferIdx;
+          const fb = makeFallbackSvg(c.name, c.rarity);
+          const copies = Math.max(1, Number(c.copies || c.count || 1));
+          const cap = LIMITED_CAPS[c.rarity];
+          const badgeTxt = cap
+            ? `#${c.serial || 1}/${cap}`
+            : (copies > 1 ? `×${copies}` : "");
+          return `
+            <button type="button" class="trade-pick-item${isSel ? " selected" : ""}" data-trade-idx="${idx}">
+              <img referrerpolicy="no-referrer" src="${resolveImgForOffline(c.image)}" data-orig-src="${upgradeImageUrl(c.image)}" alt="${c.name || ""}" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
+              <div class="trade-pick-meta">
+                <div class="trade-pick-name" style="text-align:start;unicode-bidi:plaintext;">${c.name || "Unknown"}</div>
+                <div class="trade-pick-sub">
+                  <span class="card-rarity-pill r-${c.rarity}" style="margin:0;font-size:0.64rem;">${c.rarity}</span>
+                  ${badgeTxt ? `<span class="ltr-num" style="color:#fde047;font-weight:800;">${badgeTxt}</span>` : ""}
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.anime || ""}</span>
+                </div>
+              </div>
+              <span class="trade-pick-check" aria-hidden="true">✓</span>
+            </button>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-trade-idx]").forEach((btn) => {
+          btn.onclick = () => {
+            selectedOfferIdx = Number(btn.dataset.tradeIdx);
+            listEl.querySelectorAll(".trade-pick-item").forEach((el) => {
+              el.classList.toggle("selected", Number(el.dataset.tradeIdx) === selectedOfferIdx);
+            });
+            if (sendBtn) sendBtn.disabled = !offerable[selectedOfferIdx];
+            if (typeof playSfx === "function") playSfx("click");
+          };
+        });
+
+        if (sendBtn) sendBtn.disabled = !offerable[selectedOfferIdx];
+        if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(listEl).catch(() => {});
+      };
+
       document.body.appendChild(overlay);
+      renderOfferCardList();
+
+      overlay.querySelector("#inpTradeCardSearch")?.addEventListener("input", (e) => {
+        pickSearchQuery = e.target.value || "";
+        renderOfferCardList();
+      });
       overlay.querySelector("#btnCloseDirectTrade").onclick = () => overlay.remove();
       overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
       overlay.querySelector("#btnSendTradeOffer")?.addEventListener("click", async () => {
-        const chosen = offerable[Number(overlay.querySelector("#selTradeOfferCard")?.value || 0)];
+        const sendBtn = overlay.querySelector("#btnSendTradeOffer");
+        const chosen = offerable[selectedOfferIdx];
         const bonusGems = Math.max(0, Math.floor(Number(overlay.querySelector("#inpTradeBonusGems")?.value || 0)));
         if (!chosen) return;
+        if (!listing?.id || !listing?.sellerUid) return showToast(ml("listErrToast"));
         if (bonusGems > Number(state.gems || 0)) return showToast(t("msg_no_gems"));
+
+        const targetCap = LIMITED_CAPS[listing.rarity];
+        if (targetCap) {
+          const rawTgtCid = Number(listing.charId || listing.id || 0);
+          const tgtCid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawTgtCid)
+            : rawTgtCid) || rawTgtCid;
+          const rawChCid = Number(chosen.charId || chosen.id || 0);
+          const chCid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawChCid)
+            : rawChCid) || rawChCid;
+          const tgtCat = tgtCid ? characterCatalog.get(tgtCid) : null;
+          const tgtCanon = (typeof window._monarchCanonCharIdentityKey === "function" && tgtCid)
+            ? window._monarchCanonCharIdentityKey(tgtCat || { ...listing, id: tgtCid })
+            : "";
+          const ownedSame = state.inventory.find((c) => {
+            if (!c) return false;
+            const cRaw = Number(c.charId || c.id || 0);
+            const cCid = (typeof window._monarchResolveCanonicalCharId === "function"
+              ? window._monarchResolveCanonicalCharId(cRaw)
+              : cRaw) || cRaw;
+            if (tgtCid && cCid === tgtCid) return true;
+            if (listing.rarity === "SP" && tgtCanon && typeof window._monarchCanonCharIdentityKey === "function") {
+              return window._monarchCanonCharIdentityKey(c) === tgtCanon;
+            }
+            return false;
+          });
+          if (ownedSame && !(tgtCid && chCid === tgtCid)) {
+            const ownedCount = listing.rarity === "SP" ? 1 : getOwnedSlots(ownedSame).length;
+            if (ownedCount >= targetCap) {
+              showToast(pickLang({
+                ar: `⚠️ تمتلك الحد الأقصى بالفعل (${ownedCount}/${targetCap}) لهذه الشخصية!`,
+                en: `⚠️ You already hold the maximum copies (${ownedCount}/${targetCap})!`,
+                fr: `⚠️ Limite maximale déjà atteinte (${ownedCount}/${targetCap}) !`,
+                ja: `⚠️ 所持上限 (${ownedCount}/${targetCap}) に達しています！`
+              }));
+              return;
+            }
+          }
+        }
+
         const removed = removeOneCardFromInventory(chosen, chosen.serial);
         if (!removed) return;
         if (bonusGems > 0) state.gems = Math.max(0, Number(state.gems || 0) - bonusGems);
+        if (sendBtn) sendBtn.disabled = true;
+
         const tradeId = "trd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        const rawCid = Number(removed.charId || removed.id);
-        const cid = (typeof window._monarchResolveCanonicalCharId === "function" ? window._monarchResolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+        const rawCid = Number(removed.charId || removed.id || 0);
+        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawCid)
+          : rawCid) || rawCid;
+        const offCap = LIMITED_CAPS[removed.rarity] || null;
+        const offSafeSlot = offCap
+          ? (removed.rarity === "SP" ? 1 : Math.min(offCap, Math.max(1, Number(removed.serial) || 1)))
+          : null;
+        if (offCap && offSafeSlot && cid) {
+          marketBlockedSlots.set(`${cid}_${offSafeSlot}`, { type: "active", at: Date.now(), tradeId });
+        }
+
+        const rawTgtCid = Number(listing.charId || listing.id || 0);
+        const tgtCid = (typeof window._monarchResolveCanonicalCharId === "function"
+          ? window._monarchResolveCanonicalCharId(rawTgtCid)
+          : rawTgtCid) || rawTgtCid;
+
+        const tradePayload = {
+          id: tradeId,
+          listingId: String(listing.id),
+          targetUid: String(listing.sellerUid),
+          targetName: String(listing.sellerName || "Player"),
+          targetCard: sanitizeTradeCard(listing, tgtCid, rawTgtCid),
+          proposerUid: String(state.uid || ""),
+          proposerName: String(state.name || "Player"),
+          offeredCard: sanitizeTradeCard(removed, cid, rawCid),
+          bonusGems,
+          status: "pending",
+          createdAt: getSvTs()
+        };
+
         try {
-          await database.ref(`playerMarket/trades/${tradeId}`).set({
-            id: tradeId,
-            listingId: listing.id,
-            targetUid: listing.sellerUid,
-            targetName: listing.sellerName || "Player",
-            targetCard: {
-              charId: Number(listing.charId || listing.id || 0),
-              rawCharId: Number(listing.rawCharId || listing.charId || 0),
-              name: listing.name,
-              nativeName: listing.nativeName || "",
-              anime: listing.anime || "Anime Legend",
-              image: listing.image || "",
-              bioEn: listing.bioEn || "",
-              favorites: Number(listing.favorites || 0),
-              rarity: listing.rarity,
-              lvl: Number(listing.lvl || 1),
-              serial: listing.serial || null,
-              maxCopies: listing.maxCopies || null
-            },
-            proposerUid: state.uid,
-            proposerName: state.name || "Player",
-            offeredCard: {
-              charId: cid,
-              rawCharId: rawCid,
-              name: removed.name,
-              nativeName: removed.nativeName || "",
-              anime: removed.anime || "Anime Legend",
-              image: removed.image || "",
-              bioEn: removed.bioEn || "",
-              favorites: Number(removed.favorites || 0),
-              rarity: removed.rarity,
-              lvl: getCardLevel(removed),
-              serial: removed.serial || null,
-              maxCopies: removed.maxCopies || null
-            },
-            bonusGems,
-            status: "pending",
-            createdAt: getSvTs()
-          });
+          await database.ref(`playerMarket/listings/${listing.id}/trades/${tradeId}`).set(tradePayload);
           flushSaveNow(); updateHud(); renderInventory(false);
           if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
           overlay.remove();
+          if (typeof playSfx === "function") playSfx("click");
           showToast(ml("tradeSentToast"));
-        } catch (_) {
+        } catch (err) {
+          console.warn("Direct trade send failed:", err);
+          if (offCap && offSafeSlot && cid) marketBlockedSlots.delete(`${cid}_${offSafeSlot}`);
           if (bonusGems > 0) state.gems = Number(state.gems || 0) + bonusGems;
-          await addPurchasedCardToInventory(removed, state.uid);
+          await addPurchasedCardToInventory({ ...removed, charId: cid, serial: offSafeSlot || removed.serial }, state.uid);
           flushSaveNow(); updateHud(); renderInventory(false);
+          if (sendBtn && document.body.contains(sendBtn)) sendBtn.disabled = false;
           showToast(ml("listErrToast"));
         }
       });
@@ -20129,14 +20042,29 @@ function classifyStrictRarity(ch) {
           const off = tr.offeredCard || {};
           const tgt = tr.targetCard || {};
           const bonus = Number(tr.bonusGems || 0);
+          const fbOff = makeFallbackSvg(off.name || "?", off.rarity || "N");
+          const fbTgt = makeFallbackSvg(tgt.name || "?", tgt.rarity || "N");
           return `
             <div class="trade-offer-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;margin-bottom:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;margin-bottom:8px;">
                 <span style="color:${isIncoming ? "#fde047" : "#7dd3fc"};font-weight:800;">${isIncoming ? ml("tradeIncoming") : ml("tradeOutgoing")}</span>
                 <span style="color:#94a3b8;">👤 ${isIncoming ? tr.proposerName : tr.targetName}</span>
               </div>
-              <div style="font-size:0.78rem;color:#f8fafc;line-height:1.45;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <b dir="ltr">[${off.rarity || "N"}] ${off.name || "?"}</b>${bonus > 0 ? ` <b dir="ltr" style="color:#38bdf8;">+${bonus} 💎</b>` : ""} <span>⇄</span> <b dir="ltr">[${tgt.rarity || "N"}] ${tgt.name || "?"}</b>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(2,6,23,0.55);padding:5px;border-radius:9px;">
+                  <img referrerpolicy="no-referrer" src="${resolveImgForOffline(off.image)}" data-orig-src="${upgradeImageUrl(off.image)}" onerror="this.onerror=null;this.src='${fbOff}'" style="width:34px;height:46px;object-fit:cover;object-position:top center;border-radius:6px;flex-shrink:0;" />
+                  <div style="min-width:0;">
+                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${off.rarity || "N"}] ${off.name || "?"}</div>
+                    ${bonus > 0 ? `<div dir="ltr" style="font-size:0.7rem;color:#38bdf8;font-weight:900;">+${bonus} 💎</div>` : ""}
+                  </div>
+                </div>
+                <span style="font-size:1rem;flex-shrink:0;">⇄</span>
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(2,6,23,0.55);padding:5px;border-radius:9px;">
+                  <img referrerpolicy="no-referrer" src="${resolveImgForOffline(tgt.image)}" data-orig-src="${upgradeImageUrl(tgt.image)}" onerror="this.onerror=null;this.src='${fbTgt}'" style="width:34px;height:46px;object-fit:cover;object-position:top center;border-radius:6px;flex-shrink:0;" />
+                  <div style="min-width:0;">
+                    <div dir="ltr" style="font-size:0.74rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${tgt.rarity || "N"}] ${tgt.name || "?"}</div>
+                  </div>
+                </div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${isIncoming
@@ -20159,12 +20087,13 @@ function classifyStrictRarity(ch) {
                 if (!cur || cur.status !== "active" || cur.sellerUid !== state.uid) return;
                 return { ...cur, status: "traded", buyerUid: tr.proposerUid, buyerName: tr.proposerName || "Player", soldAt: getSvTs() };
               },
-              async (errL, commL) => {
+              async (errL, commL, snapL) => {
                 if (errL || !commL) {
                   showToast(ml("alreadySold"));
                   return;
                 }
-                database.ref(`playerMarket/trades/${tr.id}`).transaction(
+                const listingSnapshot = snapL?.val() || null;
+                database.ref(`playerMarket/listings/${tr.listingId}/trades/${tr.id}`).transaction(
                   (curT) => {
                     if (!curT || curT.status !== "pending") return;
                     return { ...curT, status: "accepted", acceptedAt: getSvTs() };
@@ -20174,14 +20103,16 @@ function classifyStrictRarity(ch) {
                     if (tr.offeredCard) await addPurchasedCardToInventory(tr.offeredCard, tr.proposerUid);
                     const bonus = Number(tr.bonusGems || 0);
                     if (bonus > 0) state.gems = Number(state.gems || 0) + bonus;
-                    await database.ref(`playerMarket/tradePayouts/${tr.proposerUid}/${tr.id}`).set({
-                      type: "accepted",
-                      card: tr.targetCard,
+                    await database.ref(`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`).set({
+                      tradeType: "accepted",
+                      card: sanitizeTradeCard(tr.targetCard),
                       sellerUid: tr.targetUid,
                       sellerName: state.name || "Player",
+                      gems: 0,
                       claimed: false,
                       at: getSvTs()
                     }).catch(() => {});
+                    refundCompetingPendingTrades(database, listingSnapshot || { id: tr.listingId, trades: tr._siblingTrades }, tr.id);
                     flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
                     if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
                     if (typeof playSfx === "function") playSfx("win");
@@ -20199,17 +20130,18 @@ function classifyStrictRarity(ch) {
             const database = getRtDb();
             if (!tr || !database || !navigator.onLine) return;
             b.disabled = true;
-            database.ref(`playerMarket/trades/${tr.id}`).transaction(
+            database.ref(`playerMarket/listings/${tr.listingId}/trades/${tr.id}`).transaction(
               (curT) => {
                 if (!curT || curT.status !== "pending") return;
                 return { ...curT, status: "declined" };
               },
               async (err, committed) => {
                 if (err || !committed) return;
-                await database.ref(`playerMarket/tradePayouts/${tr.proposerUid}/${tr.id}`).set({
-                  type: "refund",
-                  card: tr.offeredCard,
+                await database.ref(`playerMarket/payouts/${tr.proposerUid}/trpay_${tr.id}`).set({
+                  tradeType: "refund",
+                  card: sanitizeTradeCard(tr.offeredCard),
                   bonusGems: Number(tr.bonusGems || 0),
+                  gems: 0,
                   claimed: false,
                   at: getSvTs()
                 }).catch(() => {});
@@ -20225,7 +20157,7 @@ function classifyStrictRarity(ch) {
             const database = getRtDb();
             if (!tr || !database || !navigator.onLine) return;
             b.disabled = true;
-            database.ref(`playerMarket/trades/${tr.id}`).transaction(
+            database.ref(`playerMarket/listings/${tr.listingId}/trades/${tr.id}`).transaction(
               (curT) => {
                 if (!curT || curT.status !== "pending" || curT.proposerUid !== state.uid) return;
                 return { ...curT, status: "cancelled" };
@@ -20276,7 +20208,7 @@ function classifyStrictRarity(ch) {
                 <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</b>
               </div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
-                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}${Number(l.lvl || 1) > 1 ? ` • Lv.${l.lvl}` : ""}
+                👤 ${l.sellerName}${l.serial ? ` • #${l.serial}/${l.maxCopies}` : ""}
               </div>
               <div style="font-size:0.86rem;font-weight:900;color:#38bdf8;margin-top:3px;" dir="ltr">${Number(l.priceGems).toLocaleString()} 💎</div>
             </div>
@@ -20350,13 +20282,14 @@ function classifyStrictRarity(ch) {
               if (!cur || cur.status !== "active") return;
               return { ...cur, status: "sold", buyerUid: state.uid, buyerName: state.name || "Player", soldAt: getSvTs() };
             },
-            async (err, committed) => {
+            async (err, committed, snapL) => {
               if (err || !committed) {
                 showToast(ml("alreadySold"));
                 return;
               }
               state.gems -= cost;
               await addPurchasedCardToInventory(item, item.sellerUid);
+              refundCompetingPendingTrades(database, snapL?.val() || item);
               const rawCid = Number(item.charId || item.id);
               const cid = (typeof window._monarchResolveCanonicalCharId === "function"
                 ? window._monarchResolveCanonicalCharId(rawCid)
@@ -20399,8 +20332,9 @@ function classifyStrictRarity(ch) {
               if (!cur || cur.status !== "active" || cur.sellerUid !== state.uid) return;
               return { ...cur, status: "cancelled" };
             },
-            async (err, committed) => {
+            async (err, committed, snapL) => {
               if (err || !committed) return;
+              refundCompetingPendingTrades(database, snapL?.val() || item);
               const rawCid = Number(item.charId || item.id);
               const cid = (typeof window._monarchResolveCanonicalCharId === "function"
                 ? window._monarchResolveCanonicalCharId(rawCid)
@@ -20860,16 +20794,37 @@ function classifyStrictRarity(ch) {
       database.ref("playerMarket/listings").on("value", (snap) => {
         const all = Object.values(snap.val() || {});
         marketListings = all.filter((x) => x && x.status === "active");
+        const extractedTrades = [];
         all.forEach((x) => {
-          if (!x || x.sellerUid !== state.uid || !x.charId) return;
-          const slot = x.rarity === "SP" ? 1 : Number(x.serial || 1);
-          const key = `${Number(x.charId)}_${slot}`;
-          if (x.status === "active") {
-            marketBlockedSlots.set(key, { type: "active", at: Number(x.createdAt || Date.now()), listingId: x.id });
-          } else if (x.status === "sold" && x.buyerUid !== state.uid) {
-            marketBlockedSlots.set(key, { type: "sold", at: Number(x.soldAt || x.createdAt || Date.now()), listingId: x.id });
+          if (!x) return;
+          if (x.sellerUid === state.uid && x.charId) {
+            const slot = x.rarity === "SP" ? 1 : Number(x.serial || 1);
+            const key = `${Number(x.charId)}_${slot}`;
+            if (x.status === "active") {
+              marketBlockedSlots.set(key, { type: "active", at: Number(x.createdAt || Date.now()), listingId: x.id });
+            } else if ((x.status === "sold" || x.status === "traded") && x.buyerUid !== state.uid) {
+              marketBlockedSlots.set(key, { type: "sold", at: Number(x.soldAt || x.createdAt || Date.now()), listingId: x.id });
+            }
+          }
+          if (x.trades && typeof x.trades === "object") {
+            Object.values(x.trades).forEach((tr) => {
+              if (!tr) return;
+              if (tr.targetUid === state.uid || tr.proposerUid === state.uid) {
+                extractedTrades.push({ ...tr, listingId: tr.listingId || x.id, _siblingTrades: x.trades });
+                if (tr.status === "pending" && tr.proposerUid === state.uid && tr.offeredCard?.charId && LIMITED_CAPS[tr.offeredCard.rarity]) {
+                  const tSlot = tr.offeredCard.rarity === "SP" ? 1 : Number(tr.offeredCard.serial || 1);
+                  marketBlockedSlots.set(`${Number(tr.offeredCard.charId)}_${tSlot}`, {
+                    type: "active",
+                    at: Number(tr.createdAt || Date.now()),
+                    tradeId: tr.id
+                  });
+                }
+              }
+            });
           }
         });
+        marketTrades = extractedTrades;
+        renderMarketFiltersRow();
         renderMarketListingsGrid();
       });
 
@@ -20878,6 +20833,28 @@ function classifyStrictRarity(ch) {
         let preScrubbed = false;
         Object.entries(snap.val() || {}).forEach(([pid, pay]) => {
           if (!pay) return;
+          if (pay.tradeType) {
+            if (pay.claimed === true) return;
+            database.ref(`playerMarket/payouts/${state.uid}/${pid}/claimed`).transaction(
+              (cur) => { if (cur === true) return; return true; },
+              async (err, committed) => {
+                if (err || !committed) return;
+                if (pay.card) {
+                  await addPurchasedCardToInventory(
+                    pay.card,
+                    pay.tradeType === "accepted" ? (pay.sellerUid || "__market__") : state.uid
+                  );
+                }
+                const bg = Number(pay.bonusGems || 0);
+                if (bg > 0) state.gems = Number(state.gems || 0) + bg;
+                flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
+                if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+                if (pay.tradeType === "accepted" && typeof playSfx === "function") playSfx("win");
+                showToast(pay.tradeType === "accepted" ? ml("tradeAcceptedToast") : ml("tradeReturnedToast"));
+              }
+            );
+            return;
+          }
           if (pay.claimed === true) {
             if (scrubSoldCardFromSeller(pay)) preScrubbed = true;
             return;
@@ -20904,32 +20881,6 @@ function classifyStrictRarity(ch) {
           if (document.getElementById("viewCards")?.classList.contains("active")) renderInventory(false);
           if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
         }
-      });
-
-      database.ref("playerMarket/trades").on("value", (snap) => {
-        const all = Object.values(snap.val() || {});
-        marketTrades = all.filter((tr) => tr && (tr.targetUid === state.uid || tr.proposerUid === state.uid));
-        renderMarketFiltersRow();
-        if (marketFilter === "TRADES") renderMarketListingsGrid();
-      });
-
-      database.ref(`playerMarket/tradePayouts/${state.uid}`).on("value", (snap) => {
-        if (!snap.exists()) return;
-        Object.entries(snap.val() || {}).forEach(([tid, tp]) => {
-          if (!tp || tp.claimed === true) return;
-          database.ref(`playerMarket/tradePayouts/${state.uid}/${tid}/claimed`).transaction(
-            (cur) => { if (cur === true) return; return true; },
-            async (err, committed) => {
-              if (err || !committed) return;
-              if (tp.card) await addPurchasedCardToInventory(tp.card, tp.sellerUid || "__market__");
-              const bg = Number(tp.bonusGems || 0);
-              if (bg > 0) state.gems = Number(state.gems || 0) + bg;
-              flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
-              if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
-              showToast(tp.type === "accepted" ? ml("tradeAcceptedToast") : ml("tradeReturnedToast"));
-            }
-          );
-        });
       });
     }
 
@@ -21305,15 +21256,12 @@ function classifyStrictRarity(ch) {
 
         const div = document.createElement("div");
         const isFoilInv = card.rarity === "SP" || card.rarity === "UR";
-        const invLvl = getCardLevel(card);
-        const lvlBadgeHtml = invLvl > 1 ? `<span class="card-lvl-badge">Lv.${invLvl}</span>` : "";
         div.className = "inv-card" + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
         div.innerHTML = `
           <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
           <div class="inv-card-top">
             <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
             ${serialHtml}
-            ${lvlBadgeHtml}
           </div>
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
@@ -21897,7 +21845,7 @@ function classifyStrictRarity(ch) {
       const copy = JSON.parse(JSON.stringify(raw));
       copy.inventory = toSafeArray(copy.inventory).map((c) => {
         if (c && c.serials) c.serials = toSafeArray(c.serials).map(Number).filter((n) => n > 0);
-        if (c) c.lvl = Math.min(5, Math.max(1, Number(c.lvl || 1)));
+        if (c && "lvl" in c) delete c.lvl;
         return c;
       });
       copy.unlockedTitles = toSafeArray(copy.unlockedTitles);
@@ -22354,13 +22302,13 @@ function classifyStrictRarity(ch) {
               if (l.status === "active") {
                 activeMarketKeys.add(key);
                 activeMarketCids.add(cid);
-              } else if (l.status === "sold" && l.buyerUid !== state.uid) {
+              } else if ((l.status === "sold" || l.status === "traded") && l.buyerUid !== state.uid) {
                 const sat = Number(l.soldAt || l.createdAt || Date.now());
                 soldAtByKey.set(key, Math.max(Number(soldAtByKey.get(key) || 0), sat));
                 soldAtByCid.set(cid, Math.max(Number(soldAtByCid.get(cid) || 0), sat));
                 if (l.buyerUid) buyerBySoldKey.set(key, { uid: l.buyerUid, name: l.buyerName || "Player", at: sat });
               }
-            } else if (l.status === "sold" && l.buyerUid === state.uid && LIMITED_CAPS[l.rarity]) {
+            } else if ((l.status === "sold" || l.status === "traded") && l.buyerUid === state.uid && LIMITED_CAPS[l.rarity]) {
               const sat = Number(l.soldAt || l.createdAt || Date.now());
               const lostAt = Math.max(Number(duelLossAtFn(cid, slot) || 0), Number(soldAtByKey.get(key) || 0));
               if (lostAt <= sat) {
@@ -22369,6 +22317,28 @@ function classifyStrictRarity(ch) {
                   pendingBuyerRecoveries.push({ l, cid, rawCid, slot, sat });
                 }
               }
+            }
+            if (l.trades && typeof l.trades === "object") {
+              Object.values(l.trades).forEach((tr) => {
+                if (!tr || !tr.offeredCard || !tr.offeredCard.charId) return;
+                const trRawCid = Number(tr.offeredCard.charId || 0);
+                const trCid = (typeof window._monarchResolveCanonicalCharId === "function"
+                  ? window._monarchResolveCanonicalCharId(trRawCid)
+                  : trRawCid) || trRawCid;
+                const trSlot = tr.offeredCard.rarity === "SP" ? 1 : Number(tr.offeredCard.serial || 1);
+                const trKey = `${trCid}_${trSlot}`;
+                if (tr.proposerUid === state.uid) {
+                  if (tr.status === "pending") {
+                    activeMarketKeys.add(trKey);
+                    activeMarketCids.add(trCid);
+                  } else if (tr.status === "accepted") {
+                    const sat = Number(tr.acceptedAt || tr.createdAt || Date.now());
+                    soldAtByKey.set(trKey, Math.max(Number(soldAtByKey.get(trKey) || 0), sat));
+                    soldAtByCid.set(trCid, Math.max(Number(soldAtByCid.get(trCid) || 0), sat));
+                    if (tr.targetUid) buyerBySoldKey.set(trKey, { uid: tr.targetUid, name: tr.targetName || "Player", at: sat });
+                  }
+                }
+              });
             }
           });
         }
