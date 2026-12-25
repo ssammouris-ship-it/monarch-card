@@ -1,13 +1,12 @@
 {
   "name": "Anime Card Legends - أساطير بطاقات الأنمي",
   "short_name": "Anime Cards",
-  "description": "اجمع بطاقات الأنمي، طوّر أبطالك، وسيطر على الساحة!",
+  "description": "اجمع بطاقات الأنمي النادرة، نافس في الساحة، وتاجر في السوق العالمي!",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050712",
-  "theme_color": "#0f172a", 
-
+  "background_color": "#070912",
+  "theme_color": "#090b14",
   "icons": [
     {
       "src": "./icon.png",
