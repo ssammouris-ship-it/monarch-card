@@ -1,4 +1,4 @@
-const CACHE_NAME = "anime-card-legends-v2026-1";
+const CACHE_NAME = "anime-card-legends-v2026-2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -22,6 +22,27 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetData = event.notification?.data || {};
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
+      for (const client of clientsList) {
+        if ("focus" in client) {
+          client.focus();
+          try {
+            client.postMessage({ type: "MONARCH_NOTIF_CLICK", data: targetData });
+          } catch (_) {}
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow("./");
+      }
+    })
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -62,3 +83,4 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
