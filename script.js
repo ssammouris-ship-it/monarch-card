@@ -74,14 +74,31 @@
     try {
       if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
       const auth = firebase.auth();
-      if (!auth || auth.currentUser) return;
-      if (localStorage.getItem("monarch_manual_logout_v1") === "1") return;
-      if (typeof auth.signInAnonymously === "function") {
+      if (!auth) return;
+      if (typeof auth.onAuthStateChanged === "function" && !window._monarchAuthRebindAttached) {
+        window._monarchAuthRebindAttached = true;
+        let sawAuthedOnce = Boolean(auth.currentUser);
+        auth.onAuthStateChanged((user) => {
+          if (user && !sawAuthedOnce) {
+            sawAuthedOnce = true;
+            setTimeout(() => {
+              try {
+                if (typeof initFirebaseListeners === "function") initFirebaseListeners(true);
+                if (typeof window._monarchForceLimitedRebind === "function") window._monarchForceLimitedRebind();
+                if (typeof window._monarchForceMarketBind === "function") window._monarchForceMarketBind();
+                if (typeof window._monarchForceRoomsRebind === "function") window._monarchForceRoomsRebind();
+                if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+              } catch (_) {}
+            }, 80);
+          }
+        });
+      }
+      if (!auth.currentUser && localStorage.getItem("monarch_manual_logout_v1") !== "1" && typeof auth.signInAnonymously === "function") {
         auth.signInAnonymously().catch(() => {});
       }
     } catch (_) {}
   }
-  setTimeout(ensureGuestFirebaseAuth, 350);
+  ensureGuestFirebaseAuth();
 
   /* =========================================================
      2. تنسيقات الواجهة الموحّدة (فائقة الخفة بدون التغبيش الثقيل)
@@ -4979,10 +4996,10 @@ function classifyStrictRarity(ch) {
     if (!db || !navigator.onLine) return showToast(t("msg_offline"));
     if ((state.challengeCards[rarity] || 0) <= 0) return showToast(t("ch_cards_empty"));
 
-    // 1) جلب قائمة اللاعبين المتصلين حالياً (آخر نشاط أقل من 60 ثانية)
+    // 1) جلب قائمة اللاعبين المتصلين حالياً باستخدام فهرس lastActive بدل تحميل كامل القاعدة
     const onlineUids = new Set();
     try {
-      const playersSnap = await db.ref("players").get();
+      const playersSnap = await db.ref("players").orderByChild("lastActive").limitToLast(120).once("value");
       if (playersSnap.exists()) {
        const now = getServerNow();
         playersSnap.forEach((child) => {
@@ -5889,17 +5906,23 @@ function classifyStrictRarity(ch) {
     window._monarchBindDuelSettlements = bindDuelSettlementsListener;
   }
 
-  function initFirebaseListeners() {
+  function initFirebaseListeners(forceRebind = false) {
     if (!db) return;
     rtDbUiReady = true;
-    let codexSyncTimer = null;
-    db.ref("limitedCards").on("value", (snap) => {
-      limitedRegistry = snap.val() || {};
-      if (document.getElementById("viewCodex")?.classList.contains("active")) {
-        clearTimeout(codexSyncTimer);
-        codexSyncTimer = setTimeout(renderCodex, 250);
-      }
-    });
+    if (forceRebind) {
+      try { db.ref("limitedCards").off("value"); } catch (_) {}
+      try { db.ref("players").orderByChild("trophies").limitToLast(50).off("value"); } catch (_) {}
+    }
+    if (!window._monarchForceLimitedRebind) {
+      let codexSyncTimer = null;
+      db.ref("limitedCards").on("value", (snap) => {
+        limitedRegistry = snap.val() || {};
+        if (document.getElementById("viewCodex")?.classList.contains("active")) {
+          clearTimeout(codexSyncTimer);
+          codexSyncTimer = setTimeout(renderCodex, 250);
+        }
+      });
+    }
 
     bindIncomingChallengesListener(db);
     bindDuelSettlementsListener(db);
@@ -13748,11 +13771,18 @@ function classifyStrictRarity(ch) {
       });
     }
 
-    function attachFirebaseListeners() {
-      if (listenersAttached) return;
+    function attachFirebaseListeners(forceRebind = false) {
+      if (listenersAttached && !forceRebind) return;
       const db = getDb();
       if (!db || !navigator.onLine) return;
       listenersAttached = true;
+      if (typeof window !== "undefined") {
+        window._monarchForceRoomsRebind = () => attachFirebaseListeners(true);
+      }
+      if (forceRebind) {
+        try { db.ref("publicRooms").off("value", applyPublicSnapshot); } catch (_) {}
+        try { db.ref("rooms").off("value", applyMainSnapshot); } catch (_) {}
+      }
 
       try {
         db.ref(".info/serverTimeOffset").on(
@@ -15288,7 +15318,7 @@ function classifyStrictRarity(ch) {
 
       const onlineUids = new Set();
       try {
-        const playersSnap = await database.ref("players").get();
+        const playersSnap = await database.ref("players").orderByChild("lastActive").limitToLast(120).once("value");
         if (playersSnap.exists()) {
           const now = chSrvNow();
           playersSnap.forEach((child) => {
@@ -18118,8 +18148,9 @@ function classifyStrictRarity(ch) {
        4) تشغيل الكاش المحلي ومستمع Firebase الموحّد لـ limitedCards
     ------------------------------------------------------- */
     loadRegistryCache();
-    const database = getRealtimeDb();
-    if (database) {
+    function bindMultiSlotLimitedListener() {
+      const database = getRealtimeDb();
+      if (!database) return;
       database.ref(".info/serverTimeOffset").on("value", (s) => {
         srvOffset = Number(s.val() || 0);
       });
@@ -18143,9 +18174,11 @@ function classifyStrictRarity(ch) {
         }, 350);
       });
     }
+    bindMultiSlotLimitedListener();
 
     if (typeof window !== "undefined") {
       window._monarchReconcileRares = (forceNow = false) => reconcileMultiSlotRares(forceNow);
+      window._monarchForceLimitedRebind = () => bindMultiSlotLimitedListener();
     }
 
     window.addEventListener("online", () => {
@@ -18492,7 +18525,7 @@ function classifyStrictRarity(ch) {
 
       const onlineUids = new Set();
       try {
-        const playersSnap = await database.ref("players").get();
+        const playersSnap = await database.ref("players").orderByChild("lastActive").limitToLast(120).once("value");
         if (playersSnap.exists()) {
           const now = chNow();
           playersSnap.forEach((child) => {
@@ -20864,11 +20897,18 @@ function classifyStrictRarity(ch) {
       window._monarchScrubSoldCard = scrubSoldCardFromSeller;
     }
 
-    function bindMarketFirebase() {
-      if (marketListenersBound) return;
+    function bindMarketFirebase(forceRebind = false) {
+      if (marketListenersBound && !forceRebind) return;
       const database = getRtDb();
       if (!database || !navigator.onLine) return;
       marketListenersBound = true;
+      if (typeof window !== "undefined") {
+        window._monarchForceMarketBind = () => bindMarketFirebase(true);
+      }
+      if (forceRebind) {
+        try { database.ref("playerMarket/listings").off("value"); } catch (_) {}
+        try { database.ref(`playerMarket/payouts/${state.uid}`).off("value"); } catch (_) {}
+      }
 
       database.ref("playerMarket/listings").on("value", (snap) => {
         const all = Object.values(snap.val() || {});
@@ -27292,7 +27332,7 @@ function classifyStrictRarity(ch) {
       const database = getRtDb();
       if (database && navigator.onLine) {
         try {
-          const snap = await database.ref("players").once("value");
+          const snap = await database.ref("players").orderByChild("lastActive").limitToLast(120).once("value");
           if (snap && typeof snap.forEach === "function") {
             snap.forEach((child) => {
               const v = typeof child.val === "function" ? child.val() : child;
@@ -30970,3 +31010,94 @@ function forceOfflineEnterApp() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", forceOfflineEnterApp);
 else forceOfflineEnterApp();
 window.addEventListener("load", forceOfflineEnterApp);
+
+  /* === جولة ترحيبية مختصرة (3 خطوات) للاعب الجديد === */
+  (function initNewPlayerOnboardingGuide() {
+    const ONBOARD_KEY = "monarch_onboarded_v1";
+    function showGuide() {
+      try {
+        if (localStorage.getItem(ONBOARD_KEY) === "1") return;
+        const appShell = document.getElementById("appShell");
+        if (!appShell || appShell.classList.contains("hidden")) return;
+        if (document.getElementById("monarchOnboardingModal")) return;
+        const lang = (typeof state !== "undefined" && state?.lang) || "ar";
+        const copy = {
+          ar: {
+            title: "👋 أهلاً بك في أساطير بطاقات الأنمي!",
+            s1: "1️⃣ نافس في <b>الساحة</b> واجمع الذهب والجواهر.",
+            s2: "2️⃣ افتح الحزم من <b>المتجر</b> لاكتشاف البطاقات النادرة.",
+            s3: "3️⃣ اعرض وقايض بطاقاتك مع اللاعبين في <b>السوق</b>.",
+            btn: "فهمت! ابدأ اللعب 🚀"
+          },
+          en: {
+            title: "👋 Welcome to Anime Card Legends!",
+            s1: "1️⃣ Compete in the <b>Arena</b> to earn Gold & Gems.",
+            s2: "2️⃣ Open packs in the <b>Shop</b> to collect rare heroes.",
+            s3: "3️⃣ Trade or sell your cards in the <b>Player Market</b>.",
+            btn: "Got it! Let's Play 🚀"
+          },
+          fr: {
+            title: "👋 Bienvenue dans Anime Card Legends !",
+            s1: "1️⃣ Jouez dans l'<b>Arène</b> pour gagner Or & Gemmes.",
+            s2: "2️⃣ Ouvrez des packs en <b>Boutique</b> pour vos héros.",
+            s3: "3️⃣ Échangez et vendez vos cartes sur le <b>Marché</b>.",
+            btn: "Compris ! Jouer 🚀"
+          },
+          ja: {
+            title: "👋 アニメカードレジェンズへようこそ！",
+            s1: "1️⃣ <b>アリーナ</b>で対戦してゴールドとジェムを獲得。",
+            s2: "2️⃣ <b>ショップ</b>でパックを開封してレアカード収集。",
+            s3: "3️⃣ <b>マーケット</b>でプレイヤー同士の売買・交換。",
+            btn: "はじめる 🚀"
+          }
+        }[lang] || {
+          title: "👋 Welcome to Anime Card Legends!",
+          s1: "1️⃣ Compete in the <b>Arena</b> to earn Gold & Gems.",
+          s2: "2️⃣ Open packs in the <b>Shop</b> to collect rare heroes.",
+          s3: "3️⃣ Trade or sell your cards in the <b>Player Market</b>.",
+          btn: "Got it! Let's Play 🚀"
+        };
+
+        const overlay = document.createElement("div");
+        overlay.id = "monarchOnboardingModal";
+        overlay.className = "mpro-overlay";
+        overlay.style.zIndex = "10120";
+        overlay.innerHTML = `
+          <div class="mpro-box" style="max-width:360px;border-color:#f5c542;text-align:start;">
+            <div class="mpro-head">
+              <h3 style="margin:0;font-size:0.98rem;color:#fde047;">${copy.title}</h3>
+              <button type="button" class="mpro-close" id="btnCloseOnboard">✕</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 14px;font-size:0.84rem;line-height:1.5;color:#e2e8f0;">
+              <div class="mpro-card" style="margin:0;">${copy.s1}</div>
+              <div class="mpro-card" style="margin:0;">${copy.s2}</div>
+              <div class="mpro-card" style="margin:0;">${copy.s3}</div>
+            </div>
+            <button type="button" id="btnFinishOnboard" class="primary-btn full-w">${copy.btn}</button>
+          </div>
+        `;
+        const dismiss = () => {
+          try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (_) {}
+          overlay.remove();
+        };
+        overlay.querySelector("#btnCloseOnboard").onclick = dismiss;
+        overlay.querySelector("#btnFinishOnboard").onclick = dismiss;
+        overlay.onclick = (e) => { if (e.target === overlay) dismiss(); };
+        document.body.appendChild(overlay);
+      } catch (_) {}
+    }
+
+    const startBtn = document.getElementById("btnStartGame");
+    if (startBtn) startBtn.addEventListener("click", () => setTimeout(showGuide, 350));
+    const shell = document.getElementById("appShell");
+    if (shell && typeof MutationObserver !== "undefined" && localStorage.getItem(ONBOARD_KEY) !== "1") {
+      const obs = new MutationObserver(() => {
+        if (!shell.classList.contains("hidden")) {
+          obs.disconnect();
+          setTimeout(showGuide, 350);
+        }
+      });
+      obs.observe(shell, { attributes: true, attributeFilter: ["class", "style"] });
+    }
+    setTimeout(showGuide, 1200);
+  })();
