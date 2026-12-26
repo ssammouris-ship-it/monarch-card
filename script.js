@@ -12633,6 +12633,7 @@ function classifyStrictRarity(ch) {
   const OWNER_AUTH_CACHE_KEY = "monarch_owner_auth_cache_v1";
   const IDB_OWNER_AUTH_CACHE_KEY = "__owner_auth_cache_v1";
   const OWNER_EMAIL_ALLOWLIST = new Set([
+    "mouradessalouany047@gmail.com",
     "mourdessalouany@gmail.com",
     "essalouanymourad@gmail.com"
   ]);
@@ -28380,6 +28381,7 @@ function classifyStrictRarity(ch) {
         if (pane.dataset.chatPeerUid === String(activeChatPeer.uid) && existingList && existingInput) {
           existingList.innerHTML = renderChatMessagesHtml(msgs);
           existingList.scrollTop = existingList.scrollHeight;
+          setTimeout(() => { if (existingList) existingList.scrollTop = existingList.scrollHeight; }, 60);
           const stEl = pane.querySelector("#chatPeerStatusText");
           if (stEl) {
             stEl.textContent = isOn ? t("lb_online") : t("lb_offline");
@@ -28417,7 +28419,10 @@ function classifyStrictRarity(ch) {
         `;
 
         const box = pane.querySelector("#chatMessagesList");
-        if (box) box.scrollTop = box.scrollHeight;
+        if (box) {
+          box.scrollTop = box.scrollHeight;
+          setTimeout(() => { box.scrollTop = box.scrollHeight; }, 60);
+        }
 
         pane.querySelector("#btnChatBack")?.addEventListener("click", () => {
           detachActiveRoom();
@@ -28607,6 +28612,7 @@ function classifyStrictRarity(ch) {
     const OWNER_MOD_KEY = "monarch_owner_mod_v1";
     const OWNER_MOD_RTDB_PATH = "players/__owner_moderation_v1";
     const OWNER_ALLOWED_EMAILS = new Set([
+      "mouradessalouany047@gmail.com",
       "mourdessalouany@gmail.com",
       "essalouanymourad@gmail.com"
     ]);
