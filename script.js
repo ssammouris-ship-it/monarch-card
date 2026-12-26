@@ -495,20 +495,32 @@
       .mpro-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #f59e0b); border-radius: 999px; }
       .mpro-btn { padding: 7px 12px; border-radius: 9px; border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
       .mpro-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      .mpro-fab { position: fixed; bottom: 78px; inset-inline-end: 10px; z-index: 9980; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #f59e0b; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fde047; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer; opacity: 0.94; }
-      .mpro-fab-dot { position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.65rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+      .mpro-fab { position: fixed; bottom: 78px; inset-inline-end: 10px; z-index: 135; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #f59e0b; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fde047; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer; opacity: 0.94; transition: opacity 0.16s ease, transform 0.16s ease; }
+      body:has(.modal:not(.hidden)) .mpro-fab,
+      body:has(.mpro-overlay) .mpro-fab,
+      body:has(#mythicOpenOverlay) .mpro-fab { display: none !important; }
+      .mpro-fab-dot { position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.65rem; font-weight: 900; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
       .inv-tools-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
       .inv-sort-select { flex: 1; min-width: 135px; padding: 7px 10px; border-radius: 10px; background: #0f172a; border: 1px solid rgba(148,163,184,0.35); color: #f8fafc; font-size: 0.78rem; font-weight: 700; }
       .inv-recycle-btn { padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.45); background: rgba(56,189,248,0.14); color: #7dd3fc; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
-      .copy-count-badge { position: absolute; bottom: 26px; inset-inline-end: 6px; padding: 2px 6px; border-radius: 999px; background: rgba(2,6,23,0.85); border: 1px solid rgba(251,191,36,0.55); color: #fde047; font-size: 0.66rem; font-weight: 900; }
+      .copy-count-badge { position: absolute; bottom: 26px; inset-inline-end: 6px; padding: 2px 6px; border-radius: 999px; background: rgba(2,6,23,0.85); border: 1px solid rgba(251,191,36,0.55); color: #fde047; font-size: 0.66rem; font-weight: 900; font-variant-numeric: tabular-nums; }
       .pity-shop-box { grid-column: 1 / -1; background: linear-gradient(145deg, #0f172a, #172554); border: 1px solid rgba(56,189,248,0.38); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 6px; }
       .hud-avatar-mini { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f59e0b; vertical-align: middle; margin-inline-end: 4px; }
       .hud-rank-badge { font-size: 0.72rem; margin-inline-end: 3px; }
+      .r-S { background: #2dd4bf !important; color: #090b14 !important; }
+      .ltr-num, #goldCount, #gemCount, #ticketCount, #hudTrophies, .status-badge { font-variant-numeric: tabular-nums; }
+      @media (max-width: 480px) {
+        .sub-nav { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+        .sub-nav .sub-tab { min-height: 40px !important; padding: 8px 6px !important; font-size: 0.77rem !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+        .difficulty-row { gap: 5px !important; }
+        .difficulty-row .diff-btn, .difficulty-row .trivia-mode-btn { font-size: 0.72rem !important; padding: 8px 4px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      }
 
       /* تحسينات التباعد، اتجاه النصوص، المتجر، وإشعارات السحب + الشريط العلوي */
       .tab-view { padding-bottom: 96px !important; }
       #toastBanner {
-        top: 68px !important; z-index: 999999 !important; max-width: calc(100vw - 24px);
+        top: 60px !important; z-index: 999999 !important; max-width: min(390px, calc(100vw - 24px)) !important;
+        padding: 8px 14px !important; border-radius: 13px !important; font-size: 0.8rem !important; line-height: 1.4 !important;
         direction: rtl; unicode-bidi: plaintext;
         touch-action: pan-y !important; user-select: none !important; -webkit-user-select: none !important;
         cursor: grab !important; transition: translate 0.22s ease, opacity 0.22s ease, transform 0.22s ease !important;
@@ -1097,9 +1109,10 @@ function classifyStrictRarity(ch) {
       notif_off: "معطّلة",
       notif_enable: "تفعيل الآن",
       notif_denied: "إعادة المحاولة",
-      notif_hint_granted: "✅ إشعارات الهاتف والنظام مفعّلة بالكامل عند الاتصال.",
-      notif_hint_webview: "✅ التنبيهات المباشرة + الصوت + الاهتزاز تعمل تلقائياً أثناء الاتصال بالإنترنت. (ملاحظة: شريط إشعارات الهاتف الخارجي متوقف من ملف الـ APK نفسه لعدم وجود إذن POST_NOTIFICATIONS في التطبيق، أو يمكنك اللعب عبر المتصفح لتفعيل إشعارات الهاتف الخارجية).",
+      notif_hint_granted: "✅ إشعارات الهاتف والنظام (POST_NOTIFICATIONS + FCM) مفعّلة بالكامل للتحديات، السوق، واكتمال التحميل.",
+      notif_hint_webview: "✅ التنبيهات المباشرة تعمل الآن. لتفعيل إشعارات الهاتف الخارجية عند إغلاق التطبيق داخل الـ APK، حدّث ملفات AndroidManifest.xml و build-apk.yml بإذن POST_NOTIFICATIONS و FCM.",
       notif_hint_denied: "⚠️ الإشعارات الفورية مفعّلة باللعبة؛ لتنبيهات النظام افتح إعدادات التطبيق/المتصفح ← الإشعارات ← سماح.",
+      notif_hint_fcm: "📡 مرتبط بـ Firebase Cloud Messaging لاستقبال تنبيهات التحدي والسوق حتى في الخلفية.",
       notif_open_ch: "عرض ⚔️",
       codex_show_more: "⬇️ عرض المزيد من النوادر",
       hub_albums_search: "🔍 ابحث عن أنمي أو مانهوا...",
@@ -1240,9 +1253,10 @@ function classifyStrictRarity(ch) {
       notif_off: "Paused",
       notif_enable: "Enable Now",
       notif_denied: "Retry / Guide",
-      notif_hint_granted: "✅ Phone & system challenge notifications are fully enabled while online.",
-      notif_hint_webview: "✅ Live heads-up alerts, sound & vibration work automatically while online. (Note: OS tray notifications are locked by the APK wrapper itself without Android POST_NOTIFICATIONS permission, or work via browser).",
+      notif_hint_granted: "✅ Phone & OS alerts (POST_NOTIFICATIONS + FCM) are fully active for challenges, market sales & offline sync.",
+      notif_hint_webview: "✅ Live in-game alerts work automatically. To deliver Android OS tray alerts when closed inside APK, rebuild with the updated AndroidManifest.xml (POST_NOTIFICATIONS) & build-apk.yml (FCM).",
       notif_hint_denied: "⚠️ In-game live alerts are active; allow Notifications in your browser/app Settings for OS alerts.",
+      notif_hint_fcm: "📡 Linked with Firebase Cloud Messaging for background challenge & market delivery.",
       notif_open_ch: "View ⚔️",
       codex_show_more: "⬇️ Show More Rares",
       hub_albums_search: "🔍 Search anime or manhwa...",
@@ -1375,9 +1389,10 @@ function classifyStrictRarity(ch) {
       notif_off: "Désactivées",
       notif_enable: "Activer",
       notif_denied: "Réessayer",
-      notif_hint_granted: "✅ Notifications système et téléphone activées en ligne.",
-      notif_hint_webview: "✅ Alertes directes, son et vibration actifs en ligne. (Note : les notifications système sont bloquées par l'APK sans permission POST_NOTIFICATIONS, ou actives via navigateur).",
+      notif_hint_granted: "✅ Notifications système & APK (POST_NOTIFICATIONS + FCM) activées pour défis, marché et téléchargements.",
+      notif_hint_webview: "✅ Alertes directes actives. Pour recevoir les notifications Android même fermé dans l'APK, recompilez avec AndroidManifest.xml (POST_NOTIFICATIONS) et build-apk.yml (FCM).",
       notif_hint_denied: "⚠️ Alertes en jeu actives ; autorisez les notifications dans les réglages du navigateur/app.",
+      notif_hint_fcm: "📡 Connecté à Firebase Cloud Messaging pour les alertes en arrière-plan.",
       notif_open_ch: "Voir ⚔️",
       codex_show_more: "⬇️ Afficher Plus",
       hub_albums_search: "🔍 Chercher anime ou manhwa...",
@@ -1510,9 +1525,10 @@ function classifyStrictRarity(ch) {
       notif_off: "オフ",
       notif_enable: "有効にする",
       notif_denied: "再試行",
-      notif_hint_granted: "✅ オンライン中のスマホ通知が完全に有効です。",
-      notif_hint_webview: "✅ オンライン時のライブ通知・音・振動は自動で有効です（端末の外部通知はAPK自体にPOST_NOTIFICATIONS権限がないため制限されます／ブラウザ版では利用可能）。",
+      notif_hint_granted: "✅ 端末・APK通知（POST_NOTIFICATIONS + FCM）が有効です（挑戦・取引・オフライン完了）。",
+      notif_hint_webview: "✅ アプリ内ライブ通知は有効です。APK終了時も通知を受け取るには最新の AndroidManifest.xml (POST_NOTIFICATIONS) と build-apk.yml (FCM) で再ビルドしてください。",
       notif_hint_denied: "⚠️ アプリ内ライブ通知は有効です。端末通知はブラウザ/アプリ設定で許可してください。",
+      notif_hint_fcm: "📡 Firebase Cloud Messaging と連携してバックグラウンド通知を受信します。",
       notif_open_ch: "確認 ⚔️",
       codex_show_more: "⬇️ さらに表示",
       hub_albums_search: "🔍 アニメ・漫画を検索...",
@@ -5232,25 +5248,219 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  let _nativePermState = "unknown";
+  let _fcmSetupInFlight = null;
+  let _fcmTokenCached = "";
+  const FCM_TOKEN_LS_KEY = "monarch_fcm_token_v1";
+  try { _fcmTokenCached = localStorage.getItem(FCM_TOKEN_LS_KEY) || ""; } catch (_) {}
+
+  function openNotificationRouteTarget(kind, data) {
+    try { window.focus(); } catch (_) {}
+    const d = data || {};
+    const k = String(kind || d.kind || "challenge").toLowerCase();
+    if (k === "chat" && d.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
+      window._monarchOpenChatWithPeer({ uid: d.peerUid, name: d.peerName || "Player", avatar: d.peerAvatar || "" });
+    } else if (k === "market") {
+      switchMainTab("viewShop");
+      if (typeof window._monarchOpenMarketTab === "function") window._monarchOpenMarketTab();
+    } else if (k === "offline") {
+      switchMainTab("viewCards");
+    } else {
+      switchMainTab("viewOnline");
+      switchOnlineSubTab("challenges");
+    }
+  }
+
+  function persistFcmTokenToFirebase(token, platformKind = "android") {
+    const clean = String(token || "").trim();
+    if (!clean) return;
+    _fcmTokenCached = clean;
+    try { localStorage.setItem(FCM_TOKEN_LS_KEY, clean); } catch (_) {}
+    if (!db || !state?.uid) return;
+    try {
+      const payload = {
+        token: clean,
+        platform: platformKind,
+        updatedAt: Date.now(),
+        uid: state.uid,
+        name: state.name || "Player"
+      };
+      db.ref(`players/${state.uid}`).update({ fcmToken: clean, fcmUpdatedAt: Date.now() }).catch(() => {});
+      db.ref(`fcmTokens/${state.uid}/${platformKind}`).set(payload).catch(() => {});
+    } catch (_) {}
+  }
+
+  async function probeNativeNotifPermission() {
+    if (!hasNativeNotifBridge()) return "none";
+    try {
+      const capPush = window.Capacitor?.Plugins?.PushNotifications;
+      if (capPush && typeof capPush.checkPermissions === "function") {
+        const res = await capPush.checkPermissions();
+        const st = res?.receive || "prompt";
+        if (st === "granted") { _nativePermState = "granted"; return "granted"; }
+        if (st === "denied") { _nativePermState = "denied"; return "denied"; }
+        _nativePermState = "default";
+      }
+      const capLocal = window.Capacitor?.Plugins?.LocalNotifications;
+      if (capLocal && typeof capLocal.checkPermissions === "function") {
+        const res = await capLocal.checkPermissions();
+        const st = res?.display || "prompt";
+        if (st === "granted") { _nativePermState = "granted"; return "granted"; }
+        if (st === "denied") { _nativePermState = "denied"; return "denied"; }
+        _nativePermState = "default";
+        return "default";
+      }
+      if (window.Android || window.AndroidInterface || window.NativeBridge || window.ReactNativeWebView) {
+        _nativePermState = "granted";
+        return "granted";
+      }
+    } catch (_) {}
+    return _nativePermState === "unknown" ? "native" : _nativePermState;
+  }
+
+  let _nativeListenersBound = false;
+  async function syncAndroidNotificationSetup(promptUser = false) {
+    if (_fcmSetupInFlight) return _fcmSetupInFlight;
+    _fcmSetupInFlight = (async () => {
+      try {
+        const capLocal = window.Capacitor?.Plugins?.LocalNotifications;
+        const capPush = window.Capacitor?.Plugins?.PushNotifications;
+
+        if (capLocal && typeof capLocal.createChannel === "function") {
+          await capLocal.createChannel({
+            id: "monarch_alerts",
+            name: "Anime Card Legends Alerts",
+            description: "Challenges, market sales & offline sync updates",
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          }).catch(() => {});
+        }
+        if (capPush && typeof capPush.createChannel === "function") {
+          await capPush.createChannel({
+            id: "monarch_alerts",
+            name: "Anime Card Legends Alerts",
+            description: "Challenges, market sales & offline sync updates",
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          }).catch(() => {});
+        }
+
+        if (!_nativeListenersBound && capPush && typeof capPush.addListener === "function") {
+          _nativeListenersBound = true;
+          capPush.addListener("registration", (tk) => {
+            if (tk?.value) {
+              persistFcmTokenToFirebase(tk.value, "android_fcm");
+              refreshNotificationSettingUi();
+            }
+          });
+          capPush.addListener("registrationError", () => {});
+          capPush.addListener("pushNotificationReceived", (notif) => {
+            const title = notif?.title || t("app_title");
+            const body = notif?.body || "";
+            const data = notif?.data || {};
+            if (body) showLiveHeadsUpPush(title, body, data);
+          });
+          capPush.addListener("pushNotificationActionPerformed", (action) => {
+            const data = action?.notification?.data || {};
+            openNotificationRouteTarget(data.kind || "challenge", data);
+          });
+          if (capLocal && typeof capLocal.addListener === "function") {
+            capLocal.addListener("localNotificationActionPerformed", (action) => {
+              const extra = action?.notification?.extra || {};
+              openNotificationRouteTarget(extra.kind || "challenge", extra);
+            });
+          }
+        }
+
+        if (capPush) {
+          let perm = await probeNativeNotifPermission();
+          if (promptUser && perm !== "granted" && typeof capPush.requestPermissions === "function") {
+            const rq = await capPush.requestPermissions().catch(() => null);
+            if (rq?.receive === "granted") {
+              perm = "granted";
+              _nativePermState = "granted";
+            } else if (rq?.receive === "denied") {
+              _nativePermState = "denied";
+            }
+          }
+          if (perm === "granted" && typeof capPush.register === "function") {
+            await capPush.register().catch(() => {});
+          }
+        }
+
+        if (!window.Capacitor && typeof Notification !== "undefined" && Notification.permission === "granted" && window.firebase?.messaging) {
+          try {
+            const supported = typeof window.firebase.messaging.isSupported === "function"
+              ? await window.firebase.messaging.isSupported()
+              : true;
+            if (supported && "serviceWorker" in navigator) {
+              const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => null);
+              const msg = window.firebase.messaging();
+              if (reg && typeof msg.getToken === "function") {
+                const webTk = await msg.getToken({ serviceWorkerRegistration: reg }).catch(() => "");
+                if (webTk) persistFcmTokenToFirebase(webTk, "web_fcm");
+              }
+              if (typeof msg.onMessage === "function") {
+                msg.onMessage((payload) => {
+                  const n = payload?.notification || {};
+                  const d = payload?.data || {};
+                  if (n.title || n.body) showLiveHeadsUpPush(n.title || t("app_title"), n.body || "", d);
+                });
+              }
+            }
+          } catch (_) {}
+        }
+      } catch (_) {} finally {
+        _fcmSetupInFlight = null;
+        refreshNotificationSettingUi();
+      }
+    })();
+    return _fcmSetupInFlight;
+  }
+
   function getNotifPermissionState() {
-    if (hasNativeNotifBridge()) return "native";
+    if (hasNativeNotifBridge()) {
+      if (_nativePermState === "denied" || _nativePermState === "default" || _nativePermState === "granted") {
+        return _nativePermState;
+      }
+      return "native";
+    }
     if (typeof Notification === "undefined") return "unsupported";
     return Notification.permission || "default";
   }
 
   async function requestPhoneNotificationPermission(silent = true) {
     try {
+      let nativeGranted = false;
+      try {
+        const capPush = window.Capacitor?.Plugins?.PushNotifications;
+        if (capPush && typeof capPush.requestPermissions === "function") {
+          const rp = await capPush.requestPermissions();
+          if (rp?.receive === "granted") {
+            _nativePermState = "granted";
+            nativeGranted = true;
+          } else if (rp?.receive === "denied") {
+            _nativePermState = "denied";
+          }
+        }
+      } catch (_) {}
+
       try {
         const capLocal = window.Capacitor?.Plugins?.LocalNotifications;
         if (capLocal && typeof capLocal.requestPermissions === "function") {
           const r = await capLocal.requestPermissions();
           if (r?.display === "granted") {
+            _nativePermState = "granted";
+            nativeGranted = true;
             state.phoneNotifEnabled = true;
-            refreshNotificationSettingUi();
-            return "granted";
+          } else if (r?.display === "denied" && !nativeGranted) {
+            _nativePermState = "denied";
           }
         }
       } catch (_) {}
+
       try {
         if (window.Android && typeof window.Android.requestNotificationPermission === "function") {
           window.Android.requestNotificationPermission();
@@ -5260,9 +5470,12 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       if (hasNativeNotifBridge()) {
-        state.phoneNotifEnabled = true;
+        if (nativeGranted || _nativePermState !== "denied") {
+          state.phoneNotifEnabled = true;
+        }
+        syncAndroidNotificationSetup(!silent).catch(() => {});
         refreshNotificationSettingUi();
-        return "granted";
+        return nativeGranted ? "granted" : (_nativePermState === "denied" ? "denied" : "granted");
       }
       if (typeof Notification === "undefined") {
         if (!silent) {
@@ -5274,9 +5487,15 @@ function classifyStrictRarity(ch) {
       }
       if (Notification.permission === "default") {
         const res = await Notification.requestPermission();
-        if (res === "granted") state.phoneNotifEnabled = true;
+        if (res === "granted") {
+          state.phoneNotifEnabled = true;
+          syncAndroidNotificationSetup(false).catch(() => {});
+        }
         refreshNotificationSettingUi();
         return res;
+      }
+      if (Notification.permission === "granted") {
+        syncAndroidNotificationSetup(false).catch(() => {});
       }
       refreshNotificationSettingUi();
       return Notification.permission;
@@ -5293,7 +5512,10 @@ function classifyStrictRarity(ch) {
       document.getElementById("monarchLivePushBanner")?.remove();
       clearTimeout(livePushTimer);
 
-      const isChat = ch?.kind === "chat";
+      const kind = ch?.kind || "challenge";
+      const isChat = kind === "chat";
+      const isMarket = kind === "market";
+      const isOffline = kind === "offline";
       const iconUrl = isChat
         ? (ch?.peerAvatar || "")
         : ((ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || "");
@@ -5302,13 +5524,14 @@ function classifyStrictRarity(ch) {
       banner.style.direction = (state.lang || "ar") === "ar" ? "rtl" : "ltr";
       const safeTitle = escapeToastHtml(title || (isChat ? t("chat_notif_title") : t("notif_ch_title")));
       const safeBody = escapeToastHtml(body || "");
+      const fallbackIcon = isChat ? "💬" : isMarket ? "💰" : isOffline ? "✅" : "🔔";
       const thumbHtml = iconUrl
         ? `<img class="mpush-thumb" referrerpolicy="no-referrer" src="${resolveImgForOffline(iconUrl)}" alt="" onerror="this.style.display='none'" />`
-        : `<div class="mpush-thumb" style="display:flex;align-items:center;justify-content:center;background:#1e293b;font-size:1.1rem;">${isChat ? "💬" : "🔔"}</div>`;
+        : `<div class="mpush-thumb" style="display:flex;align-items:center;justify-content:center;background:#1e293b;font-size:1.1rem;">${fallbackIcon}</div>`;
 
       const canOpenChat = Boolean(isChat && ch?.peerUid);
-      const canViewChallenge = Boolean(!isChat && ch && ch.roomCode);
-      const actLabel = canOpenChat ? t("notif_open_chat") : t("notif_open_ch");
+      const canViewAction = canOpenChat || isMarket || isOffline || Boolean(ch && ch.roomCode);
+      const actLabel = canOpenChat ? t("notif_open_chat") : isMarket ? t("nav_shop") : isOffline ? t("nav_cards") : t("notif_open_ch");
       banner.innerHTML = `
         ${thumbHtml}
         <div class="mpush-meta">
@@ -5316,19 +5539,14 @@ function classifyStrictRarity(ch) {
           <div class="mpush-body">${safeBody}</div>
         </div>
         <div class="mpush-act">
-          ${(canOpenChat || canViewChallenge) ? `<button type="button" class="mpro-btn mpush-view" style="padding:6px 10px;font-size:0.74rem;">${actLabel}</button>` : ""}
+          ${canViewAction ? `<button type="button" class="mpro-btn mpush-view" style="padding:6px 10px;font-size:0.74rem;">${actLabel}</button>` : ""}
           <button type="button" class="mpro-close mpush-close" aria-label="Close" style="font-size:1rem;padding:4px 6px;">✕</button>
         </div>
       `;
       banner.querySelector(".mpush-close")?.addEventListener("click", () => banner.remove());
       banner.querySelector(".mpush-view")?.addEventListener("click", () => {
         banner.remove();
-        if (canOpenChat && typeof window._monarchOpenChatWithPeer === "function") {
-          window._monarchOpenChatWithPeer({ uid: ch.peerUid, name: ch.peerName || "Player", avatar: ch.peerAvatar || "" });
-        } else {
-          switchMainTab("viewOnline");
-          switchOnlineSubTab("challenges");
-        }
+        openNotificationRouteTarget(kind, ch);
       });
       document.body.appendChild(banner);
       livePushTimer = setTimeout(() => banner.remove(), 7500);
@@ -5338,7 +5556,10 @@ function classifyStrictRarity(ch) {
   function dispatchSystemPhoneNotification(title, body, ch) {
     if (state.phoneNotifEnabled === false) return false;
     let deliveredNativeOrOs = false;
-    const isChat = ch?.kind === "chat";
+    const kind = ch?.kind || "challenge";
+    const isChat = kind === "chat";
+    const isMarket = kind === "market";
+    const isOffline = kind === "offline";
     const iconUrl = isChat
       ? (ch?.peerAvatar || state.avatar || undefined)
       : ((ch?.charId && characterCatalog.get(Number(ch.charId))?.image) || state.avatar || undefined);
@@ -5351,7 +5572,8 @@ function classifyStrictRarity(ch) {
             id: Math.floor(Date.now() % 2147483000),
             title,
             body,
-            extra: ch || {}
+            channelId: "monarch_alerts",
+            extra: { ...(ch || {}), kind }
           }]
         }).catch(() => {});
         deliveredNativeOrOs = true;
@@ -5368,7 +5590,7 @@ function classifyStrictRarity(ch) {
 
     try {
       const payloadJson = JSON.stringify({
-        type: isChat ? "chat" : "challenge",
+        type: kind,
         id: ch?.id || "",
         roomCode: ch?.roomCode || "",
         fromName: ch?.fromName || ch?.peerName || "",
@@ -5385,37 +5607,26 @@ function classifyStrictRarity(ch) {
         if (typeof br.postNotification === "function") { br.postNotification(title, body); deliveredNativeOrOs = true; break; }
       }
       if (!deliveredNativeOrOs && window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === "function") {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: "LOCAL_NOTIFICATION", title, body, data: ch || {} }));
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: "LOCAL_NOTIFICATION", title, body, data: { ...(ch || {}), kind } }));
         deliveredNativeOrOs = true;
       }
     } catch (_) {}
 
-    const isMarket = ch?.kind === "market";
-    const handleNotifClick = () => {
-      try { window.focus(); } catch (_) {}
-      if (isChat && ch?.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
-        window._monarchOpenChatWithPeer({ uid: ch.peerUid, name: ch.peerName || "Player", avatar: ch.peerAvatar || "" });
-      } else if (isMarket) {
-        switchMainTab("viewShop");
-        if (typeof window._monarchOpenMarketTab === "function") window._monarchOpenMarketTab();
-      } else {
-        switchMainTab("viewOnline");
-        switchOnlineSubTab("challenges");
-      }
-    };
+    const handleNotifClick = () => openNotificationRouteTarget(kind, ch);
 
     try {
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
         const iconFallback = (iconUrl && /^https?:\/\//i.test(iconUrl)) ? iconUrl : "./icon.png";
+        const tagPrefix = isChat ? "monarch_chat_" : isMarket ? "monarch_mkt_" : isOffline ? "monarch_off_" : "monarch_ch_";
         const opts = {
           body,
-          tag: `${isChat ? "monarch_chat_" : isMarket ? "monarch_mkt_" : "monarch_ch_"}${ch?.id || Date.now()}`,
+          tag: `${tagPrefix}${ch?.id || Date.now()}`,
           renotify: true,
           vibrate: [160, 70, 160],
           icon: iconFallback,
           badge: "./icon.png",
           data: {
-            kind: isChat ? "chat" : isMarket ? "market" : "challenge",
+            kind,
             peerUid: ch?.peerUid || "",
             peerName: ch?.peerName || "",
             peerAvatar: ch?.peerAvatar || ""
@@ -5447,27 +5658,23 @@ function classifyStrictRarity(ch) {
       }
     } catch (_) {}
 
-    showLiveHeadsUpPush(title, body, ch);
+    showLiveHeadsUpPush(title, body, { ...(ch || {}), kind });
     return deliveredNativeOrOs;
   }
 
   if (typeof window !== "undefined") {
     window._monarchDispatchPhoneNotif = dispatchSystemPhoneNotification;
+    window._monarchSyncFcmSetup = syncAndroidNotificationSetup;
     if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === "function") {
       navigator.serviceWorker.addEventListener("message", (ev) => {
         if (ev?.data?.type === "MONARCH_NOTIF_CLICK") {
           const d = ev.data.data || {};
-          if (d.kind === "chat" && d.peerUid && typeof window._monarchOpenChatWithPeer === "function") {
-            window._monarchOpenChatWithPeer({ uid: d.peerUid, name: d.peerName || "Player", avatar: d.peerAvatar || "" });
-          } else if (d.kind === "market") {
-            switchMainTab("viewShop");
-            if (typeof window._monarchOpenMarketTab === "function") window._monarchOpenMarketTab();
-          } else {
-            switchMainTab("viewOnline");
-            switchOnlineSubTab("challenges");
-          }
+          openNotificationRouteTarget(d.kind || "challenge", d);
         }
       });
+    }
+    if (hasNativeNotifBridge()) {
+      setTimeout(() => { probeNativeNotifPermission().then(() => syncAndroidNotificationSetup(false)); }, 700);
     }
   }
 
@@ -5522,10 +5729,11 @@ function classifyStrictRarity(ch) {
     }
 
     if (hint) {
+      const fcmSuffix = _fcmTokenCached ? ` • ${t("notif_hint_fcm")}` : "";
       if (!liveOn) {
         hint.textContent = "";
       } else if (perm === "granted" || perm === "native") {
-        hint.textContent = t("notif_hint_granted");
+        hint.textContent = `${t("notif_hint_granted")}${fcmSuffix}`;
         hint.style.color = "#4ade80";
       } else if (perm === "denied") {
         hint.textContent = t("notif_hint_denied");
@@ -5534,7 +5742,8 @@ function classifyStrictRarity(ch) {
         hint.textContent = t("notif_hint_webview");
         hint.style.color = "#7dd3fc";
       } else {
-        hint.textContent = "";
+        hint.textContent = _fcmTokenCached ? t("notif_hint_fcm") : "";
+        hint.style.color = "#7dd3fc";
       }
     }
   }
@@ -6047,6 +6256,7 @@ function classifyStrictRarity(ch) {
     bindDuelSettlementsListener(db);
     if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox();
     if (typeof window._monarchBindOwnerRevocations === "function") window._monarchBindOwnerRevocations(db);
+    if (typeof window._monarchSyncFcmSetup === "function") window._monarchSyncFcmSetup(false);
 
     // لوحة المتصدرين العالمية Top 50
     db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
@@ -6471,10 +6681,6 @@ function classifyStrictRarity(ch) {
         const bLbl = pickLang({ ar: "الميلاد", en: "Birthday", fr: "Anniversaire", ja: "誕生日" });
         pills.push(`📅 ${bLbl}: <b dir="ltr">${safeEscHtml(chData.dob)}</b>`);
       }
-      if (chData.bloodType) {
-        const blLbl = pickLang({ ar: "فصيلة الدم", en: "Blood", fr: "Groupe", ja: "血液型" });
-        pills.push(`🩸 ${blLbl}: <b dir="ltr">${safeEscHtml(chData.bloodType)}</b>`);
-      }
       if (Array.isArray(chData.altNames) && chData.altNames.length) {
         const alLbl = pickLang({ ar: "الألقاب", en: "Aliases", fr: "Surnoms", ja: "別名" });
         pills.push(`🏷️ ${alLbl}: <b>${safeEscHtml(chData.altNames.slice(0, 2).join(" • "))}</b>`);
@@ -6482,12 +6688,12 @@ function classifyStrictRarity(ch) {
       if (Array.isArray(chData.genres) && chData.genres.length) {
         pills.push(`🎭 <b>${safeEscHtml(chData.genres.slice(0, 3).join(" • "))}</b>`);
       }
-      if (Array.isArray(chData.appearances) && chData.appearances.length > 1) {
-        const wLbl = pickLang({ ar: "أعمال أخرى", en: "Also in", fr: "Apparaît dans", ja: "関連作" });
-        pills.push(`📺 ${wLbl}: <b>${safeEscHtml(chData.appearances.slice(1, 3).join(" • "))}</b>`);
-      }
-      factsBox.innerHTML = pills.map((p) => `<span style="font-size:0.71rem;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.28);color:#cbd5e1;">${p}</span>`).join("");
+      factsBox.innerHTML = pills.map((p) => `<div style="flex:1 1 calc(50% - 6px);background:linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));border:1px solid rgba(245,197,66,0.22);border-radius:10px;padding:8px 11px;font-size:0.77rem;color:#f1f5f9;display:flex;align-items:center;gap:7px;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,0.3);">${p}</div>`).join("");
       factsBox.style.display = pills.length ? "flex" : "none";
+      factsBox.style.flexWrap = "wrap";
+      factsBox.style.gap = "8px";
+      factsBox.style.marginTop = "6px";
+      factsBox.style.marginBottom = "12px";
     };
     renderDossierFacts(catalogChar);
     if (typeof window._monarchRenderOwnerDossierControls === "function") {
@@ -11803,6 +12009,7 @@ function classifyStrictRarity(ch) {
 
       notifRow.querySelector("#btnTestPhoneNotif")?.addEventListener("click", async () => {
         const res = await requestPhoneNotificationPermission(false);
+        await syncAndroidNotificationSetup(true);
         state.phoneNotifEnabled = true;
         flushSaveNow();
         refreshNotificationSettingUi();
@@ -11816,7 +12023,7 @@ function classifyStrictRarity(ch) {
             fr: "✅ Notification téléphone envoyée avec succès !",
             ja: "✅ スマホ通知のテスト配信が完了しました！"
           }),
-          { id: "test_" + Date.now() }
+          { kind: "challenge", id: "test_" + Date.now() }
         );
         if (res === "denied") showToast(t("notif_hint_denied"));
       });
@@ -11825,6 +12032,7 @@ function classifyStrictRarity(ch) {
         const permBefore = getNotifPermissionState();
         if (permBefore === "default") {
           const res = await requestPhoneNotificationPermission(false);
+          await syncAndroidNotificationSetup(true);
           state.phoneNotifEnabled = true;
           flushSaveNow();
           refreshNotificationSettingUi();
@@ -11832,13 +12040,14 @@ function classifyStrictRarity(ch) {
           vibrate([80, 40, 80]);
           const msg = res === "granted" ? t("notif_hint_granted") : res === "denied" ? t("notif_hint_denied") : t("notif_hint_webview");
           showToast(msg);
-          dispatchSystemPhoneNotification(t("app_title"), t("notif_on"), { id: "test_" + Date.now() });
+          dispatchSystemPhoneNotification(t("app_title"), t("notif_on"), { kind: "challenge", id: "test_" + Date.now() });
           return;
         }
         if (permBefore === "unsupported" && state.phoneNotifEnabled !== false) {
           state.phoneNotifEnabled = false;
         } else if (permBefore === "denied" && state.phoneNotifEnabled !== false) {
           await requestPhoneNotificationPermission(false);
+          await syncAndroidNotificationSetup(true);
           state.phoneNotifEnabled = true;
         } else {
           state.phoneNotifEnabled = state.phoneNotifEnabled === false;
@@ -11846,11 +12055,13 @@ function classifyStrictRarity(ch) {
         flushSaveNow();
         refreshNotificationSettingUi();
         if (state.phoneNotifEnabled !== false) {
+          await syncAndroidNotificationSetup(false);
+          const permAfter = getNotifPermissionState();
           playSfx("summon");
           vibrate([80, 40, 80]);
-          const hintTxt = (permBefore === "granted" || permBefore === "native") ? t("notif_hint_granted") : permBefore === "denied" ? t("notif_hint_denied") : t("notif_hint_webview");
+          const hintTxt = (permAfter === "granted" || permAfter === "native") ? t("notif_hint_granted") : permAfter === "denied" ? t("notif_hint_denied") : t("notif_hint_webview");
           showToast(hintTxt);
-          dispatchSystemPhoneNotification(t("app_title"), t("notif_on"), { id: "test_" + Date.now() });
+          dispatchSystemPhoneNotification(t("app_title"), t("notif_on"), { kind: "challenge", id: "test_" + Date.now() });
         } else {
           showToast(`🔕 ${t("notif_off")}`);
         }
@@ -16118,14 +16329,7 @@ function classifyStrictRarity(ch) {
     }
 
     function cleanBio(raw) {
-      return String(raw || "")
-        .replace(/~!([\s\S]*?)!~/g, "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[*_~`#>]/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 400);
+      return cleanDescription(raw, 1400);
     }
 
     function buildRareFromNode(node, forcedAnime = "", forcedGenres = null) {
@@ -23872,7 +24076,7 @@ function classifyStrictRarity(ch) {
         isAdult: Boolean(isAdult),
         favorites: Number(nd.favourites || 0),
         genres: Array.isArray(genres) ? genres : ["Action"],
-        bioEn: cleanDescription(nd.description).slice(0, 420) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
+        bioEn: cleanDescription(nd.description, 1400) || `${nd.name.full.trim()} from ${animeTitle || "Anime"}.`
       };
       if (isBlockedFranchiseChar(obj)) return false;
       obj.rarity = classifyStrictRarity(obj);
@@ -30974,13 +31178,23 @@ function classifyStrictRarity(ch) {
         clearBgQueueCheckpoint();
         saveMetaInfo({ ...getMetaInfo(), initialPackDone: true, completedAt: Date.now(), catalogSize: characterCatalog.size });
         refreshLoaderDom();
+        const readyTitle = pickLang({
+          ar: "✅ اكتمل التحميل الأوفلاين!",
+          en: "✅ Offline Pack Ready!",
+          fr: "✅ Pack hors-ligne prêt !",
+          ja: "✅ オフライン保存完了！"
+        });
+        const readyMsg = pickLang({
+          ar: "تم تجهيز الصور والقصص والألغاز ومجسمات الظل للعب بدون إنترنت.",
+          en: "Portraits, lore, albums & shadow cutouts are now ready offline.",
+          fr: "Portraits, histoires, albums et silhouettes prêts hors-ligne.",
+          ja: "画像・ストーリー・クイズ・シルエットの保存が完了しました。"
+        });
         if (!runInBackground) {
-          showToast(pickLang({
-            ar: "✅ اكتمل التجهيز الأسطوري! اللعبة والصور والألغاز ومجسمات الظل جاهزة بدون إنترنت.",
-            en: "✅ Legendary offline pack ready! Portraits, lore, albums & shadows cached.",
-            fr: "✅ Pack hors-ligne complet prêt !",
-            ja: "✅ オフラインデータ準備完了！"
-          }));
+          showToast(`✅ ${readyMsg}`);
+        }
+        if (typeof window._monarchDispatchPhoneNotif === "function" && plan.totalPending > 0) {
+          window._monarchDispatchPhoneNotif(readyTitle, readyMsg, { kind: "offline", id: "off_" + Date.now() });
         }
       } catch (_) {
         syncState.running = false;
@@ -31325,15 +31539,61 @@ function forceOfflineEnterApp() {
   const btnStart = document.getElementById("btnStartGame");
   const startScreen = document.getElementById("startScreen");
   const appShell = document.getElementById("appShell");
-  if (!btnStart || btnStart.dataset.offlineBound === "1") return;
-  btnStart.dataset.offlineBound = "1";
-  btnStart.addEventListener("click", () => {
+
+  const enterPlayingState = () => {
+    if (document.body) document.body.dataset.state = "playing";
     if (startScreen) { startScreen.classList.add("hidden"); startScreen.style.display = "none"; }
     if (appShell) { appShell.classList.remove("hidden"); appShell.style.display = ""; }
+    if (typeof window._monarchSyncFcmSetup === "function") {
+      window._monarchSyncFcmSetup(false);
+    }
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      const nk = qs.get("notif_kind");
+      if (nk) {
+        if (nk === "market") {
+          document.querySelector('[data-tab="viewShop"]')?.click();
+          if (typeof window._monarchOpenMarketTab === "function") setTimeout(window._monarchOpenMarketTab, 250);
+        } else if (nk === "offline") {
+          document.querySelector('[data-tab="viewCards"]')?.click();
+        } else if (nk === "challenge" || nk === "chat") {
+          document.querySelector('[data-tab="viewOnline"]')?.click();
+        }
+      }
+    } catch (_) {}
     if (typeof Notification !== "undefined" && Notification.permission === "default" && state?.phoneNotifEnabled !== false && typeof requestPhoneNotificationPermission === "function") {
       requestPhoneNotificationPermission(false).catch(() => {});
     }
-  });
+  };
+
+  if (btnStart && btnStart.dataset.offlineBound !== "1") {
+    btnStart.dataset.offlineBound = "1";
+    btnStart.addEventListener("click", enterPlayingState);
+  }
+
+  if (typeof window !== "undefined" && !window._monarchStartKeyBound) {
+    window._monarchStartKeyBound = true;
+    window.addEventListener("keydown", (ev) => {
+      if ((ev.key === "Enter" || ev.key === " ") && document.body?.dataset?.state === "title") {
+        const tag = ev.target?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        ev.preventDefault();
+        if (btnStart) btnStart.click();
+        else enterPlayingState();
+      }
+    });
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      if (qs.get("autostart") === "1" || qs.get("notif_kind")) {
+        setTimeout(() => {
+          if (document.body?.dataset?.state === "title") {
+            if (btnStart) btnStart.click();
+            else enterPlayingState();
+          }
+        }, 60);
+      }
+    } catch (_) {}
+  }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", forceOfflineEnterApp);
 else forceOfflineEnterApp();
