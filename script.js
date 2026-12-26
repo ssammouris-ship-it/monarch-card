@@ -23449,15 +23449,16 @@ function classifyStrictRarity(ch) {
     function applyRestoredStateAndReload(cloudData, authUid) {
       const clean = sanitizeCloudState(cloudData);
       if (!clean) return;
+      const finalUid = authUid || clean.uid || state.uid;
       const preservedEmail = String(clean.authEmail || state?.authEmail || (typeof firebase !== "undefined" && firebase?.auth?.()?.currentUser?.email) || "").trim();
-      state = { ...state, ...clean, authUid };
+      state = { ...state, ...clean, uid: finalUid, authUid: authUid || clean.authUid || finalUid };
       if (preservedEmail) state.authEmail = preservedEmail;
       ensureStateIntegrity();
       normalizeAndDedupeInventory(false);
       safeLocalStorageSet(STORAGE_KEY, JSON.stringify(state), true);
-      safeLocalStorageSet("monarch_auth_uid", authUid, true);
+      safeLocalStorageSet("monarch_auth_uid", finalUid, true);
       if (preservedEmail && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
-        window._monarchSavePersistedSession({ uid: authUid, email: preservedEmail, displayName: state.name || "" });
+        window._monarchSavePersistedSession({ uid: finalUid, email: preservedEmail, displayName: state.name || "" });
       }
       if (consumeBootReloadBudget()) {
         setTimeout(() => location.reload(), 450);
