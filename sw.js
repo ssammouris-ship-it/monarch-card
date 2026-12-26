@@ -1,4 +1,4 @@
-const CACHE_NAME = "anime-card-legends-v2026-2";
+const CACHE_NAME = "anime-card-legends-v2026-3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -24,9 +24,37 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    try {
+      payload = { body: event.data ? event.data.text() : "" };
+    } catch (_) {}
+  }
+  const notif = payload?.notification || payload || {};
+  const data = payload?.data || notif.data || {};
+  const title = notif.title || data.title || "Anime Card Legends";
+  const body = notif.body || data.body || "لديك إشعار جديد في اللعبة!";
+  const kind = data.kind || "challenge";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: notif.icon || "./icon.png",
+      badge: "./icon.png",
+      tag: data.tag || `monarch_push_${kind}_${Date.now()}`,
+      renotify: true,
+      vibrate: [180, 70, 180],
+      data: { ...data, kind }
+    })
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetData = event.notification?.data || {};
+  const kindParam = encodeURIComponent(targetData.kind || "challenge");
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
       for (const client of clientsList) {
@@ -39,7 +67,7 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow("./");
+        return self.clients.openWindow(`./?autostart=1&notif_kind=${kindParam}`);
       }
     })
   );
@@ -83,4 +111,3 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
-
