@@ -72,9 +72,9 @@
 
   function ensureGuestFirebaseAuth() {
     try {
-      if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
+      if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return Promise.resolve(null);
       const auth = firebase.auth();
-      if (!auth) return;
+      if (!auth) return Promise.resolve(null);
       if (typeof auth.onAuthStateChanged === "function" && !window._monarchAuthRebindAttached) {
         window._monarchAuthRebindAttached = true;
         let sawAuthedOnce = Boolean(auth.currentUser);
@@ -93,10 +93,21 @@
           }
         });
       }
-      if (!auth.currentUser && localStorage.getItem("monarch_manual_logout_v1") !== "1" && typeof auth.signInAnonymously === "function") {
-        auth.signInAnonymously().catch(() => {});
+      if (auth.currentUser) {
+        setTimeout(() => {
+          try {
+            if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(false);
+          } catch (_) {}
+        }, 350);
+        return Promise.resolve(auth.currentUser);
       }
-    } catch (_) {}
+      if (typeof auth.signInAnonymously === "function") {
+        return auth.signInAnonymously().then((cred) => cred?.user || auth.currentUser || null).catch(() => null);
+      }
+      return Promise.resolve(null);
+    } catch (_) {
+      return Promise.resolve(null);
+    }
   }
   ensureGuestFirebaseAuth();
 
@@ -6259,15 +6270,29 @@ function classifyStrictRarity(ch) {
     if (typeof window._monarchSyncFcmSetup === "function") window._monarchSyncFcmSetup(false);
 
     // لوحة المتصدرين العالمية Top 50
-    db.ref("players").orderByChild("trophies").limitToLast(50).on("value", (snap) => {
-      const players = [];
-      snap.forEach((child) => {
-        const v = child.val();
-        if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
-      });
-      leaderboardPlayersCache = players;
-      renderLeaderboard(players);
-    });
+    db.ref("players").orderByChild("trophies").limitToLast(50).on(
+      "value",
+      (snap) => {
+        const players = [];
+        snap.forEach((child) => {
+          const v = child.val();
+          if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
+        });
+        leaderboardPlayersCache = players;
+        renderLeaderboard(players);
+      },
+      (err) => {
+        const msg = String(err?.code || err?.message || err || "");
+        if (/permission/i.test(msg)) {
+          Promise.resolve(ensureGuestFirebaseAuth()).then((u) => {
+            if (u) setTimeout(() => initFirebaseListeners(true), 250);
+          });
+        }
+      }
+    );
+    if (typeof syncPlayerToCloud === "function") {
+      setTimeout(() => { try { syncPlayerToCloud(false); } catch (_) {} }, 180);
+    }
   }
 
 
@@ -6332,13 +6357,15 @@ function classifyStrictRarity(ch) {
     setTxt("invTotalCount", state.inventory.length);
     setTxt("settingsUid", state.uid);
     setTxt("settingsCatalogCount", characterCatalog.size);
-        if (!window._onlineHeartbeatStarted) {
+    if (!window._onlineHeartbeatStarted) {
       window._onlineHeartbeatStarted = true;
       setInterval(() => {
         if (db && navigator.onLine && !document.hidden) {
-          
-       db.ref(`players/${state.uid}/lastActive`).set(getServerTs()).catch(() => {});
-
+          if (typeof syncPlayerToCloud === "function") {
+            syncPlayerToCloud(false);
+          } else {
+            db.ref(`players/${state.uid}/lastActive`).set(getServerTs()).catch(() => {});
+          }
         }
       }, 25000);
     }
@@ -7229,7 +7256,7 @@ function classifyStrictRarity(ch) {
     const la = Number(player.lastActive || 0);
     if (!la) return false;
     const now = typeof getServerNow === "function" ? getServerNow() : Date.now();
-    return (now - la) < 120000;
+    return (now - la) < 180000;
   }
 
   function openLeaderboardPlayerModal(initialPlayer) {
@@ -12303,6 +12330,24 @@ function classifyStrictRarity(ch) {
     }
   }
 
+  async function refreshLeaderboardLiveNow() {
+    if (!db || !navigator.onLine) return;
+    try {
+      await ensureGuestFirebaseAuth();
+      if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(false);
+      const snap = await db.ref("players").orderByChild("trophies").limitToLast(50).once("value");
+      const players = [];
+      snap.forEach((child) => {
+        const v = child.val();
+        if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
+      });
+      if (players.length > 0 || !leaderboardPlayersCache.length) {
+        leaderboardPlayersCache = players;
+        renderLeaderboard(players);
+      }
+    } catch (_) {}
+  }
+
   function switchOnlineSubTab(paneKey) {
     if (typeof window._monarchEnsureOnlineChatUi === "function") {
       window._monarchEnsureOnlineChatUi();
@@ -12313,6 +12358,9 @@ function classifyStrictRarity(ch) {
     document.querySelectorAll(".online-pane").forEach((p) => p.classList.remove("active"));
     const map = { lobby: "onlineLobbyPane", challenges: "onlineChallengesPane", leaders: "onlineLeadersPane", chat: "onlineChatPane" };
     document.getElementById(map[paneKey])?.classList.add("active");
+    if (paneKey === "leaders") {
+      refreshLeaderboardLiveNow();
+    }
     if (paneKey === "chat" && typeof window._monarchRenderOnlineChatPane === "function") {
       window._monarchRenderOnlineChatPane();
     }
@@ -12547,6 +12595,7 @@ function classifyStrictRarity(ch) {
     stateName = ""
   } = {}) {
     if (firebaseUser && firebaseUser.uid) {
+      if (manualLogoutFlag && firebaseUser.isAnonymous) return null;
       return {
         uid: String(firebaseUser.uid),
         email: String(firebaseUser.email || persistedSession?.email || stateEmail || "").trim(),
@@ -23521,7 +23570,8 @@ function classifyStrictRarity(ch) {
     }
     if (auth && typeof auth.onAuthStateChanged === "function") {
       auth.onAuthStateChanged(async (user) => {
-        if (user && user.uid && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+        const ignoreAnonAfterLogout = Boolean(user && user.isAnonymous && isManualLoggedOut());
+        if (user && !ignoreAnonAfterLogout && user.uid && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
           window._monarchSavePersistedSession(user);
         }
         setTimeout(() => {
@@ -23530,7 +23580,7 @@ function classifyStrictRarity(ch) {
         }, 250);
         if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
         if (typeof window._monarchBindDuelSettlements === "function") window._monarchBindDuelSettlements();
-        if (!user || !navigator.onLine) return;
+        if (!user || ignoreAnonAfterLogout || !navigator.onLine) return;
 
         // إذا كان المخزون المحلي فارغاً بينما الحساب السحابي فيه بطاقات -> استرجاع تلقائي فوري!
         if (state.inventory.length === 0) {
@@ -28120,7 +28170,7 @@ function classifyStrictRarity(ch) {
         const auth = firebase.auth();
         if (!auth) return null;
         if (auth.currentUser) return auth.currentUser;
-        if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && typeof auth.signInAnonymously === "function") {
+        if (typeof auth.signInAnonymously === "function") {
           const cred = await auth.signInAnonymously().catch(() => null);
           if (cred?.user) return cred.user;
         }
