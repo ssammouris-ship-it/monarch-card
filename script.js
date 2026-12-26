@@ -1750,7 +1750,11 @@ function classifyStrictRarity(ch) {
   function ensureStateIntegrity() {
     if (!Array.isArray(state.inventory)) state.inventory = [];
     if (!state.syncCode) state.syncCode = generateSyncCode();
-    if (!state.challengeCards || typeof state.challengeCards !== "object") {
+    const CHALLENGE_CARDS_RESET_VER = 20261226;
+    if (Number(state.chCardsResetVer || 0) < CHALLENGE_CARDS_RESET_VER) {
+      state.challengeCards = { SP: 0, UR: 0, SSR: 0 };
+      state.chCardsResetVer = CHALLENGE_CARDS_RESET_VER;
+    } else if (!state.challengeCards || typeof state.challengeCards !== "object") {
       state.challengeCards = { SP: 0, UR: 0, SSR: 0 };
     }
     state.challengeCards.SP = Math.max(0, Number(state.challengeCards.SP || 0));
@@ -1782,13 +1786,15 @@ function classifyStrictRarity(ch) {
 
     const curWeekKey = getCurrentIsoWeekKey();
     if (!state.weeklyExchange || typeof state.weeklyExchange !== "object") {
-      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0 };
+      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0, urTicketCount: 0, spTicketCount: 0 };
     }
     if (state.weeklyExchange.weekKey !== curWeekKey) {
-      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0 };
+      state.weeklyExchange = { weekKey: curWeekKey, dustCount: 0, ticketCount: 0, urTicketCount: 0, spTicketCount: 0 };
     } else {
       state.weeklyExchange.dustCount = Math.max(0, Number(state.weeklyExchange.dustCount || 0));
       state.weeklyExchange.ticketCount = Math.max(0, Number(state.weeklyExchange.ticketCount || 0));
+      state.weeklyExchange.urTicketCount = Math.max(0, Number(state.weeklyExchange.urTicketCount || 0));
+      state.weeklyExchange.spTicketCount = Math.max(0, Number(state.weeklyExchange.spTicketCount || 0));
     }
 
     if (!state.weeklySeason || typeof state.weeklySeason !== "object" || state.weeklySeason.weekKey !== curWeekKey) {
@@ -5107,11 +5113,11 @@ function classifyStrictRarity(ch) {
     try {
       const playersSnap = await db.ref("players").orderByChild("lastActive").limitToLast(120).once("value");
       if (playersSnap.exists()) {
-       const now = getServerNow();
+        const now = getServerNow();
         playersSnap.forEach((child) => {
-         const p = child.val();
-        if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && (now - Number(p.lastActive) < 120000)) {
-         onlineUids.add(p.uid);
+          const p = child.val();
+          if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && (now - Number(p.lastActive) < 180000)) {
+            onlineUids.add(p.uid);
           }
         });
       }
@@ -5119,17 +5125,26 @@ function classifyStrictRarity(ch) {
 
     let target = specificTarget;
     if (target) {
-      // إذا اخترت لاعباً محدداً من السجل وهو غير متصل -> نرفض بدون خصم البطاقة
-      if (!onlineUids.has(target.uid)) {
+      if (target.uid === state.uid) return;
+      let targetOnlineLive = onlineUids.has(target.uid);
+      if (!targetOnlineLive) {
+        try {
+          const pSnap = await db.ref(`players/${target.uid}/lastActive`).get();
+          if (pSnap.exists()) {
+            const nowTs = typeof getServerNow === "function" ? getServerNow() : Date.now();
+            targetOnlineLive = (nowTs - Number(pSnap.val() || 0)) < 180000;
+          }
+        } catch (_) {}
+      }
+      if (!targetOnlineLive) {
         return showToast(pickLang({
-          ar: "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي.",
-          en: "⚠️ This player is currently offline! Challenge card was not used.",
-          fr: "⚠️ Ce joueur est actuellement hors ligne ! Carte défi non consommée.",
-          ja: "⚠️ このプレイヤーは現在オフラインです！挑戦カードは消費されませんでした。"
+          ar: "⚠️ هذا اللاعب غير متصل حالياً! لا يمكن إرسال التحدي إذا كان غير متصل.",
+          en: "⚠️ This player is currently offline! Challenges cannot be sent to offline players.",
+          fr: "⚠️ Ce joueur est hors ligne ! Impossible d'envoyer un défi hors ligne.",
+          ja: "⚠️ このプレイヤーは現在オフラインのため挑戦を送れません。"
         }));
       }
     } else {
-      // اختيار مالك متصل فقط من بين ملاك هذه الرتبة
       const candidates = [];
       Object.entries(limitedRegistry).forEach(([cid, entry]) => {
         const ch = characterCatalog.get(Number(cid));
@@ -5154,22 +5169,13 @@ function classifyStrictRarity(ch) {
 
     requestPhoneNotificationPermission(true);
 
-    let targetIsOnline = false;
-    try {
-      const pSnap = await db.ref(`players/${target.uid}/lastActive`).get();
-      if (pSnap.exists()) {
-        const nowTs = typeof getServerNow === "function" ? getServerNow() : Date.now();
-        targetIsOnline = (nowTs - Number(pSnap.val() || 0)) < 120000;
-      }
-    } catch (_) {}
-
     if (characterCatalog.size < 6) await ensureRichCatalog();
     const roomCode = String(Math.floor(1000 + Math.random() * 9000));
     const boardCards = pickSixUniqueRarityCards().map((c) => ({
       id: c.id, name: c.name, image: c.image, rarity: c.rarity
     }));
 
-    const expiresAt = Date.now() + 90000;
+    const expiresAt = Date.now() + 60000;
     const challengeId = "chc_" + Date.now();
     await db.ref(`duels/${roomCode}`).set({
       code: roomCode,
@@ -5217,16 +5223,16 @@ function classifyStrictRarity(ch) {
       targetName: target.name,
       challengeId,
       kind: "challenge_card",
-      timeoutMs: 90000,
+      timeoutMs: 65000,
       onDeclineOrCancel: async (reason) => {
-        if (reason !== "declined") {
+        if (reason !== "declined" && reason !== "paid" && reason !== "forfeited_timeout") {
           state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
           flushSaveNow();
           updateHud();
         }
       }
     });
-    showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
+    showToast(`${t("ch_wait_accept")} ${target.name} (#${roomCode})`);
   }
   /* --- نظام الإشعارات الفورية على الهاتف وانتظار قبول التحدي --- */
   const NOTIFIED_CH_KEY = "monarch_notified_ch_v1";
@@ -5895,13 +5901,29 @@ function classifyStrictRarity(ch) {
         if (!val) return;
         if (shouldAutoEnterDuelFromChallenge(val.status, null)) {
           enterMatchNow();
-        } else if (val.status === "declined") {
+        } else if (val.status === "declined" || val.status === "paid" || val.status === "forfeited_timeout") {
           settled = true;
           clearOutgoingChallengeUiAndListeners();
           await database.ref(`challenges/${targetUid}/${challengeId}`).remove().catch(() => {});
           await database.ref(`duels/${roomCode}`).remove().catch(() => {});
-          if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel("declined");
-          showToast(t("ch_declined_opp"));
+          if (typeof onDeclineOrCancel === "function") await onDeclineOrCancel(val.status);
+          if (val.status === "paid") {
+            showToast(pickLang({
+              ar: "💎 رفض الخصم التحدي ودفع الغرامة!",
+              en: "💎 Opponent refused and paid the Gem fine!",
+              fr: "💎 L'adversaire a refusé et payé l'amende !",
+              ja: "💎 相手は辞退し罰金ジェムを支払いました！"
+            }));
+          } else if (val.status === "forfeited_timeout") {
+            showToast(pickLang({
+              ar: "⏰ انتهت مهلة الخصم وخسر البطاقة وعادت للمتجر!",
+              en: "⏰ Opponent timed out and forfeited the card to the shop!",
+              fr: "⏰ L'adversaire a dépassé le délai et perdu la carte !",
+              ja: "⏰ 相手の制限時間が切れ、カードがショップに返却されました！"
+            }));
+          } else {
+            showToast(t("ch_declined_opp"));
+          }
         }
       });
     }
@@ -7997,10 +8019,12 @@ function classifyStrictRarity(ch) {
     grid.appendChild(pityBox);
     pityBox.querySelector("#btnBuyDustPack")?.addEventListener("click", openDustPack);
 
-    // 1.5) مصرف الذهب الأسبوعي المحدود (Gold Sink)
-    const wx = state.weeklyExchange || { weekKey: getCurrentIsoWeekKey(), dustCount: 0, ticketCount: 0 };
+    // 1.5) بورصة الذهب الأسبوعية (Gold Sink): الغبار 100K + SSR 5M + UR 10M + SP 20M
+    const wx = state.weeklyExchange || { weekKey: getCurrentIsoWeekKey(), dustCount: 0, ticketCount: 0, urTicketCount: 0, spTicketCount: 0 };
     const dustLeft = Math.max(0, 5 - Number(wx.dustCount || 0));
-    const ticketLeft = Math.max(0, 2 - Number(wx.ticketCount || 0));
+    const ssrLeft = Math.max(0, 2 - Number(wx.ticketCount || 0));
+    const urLeft = Math.max(0, 2 - Number(wx.urTicketCount || 0));
+    const spLeft = Math.max(0, 1 - Number(wx.spTicketCount || 0));
     const sinkBox = document.createElement("div");
     sinkBox.className = "gold-sink-box";
     sinkBox.innerHTML = `
@@ -8009,34 +8033,61 @@ function classifyStrictRarity(ch) {
         <span class="muted-text" style="font-size:0.68rem;">${wx.weekKey}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" id="btnSinkGoldDust" class="mpro-btn" ${dustLeft <= 0 || state.gold < 1000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid rgba(56,189,248,0.4);">
-          1M 🪙 → 25 ✨ <br><small style="color:#94a3b8;">(${dustLeft}/5)</small>
+        <button type="button" id="btnSinkGoldDust" class="mpro-btn" ${dustLeft <= 0 || state.gold < 100000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid rgba(56,189,248,0.45);">
+          100K 🪙 → 25 ✨ <br><small style="color:#94a3b8;">(${dustLeft}/5)</small>
         </button>
-        <button type="button" id="btnSinkGoldTicket" class="mpro-btn" ${ticketLeft <= 0 || state.gold < 5000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid rgba(251,191,36,0.45);">
-          5M 🪙 → 1 🎟️ SSR <br><small style="color:#fde047;">(${ticketLeft}/2)</small>
+        <button type="button" id="btnSinkGoldTicket" class="mpro-btn" ${ssrLeft <= 0 || state.gold < 5000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#451a03,#78350f);border:1px solid rgba(245,158,11,0.5);">
+          5M 🪙 → 1 🎟️ SSR <br><small style="color:#fde047;">(${ssrLeft}/2)</small>
+        </button>
+        <button type="button" id="btnSinkGoldUr" class="mpro-btn" ${urLeft <= 0 || state.gold < 10000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#450a0a,#7f1d1d);border:1px solid rgba(239,68,68,0.55);">
+          10M 🪙 → 1 🎟️ UR <br><small style="color:#fca5a5;">(${urLeft}/2)</small>
+        </button>
+        <button type="button" id="btnSinkGoldSp" class="mpro-btn" ${spLeft <= 0 || state.gold < 20000000 ? "disabled" : ""} style="padding:8px 6px;font-size:0.72rem;background:linear-gradient(135deg,#500724,#831843);border:1px solid rgba(236,72,153,0.6);">
+          20M 🪙 → 1 🎟️ SP <br><small style="color:#f9a8d4;">(${spLeft}/1)</small>
         </button>
       </div>
     `;
     grid.appendChild(sinkBox);
+    const weeklyLimitToast = () => showToast("⚠️ " + pickLang({ ar: "بلغت الحد الأسبوعي", en: "Weekly limit reached", fr: "Limite atteinte", ja: "週間上限です" }));
     sinkBox.querySelector("#btnSinkGoldDust")?.addEventListener("click", () => {
       ensureStateIntegrity();
-      if (state.weeklyExchange.dustCount >= 5) return showToast("⚠️ " + pickLang({ ar: "بلغت الحد الأسبوعي", en: "Weekly limit reached", fr: "Limite atteinte", ja: "週間上限です" }));
-      if (state.gold < 1000000) return showToast(t("msg_no_gold"));
-      state.gold -= 1000000;
+      if (state.weeklyExchange.dustCount >= 5) return weeklyLimitToast();
+      if (state.gold < 100000) return showToast(t("msg_no_gold"));
+      state.gold -= 100000;
       state.dust += 25;
       state.weeklyExchange.dustCount += 1;
       flushSaveNow(); updateHud(); renderShop(); playSfx("win");
-      showToast("✅ -1M 🪙 → +25 ✨");
+      showToast("✅ -100K 🪙 → +25 ✨");
     });
     sinkBox.querySelector("#btnSinkGoldTicket")?.addEventListener("click", () => {
       ensureStateIntegrity();
-      if (state.weeklyExchange.ticketCount >= 2) return showToast("⚠️ " + pickLang({ ar: "بلغت الحد الأسبوعي", en: "Weekly limit reached", fr: "Limite atteinte", ja: "週間上限です" }));
+      if (state.weeklyExchange.ticketCount >= 2) return weeklyLimitToast();
       if (state.gold < 5000000) return showToast(t("msg_no_gold"));
       state.gold -= 5000000;
       state.challengeCards.SSR = Number(state.challengeCards.SSR || 0) + 1;
       state.weeklyExchange.ticketCount += 1;
       flushSaveNow(); updateHud(); renderShop(); playSfx("win");
       showToast("✅ -5M 🪙 → +1 🎟️ SSR");
+    });
+    sinkBox.querySelector("#btnSinkGoldUr")?.addEventListener("click", () => {
+      ensureStateIntegrity();
+      if (state.weeklyExchange.urTicketCount >= 2) return weeklyLimitToast();
+      if (state.gold < 10000000) return showToast(t("msg_no_gold"));
+      state.gold -= 10000000;
+      state.challengeCards.UR = Number(state.challengeCards.UR || 0) + 1;
+      state.weeklyExchange.urTicketCount += 1;
+      flushSaveNow(); updateHud(); renderShop(); playSfx("win");
+      showToast("✅ -10M 🪙 → +1 🎟️ UR");
+    });
+    sinkBox.querySelector("#btnSinkGoldSp")?.addEventListener("click", () => {
+      ensureStateIntegrity();
+      if (state.weeklyExchange.spTicketCount >= 1) return weeklyLimitToast();
+      if (state.gold < 20000000) return showToast(t("msg_no_gold"));
+      state.gold -= 20000000;
+      state.challengeCards.SP = Number(state.challengeCards.SP || 0) + 1;
+      state.weeklyExchange.spTicketCount += 1;
+      flushSaveNow(); updateHud(); renderShop(); playSfx("win");
+      showToast("✅ -20M 🪙 → +1 🎟️ SP");
     });
 
     // 2) الحزم الأساسية السبع (تعمل بشكل طبيعي حتى بدون إنترنت)
@@ -12595,17 +12646,22 @@ function classifyStrictRarity(ch) {
     stateName = ""
   } = {}) {
     if (firebaseUser && firebaseUser.uid) {
+      const fbEmail = String(firebaseUser.email || "").trim();
+      // تجاهل جلسات الضيف المجهولة (signInAnonymously) تماماً عند عرض أو فحص حساب البريد السحابي
+      if (firebaseUser.isAnonymous && !fbEmail) return null;
+      const resolvedEmail = fbEmail || String(persistedSession?.email || stateEmail || "").trim();
+      if (!resolvedEmail) return null;
       if (manualLogoutFlag && firebaseUser.isAnonymous) return null;
       return {
         uid: String(firebaseUser.uid),
-        email: String(firebaseUser.email || persistedSession?.email || stateEmail || "").trim(),
+        email: resolvedEmail,
         displayName: String(firebaseUser.displayName || persistedSession?.displayName || stateName || "").trim(),
         source: "firebase",
         isPersistedFallback: false
       };
     }
     if (manualLogoutFlag) return null;
-    if (persistedSession && persistedSession.uid && !persistedSession.manualLogout) {
+    if (persistedSession && persistedSession.uid && !persistedSession.manualLogout && String(persistedSession.email || "").trim()) {
       return {
         uid: String(persistedSession.uid),
         email: String(persistedSession.email || stateEmail || "").trim(),
@@ -12614,7 +12670,7 @@ function classifyStrictRarity(ch) {
         isPersistedFallback: true
       };
     }
-    if (legacyUid && String(legacyUid).trim()) {
+    if (legacyUid && String(legacyUid).trim() && String(stateEmail || "").trim()) {
       return {
         uid: String(legacyUid).trim(),
         email: String(stateEmail || "").trim(),
@@ -12735,7 +12791,7 @@ function classifyStrictRarity(ch) {
       const raw = localStorage.getItem(PERSISTED_SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.uid && !parsed.manualLogout) return parsed;
+        if (parsed && parsed.uid && !parsed.manualLogout && String(parsed.email || "").trim()) return parsed;
       }
     } catch (_) {}
     return null;
@@ -12754,14 +12810,16 @@ function classifyStrictRarity(ch) {
   }
 
   function savePersistedAccountSession(userObj) {
-    if (!userObj || !userObj.uid) return null;
+    if (!userObj || !userObj.uid || userObj.isAnonymous) return null;
     const prev = readPersistedAccountSession();
     const cachedOwner = readOwnerAuthCache();
     const uidStr = String(userObj.uid);
     const fallbackOwnerEmail = (cachedOwner && (!cachedOwner.uid || cachedOwner.uid === uidStr)) ? cachedOwner.email : "";
+    const resolvedEmail = String(userObj.email || prev?.email || state?.authEmail || fallbackOwnerEmail || "").trim();
+    if (!resolvedEmail) return null;
     const sess = {
       uid: uidStr,
-      email: String(userObj.email || prev?.email || state?.authEmail || fallbackOwnerEmail || "").trim(),
+      email: resolvedEmail,
       displayName: String(userObj.displayName || prev?.displayName || state?.name || "").trim(),
       signedInAt: Number(prev?.signedInAt || Date.now()),
       updatedAt: Date.now(),
@@ -13083,7 +13141,8 @@ function classifyStrictRarity(ch) {
 
     const btnBase = "flex:1;padding:9px 10px;border-radius:8px;font-weight:700;font-size:0.82rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
 
-    if (currentUser) {
+    const isEmailUser = Boolean(currentUser && !currentUser.isAnonymous && String(currentUser.email || "").trim().length > 0);
+    if (isEmailUser) {
       box.innerHTML = `
         <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:6px;">${cal("protectedTitle")}</div>
         <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px;word-break:break-all;">📧 ${currentUser.email}</div>
@@ -15679,7 +15738,7 @@ function classifyStrictRarity(ch) {
        3) التحدي الإجباري ببطاقة التحدي (60 ثانية للمتصلين فقط)
     ------------------------------------------------------- */
     const CHALLENGE_TIMEOUT_MS = 60000;
-    const ONLINE_WINDOW_MS = 90000;
+    const ONLINE_WINDOW_MS = 180000;
     let chSrvOffset = 0;
     let activeMandatoryId = null;
     let mandatoryTimer = null;
@@ -15765,6 +15824,7 @@ function classifyStrictRarity(ch) {
       activeMandatoryId = null;
       document.getElementById("mandatoryChModal")?.remove();
     }
+    window._monarchCloseMandatoryChallengePopup = closeMandatoryChallengePopup;
 
     function openMandatoryChallengePopup(ch) {
       if (!ch || !ch.id || activeMandatoryId === ch.id) return;
@@ -15791,21 +15851,21 @@ function classifyStrictRarity(ch) {
             })}
           </h3>
           <p style="margin:0 0 10px;font-size:0.84rem;color:#e2e8f0;line-height:1.5;">
-            <b>${ch.fromName}</b> ${pickLang({
+            <b>${safeEscHtml(ch.fromName)}</b> ${pickLang({
               ar: "يتحداك على",
               en: "challenges you for",
               fr: "vous défie pour",
               ja: "が以下のカードに挑戦："
             })}<br/>
-            <span style="color:#fbbf24;font-weight:900;">${ch.charName} (${ch.rarity} #${ch.slot})</span>
+            <span style="color:#fbbf24;font-weight:900;">${safeEscHtml(ch.charName)} (${safeEscHtml(ch.rarity)} #${Number(ch.slot || 1)})</span>
           </p>
           <div style="padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);margin-bottom:12px;">
             <div style="font-size:0.75rem;color:#fca5a5;">
               ${pickLang({
-                ar: "⚠️ اقبل النزال أو ادفع الضريبة قبل انتهاء الوقت وإلا ستعود البطاقة للمتجر!",
-                en: "⚠️ Accept or pay tax before time runs out or the card returns to the shop!",
-                fr: "⚠️ Acceptez ou payez la taxe avant la fin du chrono sinon la carte retourne en boutique !",
-                ja: "⚠️ 時間内に受諾するか税金を払わないとカードがショップに戻ります！"
+                ar: `⚠️ لديك دقيقة واحدة لقبول النزال أو دفع غرامة ${penalty} 💎 وإلا ستعود البطاقة للمتجر!`,
+                en: `⚠️ You have 1 minute to accept the duel or pay ${penalty} 💎 fine, or the card returns to the shop!`,
+                fr: `⚠️ 1 minute pour accepter le duel ou payer ${penalty} 💎 d'amende, sinon la carte retourne en boutique !`,
+                ja: `⚠️ 1分以内に決闘を受けるか ${penalty} 💎 の罰金を払わないとカードがショップに戻ります！`
               })}
             </div>
             <div id="mandChTimerTxt" style="font-size:1.35rem;font-weight:900;color:#fde047;margin-top:4px;direction:ltr;">60s</div>
@@ -15821,10 +15881,10 @@ function classifyStrictRarity(ch) {
             </button>
             <button type="button" id="btnMandPay" class="danger-btn-sm" style="padding:10px;font-size:0.84rem;border-radius:10px;">
               💎 ${pickLang({
-                ar: `رفض ودفع الضريبة (${penalty} 💎)`,
-                en: `Refuse & Pay Tax (${penalty} 💎)`,
+                ar: `رفض ودفع الغرامة (${penalty} 💎)`,
+                en: `Refuse & Pay Fine (${penalty} 💎)`,
                 fr: `Refuser et payer (${penalty} 💎)`,
-                ja: `拒否して支払う (${penalty} 💎)`
+                ja: `拒否して罰金を払う (${penalty} 💎)`
               })}
             </button>
           </div>
@@ -15867,6 +15927,7 @@ function classifyStrictRarity(ch) {
       tick();
       mandatoryTimer = setInterval(tick, 500);
     }
+    window._monarchOpenMandatoryChallengePopup = openMandatoryChallengePopup;
 
     sendChallengeCardAttack = async function (rarity, specificTarget = null) {
       ensureStateIntegrity();
@@ -15890,7 +15951,18 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       let target = specificTarget;
-      if (!target) {
+      if (target) {
+        if (target.uid === state.uid) return;
+        const targetIsOnline = onlineUids.has(target.uid) || await isTargetCurrentlyOnline(target.uid);
+        if (!targetIsOnline) {
+          return showToast(pickLang({
+            ar: "⚠️ هذا اللاعب غير متصل حالياً! لا يمكن إرسال التحدي إلا إذا كان متصلاً.",
+            en: "⚠️ Player is offline! Challenges can only be sent when online.",
+            fr: "⚠️ Ce joueur est hors ligne ! Le défi exige qu'il soit en ligne.",
+            ja: "⚠️ このプレイヤーはオフラインのため挑戦を送れません。"
+          }));
+        }
+      } else {
         const candidates = [];
         Object.entries(limitedRegistry).forEach(([cid, entry]) => {
           const ch = characterCatalog.get(Number(cid));
@@ -15912,7 +15984,6 @@ function classifyStrictRarity(ch) {
         }
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
-      const targetIsOnline = onlineUids.has(target.uid);
 
       if (characterCatalog.size < 6) await ensureRichCatalog();
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -15969,16 +16040,16 @@ function classifyStrictRarity(ch) {
         targetName: target.name,
         challengeId,
         kind: "challenge_card",
-        timeoutMs: 90000,
+        timeoutMs: CHALLENGE_TIMEOUT_MS + 5000,
         onDeclineOrCancel: async (reason) => {
-          if (reason !== "declined") {
+          if (reason !== "declined" && reason !== "paid" && reason !== "forfeited_timeout") {
             state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
             flushSaveNow();
             updateHud();
           }
         }
       });
-      showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
+      showToast(`${t("ch_wait_accept")} ${target.name} (#${roomCode})`);
     };
 
     const chDb = getChDb();
@@ -18824,87 +18895,43 @@ function classifyStrictRarity(ch) {
     const CL = {
       ar: {
         shardCrafted: (r) => `🎉 اكتمل ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}! حصلت على بطاقة تحدي ${r} كاملة ⚔️`,
-        chInfo: `🔹 كل <b>${SHARDS_PER_CARD}</b> بطاقة مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>🏆 التحدي اختياري (بدون عقاب): إذا فاز المدافع يربح <b>+1000 💎</b> وإذا خسر يفقد البطاقة.`,
+        chInfo: `🔹 كل <b>${SHARDS_PER_CARD}</b> بطاقة مكتملة تمنحك <b>1</b> بطاقة تحدي.<br/>⚔️ <b>تحدي إجباري (للمتصلين فقط — مهلة 60 ثانية):</b> إما قبول النزال أو دفع غرامة (<b>SSR: 100 💎 | UR: 500 💎 | SP: 1000 💎</b>).`,
         nextCard: "تقدم البطاقة القادمة:",
-        declineSafe: "✅ رفضت التحدي بدون أي عقاب — بطاقتك بأمان.",
-        optTitle: "تحدي على بطاقتك النادرة!",
-        optChallengesYou: "يتحداك على",
-        optWinRule: "إذا قبلت وفزت: تحتفظ ببطاقتك وتربح <b style='color:#fde047;'>+1000 جوهرة 💎</b>!",
-        optLoseRule: "إذا قبلت وخسرت: تفقد البطاقة للخصم.",
-        optFreeDecline: "يمكنك الرفض بحرية بدون أي عقاب أو ضريبة.",
-        optAcceptBtn: "قبول النزال (اربح 1000 💎)",
-        optDeclineBtn: "رفض التحدي (بدون عقاب)",
-        playerOffline: "⚠️ هذا اللاعب غير متصل حالياً! لم يتم خصم بطاقة التحدي.",
+        penaltyLabel: (pen) => `غرامة الرفض: <b>${pen} 💎</b>`,
+        playerOffline: "⚠️ هذا اللاعب غير متصل حالياً! لا يمكن إرسال التحدي إذا كان غير متصل.",
         noOnlineOwner: "⚠️ لا يوجد مالك متصل حالياً لهذه الرتبة! لم يتم خصم البطاقة.",
-        oppDeclined: "❌ رفض الخصم التحدي — تم استرجاع بطاقة التحدي لحسابك.",
-        chCancelled: "↩️ تم إلغاء التحدي واسترجاع بطاقة التحدي.",
-        chTimeout: "⏳ لم يرد الخصم — تم استرجاع بطاقة التحدي لحسابك.",
-        defenderWin: "🏆 مبروك! دافعت عن بطاقتك وربحت +1000 💎!",
-        noIncoming: "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>.",
-        incomingNote: " • 🏆 فوز: +1000 💎 | رفض بدون عقاب"
+        defenderWin: "🏆 مبروك! دافعت عن بطاقتك بنجاح!",
+        noIncoming: "📭 لا توجد تحديات واردة حالياً.<br/>يمكنك تحدي ملاك البطاقات النادرة المتصلين من تبويب <b>النوادر</b> أو بدء مواجهة من <b>ساحة 1 ضد 1</b>."
       },
       en: {
         shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} Complete! Earned +1 ${r} Challenge Card ⚔️`,
-        chInfo: `🔹 Collect <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> capped pulls to forge <b>1</b> Challenge Card.<br/>🏆 Optional duel (no penalty): Defender wins <b>+1000 💎</b> or loses the card.`,
+        chInfo: `🔹 Collect <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> capped pulls to forge <b>1</b> Challenge Card.<br/>⚔️ <b>Mandatory Duel (Online Only — 60s timer):</b> Defender must accept or pay fine (<b>SSR: 100 💎 | UR: 500 💎 | SP: 1000 💎</b>).`,
         nextCard: "Next Card:",
-        declineSafe: "✅ Challenge declined with zero penalty — your card is safe.",
-        optTitle: "Rare Card Duel Challenge!",
-        optChallengesYou: "challenges you for",
-        optWinRule: "If you accept & WIN: keep your card + win <b style='color:#fde047;'>+1000 Gems 💎</b>!",
-        optLoseRule: "If you accept & LOSE: you lose the card to the challenger.",
-        optFreeDecline: "You may decline freely with zero penalty.",
-        optAcceptBtn: "Accept Duel (Win 1000 💎)",
-        optDeclineBtn: "Decline (No Penalty)",
-        playerOffline: "⚠️ Player is offline! Challenge card not used.",
+        penaltyLabel: (pen) => `Refuse fine: <b>${pen} 💎</b>`,
+        playerOffline: "⚠️ Player is offline! Challenges cannot be sent to offline players.",
         noOnlineOwner: "⚠️ No online owner for this tier! Card not used.",
-        oppDeclined: "❌ Opponent declined — Challenge Card refunded.",
-        chCancelled: "↩️ Challenge cancelled — Card refunded.",
-        chTimeout: "⏳ No response — Challenge Card refunded.",
-        defenderWin: "🏆 Victory! Defended your card & won +1000 💎!",
-        noIncoming: "📭 No incoming challenges yet.<br/>Challenge owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>.",
-        incomingNote: " • 🏆 Win: +1000 💎 | Free Decline"
+        defenderWin: "🏆 Victory! You defended your card successfully!",
+        noIncoming: "📭 No incoming challenges yet.<br/>Challenge online owners from the <b>Rare Codex</b> or start a match in <b>1v1 Arena</b>."
       },
       fr: {
         shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD} terminé ! +1 Carte Défi ${r} obtenue ⚔️`,
-        chInfo: `🔹 Cumulez <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> tirages complets pour forger <b>1</b> Carte Défi.<br/>🏆 Duel optionnel (sans pénalité) : le défenseur gagne <b>+1000 💎</b> ou perd la carte.`,
+        chInfo: `🔹 Cumulez <b>${SHARDS_PER_CARD}/${SHARDS_PER_CARD}</b> tirages complets pour forger <b>1</b> Carte Défi.<br/>⚔️ <b>Défi obligatoire (En ligne uniquement — 60s) :</b> Accepter le duel ou payer l'amende (<b>SSR: 100 💎 | UR: 500 💎 | SP: 1000 💎</b>).`,
         nextCard: "Prochaine carte :",
-        declineSafe: "✅ Défi refusé sans pénalité — votre carte est en sécurité.",
-        optTitle: "Défi sur votre carte rare !",
-        optChallengesYou: "vous défie pour",
-        optWinRule: "Si vous gagnez : gardez votre carte + gagnez <b style='color:#fde047;'>+1000 Gemmes 💎</b> !",
-        optLoseRule: "Si vous perdez : vous perdez la carte au profit du challenger.",
-        optFreeDecline: "Vous pouvez refuser librement sans aucune pénalité.",
-        optAcceptBtn: "Accepter le duel (Gagner 1000 💎)",
-        optDeclineBtn: "Refuser (Sans pénalité)",
-        playerOffline: "⚠️ Ce joueur est hors ligne ! Carte Défi non utilisée.",
+        penaltyLabel: (pen) => `Amende refus : <b>${pen} 💎</b>`,
+        playerOffline: "⚠️ Ce joueur est hors ligne ! Impossible d'envoyer un défi hors ligne.",
         noOnlineOwner: "⚠️ Aucun propriétaire en ligne pour ce rang ! Carte conservée.",
-        oppDeclined: "❌ L'adversaire a refusé — Carte Défi remboursée.",
-        chCancelled: "↩️ Défi annulé — Carte remboursée.",
-        chTimeout: "⏳ Aucune réponse — Carte Défi remboursée.",
-        defenderWin: "🏆 Victoire ! Vous avez défendu votre carte et gagné +1000 💎 !",
-        noIncoming: "📭 Aucun défi reçu pour le moment.<br/>Défiez des joueurs depuis le <b>Codex Rare</b> ou lancez un duel en <b>Arène 1v1</b>.",
-        incomingNote: " • 🏆 Victoire : +1000 💎 | Refus gratuit"
+        defenderWin: "🏆 Victoire ! Vous avez défendu votre carte avec succès !",
+        noIncoming: "📭 Aucun défi reçu pour le moment.<br/>Défiez des joueurs en ligne depuis le <b>Codex Rare</b> ou lancez un duel en <b>Arène 1v1</b>."
       },
       ja: {
         shardCrafted: (r) => `🎉 ${SHARDS_PER_CARD}/${SHARDS_PER_CARD}達成！${r}挑戦カードを1枚獲得 ⚔️`,
-        chInfo: `🔹 上限に達したカード<b>${SHARDS_PER_CARD}</b>枚で挑戦カード<b>1</b>枚を作成。<br/>🏆 任意決闘（ペナルティなし）：防衛成功で<b>+1000 💎</b>、敗北でカードを失います。`,
+        chInfo: `🔹 上限到達カード<b>${SHARDS_PER_CARD}</b>枚で挑戦カード<b>1</b>枚を作成。<br/>⚔️ <b>強制チャレンジ（オンライン限定・60秒）：</b>決闘を受諾するか罰金（<b>SSR: 100 💎 | UR: 500 💎 | SP: 1000 💎</b>）を支払います。`,
         nextCard: "次のカード:",
-        declineSafe: "✅ ペナルティなしで挑戦を辞退しました — カードは安全です。",
-        optTitle: "レアカード決闘の挑戦状！",
-        optChallengesYou: "が挑戦を挑んでいます：",
-        optWinRule: "勝利時：カードを守り <b style='color:#fde047;'>+1000 ジェム 💎</b> を獲得！",
-        optLoseRule: "敗北時：このカードを相手に渡します。",
-        optFreeDecline: "ペナルティなしで自由に辞退できます。",
-        optAcceptBtn: "決闘を受ける (1000 💎獲得)",
-        optDeclineBtn: "辞退する (ペナルティなし)",
-        playerOffline: "⚠️ このプレイヤーは現在オフラインです！挑戦カードは消費されません。",
+        penaltyLabel: (pen) => `辞退罰金: <b>${pen} 💎</b>`,
+        playerOffline: "⚠️ このプレイヤーはオフラインのため挑戦を送れません！",
         noOnlineOwner: "⚠️ このランクのオンライン所有者がいません！カードは消費されません。",
-        oppDeclined: "❌ 相手が辞退しました — 挑戦カードを返却しました。",
-        chCancelled: "↩️ 挑戦がキャンセルされました — カードを返却しました。",
-        chTimeout: "⏳ 応答がありませんでした — 挑戦カードを返却しました。",
-        defenderWin: "🏆 防衛成功！カードを守り +1000 💎 を獲得！",
-        noIncoming: "📭 受信した挑戦はまだありません。<br/><b>レア図鑑</b>から挑戦するか、<b>1v1アリーナ</b>で対戦しましょう。",
-        incomingNote: " • 🏆 勝利: +1000 💎 | 辞退ペナルティなし"
+        defenderWin: "🏆 防衛成功！カードを守りました！",
+        noIncoming: "📭 受信した挑戦はまだありません。<br/><b>レア図鑑</b>からオンライン所有者に挑戦するか、<b>1v1アリーナ</b>で対戦しましょう。"
       }
     };
     function ct(k, ...args) {
@@ -18942,15 +18969,15 @@ function classifyStrictRarity(ch) {
     if (I18N.fr) { I18N.fr.ch_cards_converted = `⚔️ Progression Défi (+1/${SHARDS_PER_CARD}) :`; I18N.fr.bulk_ch_gained = `⚔️ Fragments Défi (${SHARDS_PER_CARD} = 1 Carte) :`; }
     if (I18N.ja) { I18N.ja.ch_cards_converted = `⚔️ 挑戦ゲージ (+1/${SHARDS_PER_CARD}):`; I18N.ja.bulk_ch_gained = `⚔️ 挑戦かけら獲得 (${SHARDS_PER_CARD}個で1枚):`; }
 
-    // نافذة بطاقات التحدي مع عدّاد 0/150 لكل مستوى ومعلومة جائزة 1000 جوهرة
+    // نافذة بطاقات التحدي مع عدّاد 0/150 لكل مستوى وغرامات الرفض (SSR 100 / UR 500 / SP 1000)
     openChallengeCardsModal = function () {
       ensureShardsState();
       document.getElementById("chCardsModal")?.remove();
 
       const tiers = [
-        { key: "SP", color: "#ec4899", bg: "rgba(236,72,153,0.16)" },
-        { key: "UR", color: "#ef4444", bg: "rgba(239,68,68,0.16)" },
-        { key: "SSR", color: "#f59e0b", bg: "rgba(245,158,11,0.16)" }
+        { key: "SP", color: "#ec4899", bg: "rgba(236,72,153,0.16)", penalty: REFUSE_PENALTY.SP },
+        { key: "UR", color: "#ef4444", bg: "rgba(239,68,68,0.16)", penalty: REFUSE_PENALTY.UR },
+        { key: "SSR", color: "#f59e0b", bg: "rgba(245,158,11,0.16)", penalty: REFUSE_PENALTY.SSR }
       ];
 
       const overlay = document.createElement("div");
@@ -18962,7 +18989,7 @@ function classifyStrictRarity(ch) {
             <h3 style="margin:0;font-size:1rem;color:#fb7185;">${t("ch_cards_title")}</h3>
             <button type="button" class="mpro-close" id="btnCloseChCards">✕</button>
           </div>
-          <div style="font-size:0.75rem;color:#cbd5e1;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">
+          <div style="font-size:0.75rem;color:#cbd5e1;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">
             ${ct("chInfo")}
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
@@ -18976,7 +19003,7 @@ function classifyStrictRarity(ch) {
                     <div>
                       <div style="font-weight:900;color:${tr.color};font-size:0.98rem;">${tr.key} × ${cnt}</div>
                       <div style="font-size:0.72rem;color:#e2e8f0;margin-top:2px;">
-                        ${ct("nextCard")} <b style="color:#fde047;" dir="ltr">${sh}/${SHARDS_PER_CARD}</b>
+                        ${ct("nextCard")} <b style="color:#fde047;" dir="ltr">${sh}/${SHARDS_PER_CARD}</b> • ${ct("penaltyLabel", tr.penalty)}
                       </div>
                     </div>
                     <button type="button" class="mpro-btn" data-use-ch="${tr.key}" ${cnt <= 0 ? "disabled" : ""}>⚔️ ${t("ch_cards_use")}</button>
@@ -19003,71 +19030,10 @@ function classifyStrictRarity(ch) {
       });
     };
 
-    // 4) إزالة التحدي الإجباري والضريبة -> نافذة اختيارية بدون عقاب (+1000 💎 عند الفوز)
-    document.getElementById("mandatoryChModal")?.remove();
+    document.getElementById("optionalChModal")?.remove();
 
-    function closeOptionalPopup() {
-      shownOptionalChId = null;
-      document.getElementById("optionalChModal")?.remove();
-      document.getElementById("mandatoryChModal")?.remove();
-    }
-
-    handleChallengeDecline = async function (ch) {
-      const database = getRtDb();
-      closeOptionalPopup();
-      if (!database || !ch) return;
-      await database.ref(`challenges/${state.uid}/${ch.id}`).update({ status: "declined" }).catch(() => {});
-      if (ch.roomCode) await database.ref(`duels/${ch.roomCode}`).remove().catch(() => {});
-      if (ch.kind === "challenge_card") showToast(ct("declineSafe"));
-      setTimeout(() => {
-        database.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
-      }, 3500);
-    };
-
-    function openOptionalChallengePopup(ch) {
-      if (!ch || !ch.id || shownOptionalChId === ch.id) return;
-      if (currentRoomCode && String(currentRoomCode) === String(ch.roomCode)) return;
-      closeOptionalPopup();
-      shownOptionalChId = ch.id;
-
-      const overlay = document.createElement("div");
-      overlay.id = "optionalChModal";
-      overlay.className = "mpro-overlay";
-      overlay.style.zIndex = "10090";
-      overlay.innerHTML = `
-        <div class="mpro-box" style="max-width:365px;border:2px solid #38bdf8;text-align:center;">
-          <div style="font-size:2rem;margin-bottom:4px;">⚔️</div>
-          <h3 style="margin:0 0 6px;color:#38bdf8;font-size:1.05rem;">
-            ${ct("optTitle")}
-          </h3>
-          <p style="margin:0 0 10px;font-size:0.84rem;color:#e2e8f0;line-height:1.5;">
-            <b>${ch.fromName}</b> ${ct("optChallengesYou")}<br/>
-            <span style="color:#fbbf24;font-weight:900;">${ch.charName} (${ch.rarity} #${ch.slot})</span>
-          </p>
-          <div style="padding:10px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.4);margin-bottom:12px;font-size:0.8rem;color:#e2e8f0;line-height:1.55;">
-            <div>🏆 ${ct("optWinRule")}</div>
-            <div style="color:#fca5a5;margin-top:4px;">💔 ${ct("optLoseRule")}</div>
-            <div style="color:#7dd3fc;margin-top:4px;">🛡️ ${ct("optFreeDecline")}</div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <button type="button" id="btnOptChAccept" class="mpro-btn" style="padding:11px;font-size:0.88rem;">
-              ⚔️ ${ct("optAcceptBtn")}
-            </button>
-            <button type="button" id="btnOptChDecline" class="secondary-btn full-w" style="padding:10px;font-size:0.84rem;">
-              ❌ ${ct("optDeclineBtn")}
-            </button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-      if (typeof playSfx === "function") playSfx("summon");
-
-      overlay.querySelector("#btnOptChAccept").onclick = () => acceptIncomingChallenge(ch, getRtDb());
-
-      overlay.querySelector("#btnOptChDecline").onclick = () => handleChallengeDecline(ch);
-    }
-
-    // إرسال التحدي الاختياري دون إدخال المتحدي للمباراة قبل القبول، مع استرجاع البطاقة تلقائياً
+    const MAND_TIMEOUT_MS = 60000;
+    const MAND_ONLINE_MS = 180000;
     sendChallengeCardAttack = async function (rarity, specificTarget = null) {
       ensureShardsState();
       const database = getRtDb();
@@ -19082,13 +19048,29 @@ function classifyStrictRarity(ch) {
           const now = chNow();
           playersSnap.forEach((child) => {
             const p = child.val();
-            if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && now - Number(p.lastActive) < ONLINE_WINDOW_MS) onlineUids.add(p.uid);
+            if (p && !p._isSystemNode && !String(child.key || "").startsWith("__") && p.uid && p.lastActive && (now - Number(p.lastActive) < MAND_ONLINE_MS)) {
+              onlineUids.add(p.uid);
+            }
           });
         }
       } catch (_) {}
 
       let target = specificTarget;
-      if (!target) {
+      if (target) {
+        if (target.uid === state.uid) return;
+        let targetIsOnline = onlineUids.has(target.uid);
+        if (!targetIsOnline) {
+          try {
+            const pSnap = await database.ref(`players/${target.uid}/lastActive`).get();
+            if (pSnap.exists()) {
+              targetIsOnline = (chNow() - Number(pSnap.val() || 0)) < MAND_ONLINE_MS;
+            }
+          } catch (_) {}
+        }
+        if (!targetIsOnline) {
+          return showToast(ct("playerOffline"));
+        }
+      } else {
         const candidates = [];
         const cap = LIMITED_CAPS[rarity] || 1;
         const seenCanonCand = new Set();
@@ -19116,17 +19098,17 @@ function classifyStrictRarity(ch) {
         }
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
-      const targetIsOnline = onlineUids.has(target.uid);
 
       if (characterCatalog.size < 6) await ensureRichCatalog();
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const boardCards = pickSixUniqueRarityCards().map((c) => ({ id: c.id, name: c.name, image: c.image, rarity: c.rarity }));
       const challengeId = "chc_" + Date.now();
-      const expiresAt = chNow() + 90000;
+      const expiresAt = chNow() + MAND_TIMEOUT_MS;
+      const penaltyGems = REFUSE_PENALTY[rarity] || 100;
 
       await database.ref(`duels/${roomCode}`).set({
         code: roomCode, duelType: "challenge_card", challengeTier: rarity,
-        targetCharId: target.charId, targetSlot: target.slot, defenderWinGems: DEFENDER_WIN_GEMS,
+        targetCharId: target.charId, targetSlot: target.slot, penaltyGems,
         goldStake: 0, gemsStake: 0, status: "waiting", turn: "p1",
         cards: boardCards, picked: ["", "", "", "", "", ""],
         p1: { uid: state.uid, name: state.name, consent: true, stakeCard: null },
@@ -19136,7 +19118,7 @@ function classifyStrictRarity(ch) {
       await database.ref(`challenges/${target.uid}/${challengeId}`).set({
         id: challengeId, kind: "challenge_card", fromUid: state.uid, fromName: state.name,
         charId: target.charId, charName: target.charName, rarity, slot: target.slot,
-        defenderWinGems: DEFENDER_WIN_GEMS, roomCode, status: "pending", createdAt: chTs(), expiresAt
+        penaltyGems, roomCode, status: "pending", createdAt: chTs(), expiresAt
       });
 
       state.challengeCards[rarity] = Math.max(0, state.challengeCards[rarity] - 1);
@@ -19150,16 +19132,18 @@ function classifyStrictRarity(ch) {
         targetName: target.name,
         challengeId,
         kind: "challenge_card",
-        timeoutMs: 90000,
-        onDeclineOrCancel: async () => {
-          state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
-          flushSaveNow(); updateHud();
+        timeoutMs: MAND_TIMEOUT_MS + 5000,
+        onDeclineOrCancel: async (reason) => {
+          if (reason !== "declined" && reason !== "paid" && reason !== "forfeited_timeout") {
+            state.challengeCards[rarity] = Number(state.challengeCards[rarity] || 0) + 1;
+            flushSaveNow(); updateHud();
+          }
         }
       });
-      showToast(targetIsOnline ? `${t("ch_wait_accept")} ${target.name} (#${roomCode})` : t("ch_offline_queued"));
+      showToast(`${t("ch_wait_accept")} ${target.name} (#${roomCode})`);
     };
 
-    // تحديث جائزة المدافع عند الفوز في نزال بطاقة التحدي إلى +1000 جوهرة وحماية النسخ الإضافية
+    // حماية النسخ الإضافية عند الدفاع في نزال بطاقة التحدي
     const prevFinalizeOnline = finalizeOnlineMatchRewards;
     finalizeOnlineMatchRewards = async function (room) {
       const wasRewarded = rewardedRooms.has(room.code);
@@ -19192,9 +19176,6 @@ function classifyStrictRarity(ch) {
         : (match.teamA.total >= match.teamB.total ? "p1" : "p2");
 
       if (winner === "p2" && currentRole === "p2") {
-        state.gems += (DEFENDER_WIN_GEMS - 20);
-        pushInboxLog(`🏆 +${DEFENDER_WIN_GEMS} 💎 (${room.p2?.stakeCard?.name || "Defense"})`);
-        flushSaveNow(); updateHud();
         showToast(ct("defenderWin"));
       } else if (winner === "p1" && currentRole === "p2" && backupExtraSlots && backupExtraSlots.remaining.length > 0) {
         const rest = backupExtraSlots.card;
@@ -19209,7 +19190,7 @@ function classifyStrictRarity(ch) {
       }
     };
 
-    // تحديث عرض التحديات الواردة (بدون ضريبة)
+    // تحديث عرض التحديات الواردة مع غرامة الرفض (100 / 500 / 1000 💎)
     renderIncomingChallenges = function (list) {
       const box = document.getElementById("challengesList");
       if (!box) return;
@@ -19221,15 +19202,17 @@ function classifyStrictRarity(ch) {
       list.forEach((ch) => {
         const div = document.createElement("div");
         div.className = "codex-item";
-        const note = ch.kind === "challenge_card" ? ct("incomingNote") : "";
+        const isChCard = ch.kind === "challenge_card";
+        const penalty = Number(ch.penaltyGems || REFUSE_PENALTY[ch.rarity] || 100);
+        const penTxt = isChCard ? ` • ${t("ch_cards_refuse_pay")}: <b style="color:#fde047;">${penalty} 💎</b>` : "";
         div.innerHTML = `
           <div class="codex-meta">
             <h4>⚔️ ${safeEscHtml(ch.fromName)}</h4>
-            <p class="muted-text"><b>${safeEscHtml(ch.charName)} (${safeEscHtml(ch.rarity)} #${Number(ch.slot || 1)})</b>${note}</p>
+            <p class="muted-text"><b>${safeEscHtml(ch.charName)} (${safeEscHtml(ch.rarity)} #${Number(ch.slot || 1)})</b>${penTxt}</p>
           </div>
           <div class="row-gap">
             <button class="primary-btn btn-accept-ch">${t("btn_accept")}</button>
-            <button class="danger-btn-sm btn-reject-ch">${t("btn_reject")}</button>
+            <button class="danger-btn-sm btn-reject-ch">${isChCard ? `💎 ${penalty}` : t("btn_reject")}</button>
           </div>`;
         div.querySelector(".btn-accept-ch").addEventListener("click", () => acceptIncomingChallenge(ch, getRtDb()));
         div.querySelector(".btn-reject-ch").addEventListener("click", () => handleChallengeDecline(ch));
@@ -19237,16 +19220,34 @@ function classifyStrictRarity(ch) {
       });
     };
 
-    // استبدال مستمع التحديات الإجباري بمستمع اختياري يفعّل إشعارات الهاتف والتحديات المعلقة عند الاتصال
+    // تفعيل مستمع التحدي الإجباري (مهلة دقيقة + غرامة 100/500/1000 💎)
     const rt = getRtDb();
     if (rt) {
       rt.ref(".info/serverTimeOffset").on("value", (s) => { chOffset = Number(s.val() || 0); });
       rt.ref(`challenges/${state.uid}`).off("value");
       rt.ref(`challenges/${state.uid}`).on("value", (snap) => {
+        const all = Object.values(snap.val() || {}).filter(Boolean);
+        all.forEach((ch) => {
+          if (ch.kind === "challenge_card" && ch.status === "forfeited_timeout") {
+            if (typeof window._monarchApplyDuelCardLoss === "function") {
+              window._monarchApplyDuelCardLoss({ charId: ch.charId, serial: ch.slot || 1, rarity: ch.rarity, at: Date.now(), dbRef: rt });
+            } else {
+              state.inventory = state.inventory.filter(
+                (c) => !(Number(c.charId) === Number(ch.charId) && Number(c.serial || 1) === Number(ch.slot || 1))
+              );
+            }
+            flushSaveNow(); updateHud(); renderInventory(true); renderCodex();
+            rt.ref(`challenges/${state.uid}/${ch.id}`).remove().catch(() => {});
+            window._monarchCloseMandatoryChallengePopup?.();
+          }
+        });
         const pending = processIncomingChallengesList(snap.val());
-        const optCh = pending.find((c) => c.kind === "challenge_card");
-        if (optCh) openOptionalChallengePopup(optCh);
-        else closeOptionalPopup();
+        const mandCh = pending.find((c) => c.kind === "challenge_card");
+        if (mandCh && typeof window._monarchOpenMandatoryChallengePopup === "function") {
+          window._monarchOpenMandatoryChallengePopup(mandCh);
+        } else {
+          window._monarchCloseMandatoryChallengePopup?.();
+        }
       });
     }
     ensureShardsState();
@@ -20050,11 +20051,44 @@ function classifyStrictRarity(ch) {
       document.getElementById("sellGemsModal")?.remove();
       const rarity = card.rarity || "N";
       const isLimited = Boolean(LIMITED_CAPS[rarity]);
+      const cidTarget = Number(card.charId || card.id || 0);
+      const liveItem = state.inventory.find(
+        (c) => (card.uidCard && c.uidCard === card.uidCard) || (cidTarget && Number(c.charId || c.id) === cidTarget)
+      ) || card;
+      const ownedSlots = isLimited ? getOwnedSlots(liveItem) : [];
+      if (isLimited && card.serial && ownedSlots.includes(Number(card.serial))) {
+        const idx = ownedSlots.indexOf(Number(card.serial));
+        if (idx > 0) {
+          ownedSlots.splice(idx, 1);
+          ownedSlots.unshift(Number(card.serial));
+        }
+      }
+      const maxSellQty = isLimited
+        ? Math.max(1, ownedSlots.length)
+        : Math.max(1, Number(liveItem?.copies || liveItem?.count || card.copies || 1));
+      let sellQty = 1;
+
       const shopPrice = SHOP_GEM_PRICES[rarity] || 1;
       const avgMap = computeRarityAvgPrices(marketListings);
       const avgStat = avgMap[rarity] || null;
       const defaultPlayerPrice = avgStat ? Math.max(10, avgStat.avg) : Math.max(10, shopPrice * 2);
       const initPayout = calculateMarketPayout(defaultPlayerPrice);
+
+      const qtySelectorHtml = maxSellQty > 1 ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(15,23,42,0.8);border:1px solid rgba(74,222,128,0.35);border-radius:10px;padding:6px 8px;margin-bottom:8px;">
+          <span style="font-size:0.74rem;color:#cbd5e1;font-weight:700;">
+            ${pickLang({ ar: `الكمية (${maxSellQty} متاح):`, en: `Qty (${maxSellQty} owned):`, fr: `Qté (${maxSellQty} dispos) :`, ja: `数量 (${maxSellQty}所持):` })}
+          </span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button type="button" id="btnSellQtyMinus" style="width:28px;height:28px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:900;cursor:pointer;">−</button>
+            <span id="lblSellQty" dir="ltr" style="min-width:26px;text-align:center;font-weight:900;color:#fde047;font-size:0.9rem;">1</span>
+            <button type="button" id="btnSellQtyPlus" style="width:28px;height:28px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:900;cursor:pointer;">+</button>
+            <button type="button" id="btnSellQtyMax" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(251,191,36,0.5);background:rgba(251,191,36,0.18);color:#fde047;font-size:0.72rem;font-weight:800;cursor:pointer;">
+              ${pickLang({ ar: `الكل (${maxSellQty})`, en: `Max (${maxSellQty})`, fr: `Tout (${maxSellQty})`, ja: `全て (${maxSellQty})` })}
+            </button>
+          </div>
+        </div>
+      ` : "";
 
       const overlay = document.createElement("div");
       overlay.id = "sellGemsModal";
@@ -20069,19 +20103,20 @@ function classifyStrictRarity(ch) {
           <div style="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px;border-radius:12px;margin-bottom:10px;">
             <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="" style="width:46px;height:60px;object-fit:cover;border-radius:8px;" />
             <div style="min-width:0;flex:1;">
-              <div style="font-weight:900;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.name}</div>
+              <div style="font-weight:900;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(card.name)}</div>
               <div style="font-size:0.74rem;color:#94a3b8;">
                 <span class="card-rarity-pill r-${rarity}" style="margin:0;">${rarity}</span>
-                ${card.serial ? ` #${card.serial}/${card.maxCopies}` : ` ×${Math.max(1, Number(card.copies || 1))}`}
+                ${isLimited ? ` #${card.serial || ownedSlots[0]}/${card.maxCopies || LIMITED_CAPS[rarity]} (×${maxSellQty})` : ` ×${maxSellQty}`}
               </div>
             </div>
           </div>
 
           <div class="mpro-card" style="border-color:rgba(34,197,94,0.45);">
             <div style="font-weight:800;font-size:0.84rem;color:#4ade80;margin-bottom:4px;">🏪 ${ml("instantSell")}</div>
-            <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
+            <div id="lblInstantSellDesc" style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
               ${isLimited ? ml("instantDescLimited", shopPrice) : ml("instantDescNormal", shopPrice)}
             </div>
+            ${qtySelectorHtml}
             <button type="button" id="btnInstantSellShop" class="mpro-btn" style="width:100%;padding:9px;">
               💎 ${ml("sellShopBtn", shopPrice)}
             </button>
@@ -20113,6 +20148,25 @@ function classifyStrictRarity(ch) {
       `;
 
       document.body.appendChild(overlay);
+      const refreshInstantSellQtyUi = () => {
+        const total = shopPrice * sellQty;
+        const qLbl = overlay.querySelector("#lblSellQty");
+        if (qLbl) qLbl.textContent = String(sellQty);
+        const dEl = overlay.querySelector("#lblInstantSellDesc");
+        if (dEl) dEl.innerHTML = isLimited ? ml("instantDescLimited", total) : ml("instantDescNormal", total);
+        const bEl = overlay.querySelector("#btnInstantSellShop");
+        if (bEl) bEl.textContent = `💎 ${ml("sellShopBtn", total)}${sellQty > 1 ? ` (×${sellQty})` : ""}`;
+      };
+      overlay.querySelector("#btnSellQtyMinus")?.addEventListener("click", () => {
+        if (sellQty > 1) { sellQty -= 1; refreshInstantSellQtyUi(); }
+      });
+      overlay.querySelector("#btnSellQtyPlus")?.addEventListener("click", () => {
+        if (sellQty < maxSellQty) { sellQty += 1; refreshInstantSellQtyUi(); }
+      });
+      overlay.querySelector("#btnSellQtyMax")?.addEventListener("click", () => {
+        sellQty = maxSellQty; refreshInstantSellQtyUi();
+      });
+
       const priceInputEl = overlay.querySelector("#inpMarketGemPrice");
       const feePreviewEl = overlay.querySelector("#mktFeePreview");
       const updateFeePreviewUi = () => {
@@ -20131,89 +20185,93 @@ function classifyStrictRarity(ch) {
       });
 
       overlay.querySelector("#btnInstantSellShop").onclick = async () => {
-        const removed = removeOneCardFromInventory(card, card.serial);
-        if (!removed) return overlay.remove();
-
-        const rawCid = Number(removed.charId || removed.id);
-        const cid = (typeof window._monarchResolveCanonicalCharId === "function"
-          ? window._monarchResolveCanonicalCharId(rawCid)
-          : rawCid) || rawCid;
-        const cap = LIMITED_CAPS[removed.rarity];
-        if (cap && (removed.serial || removed.rarity === "SP")) {
-          const safeSlot = removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1));
-          const soldTs = Date.now();
-          marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "sold", at: soldTs });
-          if (removed.rarity === "SP") marketBlockedSlots.set(`${cid}_any`, { type: "sold", at: soldTs });
-          if (typeof window._monarchRecordDuelLoss === "function") {
-            window._monarchRecordDuelLoss(cid, safeSlot, removed.rarity, soldTs);
-            if (rawCid && rawCid !== cid) window._monarchRecordDuelLoss(rawCid, safeSlot, removed.rarity, soldTs);
-          }
-          if (typeof window._monarchRemoveOfflineClaim === "function") {
-            window._monarchRemoveOfflineClaim(cid, safeSlot);
-            if (removed.rarity === "SP") {
-              for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(cid, s);
-            }
-          }
-          const idsToClean = Array.from(new Set([cid, rawCid].filter(Boolean)));
-          const database = getRtDb();
-          for (const cleanId of idsToClean) {
-            if (database && navigator.onLine) {
-              if (removed.rarity === "SP") {
-                const ownersSnap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
-                if (ownersSnap && ownersSnap.exists()) {
-                  const jobs = [];
-                  ownersSnap.forEach((child) => {
-                    const v = child.val();
-                    if (v && v.uid === state.uid) {
-                      const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
-                      jobs.push(cRef.remove().catch(() => {}));
-                    }
-                  });
-                  if (jobs.length) await Promise.allSettled(jobs);
-                }
-              } else {
-                const ref = database.ref(`limitedCards/${cleanId}/owners/${safeSlot}`);
-                const snap = await ref.get().catch(() => null);
-                if (snap && snap.exists() && snap.val()?.uid === state.uid) {
-                  await ref.remove().catch(() => {});
-                } else {
-                  const ownersSnap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
-                  if (ownersSnap && ownersSnap.exists()) {
-                    const jobs = [];
-                    ownersSnap.forEach((child) => {
-                      const v = child.val();
-                      if (v && v.uid === state.uid) {
-                        const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
-                        jobs.push(cRef.remove().catch(() => {}));
-                      }
-                    });
-                    if (jobs.length) await Promise.allSettled(jobs.slice(0, 1));
-                  }
-                }
-              }
-            }
-            const ownersMap = limitedRegistry[cleanId]?.owners;
-            if (ownersMap && typeof ownersMap === "object") {
-              if (removed.rarity === "SP") {
-                Object.keys(ownersMap).forEach((sKey) => {
-                  if (ownersMap[sKey]?.uid === state.uid) delete ownersMap[sKey];
-                });
-              } else if (ownersMap[safeSlot]?.uid === state.uid) {
-                delete ownersMap[safeSlot];
-              }
-            }
-          }
-          if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+        const targetCount = Math.min(maxSellQty, Math.max(1, sellQty));
+        const removedItems = [];
+        for (let i = 0; i < targetCount; i++) {
+          const slotArg = isLimited ? ownedSlots[i] : card.serial;
+          const rem = removeOneCardFromInventory(card, slotArg);
+          if (!rem) break;
+          removedItems.push(rem);
         }
+        if (!removedItems.length) return overlay.remove();
 
-        state.gems = Number(state.gems || 0) + shopPrice;
-        pushInboxLog(`🏪 ${removed.name}: +${shopPrice} 💎`);
+        const database = getRtDb();
+        const rtJobs = [];
+        for (const removed of removedItems) {
+          const rawCid = Number(removed.charId || removed.id);
+          const cid = (typeof window._monarchResolveCanonicalCharId === "function"
+            ? window._monarchResolveCanonicalCharId(rawCid)
+            : rawCid) || rawCid;
+          const cap = LIMITED_CAPS[removed.rarity];
+          if (cap && (removed.serial || removed.rarity === "SP")) {
+            const safeSlot = removed.rarity === "SP" ? 1 : Math.min(cap, Math.max(1, Number(removed.serial) || 1));
+            const soldTs = Date.now();
+            marketBlockedSlots.set(`${cid}_${safeSlot}`, { type: "sold", at: soldTs });
+            if (removed.rarity === "SP") marketBlockedSlots.set(`${cid}_any`, { type: "sold", at: soldTs });
+            if (typeof window._monarchRecordDuelLoss === "function") {
+              window._monarchRecordDuelLoss(cid, safeSlot, removed.rarity, soldTs);
+              if (rawCid && rawCid !== cid) window._monarchRecordDuelLoss(rawCid, safeSlot, removed.rarity, soldTs);
+            }
+            if (typeof window._monarchRemoveOfflineClaim === "function") {
+              window._monarchRemoveOfflineClaim(cid, safeSlot);
+              if (removed.rarity === "SP") {
+                for (let s = 1; s <= 10; s++) window._monarchRemoveOfflineClaim(cid, s);
+              }
+            }
+            const idsToClean = Array.from(new Set([cid, rawCid].filter(Boolean)));
+            for (const cleanId of idsToClean) {
+              if (database && navigator.onLine) {
+                if (removed.rarity === "SP") {
+                  rtJobs.push((async () => {
+                    const ownersSnap = await database.ref(`limitedCards/${cleanId}/owners`).get().catch(() => null);
+                    if (ownersSnap && ownersSnap.exists()) {
+                      const sub = [];
+                      ownersSnap.forEach((child) => {
+                        const v = child.val();
+                        if (v && v.uid === state.uid) {
+                          const cRef = child.ref || database.ref(`limitedCards/${cleanId}/owners/${child.key}`);
+                          sub.push(cRef.remove().catch(() => {}));
+                        }
+                      });
+                      if (sub.length) await Promise.allSettled(sub);
+                    }
+                  })());
+                } else {
+                  rtJobs.push((async () => {
+                    const ref = database.ref(`limitedCards/${cleanId}/owners/${safeSlot}`);
+                    const snap = await ref.get().catch(() => null);
+                    if (snap && snap.exists() && snap.val()?.uid === state.uid) {
+                      await ref.remove().catch(() => {});
+                    }
+                  })());
+                }
+              }
+              const ownersMap = limitedRegistry[cleanId]?.owners;
+              if (ownersMap && typeof ownersMap === "object") {
+                if (removed.rarity === "SP") {
+                  Object.keys(ownersMap).forEach((sKey) => {
+                    if (ownersMap[sKey]?.uid === state.uid) delete ownersMap[sKey];
+                  });
+                } else if (ownersMap[safeSlot]?.uid === state.uid) {
+                  delete ownersMap[safeSlot];
+                }
+              }
+            }
+          }
+        }
+        if (rtJobs.length) await Promise.allSettled(rtJobs);
+        if (typeof window._monarchSaveRegistryCache === "function") window._monarchSaveRegistryCache();
+
+        const totalGemsEarned = shopPrice * removedItems.length;
+        state.gems = Number(state.gems || 0) + totalGemsEarned;
+        const firstCard = removedItems[0];
+        pushInboxLog(`🏪 ${firstCard.name}${removedItems.length > 1 ? ` ×${removedItems.length}` : ""}: +${totalGemsEarned} 💎`);
         flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
         if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
         document.getElementById("cardModal")?.classList.add("hidden");
         overlay.remove();
         if (typeof playSfx === "function") playSfx("win");
-        showToast(ml("soldShopToast", shopPrice));
+        showToast(ml("soldShopToast", totalGemsEarned));
       };
 
       overlay.querySelector("#btnListPlayerMarket").onclick = async () => {
@@ -22569,6 +22627,10 @@ function classifyStrictRarity(ch) {
       if (copy.authEmail) copy.authEmail = String(copy.authEmail).trim();
       if (copy.streaks && typeof copy.streaks === "object") copy.streaks = { ...copy.streaks };
       if (copy.weeklyExchange && typeof copy.weeklyExchange === "object") copy.weeklyExchange = { ...copy.weeklyExchange };
+      if (Number(copy.chCardsResetVer || 0) < 20261226) {
+        copy.challengeCards = { SP: 0, UR: 0, SSR: 0 };
+        copy.chCardsResetVer = 20261226;
+      }
       return copy;
     }
 
@@ -23410,6 +23472,10 @@ function classifyStrictRarity(ch) {
     }
 
     // 4) استبدال صندوق الحساب داخل الإعدادات بنسخة آمنة لا تخلط الحسابات ولا تخرج تلقائياً أبداً
+    function isRealCloudEmailAccount(u) {
+      return Boolean(u && u.uid && !u.isAnonymous && String(u.email || "").trim().length > 0);
+    }
+
     function upgradeSecureAuthUi() {
       const box = document.getElementById("cloudAuthBox");
       if (!box) return;
@@ -23417,13 +23483,16 @@ function classifyStrictRarity(ch) {
       const persistedUser = typeof window !== "undefined" && typeof window._monarchGetEffectiveAuthUser === "function"
         ? window._monarchGetEffectiveAuthUser()
         : null;
-      const user = auth?.currentUser || persistedUser || null;
+      const fbUser = auth?.currentUser || null;
+      const user = isRealCloudEmailAccount(fbUser)
+        ? fbUser
+        : (isRealCloudEmailAccount(persistedUser) ? persistedUser : null);
       const btnStyle = "flex:1;padding:9px 8px;border-radius:8px;font-weight:800;font-size:0.78rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
 
       if (user) {
         box.innerHTML = `
           <div style="font-weight:800;font-size:0.88rem;color:#4ade80;margin-bottom:4px;">${sl("secProtectedTitle")}</div>
-          <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${user.email || user.displayName || user.uid}</div>
+          <div style="font-size:0.76rem;color:#cbd5e1;margin-bottom:8px;word-break:break-all;">📧 ${safeEscHtml(user.email || user.displayName || user.uid)}</div>
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             <button id="btnSecSyncNow" type="button" style="${btnStyle}">${sl("secSaveBtn")}</button>
             <button id="btnSecPullBest" type="button" style="${btnStyle}background:rgba(245,158,11,0.22);border-color:rgba(245,158,11,0.5);">${sl("secPullBtn")}</button>
@@ -23510,6 +23579,7 @@ function classifyStrictRarity(ch) {
 
         setSt(sl("loggingIn"), "#94a3b8");
         try {
+          try { localStorage.setItem("monarch_manual_logout_v1", "0"); } catch (_) {}
           if (typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
             await window._monarchEnsureLocalPersistence(auth);
           }
@@ -23529,8 +23599,10 @@ function classifyStrictRarity(ch) {
             try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
             setSt(sl("loginSaved"), "#4ade80");
           }
-        } catch (_) {
-          setSt(sl("badCreds"), "#f87171");
+        } catch (err) {
+          const code = String(err?.code || "");
+          if (code.includes("network")) setSt(sl("offlineAuth"), "#fbbf24");
+          else setSt(sl("badCreds"), "#f87171");
         }
       };
 
@@ -23542,6 +23614,7 @@ function classifyStrictRarity(ch) {
 
         setSt(sl("creatingAcc"), "#94a3b8");
         try {
+          try { localStorage.setItem("monarch_manual_logout_v1", "0"); } catch (_) {}
           if (typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
             await window._monarchEnsureLocalPersistence(auth);
           }
@@ -23556,22 +23629,25 @@ function classifyStrictRarity(ch) {
           try { window._monarchMaybeResumeOfflinePackAfterAuth?.(); } catch (_) {}
           setSt(sl("regSuccess"), "#4ade80");
         } catch (err) {
-          setSt(err?.code?.includes("already-in-use") ? sl("emailInUse") : sl("regErr"), "#f87171");
+          const code = String(err?.code || "");
+          if (code.includes("already-in-use")) setSt(sl("emailInUse"), "#f87171");
+          else if (code.includes("network")) setSt(sl("offlineAuth"), "#fbbf24");
+          else setSt(sl("regErr"), "#f87171");
         }
       };
     }
 
     window._monarchRefreshAuthUi = upgradeSecureAuthUi;
 
-    // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي فقط عند فراغ المخزون (بدون أي تسجيل خروج تلقائي!)
+    // تشغيل تلقائي عند الفتح: فحص الاسترجاع السحابي فقط للحسابات البريدية الحقيقية (وليس جلسة الضيف المجهولة!)
     const auth = getAuthSafe();
     if (auth && typeof window !== "undefined" && typeof window._monarchEnsureLocalPersistence === "function") {
       window._monarchEnsureLocalPersistence(auth);
     }
     if (auth && typeof auth.onAuthStateChanged === "function") {
       auth.onAuthStateChanged(async (user) => {
-        const ignoreAnonAfterLogout = Boolean(user && user.isAnonymous && isManualLoggedOut());
-        if (user && !ignoreAnonAfterLogout && user.uid && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+        const isRealEmail = isRealCloudEmailAccount(user);
+        if (isRealEmail && typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
           window._monarchSavePersistedSession(user);
         }
         setTimeout(() => {
@@ -23580,7 +23656,7 @@ function classifyStrictRarity(ch) {
         }, 250);
         if (typeof bindIncomingChallengesListener === "function") bindIncomingChallengesListener();
         if (typeof window._monarchBindDuelSettlements === "function") window._monarchBindDuelSettlements();
-        if (!user || ignoreAnonAfterLogout || !navigator.onLine) return;
+        if (!isRealEmail || !navigator.onLine) return;
 
         // إذا كان المخزون المحلي فارغاً بينما الحساب السحابي فيه بطاقات -> استرجاع تلقائي فوري!
         if (state.inventory.length === 0) {
@@ -23601,7 +23677,9 @@ function classifyStrictRarity(ch) {
     });
 
     setInterval(() => {
-      const u = getAuthSafe()?.currentUser || (typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null);
+      const fbU = getAuthSafe()?.currentUser || null;
+      const effU = typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null;
+      const u = isRealCloudEmailAccount(fbU) ? fbU : (isRealCloudEmailAccount(effU) ? effU : null);
       if (u && state.inventory.length > 0 && navigator.onLine && !document.hidden && !(typeof isGameplayBusy === "function" && isGameplayBusy())) {
         secureUploadProgress(u, false);
       }
