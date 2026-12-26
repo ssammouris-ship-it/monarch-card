@@ -45,6 +45,38 @@ jobs:
           fi
           npx cap add android || npx cap sync android
 
+      - name: Apply Real Game Icon (icon.png) to Android Launcher
+        run: |
+          if [ -f icon.png ]; then
+            npm install --no-save sharp @capacitor/assets
+            mkdir -p icon-assets
+            node -e '
+              const sharp = require("sharp");
+              (async () => {
+                await sharp("icon.png")
+                  .resize(1024, 1024, { fit: "cover" })
+                  .png()
+                  .toFile("icon-assets/icon-only.png");
+                const fgBuf = await sharp("icon.png")
+                  .resize(740, 740, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                  .png()
+                  .toBuffer();
+                await sharp({
+                  create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+                })
+                  .composite([{ input: fgBuf, gravity: "center" }])
+                  .png()
+                  .toFile("icon-assets/icon-foreground.png");
+                await sharp({
+                  create: { width: 1024, height: 1024, channels: 4, background: { r: 7, g: 11, b: 22, alpha: 1 } }
+                })
+                  .png()
+                  .toFile("icon-assets/icon-background.png");
+              })().catch((err) => { console.error(err); process.exit(1); });
+            '
+            npx @capacitor/assets generate --android --assetPath=icon-assets
+          fi
+
       - name: Configure AndroidManifest.xml (POST_NOTIFICATIONS + FCM) & google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
