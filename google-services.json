@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "77329236652",
+    "firebase_url": "https://anime-card-legends-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "anime-card-legends",
+    "storage_bucket": "anime-card-legends.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:77329236652:android:3dd677e9bfc51dd8995509",
+        "android_client_info": {
+          "package_name": "com.animecard.legends"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0XpPUQHuFyPWAj5kFxFPqTRfytVHO2Zo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
