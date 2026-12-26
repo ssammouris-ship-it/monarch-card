@@ -28114,12 +28114,28 @@ function classifyStrictRarity(ch) {
       renderChatPane();
     }
 
+    async function ensureChatFirebaseAuthReady() {
+      try {
+        if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return null;
+        const auth = firebase.auth();
+        if (!auth) return null;
+        if (auth.currentUser) return auth.currentUser;
+        if (localStorage.getItem("monarch_manual_logout_v1") !== "1" && typeof auth.signInAnonymously === "function") {
+          const cred = await auth.signInAnonymously().catch(() => null);
+          if (cred?.user) return cred.user;
+        }
+        return auth.currentUser || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     async function sendChatMessage(rawText) {
       if (!activeChatPeer || !activeChatPeer.uid) return false;
       const txt = String(rawText || "").trim().slice(0, 400);
       if (!txt) return false;
       const now = Date.now();
-      const myUid = String(state?.uid || "me");
+      const myUid = String(state?.uid || "").trim() || "me";
       const msgObj = {
         id: `m_${now}_${Math.random().toString(36).slice(2, 7)}`,
         senderUid: myUid,
@@ -28133,6 +28149,7 @@ function classifyStrictRarity(ch) {
       const database = getRtDb();
       let delivered = false;
       if (database && navigator.onLine && state?.uid) {
+        await ensureChatFirebaseAuthReady();
         const recipUid = String(activeChatPeer.uid);
         const mySummaryWrite = database.ref(`challenges/${myUid}/_chat/${recipUid}`).set({
           peerUid: recipUid,
@@ -28143,9 +28160,11 @@ function classifyStrictRarity(ch) {
           lastSenderUid: myUid,
           updatedAt: now,
           unread: 0
-        }).catch(() => {});
+        }).catch(() => false);
 
-        const myMsgWrite = database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${msgObj.id}`).set(msgObj).catch(() => {});
+        const myMsgWrite = database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${msgObj.id}`).set(msgObj)
+          .then(() => true)
+          .catch(() => false);
 
         const recipMsgWrite = database.ref(`challenges/${recipUid}/_chatMsgs/${myUid}/${msgObj.id}`).set(msgObj)
           .then(() => true)
@@ -28161,13 +28180,13 @@ function classifyStrictRarity(ch) {
           lastSenderUid: myUid,
           updatedAt: now
         };
-        const recipInboxWrite = (typeof recipRef.transaction === "function")
-          ? recipRef.transaction((cur) => ({
-              ...recipPayload,
-              unread: Number(cur?.unread || 0) + 1
-            }))
-            .then(() => true)
-            .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
+        const incVal = (typeof window !== "undefined" && window.firebase?.database?.ServerValue?.increment)
+          ? window.firebase.database.ServerValue.increment(1)
+          : 1;
+        const recipInboxWrite = (typeof recipRef.update === "function")
+          ? recipRef.update({ ...recipPayload, unread: incVal })
+              .then(() => true)
+              .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
           : recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false);
 
         const [, , recipMsgOk, recipInboxOk] = await Promise.all([
@@ -28198,6 +28217,22 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    function renderChatMessagesHtml(msgs) {
+      return msgs.length
+        ? msgs.map((m) => {
+            const mine = String(m.senderUid) === String(state?.uid);
+            return `
+              <div style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
+                <div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:0.84rem;line-height:1.4;word-break:break-word;background:${mine ? "linear-gradient(135deg,#0284c7,#2563eb)" : "#1e293b"};color:#f8fafc;border:1px solid ${mine ? "rgba(56,189,248,0.45)" : "#334155"};">
+                  <div>${escHtml(m.text)}</div>
+                  <div style="font-size:0.65rem;color:${mine ? "rgba(224,242,254,0.8)" : "#94a3b8"};margin-top:3px;text-align:end;" class="ltr-num">${fmtChatTime(m.ts)}</div>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="muted-text" style="text-align:center;margin:auto;">${t("chat_no_msgs")}</p>`;
+    }
+
     function renderChatPane() {
       const pane = document.getElementById("onlineChatPane");
       if (!pane) return;
@@ -28210,6 +28245,21 @@ function classifyStrictRarity(ch) {
         const cachedPeer = (leaderboardPlayersCache || []).find((p) => p.uid === activeChatPeer.uid);
         const isOn = cachedPeer && typeof isLeaderboardPlayerOnline === "function" ? isLeaderboardPlayerOnline(cachedPeer) : false;
 
+        // الحفاظ على حقل الكتابة ولوحة المفاتيح مفتوحة دون مسح النص أثناء وصول الرسائل
+        const existingList = pane.querySelector("#chatMessagesList");
+        const existingInput = pane.querySelector("#chatMsgInput");
+        if (pane.dataset.chatPeerUid === String(activeChatPeer.uid) && existingList && existingInput) {
+          existingList.innerHTML = renderChatMessagesHtml(msgs);
+          existingList.scrollTop = existingList.scrollHeight;
+          const stEl = pane.querySelector("#chatPeerStatusText");
+          if (stEl) {
+            stEl.textContent = isOn ? t("lb_online") : t("lb_offline");
+            stEl.style.color = isOn ? "#4ade80" : "#94a3b8";
+          }
+          return;
+        }
+
+        pane.dataset.chatPeerUid = String(activeChatPeer.uid);
         pane.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #334155;margin-bottom:10px;">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -28219,7 +28269,7 @@ function classifyStrictRarity(ch) {
                 : `<div class="hud-avatar-fallback" style="width:36px;height:36px;font-size:1rem;">👤</div>`}
               <div style="min-width:0;">
                 <div style="font-weight:900;font-size:0.9rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(activeChatPeer.name)}</div>
-                <div style="font-size:0.7rem;color:${isOn ? "#4ade80" : "#94a3b8"};">${isOn ? t("lb_online") : t("lb_offline")}</div>
+                <div id="chatPeerStatusText" style="font-size:0.7rem;color:${isOn ? "#4ade80" : "#94a3b8"};">${isOn ? t("lb_online") : t("lb_offline")}</div>
               </div>
             </div>
             <button type="button" id="btnChatClearThread" class="mpro-btn" style="padding:5px 8px;font-size:0.72rem;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#fca5a5;">${t("chat_clear_btn")}</button>
@@ -28228,25 +28278,11 @@ function classifyStrictRarity(ch) {
           ${!navigator.onLine ? `<div style="font-size:0.74rem;color:#fbbf24;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:6px 10px;margin-bottom:8px;">${t("chat_offline_note")}</div>` : ""}
 
           <div id="chatMessagesList" style="height:265px;overflow-y:auto;padding:8px;background:#090d16;border:1px solid #1e293b;border-radius:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-            ${
-              msgs.length
-                ? msgs.map((m) => {
-                    const mine = String(m.senderUid) === String(state?.uid);
-                    return `
-                      <div style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
-                        <div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:0.84rem;line-height:1.4;word-break:break-word;background:${mine ? "linear-gradient(135deg,#0284c7,#2563eb)" : "#1e293b"};color:#f8fafc;border:1px solid ${mine ? "rgba(56,189,248,0.45)" : "#334155"};">
-                          <div>${escHtml(m.text)}</div>
-                          <div style="font-size:0.65rem;color:${mine ? "rgba(224,242,254,0.8)" : "#94a3b8"};margin-top:3px;text-align:end;" class="ltr-num">${fmtChatTime(m.ts)}</div>
-                        </div>
-                      </div>
-                    `;
-                  }).join("")
-                : `<p class="muted-text" style="text-align:center;margin:auto;">${t("chat_no_msgs")}</p>`
-            }
+            ${renderChatMessagesHtml(msgs)}
           </div>
 
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="text" id="chatMsgInput" maxlength="400" placeholder="${t("chat_type_ph")}" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.85rem;" />
+            <input type="text" id="chatMsgInput" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="${t("chat_type_ph")}" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.85rem;" />
             <button type="button" id="btnChatSendMsg" class="mpro-btn" style="padding:9px 14px;">${t("chat_send")}</button>
           </div>
         `;
@@ -28257,6 +28293,7 @@ function classifyStrictRarity(ch) {
         pane.querySelector("#btnChatBack")?.addEventListener("click", () => {
           detachActiveRoom();
           activeChatPeer = null;
+          pane.dataset.chatPeerUid = "";
           renderChatPane();
         });
         pane.querySelector("#btnChatClearThread")?.addEventListener("click", () => {
@@ -28270,7 +28307,9 @@ function classifyStrictRarity(ch) {
           inp.value = "";
           sendChatMessage(v);
         };
-        pane.querySelector("#btnChatSendMsg")?.addEventListener("click", submitMsg);
+        const sendBtn = pane.querySelector("#btnChatSendMsg");
+        sendBtn?.addEventListener("mousedown", (e) => e.preventDefault());
+        sendBtn?.addEventListener("click", submitMsg);
         pane.querySelector("#chatMsgInput")?.addEventListener("keydown", (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -28279,6 +28318,8 @@ function classifyStrictRarity(ch) {
         });
         return;
       }
+
+      pane.dataset.chatPeerUid = "";
 
       const threads = Object.values(savedChats || {}).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 
