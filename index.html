@@ -10,12 +10,16 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
-<body>
+<body data-state="title">
   <audio id="bgmAudio" src="bgm.mp3" loop preload="auto"></audio>
   <div id="toastBanner" class="toast-banner" aria-live="polite"></div>
 
@@ -33,7 +37,7 @@
         <span id="startPlayerName">البطل الملكي</span>
       </div>
 
-      <button id="btnStartGame" class="btn-start-glow" onclick="document.getElementById('startScreen').style.display='none'; document.getElementById('appShell').classList.remove('hidden');">
+      <button id="btnStartGame" data-start="true" class="btn-start-glow" onclick="document.body.dataset.state='playing'; document.getElementById('startScreen').style.display='none'; document.getElementById('appShell').classList.remove('hidden');">
         <span>▶</span>
         <span data-i18n="start_play">ابدأ اللعب ✓</span>
       </button>
@@ -50,7 +54,7 @@
   <!-- هيكل اللعبة -->
   <div id="appShell" class="app-shell hidden">
     <header class="top-hud">
-      <button id="btnProfileHud" class="hud-profile">
+      <button id="btnProfileHud" class="hud-profile" aria-label="Profile">
         <span id="netDot" class="net-dot online"></span>
         <span id="hudPlayerName" class="hud-name">البطل</span>
         <span class="hud-trophy">🏆 <b id="hudTrophies">0</b></span>
@@ -59,7 +63,7 @@
       <div class="hud-currencies">
         <div class="curr-pill gold"><span>🪙</span><span id="goldCount">0</span></div>
         <div class="curr-pill gem"><span>💎</span><span id="gemCount">0</span></div>
-        <div class="curr-pill ticket"><span>🎟️</span><span id="ticketCount">0</span></div>
+        <div class="curr-pill ticket" role="button" tabindex="0" aria-label="Challenge Cards"><span>🎟️</span><span id="ticketCount">0</span></div>
       </div>
 
       <div class="hud-actions">
@@ -182,7 +186,7 @@
             </div>
 
             <div id="safeGoldStakeBox" class="stake-picker-panel" style="margin-bottom:10px; box-sizing:border-box;">
-              <label class="field-label">🪙 رهان الذهب (اختياري - اكتب 0 للعب بدون رهان):</label>
+              <label class="field-label" for="inputGoldStake">🪙 رهان الذهب (اختياري - اكتب 0 للعب بدون رهان):</label>
               <input id="inputGoldStake" type="number" min="0" step="50" value="0" style="width:100%; box-sizing:border-box; margin-top:6px; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-weight:bold; text-align:center;" />
               <div style="display:flex; gap:6px; margin-top:6px;">
                 <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=0">0</button>
@@ -208,7 +212,7 @@
             <div class="online-actions-grid">
               <button id="btnCreateRoom" class="primary-btn full-w" data-i18n="btn_create_room">➕ إنشاء غرفة نزال جديدة</button>
               <div class="join-box">
-                <input id="inputRoomCode" type="tel" maxlength="4" data-i18n-placeholder="ph_room_code" placeholder="كود من 4 أرقام" class="dark-input" />
+                <input id="inputRoomCode" type="tel" maxlength="4" data-i18n-placeholder="ph_room_code" placeholder="كود من 4 أرقام" class="dark-input" aria-label="Room Code" />
                 <button id="btnJoinRoom" class="accent-btn" data-i18n="btn_join_room">دخول</button>
               </div>
             </div>
@@ -281,7 +285,7 @@
         </div>
 
         <div class="filter-bar">
-          <input id="invSearch" type="search" data-i18n-placeholder="ph_search_cards" placeholder="🔍 ابحث بالاسم أو الأنمي..." class="dark-input" />
+          <input id="invSearch" type="search" data-i18n-placeholder="ph_search_cards" placeholder="🔍 ابحث بالاسم أو الأنمي..." class="dark-input" aria-label="Search my cards" />
           <div id="invRarityFilters" class="rarity-chips">
             <button class="r-chip active" data-r="ALL" data-i18n="filter_all">الكل</button>
             <button class="r-chip" data-r="SP">SP</button>
@@ -311,7 +315,7 @@
         </div>
 
         <div class="filter-bar">
-          <input id="codexSearch" type="search" data-i18n-placeholder="ph_search_rare" placeholder="🔍 ابحث في النوادر المكتشفة..." class="dark-input" />
+          <input id="codexSearch" type="search" data-i18n-placeholder="ph_search_rare" placeholder="🔍 ابحث في النوادر المكتشفة..." class="dark-input" aria-label="Search rare codex" />
           <div id="codexRarityFilters" class="rarity-chips">
             <button class="r-chip active" data-cr="ALL" data-i18n="filter_all">الكل</button>
             <button class="r-chip" data-cr="SP">SP (1/1)</button>
@@ -325,7 +329,7 @@
     </main>
 
     <!-- شريط التنقل السفلي -->
-    <nav id="bottomNav" class="bottom-nav">
+    <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation">
       <button class="nav-btn active" data-tab="viewArena">
         <span class="nav-ico">⚔️</span>
         <span data-i18n="nav_arena">الساحة</span>
@@ -351,7 +355,7 @@
   </div>
 
   <!-- نافذة الاستدعاء -->
-  <div id="summonModal" class="modal hidden">
+  <div id="summonModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card summon-reveal">
       <h3 id="summonHeadline">✨</h3>
       <div id="summonCardStage" class="summon-stage"></div>
@@ -361,25 +365,25 @@
   </div>
 
   <!-- نافذة ملف البطاقة الاحترافي -->
-  <div id="cardModal" class="modal hidden">
+  <div id="cardModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card pro-dossier-modal">
       <div class="modal-head">
         <h3 id="cardModalTitle">---</h3>
-        <button id="btnCloseCardModal" class="icon-btn">✖️</button>
+        <button id="btnCloseCardModal" class="icon-btn" aria-label="Close card dossier">✖️</button>
       </div>
       <div id="cardModalBody"></div>
     </div>
   </div>
 
   <!-- نافذة الإعدادات -->
-  <div id="settingsModal" class="modal hidden">
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
         <h3 data-i18n="set_title">⚙️ الإعدادات والملف الشخصي</h3>
-        <button id="btnCloseSettings" class="icon-btn">✖️</button>
+        <button id="btnCloseSettings" class="icon-btn" aria-label="Close settings">✖️</button>
       </div>
       <div class="settings-body">
-        <label class="field-label" data-i18n="set_name">اسم اللاعب في السيرفر:</label>
+        <label class="field-label" for="inputPlayerName" data-i18n="set_name">اسم اللاعب في السيرفر:</label>
         <div class="row-gap">
           <input id="inputPlayerName" type="text" maxlength="18" class="dark-input" />
           <button id="btnSavePlayerName" class="primary-btn" data-i18n="btn_save">حفظ</button>
@@ -431,6 +435,12 @@
         initializeApp: function () { return {}; },
         database: function () { return { ref: function () { return fakeRef; } }; },
         auth: function () { return { currentUser: null, onAuthStateChanged: function () {} }; },
+        messaging: Object.assign(function () {
+          return {
+            getToken: function () { return Promise.resolve(""); },
+            onMessage: function () {}
+          };
+        }, { isSupported: function () { return Promise.resolve(false); } }),
         analytics: function () { return {}; }
       };
     }
