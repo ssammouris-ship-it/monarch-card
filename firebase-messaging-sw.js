@@ -14,19 +14,19 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const notif = payload?.notification || {};
-  const data = payload?.data || {};
-  const title = notif.title || data.title || "Anime Card Legends";
-  const body = notif.body || data.body || "لديك إشعار جديد في اللعبة!";
-  const kind = data.kind || "challenge";
+  const n = payload?.notification || {};
+  const d = payload?.data || {};
+  const title = n.title || d.title || "Anime Card Legends";
+  const body = n.body || d.body || "لديك إشعار جديد في اللعبة!";
+  const kind = d.kind || "challenge";
   return self.registration.showNotification(title, {
     body,
-    icon: notif.icon || "./icon.png",
+    icon: n.icon || "./icon.png",
     badge: "./icon.png",
-    tag: data.tag || `monarch_fcm_${kind}_${Date.now()}`,
+    tag: `monarch_bg_${kind}_${Date.now()}`,
     renotify: true,
     vibrate: [180, 70, 180],
-    data: { ...data, kind }
+    data: { ...d, kind }
   });
 });
 
