@@ -6366,9 +6366,20 @@ function classifyStrictRarity(ch) {
       "value",
       (snap) => {
         const players = [];
+        if (typeof globalThis !== "undefined" && !(globalThis.__monarchAllPlayersByUid instanceof Map)) {
+          globalThis.__monarchAllPlayersByUid = new Map();
+        }
         snap.forEach((child) => {
           const v = child.val();
-          if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
+          if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) {
+            const pUid = String(v.uid || child.key || "").trim();
+            if (typeof globalThis !== "undefined" && globalThis.__monarchRemovedDuplicateUids instanceof Set && globalThis.__monarchRemovedDuplicateUids.has(pUid)) return;
+            const row = { ...v, uid: pUid };
+            players.push(row);
+            if (typeof globalThis !== "undefined" && globalThis.__monarchAllPlayersByUid instanceof Map && pUid) {
+              globalThis.__monarchAllPlayersByUid.set(pUid, row);
+            }
+          }
         });
         leaderboardPlayersCache = players;
         renderLeaderboard(players);
@@ -7189,25 +7200,7 @@ function classifyStrictRarity(ch) {
     const seenNames = new Set();
     const seenCanon = new Set();
     const regObj = (typeof limitedRegistry === "object" && limitedRegistry) ? limitedRegistry : {};
-    const hasRegistryData = Object.keys(regObj).length > 0;
-
-    const getSingleSpWinnerUid = (cid) => {
-      const reg = regObj[cid] || regObj[String(cid)];
-      const owners = reg?.owners;
-      if (!owners || typeof owners !== "object") return "";
-      const valid = [];
-      Object.entries(owners).forEach(([slotKey, ow]) => {
-        if (!ow || !ow.uid || !ow.name) return;
-        valid.push({
-          slot: Number(slotKey) || 1,
-          uid: ow.uid,
-          claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
-        });
-      });
-      if (!valid.length) return "";
-      valid.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
-      return valid[0].uid;
-    };
+    const hasRegistryData = Object.keys(regObj).length > 0 || (typeof window !== "undefined" && Boolean(window._monarchIsRegistrySynced?.()));
 
     const pushSp = (entry) => {
       if (!entry) return;
@@ -7225,12 +7218,11 @@ function classifyStrictRarity(ch) {
       if (normNm && seenNames.has(normNm)) return;
       if (canonKey && seenCanon.has(canonKey)) return;
 
-      // عند وجود سجل السيرفر، يُعتمد المالك الوحيد الأقدم فقط لكل بطاقة SP لمنع أي تكرار أو رقم تسلسلي خاطئ
+      // عند وجود سجل النوادر (limitedRegistry)، المصدر الوحيد للحقيقة هو getCleanOwnersForChar لتطابق النوادر والمتصدرين تماماً
       if (hasRegistryData && cid && player?.uid) {
         const cleanSp = getCleanOwnersForChar(cid, 1);
         const owner1 = cleanSp?.get("1");
-        const winnerUid = owner1?.uid || getSingleSpWinnerUid(cid) || (rawCid !== cid ? getSingleSpWinnerUid(rawCid) : "");
-        if (winnerUid && winnerUid !== player.uid) return;
+        if (!owner1 || owner1.uid !== player.uid) return;
       }
 
       if (cid) seenIds.add(cid);
@@ -7245,30 +7237,39 @@ function classifyStrictRarity(ch) {
       });
     };
 
-    // الأولوية الأولى: سجل السيرفر الحقيقي (limitedRegistry) لضمان مالك واحد فقط لكل بطاقة SP
+    // الأولوية الأولى: سجل النوادر المعتمد (getCleanOwnersForChar) لضمان تطابق المتصدرين والنوادر بنسبة 100%
     if (player?.uid && hasRegistryData) {
       Object.entries(regObj).forEach(([cidStr, reg]) => {
-        const cid = Number(cidStr);
-        if (!cid || !reg?.owners) return;
-        const winnerUid = getSingleSpWinnerUid(cid);
-        if (winnerUid !== player.uid) return;
-        const cat = characterCatalog.get(cid);
-        if (cat && cat.rarity === "SP") {
+        const rawCid = Number(cidStr);
+        if (!rawCid || !reg?.owners) return;
+        const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
+        const cat = characterCatalog.get(cid) || characterCatalog.get(rawCid);
+        const rarity = cat ? (classifyStrictRarity(cat) || cat.rarity) : "";
+        if (rarity && rarity !== "SP") return;
+        const cleanSp = getCleanOwnersForChar(cid, 1);
+        const owner1 = cleanSp?.get("1");
+        if (!owner1 || owner1.uid !== player.uid) return;
+        if (cat) {
           pushSp({ id: cid, name: cat.name, anime: cat.anime, image: cat.image, serial: 1 });
         } else {
           const cachedMeta = Array.isArray(player?.spCards)
-            ? player.spCards.find((x) => Number(x?.charId || x?.id || 0) === cid)
+            ? player.spCards.find((x) => {
+                const xCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(x?.charId || x?.id || 0)) : Number(x?.charId || x?.id || 0));
+                return xCid === cid || Number(x?.charId || x?.id || 0) === rawCid;
+              })
             : null;
           if (cachedMeta) pushSp({ ...cachedMeta, id: cid, serial: 1 });
         }
       });
     }
 
-    if (player && player.uid === state.uid) {
-      state.inventory.filter((c) => c && c.rarity === "SP").forEach(pushSp);
-    }
-    if (Array.isArray(player?.spCards)) {
-      player.spCards.forEach(pushSp);
+    if (!hasRegistryData) {
+      if (player && player.uid === state.uid) {
+        state.inventory.filter((c) => c && c.rarity === "SP").forEach(pushSp);
+      }
+      if (Array.isArray(player?.spCards)) {
+        player.spCards.forEach(pushSp);
+      }
     }
     return out;
   }
@@ -7277,6 +7278,7 @@ function classifyStrictRarity(ch) {
     if (!player || !player.uid) return [];
     const uid = String(player.uid);
     const regObj = (typeof limitedRegistry === "object" && limitedRegistry) ? limitedRegistry : {};
+    const hasRegistryData = Object.keys(regObj).length > 0 || (typeof window !== "undefined" && Boolean(window._monarchIsRegistrySynced?.()));
     const out = [];
     const seen = new Set();
 
@@ -7316,15 +7318,15 @@ function classifyStrictRarity(ch) {
       const rarity = cat ? (classifyStrictRarity(cat) || cat.rarity) : "";
       if (rarity === "SP") return;
       const cap = LIMITED_CAPS[rarity] || 10;
-      const cleanMap = getCleanOwnersForChar(rawCid, cap);
+      const cleanMap = getCleanOwnersForChar(cid, cap);
       cleanMap.forEach((ow, slotStr) => {
         if (ow && ow.uid === uid) {
-          addEntry(rawCid, rarity || "SSR", Number(slotStr), null);
+          addEntry(cid, rarity || "SSR", Number(slotStr), null);
         }
       });
     });
 
-    if (uid === state.uid && Array.isArray(state.inventory)) {
+    if (!hasRegistryData && uid === state.uid && Array.isArray(state.inventory)) {
       state.inventory.filter((c) => c && LIMITED_CAPS[c.rarity] && c.rarity !== "SP").forEach((c) => {
         const slots = Array.isArray(c.serials) && c.serials.length ? c.serials : [c.serial || 1];
         slots.forEach((s) => addEntry(c.charId || c.id, c.rarity, s, c));
@@ -7600,12 +7602,23 @@ function classifyStrictRarity(ch) {
       return (b.trophies || 0) - (a.trophies || 0);
     });
 
+    const isOwner = typeof window !== "undefined" && typeof window._monarchIsOwnerAccount === "function" && window._monarchIsOwnerAccount();
+    const mouradDupCount = list.filter((p) => String(p.name || "").trim().toLowerCase() === "mourad").length;
+    const ownerCleanBannerHtml = isOwner
+      ? `<div style="margin-bottom:10px;">
+           <button type="button" id="btnLbOwnerCleanDupes" class="mpro-btn" style="width:100%;padding:8px 10px;font-size:0.78rem;background:${mouradDupCount > 1 ? "linear-gradient(135deg,rgba(239,68,68,0.28),rgba(245,158,11,0.24))" : "rgba(56,189,248,0.16)"};border:1px solid ${mouradDupCount > 1 ? "rgba(248,113,113,0.65)" : "rgba(56,189,248,0.45)"};color:#f8fafc;">
+             ${mouradDupCount > 1 ? `🧹 دمج وحذف الحساب المكرر (${mouradDupCount}) ومزامنة النوادر الآن` : "🧹 تدقيق الحسابات المكررة ومطابقة النوادر مع السيرفر"}
+           </button>
+         </div>`
+      : "";
+
     const displayed = list.slice(0, 50);
     if (!displayed.length) {
-      box.innerHTML = sortTabsHtml + `<div class="empty-state-card">${LL.empty}</div>`;
+      box.innerHTML = sortTabsHtml + ownerCleanBannerHtml + `<div class="empty-state-card">${LL.empty}</div>`;
     } else {
       box.innerHTML =
         sortTabsHtml +
+        ownerCleanBannerHtml +
         displayed.map((p, idx) => {
           const rkObj = (p.rankId && TROPHY_RANKS.find((r) => r.id === p.rankId)) || getRankByTrophies(p.trophies || 0);
           const rk = p.rankIcon || rkObj.icon;
@@ -7630,6 +7643,20 @@ function classifyStrictRarity(ch) {
           `;
         }).join("");
     }
+
+    box.querySelector("#btnLbOwnerCleanDupes")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      if (typeof window._monarchCleanDuplicateOwnerAccounts !== "function") return;
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري تنظيف الحسابات المكررة ومطابقة النوادر...";
+      const res = await window._monarchCleanDuplicateOwnerAccounts();
+      if (res && res.ok) {
+        showToast(`🧹 تم حذف ${res.removedCount || 0} حساب مكرر، ونقل ${res.migratedRares || 0} نادرة، وتنظيف ${res.cleanedGhostRares || 0} سجل غير متطابق!`);
+      } else {
+        btn.disabled = false;
+      }
+      renderLeaderboard(leaderboardPlayersCache);
+    });
 
     box.querySelectorAll("[data-lsort]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -12479,9 +12506,20 @@ function classifyStrictRarity(ch) {
       if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(false);
       const snap = await db.ref("players").orderByChild("trophies").limitToLast(50).once("value");
       const players = [];
+      if (typeof globalThis !== "undefined" && !(globalThis.__monarchAllPlayersByUid instanceof Map)) {
+        globalThis.__monarchAllPlayersByUid = new Map();
+      }
       snap.forEach((child) => {
         const v = child.val();
-        if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) players.push(v);
+        if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) {
+          const pUid = String(v.uid || child.key || "").trim();
+          if (typeof globalThis !== "undefined" && globalThis.__monarchRemovedDuplicateUids instanceof Set && globalThis.__monarchRemovedDuplicateUids.has(pUid)) return;
+          const row = { ...v, uid: pUid };
+          players.push(row);
+          if (typeof globalThis !== "undefined" && globalThis.__monarchAllPlayersByUid instanceof Map && pUid) {
+            globalThis.__monarchAllPlayersByUid.set(pUid, row);
+          }
+        }
       });
       if (players.length > 0 || !leaderboardPlayersCache.length) {
         leaderboardPlayersCache = players;
@@ -17218,11 +17256,84 @@ function classifyStrictRarity(ch) {
       return arr;
     }
 
+    function getKnownLeaderboardRow(uid) {
+      const target = String(uid || "").trim();
+      if (!target) return null;
+      if (typeof globalThis !== "undefined" && globalThis.__monarchAllPlayersByUid instanceof Map) {
+        const found = globalThis.__monarchAllPlayersByUid.get(target);
+        if (found) return found;
+      }
+      if (Array.isArray(leaderboardPlayersCache)) {
+        return leaderboardPlayersCache.find((p) => p && String(p.uid || "").trim() === target) || null;
+      }
+      return null;
+    }
+
+    function doesOwnerActuallyHoldRare(ow, cid, slotNum, rarity) {
+      if (!isValidOwner(ow)) return false;
+      if (ow.uid === "__market__") return true;
+      const numCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(cid)) : Number(cid)) || Number(cid);
+
+      if (typeof globalThis !== "undefined" && globalThis.__monarchRemovedDuplicateUids instanceof Set && globalThis.__monarchRemovedDuplicateUids.has(String(ow.uid))) {
+        return false;
+      }
+
+      if (ow.uid === state.uid && typeof window !== "undefined" && window._monarchRareRecoverySettled === true && registrySynced) {
+        const isWinLockedFn = typeof isTransferWinLocked === "function" ? isTransferWinLocked : () => false;
+        const duelLossAtFn = typeof window._monarchGetDuelLossAt === "function" ? window._monarchGetDuelLossAt : () => 0;
+        const blockedMarket = typeof window._monarchGetBlockedMarketMap === "function" ? window._monarchGetBlockedMarketMap() : null;
+        const sk = `${numCid}_${slotNum}`;
+        const mBlk = blockedMarket ? (blockedMarket.get(sk) || blockedMarket.get(`${numCid}_any`)) : null;
+        const lostAt = Number(duelLossAtFn(numCid, slotNum) || 0);
+        const blkAt = Math.max(mBlk ? Number(mBlk.at || 0) : 0, lostAt);
+        if (!isWinLockedFn(numCid, slotNum) && blkAt > 0 && ((mBlk && mBlk.type === "active") || Number(ow.claimedAt || 0) <= blkAt + 5000)) {
+          return false;
+        }
+        const ownedCard = Array.isArray(state.inventory)
+          ? state.inventory.find((c) => {
+              if (!c || !LIMITED_CAPS[c.rarity]) return false;
+              const cCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(c.charId || c.id || 0)) : Number(c.charId || c.id || 0)) || Number(c.charId || c.id || 0);
+              return cCid === numCid;
+            })
+          : null;
+        if (!ownedCard && !isWinLockedFn(numCid, slotNum)) return false;
+        if (ownedCard && rarity !== "SP") {
+          const cap = LIMITED_CAPS[rarity] || 10;
+          const mySlots = getCardSerials(ownedCard, cap);
+          if (!mySlots.includes(Number(slotNum)) && !isWinLockedFn(numCid, slotNum)) return false;
+        }
+      }
+
+      const pRow = getKnownLeaderboardRow(ow.uid);
+      if (pRow && ow.uid !== state.uid) {
+        const pLastActive = Number(pRow.lastActive || 0);
+        const claimedAt = Number(ow.claimedAt || 0);
+        if (pLastActive > claimedAt + 60000) {
+          if (Number(pRow.totalCards || 0) === 0 && Number(pRow.rareCount || 0) === 0) return false;
+          if (rarity === "SP") {
+            const pSpCount = Number(pRow.spCount || 0);
+            if (pSpCount === 0) return false;
+            if (Array.isArray(pRow.spCards) && pSpCount <= 35) {
+              const hasInSpList = pRow.spCards.some((sp) => {
+                const spRaw = Number(sp?.charId || sp?.id || 0);
+                const spCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(spRaw) : spRaw) || spRaw;
+                return spCid === numCid || spRaw === Number(cid);
+              });
+              if (!hasInSpList && pLastActive > claimedAt + 120000) return false;
+            }
+          }
+        }
+      }
+      return true;
+    }
+
     function isOwnerActive(ow, rarity) {
       if (!isValidOwner(ow)) return false;
       if (ow.uid === state.uid || ow.uid === "__market__") return true;
+      const pRow = getKnownLeaderboardRow(ow.uid);
+      const effectiveLastActive = Math.max(Number(ow.lastActiveAt || 0), Number(pRow?.lastActive || 0));
       const maxIdleMs = (INACTIVITY_DAYS[rarity] || 30) * DAY_MS;
-      if (ow.lastActiveAt && srvNow() - Number(ow.lastActiveAt) > maxIdleMs) return false;
+      if (effectiveLastActive > 0 && srvNow() - effectiveLastActive > maxIdleMs) return false;
       return true;
     }
 
@@ -17231,6 +17342,9 @@ function classifyStrictRarity(ch) {
       window._monarchSaveRegistryCache = saveRegistryCache;
       window._monarchSetRegistrySynced = (v) => { registrySynced = Boolean(v); };
       window._monarchIsRegistrySynced = () => Boolean(registrySynced);
+      window._monarchIsOwnerActive = isOwnerActive;
+      window._monarchDoesOwnerHoldRare = doesOwnerActuallyHoldRare;
+      window._monarchGetCardSerials = getCardSerials;
     }
 
     /* -------------------------------------------------------
@@ -17271,6 +17385,7 @@ function classifyStrictRarity(ch) {
           const remote = limitedRegistry[lookupId]?.owners || limitedRegistry[String(lookupId)]?.owners || {};
           Object.entries(remote).forEach(([slot, ow]) => {
             if (!isOwnerActive(ow, rarity)) return;
+            if (!doesOwnerActuallyHoldRare(ow, numCid, 1, rarity)) return;
             spCandidates.push({
               slot: Number(slot) || 1,
               isPrimaryId: lookupId === numCid ? 1 : 0,
@@ -17290,6 +17405,7 @@ function classifyStrictRarity(ch) {
             const slotNum = Number(slot);
             if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > cap) return;
             if (!isOwnerActive(ow, rarity)) return;
+            if (!doesOwnerActuallyHoldRare(ow, numCid, slotNum, rarity)) return;
             if (!map.has(String(slotNum)) || lookupId === numCid) {
               map.set(String(slotNum), ow);
             }
@@ -17839,6 +17955,61 @@ function classifyStrictRarity(ch) {
         }
       }
 
+      // تنظيف أي خانة مسجلة باسم اللاعب الحالي في السيرفر لم يعد يملكها في مخزونه (بعد اكتمال الاسترجاع عند الإقلاع)
+      if (
+        typeof window !== "undefined" &&
+        window._monarchRareRecoverySettled === true &&
+        registrySynced &&
+        navigator.onLine &&
+        state.inventory.length > 0 &&
+        limitedRegistry &&
+        typeof limitedRegistry === "object"
+      ) {
+        const ownedCanonicalSlots = new Map();
+        state.inventory.forEach((card) => {
+          if (!card || !card.charId) return;
+          const cap = LIMITED_CAPS[card.rarity];
+          if (!cap) return;
+          const cCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(card.charId)) : Number(card.charId)) || Number(card.charId);
+          const slots = cap === 1 ? [1] : getCardSerials(card, cap);
+          if (!ownedCanonicalSlots.has(cCid)) ownedCanonicalSlots.set(cCid, new Set());
+          const sSet = ownedCanonicalSlots.get(cCid);
+          slots.forEach((s) => sSet.add(Number(s)));
+        });
+
+        let regPruned = false;
+        Object.keys(limitedRegistry).forEach((regKey) => {
+          const rawRegCid = Number(regKey);
+          const regEntry = limitedRegistry[regKey];
+          if (!rawRegCid || !regEntry || !regEntry.owners || typeof regEntry.owners !== "object") return;
+          const canonRegCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawRegCid) : rawRegCid) || rawRegCid;
+          const ownedSet = ownedCanonicalSlots.get(canonRegCid) || null;
+          Object.keys(regEntry.owners).forEach((sKey) => {
+            const ow = regEntry.owners[sKey];
+            if (!ow || ow.uid !== state.uid) return;
+            const sNum = Number(sKey);
+            const sk = `${canonRegCid}_${sNum}`;
+            const rawSk = `${rawRegCid}_${sNum}`;
+            if (pendingSlotKeys.has(sk) || pendingSlotKeys.has(rawSk) || offlineMap.has(sk) || offlineMap.has(rawSk) || isWinLockedFn(canonRegCid, sNum)) {
+              return;
+            }
+            const hasPrimarySlot = Boolean(
+              ownedSet &&
+              ownedSet.has(sNum) &&
+              (rawRegCid === canonRegCid || !limitedRegistry[canonRegCid]?.owners?.[sKey])
+            );
+            if (!hasPrimarySlot) {
+              delete regEntry.owners[sKey];
+              if (database && navigator.onLine) {
+                database.ref(`limitedCards/${regKey}/owners/${sKey}`).remove().catch(() => {});
+              }
+              regPruned = true;
+            }
+          });
+        });
+        if (regPruned && typeof saveRegistryCache === "function") saveRegistryCache();
+      }
+
       if (changed) {
         flushSaveNow();
         updateHud();
@@ -17846,6 +18017,10 @@ function classifyStrictRarity(ch) {
         if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
         if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
       }
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchReconcileMultiSlotRares = reconcileMultiSlotRares;
     }
 
     // إظهار عدد النسخ المملوكة (×2 / ×3 ...) على بطاقات UR/SSR داخل المخزون
@@ -23266,6 +23441,9 @@ function classifyStrictRarity(ch) {
         return restoredCount;
       } finally {
         recoverInFlight = false;
+        if (typeof window !== "undefined") {
+          window._monarchRareRecoverySettled = true;
+        }
       }
     }
 
@@ -23278,7 +23456,10 @@ function classifyStrictRarity(ch) {
       if (!isSynced) return 0;
       lastMissingCheckAt = now;
       const missingIds = findMissingOwnedRareIds(state.inventory, limitedRegistry, state.uid);
-      if (!missingIds.length) return 0;
+      if (!missingIds.length) {
+        if (typeof window !== "undefined") window._monarchRareRecoverySettled = true;
+        return 0;
+      }
       return recoverOwnedLimitedCardsFromServer(false);
     }
 
@@ -23768,7 +23949,11 @@ function classifyStrictRarity(ch) {
       if (shouldAutoRecoverRaresOnBoot(state.inventory, limitedRegistry, state.uid)) {
         recoverOwnedLimitedCardsFromServer(false);
       } else {
-        checkAndSyncMissingOwnedRares();
+        Promise.resolve(checkAndSyncMissingOwnedRares()).then(() => {
+          if (typeof window !== "undefined" && typeof window._monarchIsRegistrySynced === "function" && window._monarchIsRegistrySynced()) {
+            window._monarchRareRecoverySettled = true;
+          }
+        }).catch(() => {});
       }
     }, 3600);
   })();
@@ -25972,6 +26157,18 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchExecuteRegularPackPurchase = executeRegularPackPurchase;
       globalThis.__monarchResolvePlayerSpCards = resolvePlayerSpCards;
       globalThis.__monarchGetCleanOwnersForChar = (cid, maxCopies) => getCleanOwnersForChar(cid, maxCopies);
+      globalThis.__monarchSetLimitedRegistryForTest = (regObj, isSynced = true) => {
+        limitedRegistry = regObj && typeof regObj === "object" ? regObj : {};
+        if (typeof window !== "undefined" && typeof window._monarchSetRegistrySynced === "function") {
+          window._monarchSetRegistrySynced(Boolean(isSynced));
+        }
+      };
+      globalThis.__monarchGetLimitedRegistryForTest = () => limitedRegistry;
+      globalThis.__monarchGetStateForTest = () => state;
+      globalThis.__monarchSetCharacterForTest = (charObj) => {
+        if (charObj && charObj.id) characterCatalog.set(Number(charObj.id), charObj);
+      };
+      globalThis.__monarchRenderLeaderboardForTest = (playersList) => renderLeaderboard(playersList);
       globalThis.__monarchGetAlbumCharactersForSeries = getAlbumCharactersForSeries;
       globalThis.__monarchBuildAnimeAlbumsList = buildAnimeAlbumsList;
       globalThis.__monarchFetchFullAlbumSeriesFromServer = fetchFullAlbumSeriesFromServer;
@@ -28182,7 +28379,8 @@ function classifyStrictRarity(ch) {
             senderName: String(v?.senderName || ""),
             text: String(v?.text || ""),
             ts: Number(v?.ts || 0),
-            readAt: Number(v?.readAt || 0)
+            readAt: Number(v?.readAt || 0),
+            delivered: true
           }))
           .filter((m) => m.text)
           .sort((a, b) => a.ts - b.ts);
@@ -28263,7 +28461,8 @@ function classifyStrictRarity(ch) {
               senderName: isFromPeer ? peerObj.name : String(state?.name || "You"),
               text: incomingText,
               ts: Number(info.updatedAt || Date.now()),
-              readAt: (!isFromPeer && peerReadAt >= Number(info.updatedAt || 0)) ? peerReadAt : 0
+              readAt: (!isFromPeer && peerReadAt >= Number(info.updatedAt || 0)) ? peerReadAt : 0,
+              delivered: true
             }, isViewingThreadNow);
           } else {
             cur = cur || {
@@ -28308,7 +28507,8 @@ function classifyStrictRarity(ch) {
                     senderName: String(mv?.senderName || ""),
                     text: String(mv?.text || ""),
                     ts: Number(mv?.ts || 0),
-                    readAt: Number(mv?.readAt || 0)
+                    readAt: Number(mv?.readAt || 0),
+                    delivered: true
                   }))
                   .filter((m) => m.text)
                   .sort((a, b) => a.ts - b.ts)
@@ -28443,7 +28643,7 @@ function classifyStrictRarity(ch) {
           updatedAt: now,
           peerReadAt: curPeerReadAt,
           unread: 0
-        }).catch(() => false);
+        }).then(() => true).catch(() => false);
 
         const myMsgWrite = database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${msgObj.id}`).set(msgObj)
           .then(() => true)
@@ -28472,13 +28672,13 @@ function classifyStrictRarity(ch) {
               .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
           : recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false);
 
-        const [, , recipMsgOk, recipInboxOk] = await Promise.all([
+        const [, myMsgOk, recipMsgOk, recipInboxOk] = await Promise.all([
           mySummaryWrite,
           myMsgWrite,
           recipMsgWrite,
           recipInboxWrite
         ]);
-        delivered = Boolean(recipMsgOk && recipInboxOk);
+        delivered = Boolean(myMsgOk || recipMsgOk || recipInboxOk);
         if (delivered) {
           saveChatThread(activeChatPeer, { ...msgObj, delivered: true }, true);
         }
@@ -29728,7 +29928,7 @@ function classifyStrictRarity(ch) {
         body.querySelector("#btnOwnerCleanDuplicates")?.addEventListener("click", async () => {
           const res = await ownerCleanDuplicateAccounts();
           if (res.ok) {
-            showToast(`🧹 تم تنظيف ${res.removedCount} حساب مكرر وقفل السلطة لحسابك فقط!`);
+            showToast(`🧹 تم حذف ${res.removedCount || 0} حساب مكرر، ونقل ${res.migratedRares || 0} نادرة، وتنظيف ${res.cleanedGhostRares || 0} سجل غير متطابق!`);
           }
         });
         body.querySelector("#btnOwnerSearchGo")?.addEventListener("click", doSearch);
@@ -30031,57 +30231,324 @@ function classifyStrictRarity(ch) {
     }
 
     async function ownerCleanDuplicateAccounts() {
-      if (!isOwnerAccount()) return { ok: false, reason: "forbidden", removedCount: 0 };
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden", removedCount: 0, migratedRares: 0, cleanedGhostRares: 0 };
       const database = getRtDb();
-      if (!database || !navigator.onLine || !state?.uid) return { ok: false, reason: "offline", removedCount: 0 };
+      if (!database || !navigator.onLine || !state?.uid) return { ok: false, reason: "offline", removedCount: 0, migratedRares: 0, cleanedGhostRares: 0 };
       let removedCount = 0;
+      let migratedRares = 0;
+      let cleanedGhostRares = 0;
+      const now = Date.now();
       const myUid = String(state.uid).trim();
       const myAuthUid = String(state.authUid || (typeof firebase !== "undefined" && firebase.auth?.()?.currentUser?.uid) || "").trim();
       const myEmail = getAuthEmail();
+      const removedUidSet = new Set();
+      const migratedUidMap = new Map();
+      const allPlayersByUid = new Map();
+
+      const normNameFn = (nm) => typeof window._monarchNormalizePlayerNameKey === "function"
+        ? window._monarchNormalizePlayerNameKey(nm)
+        : String(nm || "").trim().toLowerCase();
+
+      const resolveCidFn = (id) => (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(id)) : Number(id)) || Number(id);
+      const getSerialsFn = (typeof window !== "undefined" && typeof window._monarchGetCardSerials === "function")
+        ? window._monarchGetCardSerials
+        : (c, max) => (Array.isArray(c?.serials) && c.serials.length ? c.serials.map(Number) : [Math.min(max || 1, Math.max(1, Number(c?.serial || 1)))]);
+      const isOwnerActiveFn = (typeof window !== "undefined" && typeof window._monarchIsOwnerActive === "function")
+        ? window._monarchIsOwnerActive
+        : (ow) => isValidOwner(ow);
+      const doesHoldRareFn = (typeof window !== "undefined" && typeof window._monarchDoesOwnerHoldRare === "function")
+        ? window._monarchDoesOwnerHoldRare
+        : () => true;
+
       try {
-        const snap = await database.ref("players").once("value").catch(() => null);
-        if (snap && snap.exists()) {
-          const byName = new Map();
-          snap.forEach((child) => {
+        const [playersSnap, limSnap] = await Promise.all([
+          database.ref("players").once("value").catch(() => null),
+          database.ref("limitedCards").once("value").catch(() => null)
+        ]);
+
+        const byName = new Map();
+        const byNameAndAuth = new Map();
+        if (playersSnap && playersSnap.exists()) {
+          playersSnap.forEach((child) => {
             const k = String(child.key || "").trim();
             const v = child.val();
             if (!v || v._isSystemNode || k.startsWith("__") || !v.name) return;
-            const nk = typeof window._monarchNormalizePlayerNameKey === "function"
-              ? window._monarchNormalizePlayerNameKey(v.name)
-              : String(v.name).trim().toLowerCase();
-            if (!nk) return;
-            if (!byName.has(nk)) byName.set(nk, []);
-            byName.get(nk).push({ key: k, data: v });
-          });
+            const uidVal = String(v.uid || k).trim() || k;
+            const rowObj = { ...v, uid: uidVal };
+            allPlayersByUid.set(k, rowObj);
+            if (uidVal !== k) allPlayersByUid.set(uidVal, rowObj);
 
-          const mouradRows = byName.get("mourad") || [];
-          for (let i = 0; i < mouradRows.length; i++) {
-            const row = mouradRows[i];
-            if (row.key === myUid) continue;
-            // إزالة حسابات MOURAD المكررة القديمة بعد نقل ملكية أي بطاقة نادرة عالقة بها للحساب الأصلي
-            await database.ref(`players/${row.key}`).remove().catch(() => {});
+            const nk = normNameFn(v.name);
+            if (nk) {
+              if (!byName.has(nk)) byName.set(nk, []);
+              byName.get(nk).push({ key: k, data: rowObj });
+              const aUid = String(v.authUid || "").trim();
+              if (aUid) {
+                const pairKey = `${nk}::${aUid}`;
+                if (!byNameAndAuth.has(pairKey)) byNameAndAuth.set(pairKey, []);
+                byNameAndAuth.get(pairKey).push({ key: k, data: rowObj });
+              }
+            }
+          });
+        }
+
+        if (typeof globalThis !== "undefined") {
+          globalThis.__monarchAllPlayersByUid = allPlayersByUid;
+        }
+
+        // 1) إزالة أي حسابات مكررة للمالك (MOURAD) غير الحساب النشط
+        const mouradRows = byName.get("mourad") || [];
+        for (let i = 0; i < mouradRows.length; i++) {
+          const row = mouradRows[i];
+          if (row.key === myUid) continue;
+          await database.ref(`players/${row.key}`).remove().catch(() => {});
+          removedUidSet.add(row.key);
+          migratedUidMap.set(row.key, myUid);
+          allPlayersByUid.delete(row.key);
+          removedCount++;
+        }
+
+        // 2) إزالة الحسابات المكررة لأي لاعب آخر يشترك في نفس الاسم ونفس authUid
+        byNameAndAuth.forEach((rows, pairKey) => {
+          if (!rows || rows.length <= 1 || pairKey.startsWith("mourad::")) return;
+          const sorted = [...rows].sort((a, b) => {
+            if (a.key === myUid) return -1;
+            if (b.key === myUid) return 1;
+            const scoreA = Number(a.data.spCount || 0) * 10000 + Number(a.data.totalCards || 0) * 100 + Number(a.data.trophies || 0);
+            const scoreB = Number(b.data.spCount || 0) * 10000 + Number(b.data.totalCards || 0) * 100 + Number(b.data.trophies || 0);
+            return (scoreB - scoreA) || (Number(b.data.lastActive || 0) - Number(a.data.lastActive || 0));
+          });
+          const keeper = sorted[0];
+          for (let j = 1; j < sorted.length; j++) {
+            const dup = sorted[j];
+            if (dup.key === myUid || dup.key === keeper.key) continue;
+            removedUidSet.add(dup.key);
+            migratedUidMap.set(dup.key, keeper.key);
+            allPlayersByUid.delete(dup.key);
+            database.ref(`players/${dup.key}`).remove().catch(() => {});
             removedCount++;
           }
+        });
+
+        if (typeof globalThis !== "undefined") {
+          if (!(globalThis.__monarchRemovedDuplicateUids instanceof Set)) {
+            globalThis.__monarchRemovedDuplicateUids = new Set();
+          }
+          removedUidSet.forEach((u) => globalThis.__monarchRemovedDuplicateUids.add(u));
         }
-        await database.ref("players/__player_names_v1/mourad").set({
+
+        // 3) بناء خريطة النوادر الفعلية في مخزون المالك ومطابقة جميع سجلات limitedCards
+        const myInvSlotsByCid = new Map();
+        (Array.isArray(state.inventory) ? state.inventory : []).forEach((card) => {
+          if (!card || !card.charId) return;
+          const cap = LIMITED_CAPS[card.rarity];
+          if (!cap) return;
+          const cid = resolveCidFn(card.charId);
+          const slots = cap === 1 ? [1] : getSerialsFn(card, cap);
+          if (!myInvSlotsByCid.has(cid)) myInvSlotsByCid.set(cid, new Set());
+          const sSet = myInvSlotsByCid.get(cid);
+          slots.forEach((s) => sSet.add(Number(s)));
+        });
+
+        const serverLim = (limSnap && limSnap.exists() ? limSnap.val() : limitedRegistry) || {};
+        const verifiedOwnersByCid = new Map();
+        const playerSpCleanup = new Map();
+
+        const queuePrunePlayerSp = (pUid, cidNum) => {
+          if (!pUid || pUid === myUid) return;
+          if (!playerSpCleanup.has(pUid)) playerSpCleanup.set(pUid, new Set());
+          playerSpCleanup.get(pUid).add(cidNum);
+        };
+
+        const ops = [];
+        Object.entries(serverLim).forEach(([cidKey, entry]) => {
+          const rawCid = Number(cidKey);
+          const canonCid = resolveCidFn(rawCid);
+          if (!rawCid || !entry || !entry.owners || typeof entry.owners !== "object") return;
+          const cat = characterCatalog.get(canonCid) || characterCatalog.get(rawCid) || null;
+          const knownRarity = cat ? String(cat.rarity || (typeof classifyStrictRarity === "function" ? classifyStrictRarity(cat) : "") || "").toUpperCase() : "";
+
+          Object.entries(entry.owners).forEach(([sKey, ow]) => {
+            const sNum = Number(sKey);
+            if (!isValidOwner(ow)) {
+              delete entry.owners[sKey];
+              ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+              cleanedGhostRares++;
+              return;
+            }
+            const owUid = String(ow.uid || "").trim();
+            if (owUid === "__market__") return;
+
+            if (removedUidSet.has(owUid)) {
+              const targetUid = migratedUidMap.get(owUid);
+              if (targetUid === myUid) {
+                const holdsInMyInv = Boolean(myInvSlotsByCid.get(canonCid)?.has(sNum));
+                if (holdsInMyInv) {
+                  const nextOw = {
+                    uid: myUid,
+                    name: state.name || "MOURAD",
+                    claimedAt: Number(ow.claimedAt || now),
+                    lastActiveAt: now
+                  };
+                  if (!serverLim[canonCid]) serverLim[canonCid] = { owners: {} };
+                  if (!serverLim[canonCid].owners) serverLim[canonCid].owners = {};
+                  serverLim[canonCid].owners[sKey] = nextOw;
+                  ops.push(database.ref(`limitedCards/${canonCid}/owners/${sKey}`).set(nextOw).catch(() => {}));
+                  if (String(cidKey) !== String(canonCid)) {
+                    delete entry.owners[sKey];
+                    ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+                  }
+                  if (!verifiedOwnersByCid.has(canonCid)) verifiedOwnersByCid.set(canonCid, new Set());
+                  verifiedOwnersByCid.get(canonCid).add(myUid);
+                  migratedRares++;
+                } else {
+                  delete entry.owners[sKey];
+                  ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+                  cleanedGhostRares++;
+                }
+              } else {
+                const targetRow = targetUid ? allPlayersByUid.get(targetUid) : null;
+                const targetHold = Boolean(targetRow && isOwnerActiveFn(ow, knownRarity || "SSR") && doesHoldRareFn({ ...ow, uid: targetUid }, canonCid, sNum, knownRarity || "SSR"));
+                if (targetHold) {
+                  const nextOw = {
+                    uid: targetUid,
+                    name: targetRow.name || ow.name || "Player",
+                    claimedAt: Number(ow.claimedAt || now),
+                    lastActiveAt: Number(targetRow.lastActive || ow.lastActiveAt || now)
+                  };
+                  entry.owners[sKey] = nextOw;
+                  ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).set(nextOw).catch(() => {}));
+                  if (!verifiedOwnersByCid.has(canonCid)) verifiedOwnersByCid.set(canonCid, new Set());
+                  verifiedOwnersByCid.get(canonCid).add(targetUid);
+                  migratedRares++;
+                } else {
+                  delete entry.owners[sKey];
+                  ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+                  cleanedGhostRares++;
+                }
+              }
+              return;
+            }
+
+            if (owUid === myUid) {
+              const holdsInMyInv = Boolean(myInvSlotsByCid.get(canonCid)?.has(sNum) && (String(cidKey) === String(canonCid) || !serverLim[canonCid]?.owners?.[sKey]));
+              if (!holdsInMyInv) {
+                delete entry.owners[sKey];
+                ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+                cleanedGhostRares++;
+              } else {
+                if (!verifiedOwnersByCid.has(canonCid)) verifiedOwnersByCid.set(canonCid, new Set());
+                verifiedOwnersByCid.get(canonCid).add(myUid);
+              }
+              return;
+            }
+
+            const pRow = allPlayersByUid.get(owUid);
+            const pLastActive = Number(pRow?.lastActive || 0);
+            const claimedAt = Number(ow.claimedAt || 0);
+            const spCountNum = Number(pRow?.spCount || 0);
+            let isGhost = false;
+            if (!pRow) {
+              isGhost = true;
+            } else if (!isOwnerActiveFn(ow, knownRarity || "SP")) {
+              isGhost = true;
+            } else if (pLastActive > claimedAt + 60000) {
+              if (Number(pRow.totalCards || 0) === 0 && Number(pRow.rareCount || 0) === 0) {
+                isGhost = true;
+              } else if (knownRarity === "SP") {
+                if (spCountNum === 0) {
+                  isGhost = true;
+                } else if (Array.isArray(pRow.spCards) && spCountNum <= 35 && pLastActive > claimedAt + 120000) {
+                  const inSp = pRow.spCards.some((sp) => resolveCidFn(sp?.charId || sp?.id || 0) === canonCid);
+                  if (!inSp) isGhost = true;
+                }
+              }
+            }
+
+            if (isGhost) {
+              delete entry.owners[sKey];
+              ops.push(database.ref(`limitedCards/${cidKey}/owners/${sKey}`).remove().catch(() => {}));
+              if (knownRarity === "SP") queuePrunePlayerSp(owUid, canonCid);
+              cleanedGhostRares++;
+            } else {
+              if (!verifiedOwnersByCid.has(canonCid)) verifiedOwnersByCid.set(canonCid, new Set());
+              verifiedOwnersByCid.get(canonCid).add(owUid);
+            }
+          });
+        });
+
+        // 4) مطابقة قوائم spCards للاعبين ضد السجل الرسمي بعد التنظيف لمنع أي بطاقة شبحية في المتصدرون
+        allPlayersByUid.forEach((pRow, pKey) => {
+          if (!pRow || pRow.uid === myUid || !Array.isArray(pRow.spCards) || !pRow.spCards.length) return;
+          const uidKey = String(pRow.uid || pKey);
+          const staleSpCids = new Set();
+          pRow.spCards.forEach((sp) => {
+            const spCid = resolveCidFn(sp?.charId || sp?.id || 0);
+            if (!spCid) return;
+            const ownersForCid = verifiedOwnersByCid.get(spCid);
+            if (!ownersForCid || !ownersForCid.has(uidKey)) {
+              staleSpCids.add(spCid);
+            }
+          });
+          if (staleSpCids.size > 0) {
+            const mergedSet = playerSpCleanup.get(uidKey) || new Set();
+            staleSpCids.forEach((c) => mergedSet.add(c));
+            playerSpCleanup.set(uidKey, mergedSet);
+          }
+        });
+
+        playerSpCleanup.forEach((badCids, pUid) => {
+          const pRow = allPlayersByUid.get(pUid);
+          if (!pRow || !Array.isArray(pRow.spCards)) return;
+          const nextSp = pRow.spCards.filter((sp) => !badCids.has(resolveCidFn(sp?.charId || sp?.id || 0)));
+          if (nextSp.length !== pRow.spCards.length) {
+            const diff = pRow.spCards.length - nextSp.length;
+            const nextSpCount = Number(pRow.spCount || 0) <= 35
+              ? nextSp.length
+              : Math.max(nextSp.length, Number(pRow.spCount || 0) - diff);
+            pRow.spCards = nextSp;
+            pRow.spCount = nextSpCount;
+            ops.push(database.ref(`players/${pUid}`).update({ spCards: nextSp, spCount: nextSpCount }).catch(() => {}));
+          }
+        });
+
+        limitedRegistry = serverLim;
+        if (typeof saveRegistryCache === "function") saveRegistryCache();
+
+        ops.push(database.ref("players/__player_names_v1/mourad").set({
           uid: myUid,
           authUid: myAuthUid,
           name: state.name || "MOURAD",
           email: myEmail,
-          updatedAt: Date.now()
-        }).catch(() => {});
+          updatedAt: now
+        }).catch(() => {}));
+
         if (myAuthUid) {
-          const nextLock = { authUid: myAuthUid, email: myEmail, claimedAt: Date.now() };
+          const nextLock = { authUid: myAuthUid, email: myEmail, claimedAt: now };
           modState.ownerLock = nextLock;
           persistLocalMod();
           if (typeof globalThis !== "undefined" && typeof globalThis.__monarchSaveOwnerLockInfo === "function") {
             globalThis.__monarchSaveOwnerLockInfo(nextLock);
           }
-          await database.ref(`${OWNER_MOD_RTDB_PATH}/ownerLock`).set(nextLock).catch(() => {});
+          ops.push(database.ref(`${OWNER_MOD_RTDB_PATH}/ownerLock`).set(nextLock).catch(() => {}));
         }
+
+        await Promise.allSettled(ops);
+
+        if (Array.isArray(leaderboardPlayersCache)) {
+          leaderboardPlayersCache = leaderboardPlayersCache
+            .filter((p) => p && !removedUidSet.has(String(p.uid || "").trim()))
+            .map((p) => {
+              const latest = allPlayersByUid.get(String(p.uid || "").trim());
+              return latest ? { ...p, spCards: latest.spCards, spCount: latest.spCount } : p;
+            });
+          if (typeof renderLeaderboard === "function") renderLeaderboard(leaderboardPlayersCache);
+        }
+        if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
+        if (typeof renderCodex === "function" && document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
         if (typeof refreshLeaderboardLiveNow === "function") refreshLeaderboardLiveNow();
       } catch (_) {}
-      return { ok: true, removedCount };
+      return { ok: true, removedCount, migratedRares, cleanedGhostRares };
     }
 
     window._monarchRenderOwnerDossierControls = renderOwnerDossierControls;
