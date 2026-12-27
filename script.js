@@ -5534,6 +5534,39 @@ function classifyStrictRarity(ch) {
     } catch (_) {}
   }
 
+  const PUSH_WORKER_URL = "https://acl-push-relay.mourdessalouany.workers.dev";
+  const WEB_PUSH_VAPID_KEY = "BFIbDGKWf25B7sbY_C9nxLcvrbYEpdkdxLYx3_RAeWEUppp6auXxLIU-LEvgEpp-ZhwAq84Ixe-88BvDI-jPn1Q";
+
+  async function sendRemotePushNotification({ targetUid, title, body, kind = "chat", data = {} }) {
+    try {
+      const cleanTarget = String(targetUid || "").trim();
+      if (!cleanTarget || cleanTarget === String(state?.uid || "") || !navigator.onLine) return;
+      const auth = window.firebase?.auth?.();
+      if (!auth) return;
+      let user = auth.currentUser;
+      if (!user && typeof auth.signInAnonymously === "function") {
+        const cred = await auth.signInAnonymously().catch(() => null);
+        user = cred?.user || auth.currentUser;
+      }
+      if (!user || typeof user.getIdToken !== "function") return;
+      const idToken = await user.getIdToken();
+      fetch(PUSH_WORKER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          targetUid: cleanTarget,
+          title: String(title || "Anime Card Legends"),
+          body: String(body || ""),
+          kind: String(kind || "chat"),
+          data: data && typeof data === "object" ? data : {}
+        })
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   async function probeNativeNotifPermission() {
     if (!hasNativeNotifBridge()) return "none";
     try {
@@ -5640,10 +5673,15 @@ function classifyStrictRarity(ch) {
               ? await window.firebase.messaging.isSupported()
               : true;
             if (supported && "serviceWorker" in navigator) {
-              const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => null);
+              const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js", {
+                scope: "./firebase-cloud-messaging-push-scope"
+              }).catch(() => null);
               const msg = window.firebase.messaging();
               if (reg && typeof msg.getToken === "function") {
-                const webTk = await msg.getToken({ serviceWorkerRegistration: reg }).catch(() => "");
+                const webTk = await msg.getToken({
+                  vapidKey: WEB_PUSH_VAPID_KEY,
+                  serviceWorkerRegistration: reg
+                }).catch(() => "");
                 if (webTk) persistFcmTokenToFirebase(webTk, "web_fcm");
               }
               if (typeof msg.onMessage === "function") {
@@ -7308,6 +7346,14 @@ function classifyStrictRarity(ch) {
       roomCode,
       status: "pending",
       createdAt: Date.now()
+    });
+
+    sendRemotePushNotification({
+      targetUid,
+      title: `⚔️ ${state.name || "Player"}`,
+      body: `${ch.name} (${ch.rarity}) • #${roomCode}`,
+      kind: "challenge",
+      data: { roomCode, challengeId }
     });
 
     pushInboxLog(`⚔️ ${ch.name} → ${targetName} (${roomCode})`);
@@ -19553,6 +19599,14 @@ function classifyStrictRarity(ch) {
         penaltyGems, roomCode, status: "pending", createdAt: chTs(), expiresAt
       });
 
+      sendRemotePushNotification({
+        targetUid: target.uid,
+        title: `🔥 ${state.name || "Player"}`,
+        body: `${target.charName} (${rarity}) • #${roomCode}`,
+        kind: "challenge",
+        data: { roomCode, challengeId }
+      });
+
       state.challengeCards[rarity] = Math.max(0, state.challengeCards[rarity] - 1);
       pushInboxLog(`⚔️ ${target.charName} (${rarity}) → ${target.name}`);
       flushSaveNow(); updateHud();
@@ -21089,6 +21143,13 @@ function classifyStrictRarity(ch) {
 
         try {
           await database.ref(`playerMarket/listings/${listing.id}/trades/${tradeId}`).set(tradePayload);
+          sendRemotePushNotification({
+            targetUid: listing.sellerUid,
+            title: `🤝 ${state.name || "Player"}`,
+            body: `${removed?.name || ""} ↔ ${listing?.name || ""}`.trim(),
+            kind: "market",
+            data: { listingId: listing.id, tradeId }
+          });
           flushSaveNow(); updateHud(); renderInventory(false);
           if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
           overlay.remove();
@@ -21477,6 +21538,13 @@ function classifyStrictRarity(ch) {
                 claimed: false,
                 at: getSvTs()
               }).catch(() => {});
+              sendRemotePushNotification({
+                targetUid: item.sellerUid,
+                title: `💎 ${state.name || "Player"}`,
+                body: `${item.name || "Card"} (+${payout.net} 💎)`,
+                kind: "market",
+                data: { listingId: item.id }
+              });
               pushInboxLog(`🛒 ${item.name} (-${cost} 💎)`);
               if (typeof trackProgress === "function") trackProgress("market", 1);
               flushSaveNow(); updateHud(); renderInventory(false); renderCodex();
@@ -29093,6 +29161,13 @@ function classifyStrictRarity(ch) {
         delivered = Boolean(myMsgOk || recipMsgOk || recipInboxOk);
         if (delivered) {
           saveChatThread(activeChatPeer, { ...msgObj, delivered: true }, true);
+          sendRemotePushNotification({
+            targetUid: recipUid,
+            title: `💬 ${state.name || "Player"}`,
+            body: txt,
+            kind: "chat",
+            data: { peerUid: myUid }
+          });
         }
       }
 
