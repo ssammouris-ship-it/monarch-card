@@ -93,7 +93,15 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() =>
+          caches.match(req).then((cached) => {
+            if (cached) return cached;
+            if (req.mode === "navigate") {
+              return caches.match("./index.html").then((idx) => idx || new Response("", { status: 503, statusText: "Offline" }));
+            }
+            return new Response("", { status: 504, statusText: "Offline" });
+          })
+        )
     );
     return;
   }
@@ -101,13 +109,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      });
+      return fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => new Response("", { status: 504, statusText: "Offline" }));
     })
   );
 });
