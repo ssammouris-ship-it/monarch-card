@@ -35,6 +35,44 @@
     return true;
   }
 
+  let monarchNetPriorityUntil = 0;
+  function markNetworkPriority(durationMs = 5000) {
+    monarchNetPriorityUntil = Math.max(monarchNetPriorityUntil, Date.now() + Math.max(500, Number(durationMs) || 5000));
+  }
+  function isNetworkPriorityBusy() {
+    return Date.now() < monarchNetPriorityUntil;
+  }
+  function isWeakConnection(connObj = null) {
+    try {
+      const c = connObj || (typeof navigator !== "undefined" ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection) : null);
+      if (!c) return false;
+      if (c.saveData) return true;
+      const eff = String(c.effectiveType || "").toLowerCase();
+      if (eff === "slow-2g" || eff === "2g") return true;
+      if (typeof c.downlink === "number" && c.downlink > 0 && c.downlink < 0.65) return true;
+    } catch (_) {}
+    return false;
+  }
+  function withRtDbTimeout(promise, ms = 7500, timeoutErrCode = "rtdb_timeout") {
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise((_, reject) => setTimeout(() => reject(new Error(timeoutErrCode)), ms))
+    ]);
+  }
+  if (typeof window !== "undefined") {
+    window._monarchMarkNetworkPriority = markNetworkPriority;
+    window._monarchIsNetworkPriorityBusy = isNetworkPriorityBusy;
+    window._monarchIsWeakConnection = isWeakConnection;
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchNetPolicy = {
+      isWeakConnection,
+      markNetworkPriority,
+      isNetworkPriorityBusy,
+      withRtDbTimeout
+    };
+  }
+
   async function verifyLiveInternetNow() {
     if (!isRealOnline()) return false;
     if (typeof fetch !== "function") return isRealOnline();
@@ -391,27 +429,40 @@
       .album-rescan-btn:hover { border-color: #fbbf24; color: #fde047; }
       .album-rescan-btn:disabled { opacity: 0.55; cursor: not-allowed; }
       .photo-album-summary {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
         background: linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
         border: 1px solid rgba(245,197,66,0.36); border-radius: 12px;
-        padding: 9px 11px; margin-bottom: 10px; font-size: 0.76rem; color: #e2e8f0;
+        padding: 9px 11px; margin-bottom: 8px; font-size: 0.76rem; color: #e2e8f0;
       }
-      .photo-album-char-card {
-        display: flex; align-items: center; gap: 10px; cursor: pointer;
-        background: #1e293b; border: 1px solid rgba(245,197,66,0.28);
-        border-radius: 12px; padding: 9px; margin-bottom: 8px;
+      .owner-subtabs-row {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px;
       }
-      .photo-album-char-card:hover { border-color: rgba(251,191,36,0.68); }
-      .photo-album-collage {
-        width: 58px; height: 74px; border-radius: 10px; overflow: hidden;
-        position: relative; flex-shrink: 0; border: 1.5px solid rgba(251,191,36,0.45);
-        background: #0f172a;
+      .owner-subtab-btn {
+        padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3);
+        background: rgba(15,23,42,0.88); color: #cbd5e1; font-size: 0.75rem; font-weight: 800;
+        cursor: pointer; text-align: center; transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
       }
-      .photo-album-collage img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
-      .photo-album-count-pill {
-        position: absolute; bottom: 3px; inset-inline-end: 3px;
-        padding: 1px 5px; border-radius: 6px; background: rgba(2,6,23,0.88);
-        color: #fde047; font-size: 0.64rem; font-weight: 900; border: 1px solid rgba(245,197,66,0.45);
+      .owner-subtab-btn.active {
+        border-color: rgba(251,191,36,0.8); background: rgba(245,158,11,0.18); color: #fde047;
+      }
+      .owner-photo-toolbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px;
+      }
+      .owner-filter-chip {
+        padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.32);
+        background: rgba(15,23,42,0.9); color: #cbd5e1; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+      }
+      .owner-filter-chip.active {
+        border-color: #38bdf8; background: rgba(14,116,144,0.35); color: #7dd3fc;
+      }
+      .owner-target-char-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        padding: 7px 10px; margin-bottom: 8px; border-radius: 10px;
+        background: rgba(30,41,59,0.85); border: 1px solid rgba(56,189,248,0.35); font-size: 0.74rem;
+      }
+      .owner-target-char-select {
+        flex: 1; min-width: 140px; padding: 5px 8px; border-radius: 8px;
+        border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.74rem; font-weight: 700;
       }
       .photo-album-viewer-grid {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
@@ -421,18 +472,51 @@
         background: #0f172a; border: 1.5px solid rgba(148,163,184,0.28); cursor: pointer;
       }
       .photo-album-tile.is-main { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.35); }
-      .photo-album-tile img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
+      .photo-album-tile img, .photo-album-tile video {
+        width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block;
+      }
       .photo-album-tile-badge {
         position: absolute; top: 4px; inset-inline-start: 4px;
-        padding: 1px 6px; border-radius: 6px; background: rgba(2,6,23,0.84);
-        color: #fde047; font-size: 0.62rem; font-weight: 800; pointer-events: none;
+        padding: 1px 6px; border-radius: 6px; background: rgba(2,6,23,0.86);
+        color: #fde047; font-size: 0.62rem; font-weight: 800; pointer-events: none; z-index: 2;
       }
+      .photo-tile-gif-badge {
+        position: absolute; top: 24px; inset-inline-start: 4px;
+        padding: 1px 5px; border-radius: 5px; background: rgba(219,39,119,0.9);
+        color: #fff; font-size: 0.58rem; font-weight: 900; pointer-events: none; z-index: 2;
+      }
+      .photo-tile-fav-btn {
+        position: absolute; top: 4px; inset-inline-end: 4px; z-index: 4;
+        width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(251,191,36,0.45);
+        background: rgba(2,6,23,0.84); color: #e2e8f0; font-size: 0.74rem;
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      }
+      .photo-tile-fav-btn.active {
+        border-color: #f43f5e; background: rgba(225,29,72,0.88); color: #fff;
+      }
+      .photo-tile-setmain-btn {
+        position: absolute; bottom: 4px; inset-inline-start: 4px; z-index: 4;
+        padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(251,191,36,0.6);
+        background: rgba(2,6,23,0.88); color: #fde047; font-size: 0.62rem; font-weight: 800;
+        cursor: pointer; max-width: calc(100% - 34px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .photo-tile-setmain-btn:hover { background: rgba(245,158,11,0.3); }
       .photo-album-tile-zoom {
-        position: absolute; bottom: 4px; inset-inline-end: 4px;
+        position: absolute; bottom: 4px; inset-inline-end: 4px; z-index: 2;
         width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(251,191,36,0.55);
         background: rgba(2,6,23,0.82); color: #fde047; font-size: 0.72rem;
         display: inline-flex; align-items: center; justify-content: center; pointer-events: none;
       }
+      .series-owner-action-btn {
+        padding: 5px 9px; border-radius: 8px; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      }
+      .series-owner-action-btn.add {
+        border: 1px solid rgba(34,197,94,0.65); background: rgba(22,163,74,0.24); color: #86efac;
+      }
+      .series-owner-action-btn.remove {
+        border: 1px solid rgba(244,63,94,0.55); background: rgba(225,29,72,0.2); color: #fda4af;
+      }
+      .series-owner-action-btn:disabled { opacity: 0.55; cursor: not-allowed; }
       #monarchPhotoLightbox {
         position: fixed; inset: 0; z-index: 10160;
         background: rgba(2,6,23,0.97);
@@ -2721,7 +2805,7 @@ function classifyStrictRarity(ch) {
 
   function shouldEvictVaultRecord(rec, protectedKeys = null) {
     if (!rec || !rec.url) return false;
-    if (rec.kind === "portrait" || rec.kind === "shadow") return false;
+    if (rec.kind === "portrait" || rec.kind === "shadow" || rec.kind === "fav") return false;
     const keys = protectedKeys || buildProtectedPortraitKeySet();
     const clean = upgradeImageUrl(rec.url);
     const ck = canonicalOfflineImgKey(clean);
@@ -3012,14 +3096,16 @@ function classifyStrictRarity(ch) {
         }
       };
       try {
+        const isGifUrl = /\.gif(\?|$)/i.test(clean);
         const isWikiaOrBooru = /static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean);
         let blob = await fetchBlobCandidate(clean, 5500, !isWikiaOrBooru);
         if (!blob && !isWikiaOrBooru) {
           blob = await fetchBlobCandidate(clean, 5000, false);
         }
         if (!blob && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean)) {
-          const outFmt = kind === "shadow" ? "png" : "webp";
-          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=${outFmt}`;
+          const proxyUrl = isGifUrl
+            ? `https://wsrv.nl/?url=${encodeURIComponent(clean)}&n=-1`
+            : `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=${kind === "shadow" ? "png" : "webp"}`;
           blob = await fetchBlobCandidate(proxyUrl, 5500, true);
         }
         if (blob) {
@@ -3091,7 +3177,7 @@ function classifyStrictRarity(ch) {
 
   function warmOfflineImageCache() {
     if (offlineWarmupStarted || !isRealOnline()) return;
-    if (navigator.connection?.saveData) return;
+    if (isWeakConnection()) return;
     offlineWarmupStarted = true;
     const targets = [];
     const seen = new Set();
@@ -3102,31 +3188,31 @@ function classifyStrictRarity(ch) {
       targets.push(clean);
     };
     if (state.avatar) pushUrl(state.avatar);
-    state.inventory.slice(0, 14).forEach((c) => {
+    state.inventory.slice(0, 12).forEach((c) => {
       if (c?.image) pushUrl(c.image);
     });
     const topCat = Array.from(characterCatalog.values())
       .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)))
-      .slice(0, 4);
+      .slice(0, 3);
     topCat.forEach((c) => { if (c?.image) pushUrl(c.image); });
 
     let idx = 0;
     const runNext = async () => {
-      if (!isRealOnline()) { offlineWarmupStarted = false; return; }
+      if (!isRealOnline() || isWeakConnection()) { offlineWarmupStarted = false; return; }
       while (idx < targets.length) {
-        if (document.hidden || isGameplayBusy() || document.querySelector(".mpro-overlay")) {
-          setTimeout(runNext, 7000);
+        if (document.hidden || isGameplayBusy() || isNetworkPriorityBusy() || document.querySelector(".mpro-overlay")) {
+          setTimeout(runNext, 9000);
           return;
         }
         const url = targets[idx++];
         if (!offlineBlobUrlMap.has(url) && !cachedImgKeySet.has(url)) {
           await getCachedImageBlob(url, "portrait").catch(() => {});
-          await new Promise((r) => setTimeout(r, 1100));
+          await new Promise((r) => setTimeout(r, 1500));
         }
       }
       offlineWarmupStarted = false;
     };
-    setTimeout(runNext, 7500);
+    setTimeout(runNext, 14500);
   }
 
   async function hydrateFromOfflineVault(forceRefresh = false) {
@@ -3225,6 +3311,19 @@ function classifyStrictRarity(ch) {
             try {
               if (typeof window._monarchHydrateOwnerPhotoAlbum === "function") {
                 window._monarchHydrateOwnerPhotoAlbum(rec.v);
+              }
+            } catch (_) {}
+            return;
+          }
+          if (rec.k === "__owner_fav_photos_v1") {
+            try {
+              if (typeof window._monarchHydrateOwnerFavPhotos === "function") {
+                window._monarchHydrateOwnerFavPhotos(rec.v);
+              } else {
+                const rawFav = typeof rec.v === "string" ? rec.v : JSON.stringify(rec.v);
+                if (!localStorage.getItem("monarch_owner_fav_photos_v1")) {
+                  safeLocalStorageSet("monarch_owner_fav_photos_v1", rawFav, false);
+                }
               }
             } catch (_) {}
             return;
@@ -7273,7 +7372,13 @@ function classifyStrictRarity(ch) {
 
     const seenCodexCanon = new Set();
     const allLegends = Array.from(characterCatalog.values())
-      .filter((ch) => ch && LIMITED_CAPS[ch.rarity])
+      .filter((ch) => {
+        if (!ch || !LIMITED_CAPS[ch.rarity]) return false;
+        if (typeof window !== "undefined" && typeof window._monarchIsSeriesRemovedFromGame === "function" && window._monarchIsSeriesRemovedFromGame(ch.anime)) {
+          return false;
+        }
+        return true;
+      })
       .sort((a, b) => (RANK_POWER[b.rarity] - RANK_POWER[a.rarity]) || ((b.favorites || 0) - (a.favorites || 0)) || (a.id - b.id))
       .filter((ch) => {
         const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(ch) : String(ch.id);
@@ -9588,101 +9693,133 @@ function classifyStrictRarity(ch) {
     overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
   }
 
+  let roomActionInFlight = false;
   async function createOnlineRoom() {
+    if (roomActionInFlight) return;
     if (!db || !navigator.onLine) return showToast(t("msg_offline"));
-    if (characterCatalog.size < 6) await ensureRichCatalog();
+    markNetworkPriority(6500);
+    roomActionInFlight = true;
+    const btnCreate = document.getElementById("btnCreateRoom");
+    if (btnCreate) btnCreate.disabled = true;
+    try {
+      await ensureGuestFirebaseAuth(false).catch(() => null);
+      if (characterCatalog.size < 6) await ensureRichCatalog();
 
-    const duelType = selectedDuelMode;
-    const goldStake = duelType === "safe"
-      ? Math.max(0, Math.floor(Number(document.getElementById("inputGoldStake")?.value) || 0))
-      : 0;
-    const gemsStake = duelType === "stake_gems" ? selectedGemsStake : 0;
-    let stakeCard = null;
+      const duelType = selectedDuelMode;
+      const goldStake = duelType === "safe"
+        ? Math.max(0, Math.floor(Number(document.getElementById("inputGoldStake")?.value) || 0))
+        : 0;
+      const gemsStake = duelType === "stake_gems" ? selectedGemsStake : 0;
+      let stakeCard = null;
 
-    if (duelType === "safe" && goldStake > 0 && state.gold < goldStake) return showToast(t("msg_no_gold"));
-    if (duelType === "stake_gems" && state.gems < gemsStake) return showToast(t("msg_no_gems"));
-    if (duelType === "stake_card") {
-      stakeCard = state.inventory.find((c) => c.uidCard === selectedStakeCardUid) || null;
-      if (!stakeCard) return showToast(t("msg_no_rares_stake"));
+      if (duelType === "safe" && goldStake > 0 && state.gold < goldStake) return showToast(t("msg_no_gold"));
+      if (duelType === "stake_gems" && state.gems < gemsStake) return showToast(t("msg_no_gems"));
+      if (duelType === "stake_card") {
+        stakeCard = state.inventory.find((c) => c.uidCard === selectedStakeCardUid) || null;
+        if (!stakeCard) return showToast(t("msg_no_rares_stake"));
+      }
+
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const boardCards = pickSixUniqueRarityCards().map((c) => ({
+        id: c.id, name: c.name, image: c.image, rarity: c.rarity
+      }));
+
+      await withRtDbTimeout(db.ref(`duels/${code}`).set({
+        code,
+        duelType,
+        goldStake,
+        gemsStake,
+        status: "waiting",
+        turn: "p1",
+        cards: boardCards,
+        picked: ["", "", "", "", "", ""],
+        p1: { uid: state.uid, name: state.name, consent: false, stakeCard },
+        p2: null,
+        createdAt: Date.now()
+      }), 8500);
+      attachToRoom(code, "p1");
+      showToast(`✅ ${t("lbl_room_code")}: ${code}`);
+    } catch (_) {
+      showToast(pickLang({ ar: "⏱️ الاتصال ضعيف، حاول إنشاء الغرفة مجدداً", en: "⏱️ Weak connection, try creating the room again", fr: "⏱️ Connexion faible, réessayez", ja: "⏱️ 通信が弱いため再試行してください" }));
+    } finally {
+      roomActionInFlight = false;
+      if (btnCreate) btnCreate.disabled = false;
     }
-
-    const code = String(Math.floor(1000 + Math.random() * 9000));
-    const boardCards = pickSixUniqueRarityCards().map((c) => ({
-      id: c.id, name: c.name, image: c.image, rarity: c.rarity
-    }));
-
-    await db.ref(`duels/${code}`).set({
-      code,
-      duelType,
-      goldStake,
-      gemsStake,
-      status: "waiting",
-      turn: "p1",
-      cards: boardCards,
-      picked: ["", "", "", "", "", ""],
-      p1: { uid: state.uid, name: state.name, consent: false, stakeCard },
-      p2: null,
-      createdAt: Date.now()
-    });
-    attachToRoom(code, "p1");
-    showToast(`✅ ${t("lbl_room_code")}: ${code}`);
   }
 
   async function joinOnlineRoom(codeInput) {
+    if (roomActionInFlight) return;
     const code = String(codeInput || document.getElementById("inputRoomCode")?.value || "").trim();
     if (!/^\d{4}$/.test(code)) return showToast("⚠️ 4-digit code!");
     if (!db || !navigator.onLine) return showToast(t("msg_offline"));
 
-    const snap = await db.ref(`duels/${code}`).get();
-    if (!snap.exists()) return showToast("❌ Room not found!");
-    const room = snap.val();
-    if (room.p1?.uid === state.uid) { attachToRoom(code, "p1"); return; }
-    if (room.p2 && room.p2.uid !== state.uid) return showToast("⚠️ Room full!");
+    markNetworkPriority(6500);
+    roomActionInFlight = true;
+    const btnJoin = document.getElementById("btnJoinRoom");
+    if (btnJoin) btnJoin.disabled = true;
 
-    const reqGold = Number(room.goldStake) || 0;
-    const reqGems = Number(room.gemsStake) || 30;
-    if (room.duelType === "safe" && reqGold > 0 && state.gold < reqGold) return showToast(t("msg_no_gold"));
-    if (room.duelType === "stake_gems" && state.gems < reqGems) return showToast(t("msg_no_gems"));
+    try {
+      await ensureGuestFirebaseAuth(false).catch(() => null);
+      const duelRef = db.ref(`duels/${code}`);
+      const readPromise = typeof duelRef.once === "function"
+        ? duelRef.once("value")
+        : duelRef.get();
+      const snap = await withRtDbTimeout(readPromise, 7500);
+      if (!snap || !snap.exists()) return showToast("❌ Room not found!");
+      const room = snap.val();
+      if (room.p1?.uid === state.uid) { attachToRoom(code, "p1"); return; }
+      if (room.p2 && room.p2.uid !== state.uid) return showToast("⚠️ Room full!");
 
-    const proceedJoin = async (p2StakeCard, forceStartPreview = false) => {
-      const needsConsent = !forceStartPreview && (room.duelType !== "safe" || reqGold > 0);
-      await db.ref(`duels/${code}`).update({
-        status: needsConsent ? "consent" : "preview",
-        p2: { uid: state.uid, name: state.name, consent: !needsConsent, stakeCard: p2StakeCard }
-      });
-      attachToRoom(code, "p2");
-    };
+      const reqGold = Number(room.goldStake) || 0;
+      const reqGems = Number(room.gemsStake) || 30;
+      if (room.duelType === "safe" && reqGold > 0 && state.gold < reqGold) return showToast(t("msg_no_gold"));
+      if (room.duelType === "stake_gems" && state.gems < reqGems) return showToast(t("msg_no_gems"));
 
-    // نزال بطاقة التحدي: المدافع يراهن تلقائياً ببطاقته المستهدفة ويدخل مباشرة للمعاينة
-    if (room.duelType === "challenge_card") {
-      const targetCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(room.targetCharId || 0)) : Number(room.targetCharId || 0)) || Number(room.targetCharId || 0);
-      const defendedRaw =
-        state.inventory.find(
-          (c) => (Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) &&
-            Number(c.serial || 1) === Number(room.targetSlot || 1)
-        ) ||
-        state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) ||
-        null;
-      const defendedSlot = defendedRaw
-        ? (defendedRaw.rarity === "SP" ? 1 : Math.min(LIMITED_CAPS[defendedRaw.rarity] || 10, Math.max(1, Number(room.targetSlot || defendedRaw.serial || 1))))
-        : null;
-      const defendedCard = defendedRaw ? {
-        ...defendedRaw,
-        charId: targetCid || Number(defendedRaw.charId || defendedRaw.id),
-        serial: defendedSlot,
-        serials: defendedSlot ? [defendedSlot] : null,
-        copies: 1,
-        count: 1
-      } : null;
-      await proceedJoin(defendedCard, true);
-      return;
-    }
+      const proceedJoin = async (p2StakeCard, forceStartPreview = false) => {
+        const needsConsent = !forceStartPreview && (room.duelType !== "safe" || reqGold > 0);
+        await withRtDbTimeout(duelRef.update({
+          status: needsConsent ? "consent" : "preview",
+          p2: { uid: state.uid, name: state.name, consent: !needsConsent, stakeCard: p2StakeCard }
+        }), 7500);
+        attachToRoom(code, "p2");
+      };
 
-    if (room.duelType === "stake_card") {
-      const reqR = room.p1?.stakeCard?.rarity || "SSR";
-      openManualStakePicker(reqR, (chosenCard) => proceedJoin(chosenCard, false));
-    } else {
-      await proceedJoin(null, false);
+      // نزال بطاقة التحدي: المدافع يراهن تلقائياً ببطاقته المستهدفة ويدخل مباشرة للمعاينة
+      if (room.duelType === "challenge_card") {
+        const targetCid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(Number(room.targetCharId || 0)) : Number(room.targetCharId || 0)) || Number(room.targetCharId || 0);
+        const defendedRaw =
+          state.inventory.find(
+            (c) => (Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) &&
+              Number(c.serial || 1) === Number(room.targetSlot || 1)
+          ) ||
+          state.inventory.find((c) => Number(c.charId) === Number(room.targetCharId) || (typeof resolveCanonicalCharId === "function" && resolveCanonicalCharId(Number(c.charId || c.id || 0)) === targetCid)) ||
+          null;
+        const defendedSlot = defendedRaw
+          ? (defendedRaw.rarity === "SP" ? 1 : Math.min(LIMITED_CAPS[defendedRaw.rarity] || 10, Math.max(1, Number(room.targetSlot || defendedRaw.serial || 1))))
+          : null;
+        const defendedCard = defendedRaw ? {
+          ...defendedRaw,
+          charId: targetCid || Number(defendedRaw.charId || defendedRaw.id),
+          serial: defendedSlot,
+          serials: defendedSlot ? [defendedSlot] : null,
+          copies: 1,
+          count: 1
+        } : null;
+        await proceedJoin(defendedCard, true);
+        return;
+      }
+
+      if (room.duelType === "stake_card") {
+        const reqR = room.p1?.stakeCard?.rarity || "SSR";
+        openManualStakePicker(reqR, (chosenCard) => proceedJoin(chosenCard, false));
+      } else {
+        await proceedJoin(null, false);
+      }
+    } catch (_) {
+      showToast(pickLang({ ar: "⏱️ تعذر الدخول للغرفة بسبب ضعف الاتصال، حاول مجدداً", en: "⏱️ Connection timed out joining room, retry", fr: "⏱️ Délai expiré, réessayez", ja: "⏱️ 接続がタイムアウトしました" }));
+    } finally {
+      roomActionInFlight = false;
+      if (btnJoin) btnJoin.disabled = false;
     }
   }
 
@@ -10284,11 +10421,17 @@ function classifyStrictRarity(ch) {
       statusEl.textContent = `🔎 ${t("msg_waiting_opp")}`;
     }
 
+    markNetworkPriority(6500);
     try {
-      const snap = await db.ref("duels").limitToLast(25).get();
+      await ensureGuestFirebaseAuth(false).catch(() => null);
+      const qmRef = db.ref("duels").limitToLast(25);
+      const snap = await withRtDbTimeout(
+        typeof qmRef.once === "function" ? qmRef.once("value") : qmRef.get(),
+        7000
+      );
       let matchedRoom = null;
 
-      if (snap.exists()) {
+      if (snap && snap.exists()) {
         snap.forEach((child) => {
           const r = child.val();
           if (!r || matchedRoom) return;
@@ -10320,7 +10463,7 @@ function classifyStrictRarity(ch) {
         return showToast(t("msg_no_rares_stake"));
       }
 
-      await db.ref(`duels/${code}`).set({
+      await withRtDbTimeout(db.ref(`duels/${code}`).set({
         code,
         duelType: mode,
         goldStake,
@@ -10333,7 +10476,7 @@ function classifyStrictRarity(ch) {
         p1: { uid: state.uid, name: state.name, consent: false, stakeCard },
         p2: null,
         createdAt: Date.now()
-      });
+      }), 7000);
 
       quickMatchQueueCode = code;
       if (statusEl) statusEl.textContent = `⏳ ${t("lbl_room_code")}: ${code} — ${t("msg_waiting_opp")}`;
@@ -10664,6 +10807,12 @@ function classifyStrictRarity(ch) {
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchNormalizeAlbumSeries = normalizeAlbumSeries;
     globalThis.__monarchIsManhwaSeries = isManhwaSeries;
+  }
+  if (typeof window !== "undefined") {
+    window._monarchRegisterManhwaTitle = (title) => {
+      const n = normalizeAlbumSeries(title);
+      if (n) FAMOUS_MANHWA_TITLES_SET.add(n);
+    };
   }
 
   const FETCHED_ALBUMS_KEY = "monarch_fetched_albums_v1";
@@ -11557,7 +11706,18 @@ function classifyStrictRarity(ch) {
 
   function ensureAlbumsIndexBuilt() {
     const { market } = getAllGameAndServerSources();
-    const metaKey = `${albumsCacheVersion}|${characterCatalog.size}|${state.inventory.length}|${market.length}`;
+    const isRemovedFn = typeof window !== "undefined" && typeof window._monarchIsSeriesRemovedFromGame === "function"
+      ? window._monarchIsSeriesRemovedFromGame
+      : null;
+    const addedSeriesMap = typeof window !== "undefined" && typeof window._monarchGetAddedSeriesMap === "function"
+      ? (window._monarchGetAddedSeriesMap() || {})
+      : {};
+    const removedSeriesMap = typeof window !== "undefined" && typeof window._monarchGetRemovedSeriesMap === "function"
+      ? (window._monarchGetRemovedSeriesMap() || {})
+      : {};
+    const addedKeysSig = Object.keys(addedSeriesMap).length;
+    const removedKeysSig = Object.keys(removedSeriesMap).length;
+    const metaKey = `${albumsCacheVersion}|${characterCatalog.size}|${state.inventory.length}|${market.length}|${addedKeysSig}|${removedKeysSig}`;
     if (cachedAlbumsList && cachedSeriesCharIndex && cachedAlbumsMetaKey === metaKey) {
       albumsCacheHits++;
       return { list: cachedAlbumsList, bySeries: cachedSeriesCharIndex };
@@ -11574,11 +11734,23 @@ function classifyStrictRarity(ch) {
       if (nm) ownedNames.add(nm);
     }
 
+    const addedCategoryOverrides = new Map();
+    const addedEntriesList = [];
+    Object.values(addedSeriesMap).forEach((entry) => {
+      if (!entry || !entry.name) return;
+      const norm = normalizeAlbumSeries(entry.name) || String(entry.name).trim();
+      if (!norm || (isRemovedFn && isRemovedFn(norm))) return;
+      const cat = entry.category === "manhwa" ? "manhwa" : (entry.category === "anime" ? "anime" : "");
+      if (cat) addedCategoryOverrides.set(norm, cat);
+      addedEntriesList.push({ name: norm, category: cat || (isManhwaSeries(norm) ? "manhwa" : "anime"), cover: upgradeImageUrl(entry.cover || "") });
+    });
+
     const seriesCharMaps = new Map();
     const pushCharToBuckets = (ch) => {
       if (!ch || isBlockedFranchiseChar(ch)) return;
       const series = normalizeAlbumSeries(ch.anime);
       if (!series) return;
+      if (isRemovedFn && isRemovedFn(series)) return;
       let mapForSeries = seriesCharMaps.get(series);
       if (!mapForSeries) {
         mapForSeries = new Map();
@@ -11635,9 +11807,10 @@ function classifyStrictRarity(ch) {
           coverRaw = c.rawImage || c.image;
         }
       }
+      const forcedCat = addedCategoryOverrides.get(series);
       list.push({
         anime: series,
-        category: isManhwaSeries(series, chars) ? "manhwa" : "anime",
+        category: forcedCat || (isManhwaSeries(series, chars) ? "manhwa" : "anime"),
         total: chars.length,
         owned,
         topFav,
@@ -11647,7 +11820,24 @@ function classifyStrictRarity(ch) {
       });
     });
 
-    list.sort((a, b) => (b.owned / b.total - a.owned / a.total) || (b.total - a.total) || (b.topFav - a.topFav));
+    addedEntriesList.forEach((added) => {
+      if (seriesCharMaps.has(added.name)) return;
+      bySeries.set(added.name, []);
+      const fbCover = added.cover || makeFallbackSvg(added.name, "SR");
+      list.push({
+        anime: added.name,
+        category: added.category,
+        total: 0,
+        owned: 0,
+        topFav: 0,
+        cover: resolveImgForOffline(fbCover),
+        coverRaw: added.cover || fbCover,
+        chars: [],
+        isEmptyPendingImport: true
+      });
+    });
+
+    list.sort((a, b) => ((b.total ? b.owned / b.total : 0) - (a.total ? a.owned / a.total : 0)) || (b.total - a.total) || (b.topFav - a.topFav));
     cachedAlbumsMetaKey = metaKey;
     cachedAlbumsList = list;
     cachedSeriesCharIndex = bySeries;
@@ -11977,12 +12167,20 @@ function classifyStrictRarity(ch) {
   const HUB_ALBUMS_PAGE_SIZE = 24;
   let hubAlbumQuery = "";
   let hubAlbumCategory = "anime";
+  let hubAlbumOwnerScope = "in_game"; // "in_game" | "all_global" (owner only)
   let hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
   let activeFilteredAlbums = [];
   let renderedHubAlbumCount = 0;
   let activeHubAlbumsBody = null;
   let activeHubAlbumsRedraw = null;
   let albumsUiRefreshTimer = null;
+
+  const globalSeriesSearchCache = new Map();
+  const globalSeriesInflight = new Map();
+  let globalSeriesSearchPage = 1;
+  let globalSeriesDebounceTimer = null;
+  let globalSeriesActiveItems = [];
+  let globalSeriesBusy = false;
 
   function getAlbumFavKey(animeName) {
     return normalizeAlbumSeries(animeName) || String(animeName || "").trim();
@@ -12016,26 +12214,242 @@ function classifyStrictRarity(ch) {
     globalThis.__monarchIsAlbumFavorited = isAlbumFavorited;
   }
 
-  function buildAlbumCardHtml(al) {
-    const pct = Math.round((al.owned / al.total) * 100);
+  async function fetchGlobalSeriesDirectory(category = "anime", query = "", page = 1) {
+    const cat = category === "manhwa" ? "manhwa" : "anime";
+    const cleanQ = String(query || "").trim();
+    const pg = Math.max(1, Number(page) || 1);
+    const cacheKey = `${cat}|${cleanQ.toLowerCase()}|p${pg}`;
+    if (globalSeriesSearchCache.has(cacheKey)) return globalSeriesSearchCache.get(cacheKey);
+    if (globalSeriesInflight.has(cacheKey)) return globalSeriesInflight.get(cacheKey);
+
+    const job = (async () => {
+      const outMap = new Map();
+      const pushSeries = (rawTitle, cover, opts = {}) => {
+        const cleanTitle = normalizeAlbumSeries(rawTitle) || String(rawTitle || "").trim();
+        if (!cleanTitle || cleanTitle.length < 2) return;
+        const low = cleanTitle.toLowerCase();
+        if (opts.isAdult) return;
+        const resolvedCover = upgradeImageUrl(cover || "");
+        const prev = outMap.get(low);
+        if (prev) {
+          if (!prev.cover && resolvedCover) prev.cover = resolvedCover;
+          prev.score = Math.max(prev.score || 0, Number(opts.score || 0));
+          return;
+        }
+        outMap.set(low, {
+          name: cleanTitle,
+          category: opts.category || cat,
+          cover: resolvedCover,
+          source: opts.source || "global",
+          score: Number(opts.score || 0),
+          popularity: Number(opts.popularity || 0),
+          format: opts.format || "",
+          country: opts.country || ""
+        });
+      };
+
+      if (typeof navigator !== "undefined" && navigator.onLine && typeof fetch === "function") {
+        const tasks = [];
+
+        // 1) AniList GraphQL (Global Anime or Global Manhwa)
+        tasks.push((async () => {
+          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+          try {
+            const mediaQuery = cat === "manhwa"
+              ? `query ($search: String, $page: Int, $country: CountryCode) {
+                  Page(page: $page, perPage: 30) {
+                    media(search: $search, type: MANGA, countryOfOrigin: $country, isAdult: false, sort: POPULARITY_DESC) {
+                      id format countryOfOrigin isAdult popularity
+                      title { english romaji }
+                      coverImage { large medium }
+                      genres
+                    }
+                  }
+                }`
+              : `query ($search: String, $page: Int) {
+                  Page(page: $page, perPage: 30) {
+                    media(search: $search, type: ANIME, isAdult: false, sort: POPULARITY_DESC) {
+                      id format countryOfOrigin isAdult popularity
+                      title { english romaji }
+                      coverImage { large medium }
+                      genres
+                    }
+                  }
+                }`;
+            const vars = cat === "manhwa"
+              ? (cleanQ ? { search: cleanQ, page: pg, country: "KR" } : { page: pg, country: "KR" })
+              : (cleanQ ? { search: cleanQ, page: pg } : { page: pg });
+            const res = await fetch(ANILIST_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ query: mediaQuery, variables: vars }),
+              signal: ctrl?.signal
+            });
+            if (res.ok) {
+              const json = await res.json();
+              const medias = Array.isArray(json?.data?.Page?.media) ? json.data.Page.media : [];
+              medias.forEach((m, i) => {
+                if (!m || m.isAdult || m.format === "MUSIC" || m.format === "PV") return;
+                const title = m?.title?.english || m?.title?.romaji || "";
+                const cov = m?.coverImage?.large || m?.coverImage?.medium || "";
+                pushSeries(title, cov, {
+                  category: cat,
+                  source: "anilist",
+                  score: 1000 - i * 10,
+                  popularity: m.popularity || 0,
+                  format: m.format || "",
+                  country: m.countryOfOrigin || ""
+                });
+              });
+            }
+          } catch (_) {} finally {
+            if (timer) clearTimeout(timer);
+          }
+        })());
+
+        // Manhwa secondary broad AniList search (catches CN/TW/global webtoons or English-romanized search matches)
+        if (cat === "manhwa" && cleanQ) {
+          tasks.push((async () => {
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
+            try {
+              const qBroad = `query ($search: String, $page: Int) {
+                Page(page: $page, perPage: 20) {
+                  media(search: $search, type: MANGA, isAdult: false, sort: POPULARITY_DESC) {
+                    id format countryOfOrigin isAdult popularity
+                    title { english romaji }
+                    coverImage { large medium }
+                  }
+                }
+              }`;
+              const res = await fetch(ANILIST_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ query: qBroad, variables: { search: cleanQ, page: pg } }),
+                signal: ctrl?.signal
+              });
+              if (res.ok) {
+                const json = await res.json();
+                const medias = Array.isArray(json?.data?.Page?.media) ? json.data.Page.media : [];
+                medias.forEach((m, i) => {
+                  if (!m || m.isAdult) return;
+                  const title = m?.title?.english || m?.title?.romaji || "";
+                  if (m.countryOfOrigin !== "KR" && m.countryOfOrigin !== "CN" && m.countryOfOrigin !== "TW" && !isManhwaSeries(title)) return;
+                  const cov = m?.coverImage?.large || m?.coverImage?.medium || "";
+                  pushSeries(title, cov, {
+                    category: "manhwa",
+                    source: "anilist",
+                    score: 880 - i * 10,
+                    popularity: m.popularity || 0,
+                    country: m.countryOfOrigin || ""
+                  });
+                });
+              }
+            } catch (_) {} finally {
+              if (timer) clearTimeout(timer);
+            }
+          })());
+        }
+
+        // 2) Jikan API backup/extra
+        tasks.push((async () => {
+          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
+          try {
+            const url = cat === "manhwa"
+              ? (cleanQ
+                  ? `https://api.jikan.moe/v4/manga?type=manhwa&q=${encodeURIComponent(cleanQ)}&sfw=true&limit=20&page=${pg}`
+                  : `https://api.jikan.moe/v4/top/manga?type=manhwa&limit=20&page=${pg}`)
+              : (cleanQ
+                  ? `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(cleanQ)}&sfw=true&limit=20&page=${pg}`
+                  : `https://api.jikan.moe/v4/top/anime?limit=20&page=${pg}`);
+            const res = await fetch(url, { signal: ctrl?.signal });
+            if (res.ok) {
+              const json = await res.json();
+              const arr = Array.isArray(json?.data) ? json.data : [];
+              arr.forEach((m, i) => {
+                const title = m?.title_english || m?.title || "";
+                const cov = m?.images?.jpg?.large_image_url || m?.images?.jpg?.image_url || "";
+                pushSeries(title, cov, {
+                  category: cat,
+                  source: "jikan",
+                  score: 760 - i * 8,
+                  popularity: m?.members || 0
+                });
+              });
+            }
+          } catch (_) {} finally {
+            if (timer) clearTimeout(timer);
+          }
+        })());
+
+        await Promise.allSettled(tasks);
+      }
+
+      const list = Array.from(outMap.values()).sort((a, b) => (b.score - a.score) || (b.popularity - a.popularity));
+      if (globalSeriesSearchCache.size > 60) globalSeriesSearchCache.clear();
+      globalSeriesSearchCache.set(cacheKey, list);
+      return list;
+    })();
+
+    globalSeriesInflight.set(cacheKey, job);
+    try {
+      return await job;
+    } finally {
+      globalSeriesInflight.delete(cacheKey);
+    }
+  }
+
+  function buildAlbumCardHtml(al, ownerAllowed = false) {
+    const safeTotal = Math.max(0, Number(al.total || 0));
+    const pct = safeTotal > 0 ? Math.round((Number(al.owned || 0) / safeTotal) * 100) : 0;
     const claimed = Boolean(state.albumsClaimed[al.anime]);
     const isFav = isAlbumFavorited(al.anime);
-    const rewardGems = Math.min(350, Math.max(30, al.total * 7));
-    const ready = al.owned >= al.total && !claimed;
+    const rewardGems = Math.min(350, Math.max(30, safeTotal * 7));
+    const ready = safeTotal > 0 && al.owned >= safeTotal && !claimed;
     const fb = makeFallbackSvg(al.anime, "SR");
     return `
       <div class="mpro-card" style="display:flex;align-items:center;gap:10px;cursor:pointer;">
         <img class="mpro-img" decoding="async" referrerpolicy="no-referrer" src="${al.cover}" data-orig-src="${al.coverRaw || al.cover}" data-fallback-src="${fb}" alt="" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
         <div style="flex:1;min-width:0;">
-          <div class="album-title-ltr" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.anime}</div>
-          <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;"><span class="ltr-num">${al.owned}/${al.total} (${pct}%)</span> • 💎 <span class="ltr-num">+${rewardGems}</span></div>
+          <div class="album-title-ltr" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(al.anime)}</div>
+          <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;"><span class="ltr-num">${al.owned}/${safeTotal} (${pct}%)</span> • 💎 <span class="ltr-num">+${rewardGems}</span></div>
           <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pct}%;"></div></div>
+          ${ownerAllowed ? `
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="series-owner-action-btn remove" data-owner-series-remove="${encodeURIComponent(al.anime)}">🗑️ ${pickLang({ ar: "إزالة من اللعبة", en: "Remove from Game", fr: "Retirer du Jeu", ja: "ゲームから削除" })}</button>
+            </div>
+          ` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="album-fav-btn${isFav ? " active" : ""}" data-alfav="${encodeURIComponent(al.anime)}" title="${isFav ? t("albums_fav_removed") : t("albums_fav_added")}" aria-label="${t("albums_tab_fav")}: ${al.anime}" aria-pressed="${isFav ? "true" : "false"}">${isFav ? "★" : "☆"}</button>
+          <button type="button" class="album-fav-btn${isFav ? " active" : ""}" data-alfav="${encodeURIComponent(al.anime)}" title="${isFav ? t("albums_fav_removed") : t("albums_fav_added")}" aria-label="${t("albums_tab_fav")}: ${safeEscHtml(al.anime)}" aria-pressed="${isFav ? "true" : "false"}">${isFav ? "★" : "☆"}</button>
           <button type="button" class="mpro-btn" data-alclaim="${encodeURIComponent(al.anime)}" data-algems="${rewardGems}" ${ready ? "" : "disabled"}>
             ${claimed ? t("daily_claimed") : t("daily_claim")}
           </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildGlobalSeriesRowHtml(item, inGame) {
+    const coverSrc = item.cover ? resolveImgForOffline(item.cover) : makeFallbackSvg(item.name, "SR");
+    const fb = makeFallbackSvg(item.name, "SR");
+    const statusLbl = inGame
+      ? pickLang({ ar: "✅ موجودة في اللعبة", en: "✅ In Game", fr: "✅ Dans le Jeu", ja: "✅ ゲーム内" })
+      : pickLang({ ar: "🌐 غير مضافة بعد", en: "🌐 Global Catalog", fr: "🌐 Catalogue Mondial", ja: "🌐 未追加" });
+    return `
+      <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
+        <img class="mpro-img" decoding="async" referrerpolicy="no-referrer" src="${coverSrc}" data-orig-src="${item.cover || coverSrc}" data-fallback-src="${fb}" alt="" style="width:54px;height:72px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid ${inGame ? "rgba(34,197,94,0.55)" : "rgba(56,189,248,0.4)"};" />
+        <div style="flex:1;min-width:0;">
+          <div class="album-title-ltr" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(item.name)}</div>
+          <div style="font-size:0.72rem;color:${inGame ? "#4ade80" : "#7dd3fc"};margin-top:3px;">${statusLbl}${item.charsCount ? ` • <span class="ltr-num">${item.charsCount}</span> ${pickLang({ ar: "شخصية", en: "chars", fr: "persos", ja: "人" })}` : ""}</div>
+        </div>
+        <div style="flex-shrink:0;">
+          ${inGame
+            ? `<button type="button" class="series-owner-action-btn remove" data-owner-series-remove="${encodeURIComponent(item.name)}">🗑️ ${pickLang({ ar: "إزالة", en: "Remove", fr: "Retirer", ja: "削除" })}</button>`
+            : `<button type="button" class="series-owner-action-btn add" data-owner-series-add="${encodeURIComponent(item.name)}" data-series-cat="${item.category === "manhwa" ? "manhwa" : "anime"}" data-series-cover="${encodeURIComponent(item.cover || "")}">➕ ${pickLang({ ar: "إضافة للعبة", en: "Add to Game", fr: "Ajouter", ja: "追加" })}</button>`
+          }
         </div>
       </div>
     `;
@@ -12073,6 +12487,57 @@ function classifyStrictRarity(ch) {
         if (typeof activeHubAlbumsRedraw === "function") activeHubAlbumsRedraw();
       });
     });
+    if (isOwnerPhotoAlbumAllowed()) {
+      scope.querySelectorAll("[data-owner-series-remove]").forEach((btn) => {
+        if (btn.dataset.ownerRemBound === "1") return;
+        btn.dataset.ownerRemBound = "1";
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const seriesName = decodeURIComponent(btn.dataset.ownerSeriesRemove || "");
+          if (!seriesName || typeof window._monarchOwnerRemoveSeriesFromGame !== "function") return;
+          btn.disabled = true;
+          const res = await window._monarchOwnerRemoveSeriesFromGame(seriesName);
+          if (res && res.ok) {
+            showToast(pickLang({
+              ar: `🗑️ تمت إزالة «${seriesName}» من اللعبة`,
+              en: `🗑️ Removed "${seriesName}" from game`,
+              fr: `🗑️ «${seriesName}» retiré du jeu`,
+              ja: `🗑️「${seriesName}」をゲームから削除しました`
+            }));
+            renderHubAlbumsListOnly();
+          } else {
+            btn.disabled = false;
+          }
+        });
+      });
+      scope.querySelectorAll("[data-owner-series-add]").forEach((btn) => {
+        if (btn.dataset.ownerAddBound === "1") return;
+        btn.dataset.ownerAddBound = "1";
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const seriesName = decodeURIComponent(btn.dataset.ownerSeriesAdd || "");
+          const catType = btn.dataset.seriesCat === "manhwa" ? "manhwa" : "anime";
+          const cover = decodeURIComponent(btn.dataset.seriesCover || "");
+          if (!seriesName || typeof window._monarchOwnerAddSeriesToGame !== "function") return;
+          btn.disabled = true;
+          btn.textContent = pickLang({ ar: "⏳ جاري الإضافة...", en: "⏳ Adding...", fr: "⏳ Ajout...", ja: "⏳ 追加中..." });
+          const res = await window._monarchOwnerAddSeriesToGame({ name: seriesName, category: catType, cover });
+          if (res && res.ok) {
+            showToast(pickLang({
+              ar: `✅ تمت إضافة «${seriesName}» إلى اللعبة ويجري سحب شخصياتها!`,
+              en: `✅ Added "${seriesName}" to game and fetching characters!`,
+              fr: `✅ «${seriesName}» ajouté au jeu !`,
+              ja: `✅「${seriesName}」をゲームに追加しました！`
+            }));
+            renderHubAlbumsListOnly();
+          } else {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
   }
 
   function syncHubAlbumsMoreBtn(listWrap) {
@@ -12093,12 +12558,13 @@ function classifyStrictRarity(ch) {
     const body = activeHubAlbumsBody;
     const listWrap = body?.querySelector("#hubAlbumsListWrap");
     if (!listWrap || renderedHubAlbumCount >= activeFilteredAlbums.length) return;
+    const ownerAllowed = isOwnerPhotoAlbumAllowed();
     const prevCount = renderedHubAlbumCount;
     const nextCount = Math.min(activeFilteredAlbums.length, prevCount + HUB_ALBUMS_PAGE_SIZE);
     hubAlbumLimit = Math.max(hubAlbumLimit, nextCount);
     listWrap.querySelector("#btnHubAlbumsMore")?.remove();
     const batch = activeFilteredAlbums.slice(prevCount, nextCount);
-    const fragHtml = batch.map(buildAlbumCardHtml).join("");
+    const fragHtml = batch.map((al) => buildAlbumCardHtml(al, ownerAllowed)).join("");
     listWrap.insertAdjacentHTML("beforeend", fragHtml);
     renderedHubAlbumCount = nextCount;
     bindAlbumClaimButtons(listWrap);
@@ -12119,7 +12585,10 @@ function classifyStrictRarity(ch) {
     const listWrap = body?.querySelector("#hubAlbumsListWrap");
     if (!listWrap) return;
     const ownerAllowed = isOwnerPhotoAlbumAllowed();
-    if (!ownerAllowed && hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+    if (!ownerAllowed) {
+      if (hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+      hubAlbumOwnerScope = "in_game";
+    }
 
     const allAlbums = buildAnimeAlbumsList();
     let animeCount = 0;
@@ -12174,13 +12643,69 @@ function classifyStrictRarity(ch) {
           ? window._monarchGetOwnerPhotoAlbumStats()
           : { albumCount: 0, photoCount: 0 };
         const phLbl = pickLang({ ar: "🖼️ ألبوم الصور", en: "🖼️ Photo Albums", fr: "🖼️ Albums Photos", ja: "🖼️ 写真アルバム" });
-        btnPh.textContent = `${phLbl} (${photoAlbStats.albumCount})`;
+        btnPh.textContent = `${phLbl} (${photoAlbStats.photoCount || photoAlbStats.albumCount || 0})`;
         btnPh.classList.toggle("active", hubAlbumCategory === "photos");
       }
     }
     if (btnFav) {
       btnFav.textContent = `${t("albums_tab_fav")} (${favCount})`;
       btnFav.classList.toggle("active", hubAlbumCategory === "favorites");
+    }
+
+    const subTabsSlot = body.querySelector("#hubAlbumsOwnerSubTabs");
+    if (subTabsSlot) {
+      if (ownerAllowed && (hubAlbumCategory === "anime" || hubAlbumCategory === "manhwa")) {
+        const curInGameCount = hubAlbumCategory === "manhwa" ? manhwaCount : animeCount;
+        const inGameLbl = pickLang({
+          ar: `🎮 الموجودة في اللعبة (${curInGameCount})`,
+          en: `🎮 In Game (${curInGameCount})`,
+          fr: `🎮 Dans le Jeu (${curInGameCount})`,
+          ja: `🎮 ゲーム内 (${curInGameCount})`
+        });
+        const allGlobalLbl = hubAlbumCategory === "manhwa"
+          ? pickLang({ ar: "🌐 جميع المانهوا", en: "🌐 All Manhwa", fr: "🌐 Tous les Manhwa", ja: "🌐 全てのマンファ" })
+          : pickLang({ ar: "🌐 جميع الأنمي", en: "🌐 All Anime", fr: "🌐 Tous les Anime", ja: "🌐 全てのアニメ" });
+        subTabsSlot.style.display = "";
+        subTabsSlot.innerHTML = `
+          <div class="owner-subtabs-row" role="tablist">
+            <button type="button" class="owner-subtab-btn${hubAlbumOwnerScope === "in_game" ? " active" : ""}" data-owner-alb-scope="in_game">${inGameLbl}</button>
+            <button type="button" class="owner-subtab-btn${hubAlbumOwnerScope === "all_global" ? " active" : ""}" data-owner-alb-scope="all_global">${allGlobalLbl}</button>
+          </div>
+        `;
+        subTabsSlot.querySelectorAll("[data-owner-alb-scope]").forEach((b) => {
+          b.addEventListener("click", () => {
+            if (!isOwnerPhotoAlbumAllowed()) return;
+            const nextScope = b.dataset.ownerAlbScope === "all_global" ? "all_global" : "in_game";
+            if (hubAlbumOwnerScope === nextScope) return;
+            hubAlbumOwnerScope = nextScope;
+            hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+            globalSeriesSearchPage = 1;
+            globalSeriesActiveItems = [];
+            renderHubAlbumsListOnly();
+          });
+        });
+      } else {
+        subTabsSlot.style.display = "none";
+        subTabsSlot.innerHTML = "";
+      }
+    }
+
+    const searchInp = body.querySelector("#hubAlbumSearch");
+    if (searchInp) {
+      if (ownerAllowed && hubAlbumCategory === "photos") {
+        searchInp.placeholder = pickLang({
+          ar: "ابحث باسم الشخصية لسحب جميع صورها ومتحركاتها من كل المواقع...",
+          en: "Search character name for unlimited photos & GIFs...",
+          fr: "Rechercher un personnage (photos & GIFs illimités)...",
+          ja: "キャラ名で全サイトの画像・GIFを検索..."
+        });
+      } else if (ownerAllowed && hubAlbumOwnerScope === "all_global" && (hubAlbumCategory === "anime" || hubAlbumCategory === "manhwa")) {
+        searchInp.placeholder = hubAlbumCategory === "manhwa"
+          ? pickLang({ ar: "ابحث عن أي مانهوا في العالم لإضافتها أو إزالتها...", en: "Search global Manhwa to add or remove...", fr: "Rechercher tout Manhwa mondial...", ja: "世界中のマンファを検索..." })
+          : pickLang({ ar: "ابحث عن أي أنمي في العالم لإضافته أو إزالته...", en: "Search global Anime to add or remove...", fr: "Rechercher tout Anime mondial...", ja: "世界中のアニメを検索..." });
+      } else {
+        searchInp.placeholder = t("hub_albums_search");
+      }
     }
 
     if (ownerAllowed && hubAlbumCategory === "photos") {
@@ -12192,9 +12717,136 @@ function classifyStrictRarity(ch) {
       return;
     }
 
+    const q = (hubAlbumQuery || "").trim().toLowerCase();
+
+    // خانة المالك الحصرية: جميع الأنمي / جميع المانهوا العالمية
+    if (ownerAllowed && hubAlbumOwnerScope === "all_global" && (hubAlbumCategory === "anime" || hubAlbumCategory === "manhwa")) {
+      renderedHubAlbumCount = 0;
+      activeFilteredAlbums = [];
+      const curCat = hubAlbumCategory === "manhwa" ? "manhwa" : "anime";
+      const inGameSet = new Set();
+      const mergedMap = new Map();
+
+      const addLocalMerged = (name, opts = {}) => {
+        const norm = normalizeAlbumSeries(name) || String(name || "").trim();
+        if (!norm) return;
+        const low = norm.toLowerCase();
+        if (q && !low.includes(q)) return;
+        if (!mergedMap.has(low)) {
+          mergedMap.set(low, {
+            name: norm,
+            category: opts.category || curCat,
+            cover: opts.cover || "",
+            charsCount: Number(opts.charsCount || 0),
+            score: Number(opts.score || 0)
+          });
+        } else {
+          const ex = mergedMap.get(low);
+          if (!ex.cover && opts.cover) ex.cover = opts.cover;
+          ex.charsCount = Math.max(ex.charsCount || 0, Number(opts.charsCount || 0));
+        }
+      };
+
+      for (let i = 0; i < allAlbums.length; i++) {
+        const al = allAlbums[i];
+        if ((al.category === "manhwa") !== (curCat === "manhwa")) continue;
+        inGameSet.add(al.anime.toLowerCase());
+        addLocalMerged(al.anime, { category: curCat, cover: al.coverRaw || al.cover, charsCount: al.total, score: 500 + al.total });
+      }
+
+      const removedMap = typeof window._monarchGetRemovedSeriesMap === "function" ? (window._monarchGetRemovedSeriesMap() || {}) : {};
+      Object.values(removedMap).forEach((remName) => {
+        if (!remName || typeof remName !== "string") return;
+        const isMh = isManhwaSeries(remName);
+        if ((curCat === "manhwa") !== isMh) return;
+        addLocalMerged(remName, { category: curCat, score: 420 });
+      });
+
+      if (curCat === "manhwa") {
+        FAMOUS_MANHWA_TITLES_SET.forEach((title) => addLocalMerged(title, { category: "manhwa", score: 400 }));
+      }
+
+      globalSeriesActiveItems.forEach((g) => {
+        if (!g || g.category !== curCat) return;
+        addLocalMerged(g.name, { category: curCat, cover: g.cover, score: g.score || 600 });
+      });
+
+      const mergedList = Array.from(mergedMap.values()).sort((a, b) => (b.score - a.score) || a.name.localeCompare(b.name));
+
+      const statusBanner = `
+        <div class="photo-album-summary">
+          <span>${curCat === "manhwa" ? "🌐 جميع المانهوا في العالم" : "🌐 جميع الأنمي في العالم"} — <b>${mergedList.length}</b></span>
+          <button type="button" id="btnOwnerGlobalSeriesFetch" class="mpro-btn" style="padding:4px 10px;font-size:0.72rem;" ${globalSeriesBusy ? "disabled" : ""}>
+            ${globalSeriesBusy
+              ? pickLang({ ar: "⏳ جاري الجلب...", en: "⏳ Fetching...", fr: "⏳ Chargement...", ja: "⏳ 検索中..." })
+              : pickLang({ ar: "🔄 تحديث من المصادر", en: "🔄 Refresh Global", fr: "🔄 Actualiser", ja: "🔄 再検索" })}
+          </button>
+        </div>
+      `;
+
+      const visibleGlobal = mergedList.slice(0, Math.max(HUB_ALBUMS_PAGE_SIZE, hubAlbumLimit));
+      listWrap.innerHTML = statusBanner + (visibleGlobal.length
+        ? visibleGlobal.map((item) => buildGlobalSeriesRowHtml(item, inGameSet.has(item.name.toLowerCase()))).join("")
+        : `<p class="muted-text" style="text-align:center;padding:20px;">${globalSeriesBusy ? "⏳ جاري البحث العالمي..." : "ابحث عن أي أنمي أو مانهوا لإضافتها إلى اللعبة..."}</p>`)
+        + `<div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+            ${visibleGlobal.length < mergedList.length ? `<button type="button" id="btnGlobalSeriesLocalMore" class="mpro-more-btn">${t("albums_show_more")} (${visibleGlobal.length}/${mergedList.length})</button>` : ""}
+            <button type="button" id="btnGlobalSeriesNextPage" class="mpro-btn" style="padding:6px 12px;font-size:0.76rem;" ${globalSeriesBusy ? "disabled" : ""}>${pickLang({ ar: "🌐 جلب المزيد عالمياً", en: "🌐 Load More Global", fr: "🌐 Charger Plus", ja: "🌐 さらに取得" })}</button>
+          </div>`;
+
+      bindAlbumClaimButtons(listWrap);
+      if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(listWrap).catch(() => {});
+
+      const runGlobalFetch = async (pageNum = 1, append = false) => {
+        if (globalSeriesBusy) return;
+        globalSeriesBusy = true;
+        if (!append) {
+          globalSeriesSearchPage = 1;
+        } else {
+          globalSeriesSearchPage = pageNum;
+        }
+        renderHubAlbumsListOnly();
+        try {
+          const fresh = await fetchGlobalSeriesDirectory(curCat, q, pageNum);
+          if (append) {
+            const seenNames = new Set(globalSeriesActiveItems.map((x) => x.name.toLowerCase()));
+            fresh.forEach((x) => {
+              if (!seenNames.has(x.name.toLowerCase())) {
+                seenNames.add(x.name.toLowerCase());
+                globalSeriesActiveItems.push(x);
+              }
+            });
+          } else {
+            globalSeriesActiveItems = fresh;
+          }
+        } finally {
+          globalSeriesBusy = false;
+          if (document.body.contains(listWrap) && isOwnerPhotoAlbumAllowed() && hubAlbumOwnerScope === "all_global") {
+            renderHubAlbumsListOnly();
+          }
+        }
+      };
+
+      listWrap.querySelector("#btnOwnerGlobalSeriesFetch")?.addEventListener("click", () => runGlobalFetch(1, false));
+      listWrap.querySelector("#btnGlobalSeriesLocalMore")?.addEventListener("click", () => {
+        hubAlbumLimit += HUB_ALBUMS_PAGE_SIZE;
+        renderHubAlbumsListOnly();
+      });
+      listWrap.querySelector("#btnGlobalSeriesNextPage")?.addEventListener("click", () => runGlobalFetch(globalSeriesSearchPage + 1, true));
+
+      const autoFetchKey = `${curCat}|${q}|p1`;
+      if (typeof navigator !== "undefined" && navigator.onLine && !globalSeriesBusy && !globalSeriesSearchCache.has(autoFetchKey)) {
+        clearTimeout(globalSeriesDebounceTimer);
+        globalSeriesDebounceTimer = setTimeout(() => {
+          if (document.body.contains(listWrap) && isOwnerPhotoAlbumAllowed() && hubAlbumOwnerScope === "all_global") {
+            runGlobalFetch(1, false);
+          }
+        }, q ? 320 : 80);
+      }
+      return;
+    }
+
     const wantFavs = hubAlbumCategory === "favorites";
     const wantManhwa = hubAlbumCategory === "manhwa";
-    const q = (hubAlbumQuery || "").trim().toLowerCase();
     activeFilteredAlbums = [];
     for (let i = 0; i < allAlbums.length; i++) {
       const al = allAlbums[i];
@@ -12221,7 +12873,7 @@ function classifyStrictRarity(ch) {
     const visibleCount = Math.min(activeFilteredAlbums.length, Math.max(HUB_ALBUMS_PAGE_SIZE, hubAlbumLimit));
     const visible = activeFilteredAlbums.slice(0, visibleCount);
     renderedHubAlbumCount = visible.length;
-    listWrap.innerHTML = visible.map(buildAlbumCardHtml).join("");
+    listWrap.innerHTML = visible.map((al) => buildAlbumCardHtml(al, ownerAllowed)).join("");
     bindAlbumClaimButtons(listWrap);
     if (typeof window._monarchAttachAlbumCardClicks === "function") {
       window._monarchAttachAlbumCardClicks(listWrap);
@@ -12234,7 +12886,10 @@ function classifyStrictRarity(ch) {
     activeHubAlbumsRedraw = redraw;
     hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
     const ownerAllowed = isOwnerPhotoAlbumAllowed();
-    if (!ownerAllowed && hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+    if (!ownerAllowed) {
+      if (hubAlbumCategory === "photos") hubAlbumCategory = "anime";
+      hubAlbumOwnerScope = "in_game";
+    }
     const photosLbl = pickLang({ ar: "🖼️ ألبوم الصور", en: "🖼️ Photo Albums", fr: "🖼️ Albums Photos", ja: "🖼️ 写真アルバム" });
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(${ownerAllowed ? 2 : 3},minmax(0,1fr));gap:6px;margin-bottom:10px;">
@@ -12243,6 +12898,7 @@ function classifyStrictRarity(ch) {
         <button type="button" id="btnAlbumCatManhwa" class="mpro-tab${hubAlbumCategory === "manhwa" ? " active" : ""}" style="text-align:center;">${t("albums_tab_manhwa")}</button>
         <button type="button" id="btnAlbumCatFav" class="mpro-tab${hubAlbumCategory === "favorites" ? " active" : ""}" style="text-align:center;">${t("albums_tab_fav")}</button>
       </div>
+      <div id="hubAlbumsOwnerSubTabs" style="display:none;"></div>
       <div style="margin-bottom:10px;">
         <input type="text" id="hubAlbumSearch" placeholder="${t("hub_albums_search")}" value="${hubAlbumQuery.replace(/"/g, "&quot;")}" style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.84rem;" />
       </div>
@@ -12261,6 +12917,8 @@ function classifyStrictRarity(ch) {
     body.querySelector("#btnAlbumCatAnime")?.addEventListener("click", () => {
       hubAlbumCategory = "anime";
       hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+      globalSeriesSearchPage = 1;
+      globalSeriesActiveItems = [];
       renderHubAlbumsListOnly();
     });
     body.querySelector("#btnAlbumCatPhotos")?.addEventListener("click", () => {
@@ -12272,6 +12930,8 @@ function classifyStrictRarity(ch) {
     body.querySelector("#btnAlbumCatManhwa")?.addEventListener("click", () => {
       hubAlbumCategory = "manhwa";
       hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+      globalSeriesSearchPage = 1;
+      globalSeriesActiveItems = [];
       renderHubAlbumsListOnly();
       if (isRealOnline() && typeof window._monarchEnsureFamousManhwaSeeded === "function") {
         setTimeout(() => { window._monarchEnsureFamousManhwaSeeded(); }, 250);
@@ -12285,6 +12945,8 @@ function classifyStrictRarity(ch) {
     body.querySelector("#hubAlbumSearch")?.addEventListener("input", (e) => {
       hubAlbumQuery = e.target.value;
       hubAlbumLimit = HUB_ALBUMS_PAGE_SIZE;
+      globalSeriesSearchPage = 1;
+      globalSeriesActiveItems = [];
       renderHubAlbumsListOnly();
     });
     renderHubAlbumsListOnly();
@@ -14639,8 +15301,8 @@ function classifyStrictRarity(ch) {
         renderOpenRooms();
         return;
       }
-      try { db.ref("publicRooms").once("value").then(applyPublicSnapshot).catch(() => {}); } catch (_) {}
-      try { db.ref("rooms").once("value").then(applyMainSnapshot).catch(() => {}); } catch (_) {}
+      try { db.ref("publicRooms").limitToLast(40).once("value").then(applyPublicSnapshot).catch(() => {}); } catch (_) {}
+      try { db.ref("rooms").limitToLast(40).once("value").then(applyMainSnapshot).catch(() => {}); } catch (_) {}
     }
 
     function injectOpenRoomsBox() {
@@ -14772,8 +15434,8 @@ function classifyStrictRarity(ch) {
         window._monarchForceRoomsRebind = () => attachFirebaseListeners(true);
       }
       if (forceRebind) {
-        try { db.ref("publicRooms").off("value", applyPublicSnapshot); } catch (_) {}
-        try { db.ref("rooms").off("value", applyMainSnapshot); } catch (_) {}
+        try { db.ref("publicRooms").limitToLast(40).off("value", applyPublicSnapshot); } catch (_) {}
+        try { db.ref("rooms").limitToLast(40).off("value", applyMainSnapshot); } catch (_) {}
       }
 
       try {
@@ -14788,11 +15450,11 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
 
       try {
-        db.ref("publicRooms").on("value", applyPublicSnapshot, () => {});
+        db.ref("publicRooms").limitToLast(40).on("value", applyPublicSnapshot, () => {});
       } catch (_) {}
 
       try {
-        db.ref("rooms").on("value", applyMainSnapshot, () => {});
+        db.ref("rooms").limitToLast(40).on("value", applyMainSnapshot, () => {});
       } catch (_) {}
     }
 
@@ -18911,6 +19573,7 @@ function classifyStrictRarity(ch) {
     let shadowBufferRunning = false;
     function replenishShadowBuffer(targetTotal = 320) {
       if (shadowBufferRunning || typeof navigator === "undefined" || !navigator.onLine) return;
+      if (isWeakConnection() || isNetworkPriorityBusy()) return;
       if (Object.keys(shadowFiguresCache).length >= targetTotal) return;
       shadowBufferRunning = true;
       setTimeout(async () => {
@@ -18928,16 +19591,20 @@ function classifyStrictRarity(ch) {
               if (ap !== bp) return ap - bp;
               return (hasWiki(b) ? 1 : 0) - (hasWiki(a) ? 1 : 0) || ((b.favorites || 0) - (a.favorites || 0));
             })
-            .slice(0, 60);
-          for (let i = 0; i < pending.length; i += 4) {
-            if (!navigator.onLine || Object.keys(shadowFiguresCache).length >= targetTotal) break;
-            const batch = pending.slice(i, i + 4);
-            await Promise.all(batch.map((c) => fetchShadowFigureCutoutForChar(c).catch(() => "")));
+            .slice(0, 24);
+          for (let i = 0; i < pending.length; i++) {
+            if (!navigator.onLine || document.hidden || isWeakConnection() || Object.keys(shadowFiguresCache).length >= targetTotal) break;
+            if (isNetworkPriorityBusy()) {
+              await new Promise((r) => setTimeout(r, 2500));
+              if (!navigator.onLine || isNetworkPriorityBusy()) break;
+            }
+            await fetchShadowFigureCutoutForChar(pending[i]).catch(() => "");
+            await new Promise((r) => setTimeout(r, 320));
           }
         } finally {
           shadowBufferRunning = false;
         }
-      }, 60);
+      }, 450);
     }
 
     function pickUnseenShadowFromCache(cacheMap = {}, catalogRef = characterCatalog, playedSet = shadowPlayedIds, lastCharId = 0, minFav = 0, extraExclude = null) {
@@ -19067,11 +19734,11 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchGetShadowCacheCount = () => Object.keys(shadowFiguresCache).length;
     }
 
-    // تمهيد مبكر وسريع لمجسمات لغز الظل في الخلفية لفتح فوري دون تأخير وتنويع مستمر
+    // تمهيد مؤجل وخفيف لمجسمات لغز الظل في الخلفية لعدم إبطاء الدردشة أو غرف الأونلاين على النت الضعيف
     setTimeout(() => {
-      if (typeof navigator === "undefined" || !navigator.onLine || document.hidden) return;
+      if (typeof navigator === "undefined" || !navigator.onLine || document.hidden || isWeakConnection() || isNetworkPriorityBusy()) return;
       replenishShadowBuffer(240);
-    }, 1200);
+    }, 16000);
 
     async function pickCharWithVerifiedImage(minFav = 0, excludeIds = new Set()) {
       const all = getCatalogArrayFast();
@@ -25357,8 +26024,12 @@ function classifyStrictRarity(ch) {
     };
 
     renderWorldBtnV9();
-    setTimeout(() => runWorldLegendsStep(false), 4500);
-    setInterval(() => runWorldLegendsStep(false), 90000);
+    setTimeout(() => {
+      if (!isWeakConnection() && !isNetworkPriorityBusy()) runWorldLegendsStep(false);
+    }, 20000);
+    setInterval(() => {
+      if (!isWeakConnection() && !isNetworkPriorityBusy()) runWorldLegendsStep(false);
+    }, 120000);
   })();
   /* === الإصلاح 10: منع هبوط أساطير AniList (Romaji) إلى N + ترقية المخزون وحفظ altNames === */
   (function fixRomajiLegendsDowngradeV10() {
@@ -26773,6 +27444,19 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchBuildSafebooruQuery = buildSafebooruQuery;
       globalThis.__monarchFilterSafebooruPost = filterSafebooruPost;
       globalThis.__monarchBoringBadRegex = BORING_BAD_REGEX;
+      if (typeof window !== "undefined") {
+        window._monarchCheckSafeMediaPost = ({ tags = "", url = "", rating = "g", charObj = null } = {}) => {
+          const comb = `${tags} ${url}`;
+          if (ALWAYS_UNDERAGE_TAG_RE.test(comb)) return false;
+          const rVal = String(rating || "g").toLowerCase().trim();
+          const isNonSafe = rVal === "s" || rVal === "q" || rVal === "e" || rVal === "sensitive" || rVal === "questionable" || rVal === "explicit";
+          if ((MINOR_CONTEXT_TAG_RE.test(comb) || isKidArtUrl(comb)) && (!charObj || !isKidVariantName(charObj) || isNonSafe)) {
+            return false;
+          }
+          return true;
+        };
+        window._monarchBuildCharSearchVariants = buildSearchVariants;
+      }
       globalThis.__monarchAnalyzePortraitPixels = analyzePortraitPixels;
       globalThis.__monarchFetchWithTimeout = fetchWithTimeout;
       globalThis.__monarchIsOnlineRequiredPack = isOnlineRequiredPack;
@@ -29325,6 +30009,7 @@ function classifyStrictRarity(ch) {
       const myUid = String(state?.uid || "").trim();
       const recipUid = String(peerObj?.uid || "").trim();
       if (!database || !navigator.onLine || !myUid || !recipUid || !msgObj?.id) return false;
+      markNetworkPriority(5500);
       const authUsr = await ensureChatFirebaseAuthReady();
       if (!authUsr) return false;
       const curPeerReadAt = Number(savedChats[recipUid]?.peerReadAt || 0);
@@ -29445,6 +30130,7 @@ function classifyStrictRarity(ch) {
       if (!activeChatPeer || !activeChatPeer.uid) return false;
       const txt = String(rawText || "").trim().slice(0, 400);
       if (!txt) return false;
+      markNetworkPriority(6000);
       const now = Date.now();
       const myUid = String(state?.uid || "").trim() || "me";
       const targetPeer = { ...activeChatPeer };
@@ -29918,6 +30604,20 @@ function classifyStrictRarity(ch) {
       return OWNER_ALLOWED_EMAILS.has(email) && playerName === "mourad";
     }
 
+    function encodeSeriesModKey(seriesName) {
+      const norm = (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(seriesName) : "") || String(seriesName || "").trim();
+      if (!norm) return "";
+      return norm.replace(/[.#$\[\]\/%]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+    }
+
+    function decodeSeriesModKey(key) {
+      const s = String(key || "").trim();
+      if (!s) return "";
+      let decoded = s;
+      try { decoded = decodeURIComponent(s); } catch (_) { decoded = s; }
+      return (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(decoded) : "") || decoded;
+    }
+
     function emptyModerationState() {
       return {
         _isSystemNode: true,
@@ -29927,6 +30627,8 @@ function classifyStrictRarity(ch) {
         bannedChars: {},
         deletedImages: {},
         charImageOverrides: {},
+        addedSeries: {},
+        removedSeries: {},
         updatedAt: 0
       };
     }
@@ -29979,6 +30681,32 @@ function classifyStrictRarity(ch) {
           }
         });
       }
+      if (raw.addedSeries && typeof raw.addedSeries === "object") {
+        Object.keys(raw.addedSeries).forEach((k) => {
+          const rec = raw.addedSeries[k];
+          if (!rec || typeof rec !== "object") return;
+          const nm = decodeSeriesModKey(rec.name || k);
+          const safeK = encodeSeriesModKey(nm);
+          if (!nm || !safeK) return;
+          const cat = rec.category === "manhwa" ? "manhwa" : "anime";
+          const cov = upgradeImageUrl(String(rec.cover || "").trim());
+          out.addedSeries[safeK] = {
+            name: nm,
+            category: cat,
+            cover: cov && /^https?:\/\//i.test(cov) ? cov : "",
+            addedAt: Number(rec.addedAt || Date.now())
+          };
+        });
+      }
+      if (raw.removedSeries && typeof raw.removedSeries === "object") {
+        Object.keys(raw.removedSeries).forEach((k) => {
+          const val = raw.removedSeries[k];
+          if (!val) return;
+          const nm = decodeSeriesModKey(typeof val === "string" ? val : k);
+          const safeK = encodeSeriesModKey(nm);
+          if (nm && safeK) out.removedSeries[safeK] = nm;
+        });
+      }
       out.updatedAt = Number(raw.updatedAt || 0);
       return out;
     }
@@ -30027,7 +30755,20 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    function isSeriesRemoved(seriesName) {
+      const k = encodeSeriesModKey(seriesName);
+      return Boolean(k && modState.removedSeries && modState.removedSeries[k]);
+    }
+
+    function isSeriesAddedByOwner(seriesName) {
+      const k = encodeSeriesModKey(seriesName);
+      return Boolean(k && modState.addedSeries && modState.addedSeries[k]);
+    }
+
     window._monarchIsOwnerAccount = isOwnerAccount;
+    window._monarchIsSeriesRemovedFromGame = isSeriesRemoved;
+    window._monarchGetAddedSeriesMap = () => ({ ...(modState.addedSeries || {}) });
+    window._monarchGetRemovedSeriesMap = () => ({ ...(modState.removedSeries || {}) });
     window._monarchHasOwnerImageOverride = (cid) => {
       const idStr = String(Number(cid) || 0);
       return idStr !== "0" && Boolean(modState.charImageOverrides[idStr]);
@@ -30059,6 +30800,8 @@ function classifyStrictRarity(ch) {
       if (!ch) return false;
       const cid = Number(ch.charId || ch.id || 0);
       if (cid && modState.bannedChars[String(cid)]) return false;
+      if (ch.anime && isSeriesRemoved(ch.anime)) return false;
+      if (!isBlockedFranchiseChar(ch) && ch.anime && isSeriesAddedByOwner(ch.anime)) return true;
       return prevAllowBeforeOwner.apply(this, arguments);
     };
 
@@ -30401,9 +31144,16 @@ function classifyStrictRarity(ch) {
         if (typeof suppressAlbumBatchRefresh !== "undefined") suppressAlbumBatchRefresh = prevAlbSup;
       }
 
+      if (modState.addedSeries && typeof window._monarchRegisterManhwaTitle === "function") {
+        Object.values(modState.addedSeries).forEach((entry) => {
+          if (entry && entry.name && entry.category === "manhwa" && !isSeriesRemoved(entry.name)) {
+            window._monarchRegisterManhwaTitle(entry.name);
+          }
+        });
+      }
+      if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
       if (catalogDirty) {
         cachedRarityPools = null;
-        if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
         saveCharCache();
       }
       if (invDirty) flushSaveNow();
@@ -30548,8 +31298,58 @@ function classifyStrictRarity(ch) {
       return true;
     }
 
+    async function ownerAddSeriesToGame(seriesObjOrName) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const rawName = typeof seriesObjOrName === "object"
+        ? (seriesObjOrName.name || seriesObjOrName.anime || "")
+        : String(seriesObjOrName || "");
+      const norm = (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(rawName) : "") || String(rawName || "").trim();
+      const safeK = encodeSeriesModKey(norm);
+      if (!norm || !safeK) return { ok: false, reason: "invalid" };
+
+      const hintedCat = typeof seriesObjOrName === "object" ? String(seriesObjOrName.category || "") : "";
+      const category = hintedCat === "manhwa" || (typeof isManhwaSeries === "function" && isManhwaSeries(norm)) ? "manhwa" : "anime";
+      const cover = typeof seriesObjOrName === "object" ? upgradeImageUrl(seriesObjOrName.cover || "") : "";
+      const entry = {
+        name: norm,
+        category,
+        cover: cover && /^https?:\/\//i.test(cover) ? cover : "",
+        addedAt: Date.now()
+      };
+
+      if (category === "manhwa" && typeof window._monarchRegisterManhwaTitle === "function") {
+        window._monarchRegisterManhwaTitle(norm);
+      }
+      delete modState.removedSeries[safeK];
+      modState.addedSeries[safeK] = entry;
+      applyOwnerModerationToGame();
+      const synced = await syncModerationToRtDb();
+
+      if (typeof fetchFullAlbumSeriesFromServer === "function" && typeof navigator !== "undefined" && navigator.onLine) {
+        fetchFullAlbumSeriesFromServer(norm, true, false).then(() => {
+          if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
+          if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+        }).catch(() => {});
+      }
+      return { ok: true, synced, name: norm, category, key: safeK };
+    }
+
+    async function ownerRemoveSeriesFromGame(seriesName) {
+      if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
+      const norm = (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(seriesName) : "") || String(seriesName || "").trim();
+      const safeK = encodeSeriesModKey(norm);
+      if (!norm || !safeK) return { ok: false, reason: "invalid" };
+      modState.removedSeries[safeK] = norm;
+      delete modState.addedSeries[safeK];
+      applyOwnerModerationToGame();
+      const synced = await syncModerationToRtDb();
+      return { ok: true, synced, name: norm, key: safeK };
+    }
+
     window._monarchOwnerPublishDeletedImage = ownerPublishDeletedImage;
     window._monarchOwnerPublishCharImage = ownerPublishCharImage;
+    window._monarchOwnerAddSeriesToGame = ownerAddSeriesToGame;
+    window._monarchOwnerRemoveSeriesFromGame = ownerRemoveSeriesFromGame;
 
     function renderOwnerDossierControls(charObj, modal) {
       const slotEl = modal?.querySelector("#ownerModDossierSlot") || document.getElementById("ownerModDossierSlot");
@@ -31450,6 +32250,10 @@ function classifyStrictRarity(ch) {
         unbanCharFromGame: ownerUnbanCharFromGame,
         publishDeletedImage: ownerPublishDeletedImage,
         publishCharImage: ownerPublishCharImage,
+        addSeriesToGame: ownerAddSeriesToGame,
+        removeSeriesFromGame: ownerRemoveSeriesFromGame,
+        restoreSeriesToGame: ownerAddSeriesToGame,
+        isSeriesRemoved,
         confiscateRareToShop: ownerConfiscateRareToShop,
         cleanDuplicateAccounts: ownerCleanDuplicateAccounts,
         syncOwnerLockOnSignIn,
@@ -31482,17 +32286,40 @@ function classifyStrictRarity(ch) {
   })();
 
   /* =========================================================
-     نظام ألبومات الصور الحصري للمالك + عارض التكبير الاحترافي (Lightbox)
+     نظام قائمة الصور الحصري للمالك + البحث المعمق المتحرك + ألبوم الصور المفضلة أوفلاين + Lightbox
   ========================================================= */
   (function initOwnerPhotoAlbumsAndLightbox() {
     const OWNER_PHOTO_ALBUM_KEY = "monarch_owner_photo_album_v1";
     const OWNER_PHOTO_IDB_KEY = "__owner_photo_album_v1";
+    const OWNER_FAV_PHOTOS_KEY = "monarch_owner_fav_photos_v1";
+    const OWNER_FAV_PHOTOS_IDB_KEY = "__owner_fav_photos_v1";
+
     let ownerPhotoAlbumMap = {};
     let ownerPhotoHydrated = false;
+    let ownerFavPhotos = [];
+    let ownerFavHydrated = false;
+
+    let photoSubMode = "search"; // "search" | "favorites"
+    let photoAnimFilter = "anim_first"; // "anim_first" | "anim_only" | "all"
+    let selectedTargetCid = 0;
+    let activeSearchQuery = "";
+    let activeSearchPage = 1;
+    let activeSearchBusy = false;
+    let activeSearchDebounce = null;
+    let activeSearchSeq = 0;
+    let activeSearchItems = [];
+    let activeFlatRenderLimit = 60;
 
     const cleanUrl = (u) => (typeof upgradeImageUrl === "function" ? upgradeImageUrl(String(u || "").trim()) : String(u || "").trim());
     const escTxt = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const isRejected = (cid, u) => typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(cid, u);
+    const isVideoMediaUrl = (u) => /\.(webm|mp4)(\?|$)/i.test(String(u || ""));
+    const isGifOrAnimatedUrl = (u, extraTags = "") => (
+      /\.(gif|apng)(\?|$)/i.test(String(u || ""))
+      || (/\.(webp)(\?|$)/i.test(String(u || "")) && /anim|gif|ugoira/i.test(String(extraTags || "")))
+      || /\b(animated|animated_gif|gif|ugoira|sakuga)\b/i.test(String(extraTags || ""))
+      || isVideoMediaUrl(u)
+    );
     const isValidPhotoUrl = (cid, u) => {
       const c = cleanUrl(u);
       if (!c || !/^https?:\/\//i.test(c) || /^data:image\/svg/i.test(c) || /\/default\.jpg|questionmark/i.test(c)) return false;
@@ -31500,10 +32327,109 @@ function classifyStrictRarity(ch) {
     };
     const isOwner = () => typeof window._monarchIsOwnerAccount === "function" && Boolean(window._monarchIsOwnerAccount());
 
+    const checkSafeMedia = (tags, url, rating = "g", charObj = null) => {
+      if (typeof window._monarchCheckSafeMediaPost === "function") {
+        return window._monarchCheckSafeMediaPost({ tags, url, rating, charObj });
+      }
+      return !/(?:^|\s|_)(loli|shota|toddler|infant|underage|child_porn|cub)(?:\s|$|_)/i.test(`${tags} ${url}`);
+    };
+
     try {
       const parsed = JSON.parse(localStorage.getItem(OWNER_PHOTO_ALBUM_KEY) || "{}");
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ownerPhotoAlbumMap = parsed;
     } catch (_) { ownerPhotoAlbumMap = {}; }
+
+    try {
+      const parsedFav = JSON.parse(localStorage.getItem(OWNER_FAV_PHOTOS_KEY) || "[]");
+      if (Array.isArray(parsedFav)) {
+        ownerFavPhotos = parsedFav.filter((x) => x && cleanUrl(x.url));
+      }
+    } catch (_) { ownerFavPhotos = []; }
+
+    function canonPhotoKey(u) {
+      return cleanUrl(u).split("?")[0].split("#")[0].toLowerCase();
+    }
+
+    function persistOwnerFavPhotos() {
+      try {
+        const cleanList = ownerFavPhotos.slice(0, 600);
+        const jsonStr = JSON.stringify(cleanList);
+        if (typeof saveTransKeyToVault === "function") saveTransKeyToVault(OWNER_FAV_PHOTOS_IDB_KEY, jsonStr);
+        if (typeof safeLocalStorageSet === "function") safeLocalStorageSet(OWNER_FAV_PHOTOS_KEY, jsonStr, false);
+        else localStorage.setItem(OWNER_FAV_PHOTOS_KEY, jsonStr);
+      } catch (_) {}
+    }
+
+    function isPhotoFavorited(url) {
+      const k = canonPhotoKey(url);
+      if (!k) return false;
+      return ownerFavPhotos.some((x) => canonPhotoKey(x.url) === k);
+    }
+
+    function toggleOwnerFavoritePhoto(itemOrUrl, meta = {}) {
+      if (!isOwner()) return { ok: false, favorited: false };
+      const rawUrl = typeof itemOrUrl === "string" ? itemOrUrl : (itemOrUrl?.url || "");
+      const u = cleanUrl(rawUrl);
+      if (!u || !/^https?:\/\//i.test(u)) return { ok: false, favorited: false };
+      const k = canonPhotoKey(u);
+      const existingIdx = ownerFavPhotos.findIndex((x) => canonPhotoKey(x.url) === k);
+      if (existingIdx !== -1) {
+        ownerFavPhotos.splice(existingIdx, 1);
+        persistOwnerFavPhotos();
+        return { ok: true, favorited: false, count: ownerFavPhotos.length };
+      }
+      const entry = {
+        url: u,
+        charId: Number((typeof itemOrUrl === "object" ? itemOrUrl?.cid || itemOrUrl?.charId : 0) || meta.cid || meta.charId || 0),
+        charName: String((typeof itemOrUrl === "object" ? itemOrUrl?.charName : "") || meta.charName || "").trim(),
+        anime: String((typeof itemOrUrl === "object" ? itemOrUrl?.anime : "") || meta.anime || "").trim(),
+        isAnimated: Boolean((typeof itemOrUrl === "object" ? itemOrUrl?.isAnimated : false) || meta.isAnimated || isGifOrAnimatedUrl(u)),
+        addedAt: Date.now()
+      };
+      ownerFavPhotos.unshift(entry);
+      persistOwnerFavPhotos();
+      if (typeof getCachedImageBlob === "function" && !isVideoMediaUrl(u)) {
+        getCachedImageBlob(u, "fav").catch(() => {});
+      }
+      return { ok: true, favorited: true, count: ownerFavPhotos.length, entry };
+    }
+
+    async function hydrateOwnerFavPhotosFromIdb(directVal = null) {
+      const mergeFavPayload = (raw) => {
+        try {
+          const arr = typeof raw === "string" ? JSON.parse(raw) : raw;
+          if (!Array.isArray(arr)) return false;
+          const seen = new Set(ownerFavPhotos.map((x) => canonPhotoKey(x.url)));
+          let changed = false;
+          arr.forEach((x) => {
+            const cu = cleanUrl(x?.url || "");
+            const k = canonPhotoKey(cu);
+            if (!cu || !k || seen.has(k)) return;
+            seen.add(k);
+            ownerFavPhotos.push({ ...x, url: cu });
+            changed = true;
+          });
+          if (changed) persistOwnerFavPhotos();
+          return changed;
+        } catch (_) {
+          return false;
+        }
+      };
+      if (directVal && mergeFavPayload(directVal)) {
+        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+      }
+      if (ownerFavHydrated) return;
+      ownerFavHydrated = true;
+      try {
+        if (typeof idbGet === "function") {
+          const rec = await idbGet("trans", OWNER_FAV_PHOTOS_IDB_KEY);
+          if (rec?.v && mergeFavPayload(rec.v)) {
+            if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+          }
+        }
+      } catch (_) {}
+    }
+    window._monarchHydrateOwnerFavPhotos = hydrateOwnerFavPhotosFromIdb;
 
     function mergeUniquePhotos(cid, existing = [], incoming = []) {
       const out = [];
@@ -31529,7 +32455,6 @@ function classifyStrictRarity(ch) {
           if (typeof saveTransKeyToVault === "function") saveTransKeyToVault(OWNER_PHOTO_IDB_KEY, jsonStr);
         } catch (_) {}
         try {
-          // تخزين نسخة مضغوطة في localStorage لتجنب تجاوز حصة 5MB مع بقاء النسخة الكاملة في IndexedDB
           const entries = Object.entries(ownerPhotoAlbumMap);
           const lsPayload = entries.length > 600
             ? JSON.stringify(Object.fromEntries(entries.slice(-600)))
@@ -31710,6 +32635,363 @@ function classifyStrictRarity(ch) {
       return albums;
     }
 
+    // بناء قائمة صور مسطّحة مباشرة (بدون مجلدات للشخصيات) مع أولوية المتحركة
+    function buildFlatOwnerPhotosList({
+      catalogChars = [],
+      inventoryChars = [],
+      epicMap = {},
+      ownerMap = {},
+      overrides = {},
+      liveResults = [],
+      query = "",
+      animFilter = "anim_first",
+      isRejectedFn = null
+    } = {}) {
+      const albums = buildOwnerPhotoAlbums({
+        catalogChars,
+        inventoryChars,
+        epicMap,
+        ownerMap,
+        overrides,
+        query,
+        isRejectedFn
+      });
+      const out = [];
+      const seenUrl = new Set();
+
+      const pushEntry = (item) => {
+        const cu = cleanUrl(item?.url || "");
+        if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu)) return;
+        const k = cu.split("?")[0].split("#")[0].toLowerCase();
+        if (seenUrl.has(k)) return;
+        const isAnim = Boolean(item.isAnimated || isGifOrAnimatedUrl(cu, item.tags || ""));
+        if (animFilter === "anim_only" && !isAnim) return;
+        seenUrl.add(k);
+        out.push({
+          url: cu,
+          cid: Number(item.cid || 0),
+          charName: String(item.charName || ""),
+          anime: String(item.anime || ""),
+          rarity: String(item.rarity || "R"),
+          isAnimated: isAnim,
+          isVideo: Boolean(item.isVideo || isVideoMediaUrl(cu)),
+          isMain: Boolean(item.isMain),
+          score: Number(item.score || 0) + (isAnim ? 5000 : 0),
+          source: String(item.source || "saved"),
+          charObj: item.charObj || null
+        });
+      };
+
+      (Array.isArray(liveResults) ? liveResults : []).forEach(pushEntry);
+
+      albums.forEach((al) => {
+        const activeImg = cleanUrl(overrides[al.cid] || overrides[String(al.cid)] || al.charObj?.image || "");
+        al.photos.forEach((u, pIdx) => {
+          pushEntry({
+            url: u,
+            cid: al.cid,
+            charName: al.name,
+            anime: al.anime,
+            rarity: al.rarity,
+            isAnimated: isGifOrAnimatedUrl(u),
+            isMain: Boolean(activeImg && canonPhotoKey(u) === canonPhotoKey(activeImg)),
+            score: Math.max(0, 800 - pIdx * 10) + Math.min(2000, Math.floor((al.favorites || 0) / 10)),
+            source: "saved",
+            charObj: al.charObj
+          });
+        });
+      });
+
+      if (animFilter === "anim_first") {
+        out.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
+      } else {
+        out.sort((a, b) => (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
+      }
+      return out;
+    }
+
+    function findMatchingCharactersForQuery(queryStr) {
+      const q = String(queryStr || "").trim().toLowerCase();
+      const all = [];
+      const seen = new Set();
+      const addChar = (ch) => {
+        if (!ch) return;
+        const cid = Number(ch.charId || ch.id || 0);
+        if (!cid || seen.has(cid)) return;
+        seen.add(cid);
+        all.push(ch);
+      };
+      characterCatalog.forEach(addChar);
+      if (Array.isArray(state?.inventory)) state.inventory.forEach(addChar);
+      if (!q) {
+        return all
+          .sort((a, b) => ((RANK_POWER[b.rarity] || 1) - (RANK_POWER[a.rarity] || 1)) || (Number(b.favorites || 0) - Number(a.favorites || 0)))
+          .slice(0, 40);
+      }
+      const normQ = q.replace(/[-_']/g, " ").replace(/\s+/g, " ").trim();
+      return all
+        .filter((c) => {
+          const nm = String(c.name || "").toLowerCase();
+          const alt = Array.isArray(c.altNames) ? c.altNames.join(" ").toLowerCase() : "";
+          const an = String(c.anime || "").toLowerCase();
+          return nm.includes(normQ) || alt.includes(normQ) || an.includes(normQ);
+        })
+        .sort((a, b) => {
+          const aExact = String(a.name || "").toLowerCase() === normQ ? 1 : 0;
+          const bExact = String(b.name || "").toLowerCase() === normQ ? 1 : 0;
+          if (aExact !== bExact) return bExact - aExact;
+          const aStarts = String(a.name || "").toLowerCase().startsWith(normQ) ? 1 : 0;
+          const bStarts = String(b.name || "").toLowerCase().startsWith(normQ) ? 1 : 0;
+          if (aStarts !== bStarts) return bStarts - aStarts;
+          return ((RANK_POWER[b.rarity] || 1) - (RANK_POWER[a.rarity] || 1)) || (Number(b.favorites || 0) - Number(a.favorites || 0));
+        })
+        .slice(0, 40);
+    }
+
+    // بحث معمق شامل من جميع المصادر بدون حدود مع تركيز قوي على الصور المتحركة وحماية صارمة للقُصّر
+    async function deepSearchUnlimitedCharacterMedia(queryStr, targetCharObj = null, pageNum = 1) {
+      const cleanQ = String(queryStr || "").trim();
+      if ((!cleanQ && !targetCharObj) || !navigator.onLine || typeof fetch !== "function") return [];
+
+      const safeFetchJson = async (url, opts = {}, timeoutMs = 4200) => {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const tm = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        try {
+          const res = await fetch(url, { ...opts, signal: ctrl?.signal });
+          if (!res || !res.ok) return null;
+          return await res.json();
+        } catch (_) {
+          return null;
+        } finally {
+          if (tm) clearTimeout(tm);
+        }
+      };
+
+      const seedName = cleanQ || String(targetCharObj?.name || "").trim();
+      const variants = [];
+      const pushVar = (s) => {
+        const v = String(s || "").trim();
+        if (v && !variants.includes(v)) variants.push(v);
+      };
+      pushVar(seedName);
+      if (targetCharObj && typeof window._monarchBuildCharSearchVariants === "function") {
+        (window._monarchBuildCharSearchVariants(targetCharObj) || []).forEach(pushVar);
+      }
+
+      const tagCandidates = [];
+      variants.slice(0, 4).forEach((v) => {
+        const tag = v.toLowerCase().replace(/[^a-z0-9\s._-]/g, "").trim().replace(/\s+/g, "_");
+        if (tag && tag.length >= 2 && !tagCandidates.includes(tag)) tagCandidates.push(tag);
+        const pts = tag.split("_").filter(Boolean);
+        if (pts.length === 2) {
+          const rev = `${pts[1]}_${pts[0]}`;
+          if (!tagCandidates.includes(rev)) tagCandidates.push(rev);
+        }
+      });
+
+      const cid = Number(targetCharObj?.charId || targetCharObj?.id || 0);
+      const charNameLabel = String(targetCharObj?.name || seedName);
+      const animeLabel = String(targetCharObj?.anime || "Live Search");
+      const results = [];
+      const seenUrls = new Set();
+
+      const pushResult = (rawUrl, source, meta = {}) => {
+        const u = cleanUrl(rawUrl);
+        if (!u || !/^https?:\/\//i.test(u) || /^data:image\/svg/i.test(u) || /\/default\.jpg|questionmark/i.test(u)) return;
+        const k = canonPhotoKey(u);
+        if (seenUrls.has(k)) return;
+        const tagsStr = String(meta.tags || "");
+        if (!checkSafeMedia(tagsStr, u, meta.rating || "g", targetCharObj)) return;
+        seenUrls.add(k);
+        const anim = Boolean(meta.isAnimated || isGifOrAnimatedUrl(u, tagsStr));
+        results.push({
+          url: u,
+          cid,
+          charName: charNameLabel,
+          anime: animeLabel,
+          rarity: targetCharObj?.rarity || "R",
+          isAnimated: anim,
+          isVideo: isVideoMediaUrl(u),
+          tags: tagsStr,
+          score: Number(meta.score || 100) + (anim ? 5000 : 0),
+          source,
+          charObj: targetCharObj || (cid ? { id: cid, name: charNameLabel, anime: animeLabel } : null)
+        });
+      };
+
+      const tasks = [];
+      const pg = Math.max(1, Number(pageNum) || 1);
+      const pid = pg - 1;
+
+      tagCandidates.slice(0, 3).forEach((tag, tIdx) => {
+        // 1) تركيز عالٍ على المتحركة أولاً: Danbooru animated_gif + Sakugabooru + Safebooru animated
+        tasks.push((async () => {
+          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated_gif`)}&page=${pg}&limit=100`);
+          if (Array.isArray(data)) {
+            data.forEach((p) => {
+              const u = p?.file_url || p?.large_file_url || "";
+              const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""} animated_gif`;
+              pushResult(u, "danbooru-gif", { tags: tAll, rating: p?.rating, isAnimated: true, score: (Number(p?.fav_count || 0) * 3) + Number(p?.score || 0) + 1200 });
+            });
+          }
+        })());
+
+        tasks.push((async () => {
+          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+          if (Array.isArray(data)) {
+            data.forEach((p) => {
+              const u = p?.file_ext === "gif" ? (p?.file_url || p?.large_file_url) : (p?.large_file_url || p?.file_url || "");
+              const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
+              pushResult(u, "danbooru", { tags: tAll, rating: p?.rating, isAnimated: p?.file_ext === "gif" || /animated|gif/i.test(tAll), score: (Number(p?.fav_count || 0) * 2) + Number(p?.score || 0) + 400 });
+            });
+          }
+        })());
+
+        tasks.push((async () => {
+          const data = await safeFetchJson(`https://www.sakugabooru.com/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`);
+          if (Array.isArray(data)) {
+            data.forEach((p) => {
+              const u = p?.file_url || p?.sample_url || p?.preview_url || "";
+              pushResult(u, "sakugabooru", { tags: `${p?.tags || ""} animated`, rating: p?.rating || "g", isAnimated: true, score: Number(p?.score || 0) + 1400 });
+            });
+          }
+        })());
+
+        tasks.push((async () => {
+          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated`)}&page=${pg}&limit=100`);
+          if (Array.isArray(data)) {
+            data.forEach((p) => {
+              const u = p?.file_url || p?.large_file_url || "";
+              const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""} animated`;
+              pushResult(u, "safebooru-anim", { tags: tAll, rating: p?.rating || "g", isAnimated: true, score: (Number(p?.fav_count || 0) * 2) + 950 });
+            });
+          }
+        })());
+
+        if (tIdx === 0) {
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+            if (Array.isArray(data)) {
+              data.forEach((p) => {
+                const u = p?.large_file_url || p?.file_url || "";
+                const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
+                pushResult(u, "safebooru-donmai", { tags: tAll, rating: p?.rating || "g", score: Number(p?.fav_count || 0) + 320 });
+              });
+            }
+          })());
+
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://aibooru.online/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+            if (Array.isArray(data)) {
+              data.forEach((p) => {
+                const u = p?.large_file_url || p?.file_url || "";
+                const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
+                pushResult(u, "aibooru", { tags: tAll, rating: p?.rating, score: Number(p?.fav_count || 0) + 280 });
+              });
+            }
+          })());
+
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://e621.net/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`);
+            const posts = Array.isArray(data?.posts) ? data.posts : [];
+            posts.forEach((ep) => {
+              const u = ep?.file?.url || ep?.sample?.url || "";
+              const tAll = [...(ep?.tags?.character || []), ...(ep?.tags?.general || [])].join(" ");
+              pushResult(u, "e621", { tags: tAll, rating: ep?.rating || "g", isAnimated: ep?.file?.ext === "gif" || ep?.file?.ext === "webm", score: Number(ep?.fav_count || 0) + 260 });
+            });
+          })());
+
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://konachan.net/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+            if (Array.isArray(data)) {
+              data.forEach((p) => {
+                pushResult(p?.sample_url || p?.file_url || "", "konachan", { tags: p?.tags || "", rating: p?.rating || "s", score: Number(p?.score || 0) + 250 });
+              });
+            }
+          })());
+
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://yande.re/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+            if (Array.isArray(data)) {
+              data.forEach((p) => {
+                pushResult(p?.sample_url || p?.file_url || "", "yandere", { tags: p?.tags || "", rating: p?.rating || "s", score: Number(p?.score || 0) + 240 });
+              });
+            }
+          })());
+
+          tasks.push((async () => {
+            const data = await safeFetchJson(`https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=100&pid=${pid}&tags=${encodeURIComponent(tag)}`);
+            if (Array.isArray(data)) {
+              data.forEach((p) => {
+                if (!p?.directory || !p?.image) return;
+                pushResult(`https://safebooru.org/images/${p.directory}/${p.image}`, "safebooru.org", { tags: p?.tags || "", rating: p?.rating || "general", score: Number(p?.score || 0) + 210 });
+              });
+            }
+          })());
+        }
+      });
+
+      // 2) GIF APIs (nekos.best GIF + Jikan Character Pictures + AniList + Kitsu)
+      if (pg === 1) {
+        tasks.push((async () => {
+          const j = await safeFetchJson(`https://nekos.best/api/v2/search?query=${encodeURIComponent(seedName)}&type=2&amount=20`);
+          (j?.results || []).forEach((it) => {
+            if (it?.url) pushResult(it.url, "nekos.best-gif", { isAnimated: true, score: 1100, tags: `animated_gif ${it?.anime_name || ""}` });
+          });
+        })());
+
+        tasks.push((async () => {
+          const j = await safeFetchJson(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(seedName)}&limit=5&order_by=favorites&sort=desc`);
+          const chars = Array.isArray(j?.data) ? j.data : [];
+          for (let i = 0; i < Math.min(2, chars.length); i++) {
+            const malId = chars[i]?.mal_id;
+            const mainImg = chars[i]?.images?.jpg?.image_url || chars[i]?.images?.webp?.image_url;
+            if (mainImg) pushResult(mainImg, "jikan", { score: 220 });
+            if (malId) {
+              const pics = await safeFetchJson(`https://api.jikan.moe/v4/characters/${malId}/pictures`);
+              (pics?.data || []).forEach((p) => {
+                const u = p?.jpg?.image_url || p?.webp?.image_url || "";
+                if (u) pushResult(u, "jikan-pics", { score: 210 });
+              });
+            }
+          }
+        })());
+
+        tasks.push((async () => {
+          const resJson = await safeFetchJson("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              query: `query ($s: String) { Page(page: 1, perPage: 10) { characters(search: $s, sort: FAVOURITES_DESC) { id name { full } image { large } } } }`,
+              variables: { s: seedName }
+            })
+          });
+          (resJson?.data?.Page?.characters || []).forEach((c) => {
+            if (c?.image?.large) pushResult(c.image.large, "anilist", { score: 190 });
+          });
+        })());
+
+        tasks.push((async () => {
+          const kj = await safeFetchJson(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(seedName)}&page[limit]=8`);
+          (kj?.data || []).forEach((k) => {
+            const u = k?.attributes?.image?.original || k?.attributes?.image?.large || "";
+            if (u) pushResult(u, "kitsu", { score: 170 });
+          });
+        })());
+      }
+
+      if (targetCharObj && typeof window._monarchFetchVerifiedEpicGallery === "function") {
+        tasks.push((async () => {
+          const gal = await window._monarchFetchVerifiedEpicGallery(targetCharObj, pg > 1, pg - 1, []).catch(() => []);
+          (Array.isArray(gal) ? gal : []).forEach((u, i) => pushResult(u, "verified-gallery", { score: 350 - i * 8 }));
+        })());
+      }
+
+      await Promise.allSettled(tasks);
+      results.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (b.score - a.score));
+      return results;
+    }
+
     function clampLightboxZoom(nextZoom) {
       const z = Number(nextZoom);
       if (!Number.isFinite(z)) return 1;
@@ -31744,22 +33026,50 @@ function classifyStrictRarity(ch) {
     }
 
     function getOwnerPhotoAlbumStats() {
-      if (!isOwner()) return { albumCount: 0, photoCount: 0 };
+      if (!isOwner()) return { albumCount: 0, photoCount: 0, favCount: 0 };
       const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
-      const list = buildOwnerPhotoAlbums({
+      const flat = buildFlatOwnerPhotosList({
         catalogChars: Array.from(characterCatalog.values()),
         inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
         epicMap,
         ownerMap: ownerPhotoAlbumMap
       });
-      let photoCount = 0;
-      list.forEach((a) => { photoCount += a.photos.length; });
-      return { albumCount: list.length, photoCount };
+      return { albumCount: flat.length, photoCount: flat.length, favCount: ownerFavPhotos.length };
+    }
+
+    async function setPhotoAsCharacterMainPortrait(targetCid, imgUrl, fallbackChar = null) {
+      if (!isOwner()) return false;
+      const cid = Number(targetCid || fallbackChar?.charId || fallbackChar?.id || 0);
+      const cu = cleanUrl(imgUrl);
+      if (!cid || !cu) {
+        showToast(pickLang({ ar: "⚠️ اختر الشخصية المستهدفة أولاً لتعيين الصورة الأساسية", en: "⚠️ Select target character first", fr: "⚠️ Choisissez un personnage cible", ja: "⚠️ 対象キャラを選択してください" }));
+        return false;
+      }
+      if (isVideoMediaUrl(cu)) {
+        showToast(pickLang({ ar: "⚠️ صيغة الفيديو للعرض فقط؛ اختر صورة أو GIF للبطاقة", en: "⚠️ Pick an image or GIF for the character card", fr: "⚠️ Choisissez une image ou GIF", ja: "⚠️ 画像またはGIFを選択してください" }));
+        return false;
+      }
+      recordOwnerPhotos(cid, [cu]);
+      if (typeof window._monarchApplyChosenEpic === "function") {
+        await window._monarchApplyChosenEpic(cid, cu, [cu, ...(ownerPhotoAlbumMap[cid] || [])], true);
+      }
+      if (typeof getCachedImageBlob === "function") {
+        getCachedImageBlob(cu, "portrait").catch(() => {});
+      }
+      const cName = characterCatalog.get(cid)?.name || fallbackChar?.name || `#${cid}`;
+      showToast(pickLang({
+        ar: `⭐ تم تعيين الصورة كصورة أساسية لـ ${cName}!`,
+        en: `⭐ Set as main portrait for ${cName}!`,
+        fr: `⭐ Image principale définie pour ${cName} !`,
+        ja: `⭐ ${cName} のメイン画像に設定しました！`
+      }));
+      if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
+      return true;
     }
 
     function openPhotoLightbox(photosInput, startIdx = 0, charObj = null, options = {}) {
       document.getElementById("monarchPhotoLightbox")?.remove();
-      const cid = Number(charObj?.charId || charObj?.id || 0);
+      const cid = Number(charObj?.charId || charObj?.id || selectedTargetCid || 0);
       const ownerActive = isOwner();
       let list = (Array.isArray(photosInput) ? photosInput : [photosInput])
         .map(cleanUrl)
@@ -31793,12 +33103,14 @@ function classifyStrictRarity(ch) {
         <div class="mlb-stage" id="mlbStage">
           ${list.length > 1 ? `<button type="button" id="mlbPrev" class="mlb-nav prev" aria-label="Prev">‹</button>` : ""}
           <img id="mlbImg" class="mlb-img" src="" alt="" />
+          <video id="mlbVid" class="mlb-img" autoplay loop muted playsinline style="display:none;"></video>
           ${list.length > 1 ? `<button type="button" id="mlbNext" class="mlb-nav next" aria-label="Next">›</button>` : ""}
         </div>
         <div class="mlb-bottom">
           <button type="button" id="mlbZoomOut" class="mlb-btn">➖ ${pickLang({ ar: "تصغير", en: "Zoom Out", fr: "Dézoomer", ja: "縮小" })}</button>
           <button type="button" id="mlbZoomReset" class="mlb-btn">↺ 100%</button>
           <button type="button" id="mlbZoomIn" class="mlb-btn gold">➕ ${pickLang({ ar: "تكبير", en: "Zoom In", fr: "Zoomer", ja: "拡大" })}</button>
+          ${ownerActive ? `<button type="button" id="mlbFavBtn" class="mlb-btn">🤍 ${pickLang({ ar: "مفضلة أوفلاين", en: "Fav Offline", fr: "Favori", ja: "お気に入り" })}</button>` : ""}
           ${cid > 0 ? `<button type="button" id="mlbSaveOffline" class="mlb-btn">💾 ${pickLang({ ar: "حفظ أوفلاين", en: "Save Offline", fr: "Hors-ligne", ja: "保存" })}</button>` : ""}
           ${canOwnerEdit ? `<button type="button" id="mlbSetMain" class="mlb-btn gold">⭐ ${pickLang({ ar: "تعيين كصورة أساسية", en: "Set Main Art", fr: "Image principale", ja: "メイン設定" })}</button>` : ""}
           ${canOwnerEdit ? `<button type="button" id="mlbDeletePhoto" class="mlb-btn danger">🗑️ ${pickLang({ ar: "حذف", en: "Delete", fr: "Supprimer", ja: "削除" })}</button>` : ""}
@@ -31807,15 +33119,27 @@ function classifyStrictRarity(ch) {
       document.body.appendChild(ov);
 
       const imgEl = ov.querySelector("#mlbImg");
+      const vidEl = ov.querySelector("#mlbVid");
       const stageEl = ov.querySelector("#mlbStage");
       const counterEl = ov.querySelector("#mlbCounter");
       const zoomBadge = ov.querySelector("#mlbZoomBadge");
+      const favBtn = ov.querySelector("#mlbFavBtn");
+
+      const refreshFavBtn = () => {
+        if (!favBtn) return;
+        const curUrl = list[idx] || "";
+        const f = isPhotoFavorited(curUrl);
+        favBtn.innerHTML = f
+          ? `❤️ ${pickLang({ ar: "في المفضلة", en: "Favorited", fr: "Favori", ja: "お気に入り済み" })}`
+          : `🤍 ${pickLang({ ar: "أضف للمفضلة", en: "Favorite", fr: "Ajouter", ja: "お気に入り" })}`;
+      };
 
       const applyZoom = (nextZ) => {
         zoom = clampLightboxZoom(nextZ);
-        if (imgEl) {
-          imgEl.style.transform = `scale(${zoom})`;
-          imgEl.style.cursor = zoom > 1.05 ? "zoom-out" : "zoom-in";
+        const targetMedia = vidEl && vidEl.style.display !== "none" ? vidEl : imgEl;
+        if (targetMedia) {
+          targetMedia.style.transform = `scale(${zoom})`;
+          targetMedia.style.cursor = zoom > 1.05 ? "zoom-out" : "zoom-in";
         }
         if (zoomBadge) zoomBadge.textContent = `${Math.round(zoom * 100)}%`;
       };
@@ -31825,6 +33149,15 @@ function classifyStrictRarity(ch) {
         if (!curUrl || !imgEl) return;
         applyZoom(1);
         if (counterEl) counterEl.textContent = `${idx + 1} / ${list.length}`;
+        refreshFavBtn();
+        if (isVideoMediaUrl(curUrl) && vidEl) {
+          imgEl.style.display = "none";
+          vidEl.style.display = "block";
+          vidEl.src = curUrl;
+          return;
+        }
+        if (vidEl) { vidEl.style.display = "none"; vidEl.src = ""; }
+        imgEl.style.display = "block";
         imgEl.referrerPolicy = "";
         imgEl.dataset.wsrvTried = "";
         imgEl.dataset.noRefTried = "";
@@ -31850,7 +33183,9 @@ function classifyStrictRarity(ch) {
           if (curUrl && !imgEl.dataset.wsrvTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(curUrl) && !/^data:|^blob:/i.test(curUrl)) {
             imgEl.dataset.wsrvTried = "1";
             imgEl.referrerPolicy = "";
-            imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&w=1080&output=webp`;
+            imgEl.src = /\.gif(\?|$)/i.test(curUrl)
+              ? `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&n=-1`
+              : `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&w=1080&output=webp`;
           }
         };
         imgEl.addEventListener("click", (ev) => {
@@ -31863,13 +33198,8 @@ function classifyStrictRarity(ch) {
         applyZoom(zoom + (ev.deltaY < 0 ? 0.3 : -0.3));
       }, { passive: false });
 
-      const cleanupKeyHandler = () => {
-        document.removeEventListener("keydown", onKey);
-      };
-      const closeBox = () => {
-        cleanupKeyHandler();
-        ov.remove();
-      };
+      const cleanupKeyHandler = () => document.removeEventListener("keydown", onKey);
+      const closeBox = () => { cleanupKeyHandler(); ov.remove(); };
       function onKey(e) {
         if (!document.body.contains(ov)) return cleanupKeyHandler();
         if (e.key === "Escape") closeBox();
@@ -31898,12 +33228,28 @@ function classifyStrictRarity(ch) {
       ov.querySelector("#mlbZoomOut")?.addEventListener("click", () => applyZoom(zoom - 0.45));
       ov.querySelector("#mlbZoomReset")?.addEventListener("click", () => applyZoom(1));
 
+      favBtn?.addEventListener("click", async () => {
+        const curUrl = list[idx];
+        if (!curUrl || !ownerActive) return;
+        const r = toggleOwnerFavoritePhoto(curUrl, { cid, charName: charObj?.name || "", anime: charObj?.anime || "" });
+        refreshFavBtn();
+        if (r.favorited && typeof getCachedImageBlob === "function" && !isVideoMediaUrl(curUrl)) {
+          const b = await getCachedImageBlob(curUrl, "fav").catch(() => null);
+          showToast(b
+            ? pickLang({ ar: "❤️ تم الحفظ في ألبوم المفضلة بدون إنترنت!", en: "❤️ Saved to Offline Favorites!", fr: "❤️ Enregistrée dans Favoris !", ja: "❤️ お気に入り保存しました！" })
+            : pickLang({ ar: "❤️ تمت الإضافة للمفضلة!", en: "❤️ Added to Favorites!", fr: "❤️ Ajoutée !", ja: "❤️ お気に入りに追加！" }));
+        } else {
+          showToast(pickLang({ ar: "تمت الإزالة من الصور المفضلة", en: "Removed from favorites", fr: "Retirée des favoris", ja: "お気に入りから削除" }));
+        }
+        if (typeof options?.onUpdated === "function") options.onUpdated();
+      });
+
       ov.querySelector("#mlbSaveOffline")?.addEventListener("click", async () => {
         const curUrl = list[idx];
         if (!curUrl) return;
-        if (ownerActive) recordOwnerPhotos(cid, curUrl);
+        if (ownerActive && cid) recordOwnerPhotos(cid, curUrl);
         if (typeof getCachedImageBlob === "function") {
-          const b = await getCachedImageBlob(curUrl);
+          const b = await getCachedImageBlob(curUrl, "fav");
           showToast(b
             ? pickLang({ ar: "💾 تم حفظ الصورة للعمل بدون إنترنت!", en: "💾 Saved for offline use!", fr: "💾 Enregistrée hors-ligne !", ja: "💾 オフライン保存しました！" })
             : pickLang({ ar: "💾 تم تثبيتها بالألبوم؛ يلزم إنترنت لتنزيل ملفها", en: "💾 Saved in album; internet needed to cache blob", fr: "💾 Ajoutée à l'album", ja: "💾 アルバムに記録しました" }));
@@ -31913,10 +33259,8 @@ function classifyStrictRarity(ch) {
       ov.querySelector("#mlbSetMain")?.addEventListener("click", async () => {
         const curUrl = list[idx];
         if (!curUrl || !canOwnerEdit) return;
-        recordOwnerPhotos(cid, list);
-        if (typeof window._monarchApplyChosenEpic === "function") {
-          await window._monarchApplyChosenEpic(cid, curUrl, list, true);
-        }
+        const ok = await setPhotoAsCharacterMainPortrait(cid, curUrl, charObj);
+        if (!ok) return;
         const dosModal = options?.dossierModal || document.getElementById("cardModal");
         if (dosModal && !dosModal.classList.contains("hidden")) {
           const poster = dosModal.querySelector(".dossier-poster");
@@ -31930,8 +33274,6 @@ function classifyStrictRarity(ch) {
           }
         }
         if (typeof options?.onUpdated === "function") options.onUpdated();
-        if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
-        showToast(pickLang({ ar: "⭐ تم تعيين الصورة كصورة أساسية!", en: "⭐ Set as main character portrait!", fr: "⭐ Image principale définie !", ja: "⭐ メイン画像に設定しました！" }));
       });
 
       ov.querySelector("#mlbDeletePhoto")?.addEventListener("click", async () => {
@@ -31942,9 +33284,8 @@ function classifyStrictRarity(ch) {
           await window._monarchDeleteCharPortrait(characterCatalog.get(cid) || charObj, curUrl, options?.dossierModal || null, null);
         }
         list.splice(idx, 1);
-        if (!list.length) {
-          closeBox();
-        } else {
+        if (!list.length) closeBox();
+        else {
           idx = Math.min(idx, list.length - 1);
           renderCurrentSlide();
         }
@@ -31959,82 +33300,9 @@ function classifyStrictRarity(ch) {
       if (!isOwner() || !charObj) return;
       const cid = Number(charObj.charId || charObj.id || 0);
       if (!cid) return;
-      document.getElementById("ownerCharPhotoAlbumOverlay")?.remove();
-      const overlay = document.createElement("div");
-      overlay.id = "ownerCharPhotoAlbumOverlay";
-      overlay.className = "mpro-overlay";
-      overlay.style.zIndex = "10092";
-
-      const renderInside = () => {
-        const cat = characterCatalog.get(cid) || charObj;
-        const photos = getCharAllPhotos(cat);
-        recordOwnerPhotos(cid, photos);
-        const activeClean = cleanUrl(cat?.image || "");
-        const fetchMoreLbl = pickLang({ ar: "🔥 جلب صور إضافية", en: "🔥 Fetch More", fr: "🔥 Plus d'images", ja: "🔥 追加検索" });
-        overlay.innerHTML = `
-          <div class="mpro-box" style="max-width:450px;">
-            <div class="mpro-head">
-              <h3 class="album-title-ltr" style="margin:0;font-size:0.94rem;color:#fbbf24;min-width:0;overflow:hidden;text-overflow:ellipsis;">🖼️ ${escTxt(cat.name || charObj.name)} (<span class="ltr-num">${photos.length}</span>)</h3>
-              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                <button type="button" id="btnFetchMoreCharPhotos" class="album-rescan-btn">${fetchMoreLbl}</button>
-                <button type="button" id="btnCloseCharPhotoAlbum" class="mpro-close">✕</button>
-              </div>
-            </div>
-            <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;display:flex;justify-content:space-between;gap:6px;">
-              <span>🎬 ${escTxt(cat.anime || "Anime Legend")}</span>
-              <span>${pickLang({ ar: "اضغط على أي صورة للتكبير 🔍", en: "Tap any photo to zoom 🔍", fr: "Touchez pour zoomer 🔍", ja: "タップで拡大 🔍" })}</span>
-            </div>
-            <div class="mpro-scroll">
-              <div class="photo-album-viewer-grid" id="charPhotoAlbumGrid">
-                ${photos.map((u, i) => {
-                  const isMain = cleanUrl(u) === activeClean;
-                  const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(cat.name || "Hero", cat.rarity || "R") : "";
-                  return `
-                    <div class="photo-album-tile${isMain ? " is-main" : ""}" data-photo-idx="${i}">
-                      <img decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(u)}" data-orig-src="${u}" data-fallback-src="${fb}" alt="" />
-                      <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${i + 1}`}</span>
-                      <span class="photo-album-tile-zoom">🔍</span>
-                    </div>`;
-                }).join("")}
-              </div>
-              ${!photos.length ? `<p class="muted-text" style="text-align:center;padding:24px;">${pickLang({ ar: "لا توجد صور محفوظة لهذه الشخصية", en: "No saved photos yet", fr: "Aucune image", ja: "画像がありません" })}</p>` : ""}
-            </div>
-          </div>
-        `;
-        if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(overlay).catch(() => {});
-        overlay.querySelector("#btnCloseCharPhotoAlbum").onclick = () => overlay.remove();
-        overlay.querySelector("#btnFetchMoreCharPhotos")?.addEventListener("click", async (ev) => {
-          const btn = ev.currentTarget;
-          if (!navigator.onLine) {
-            return showToast(pickLang({ ar: "📡 يلزم الاتصال بالإنترنت", en: "📡 Internet required", fr: "📡 Connexion requise", ja: "📡 ネット接続が必要です" }));
-          }
-          btn.disabled = true;
-          btn.textContent = "⏳ ...";
-          try {
-            if (typeof window._monarchFetchVerifiedEpicGallery === "function") {
-              const found = await window._monarchFetchVerifiedEpicGallery(cat, true, Math.floor(Math.random() * 3) + 1, photos);
-              if (Array.isArray(found) && found.length) recordOwnerPhotos(cid, found);
-            }
-          } finally {
-            if (document.body.contains(overlay)) renderInside();
-            if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
-          }
-        });
-        overlay.querySelectorAll("[data-photo-idx]").forEach((tile) => {
-          tile.addEventListener("click", () => {
-            const pIdx = Number(tile.dataset.photoIdx || 0);
-            openPhotoLightbox(photos, pIdx, cat, {
-              onUpdated: () => {
-                if (document.body.contains(overlay)) renderInside();
-              }
-            });
-          });
-        });
-      };
-
-      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
-      renderInside();
-      document.body.appendChild(overlay);
+      const photos = getCharAllPhotos(characterCatalog.get(cid) || charObj);
+      recordOwnerPhotos(cid, photos);
+      openPhotoLightbox(photos, 0, characterCatalog.get(cid) || charObj);
     }
 
     function renderOwnerPhotoAlbumsList(listWrap, query = "") {
@@ -32045,50 +33313,262 @@ function classifyStrictRarity(ch) {
       }
       syncOwnerMapFromCatalogAndEpic();
       hydrateOwnerPhotoAlbumFromIdb();
-      const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
-      const albums = buildOwnerPhotoAlbums({
-        catalogChars: Array.from(characterCatalog.values()),
-        inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
-        epicMap,
-        ownerMap: ownerPhotoAlbumMap,
-        query
-      });
-      const totalPhotos = albums.reduce((sum, a) => sum + a.photos.length, 0);
-      const summaryHtml = `
-        <div class="photo-album-summary">
-          <span>👑 ${pickLang({ ar: "ألبومات الصور الخاصة بك (المالك)", en: "Owner Exclusive Photo Albums", fr: "Albums Photos du Propriétaire", ja: "オーナー専用写真アルバム" })}</span>
-          <span class="ltr-num" style="color:#fde047;font-weight:900;">${albums.length} 📁 • ${totalPhotos} 🖼️</span>
-        </div>
-      `;
-      if (!albums.length) {
-        listWrap.innerHTML = summaryHtml + `<p class="muted-text" style="text-align:center;padding:24px;">${pickLang({ ar: "لا توجد صور مطابقة للبحث", en: "No matching photo albums", fr: "Aucun résultat", ja: "一致するアルバムがありません" })}</p>`;
-        return;
+      hydrateOwnerFavPhotosFromIdb();
+
+      const cleanQ = String(query || "").trim();
+      if (cleanQ !== activeSearchQuery) {
+        activeSearchQuery = cleanQ;
+        activeSearchPage = 1;
+        activeSearchResultsReset();
       }
-      const visible = albums.slice(0, 60);
-      listWrap.innerHTML = summaryHtml + visible.map((al, idx) => {
-        const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(al.name, al.rarity) : "";
-        return `
-          <div class="photo-album-char-card" data-owner-palbum="${idx}">
-            <div class="photo-album-collage">
-              <img decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(al.cover)}" data-orig-src="${al.cover}" data-fallback-src="${fb}" alt="" />
-              <span class="photo-album-count-pill ltr-num">${al.photos.length}🖼️</span>
-            </div>
-            <div style="flex:1;min-width:0;">
-              <div class="album-title-ltr" style="font-weight:900;font-size:0.86rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escTxt(al.name)}</div>
-              <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎬 ${escTxt(al.anime)}</div>
-              <div style="font-size:0.72rem;color:#fde047;margin-top:3px;">${al.photos.length} ${pickLang({ ar: "صورة محفوظة • اضغط للعرض والتكبير", en: "saved photos • tap to view & zoom", fr: "photos • toucher pour zoomer", ja: "枚保存済み • タップで拡大" })}</div>
-            </div>
-            <button type="button" class="mpro-btn" style="background:linear-gradient(135deg,#d97706,#f59e0b);padding:6px 10px;font-size:0.76rem;">🔍 ${pickLang({ ar: "فتح", en: "Open", fr: "Ouvrir", ja: "開く" })}</button>
+      function activeSearchResultsReset() {
+        activeSearchItems = [];
+        activeFlatRenderLimit = 60;
+      }
+
+      const matchedChars = findMatchingCharactersForQuery(cleanQ);
+      if (!selectedTargetCid || (cleanQ && matchedChars.length && !matchedChars.some((m) => Number(m.charId || m.id) === selectedTargetCid))) {
+        selectedTargetCid = Number(matchedChars[0]?.charId || matchedChars[0]?.id || 0);
+      }
+      const targetCharObj = (selectedTargetCid && characterCatalog.get(selectedTargetCid)) || matchedChars[0] || null;
+
+      const triggerDeepLiveSearch = async (pageToFetch = 1, append = false) => {
+        if (!cleanQ && !targetCharObj) return;
+        const seq = ++activeSearchSeq;
+        activeSearchBusy = true;
+        renderNow();
+        try {
+          const fetched = await deepSearchUnlimitedCharacterMedia(cleanQ || targetCharObj?.name || "", targetCharObj, pageToFetch);
+          if (seq !== activeSearchSeq) return;
+          if (append) {
+            const seen = new Set(activeSearchItems.map((x) => canonPhotoKey(x.url)));
+            fetched.forEach((it) => {
+              const k = canonPhotoKey(it.url);
+              if (!seen.has(k)) {
+                seen.add(k);
+                activeSearchItems.push(it);
+              }
+            });
+          } else {
+            activeSearchItems = fetched;
+          }
+          activeSearchPage = pageToFetch;
+        } finally {
+          if (seq === activeSearchSeq) {
+            activeSearchBusy = false;
+            renderNow();
+          }
+        }
+      };
+
+      const renderNow = () => {
+        if (!document.body.contains(listWrap)) return;
+        const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
+        const overrides = {};
+        if (typeof window._monarchGetOwnerImageOverride === "function" && selectedTargetCid) {
+          const ovU = window._monarchGetOwnerImageOverride(selectedTargetCid);
+          if (ovU) overrides[selectedTargetCid] = ovU;
+        }
+
+        let items = [];
+        if (photoSubMode === "favorites") {
+          const qLow = cleanQ.toLowerCase();
+          items = ownerFavPhotos
+            .filter((f) => {
+              if (photoAnimFilter === "anim_only" && !(f.isAnimated || isGifOrAnimatedUrl(f.url))) return false;
+              if (!qLow) return true;
+              return String(f.charName || "").toLowerCase().includes(qLow)
+                || String(f.anime || "").toLowerCase().includes(qLow)
+                || String(f.url || "").toLowerCase().includes(qLow);
+            })
+            .map((f) => ({
+              url: f.url,
+              cid: Number(f.charId || selectedTargetCid || 0),
+              charName: f.charName || targetCharObj?.name || "Favorite",
+              anime: f.anime || "",
+              rarity: "SP",
+              isAnimated: Boolean(f.isAnimated || isGifOrAnimatedUrl(f.url)),
+              isVideo: isVideoMediaUrl(f.url),
+              isMain: false,
+              source: "offline-fav",
+              charObj: (f.charId && characterCatalog.get(Number(f.charId))) || targetCharObj || null
+            }));
+          if (photoAnimFilter === "anim_first") {
+            items.sort((a, b) => Number(b.isAnimated) - Number(a.isAnimated));
+          }
+        } else {
+          items = buildFlatOwnerPhotosList({
+            catalogChars: Array.from(characterCatalog.values()),
+            inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
+            epicMap,
+            ownerMap: ownerPhotoAlbumMap,
+            overrides,
+            liveResults: activeSearchItems,
+            query: cleanQ,
+            animFilter: photoAnimFilter
+          });
+        }
+
+        const subTabsHtml = `
+          <div class="owner-subtabs-row">
+            <button type="button" id="btnPhotoSubSearch" class="owner-subtab-btn${photoSubMode === "search" ? " active" : ""}">
+              🔍 ${pickLang({ ar: "قائمة الصور والبحث", en: "All Photos & Search", fr: "Photos & Recherche", ja: "写真一覧・検索" })}
+            </button>
+            <button type="button" id="btnPhotoSubFavs" class="owner-subtab-btn${photoSubMode === "favorites" ? " active" : ""}">
+              ⭐ ${pickLang({ ar: "الصور المفضلة", en: "Favorite Photos", fr: "Photos Favorites", ja: "お気に入り画像" })} (<span class="ltr-num">${ownerFavPhotos.length}</span>)
+            </button>
           </div>
         `;
-      }).join("");
-      listWrap.querySelectorAll("[data-owner-palbum]").forEach((row) => {
-        row.addEventListener("click", () => {
-          const al = visible[Number(row.dataset.ownerPalbum || 0)];
-          if (al) openCharPhotoAlbumModal(al.charObj);
+
+        const targetOptions = matchedChars.map((ch) => {
+          const id = Number(ch.charId || ch.id || 0);
+          return `<option value="${id}" ${id === Number(selectedTargetCid) ? "selected" : ""}>${escTxt(ch.name)} — ${escTxt(ch.anime || "")}</option>`;
+        }).join("");
+
+        const targetBarHtml = `
+          <div class="owner-target-char-bar">
+            <span style="color:#7dd3fc;font-weight:800;white-space:nowrap;">🎯 ${pickLang({ ar: "الشخصية المستهدفة:", en: "Target Character:", fr: "Personnage cible :", ja: "対象キャラ:" })}</span>
+            <select id="selOwnerPhotoTargetChar" class="owner-target-char-select" aria-label="Target Character">
+              ${targetOptions || `<option value="0">${pickLang({ ar: "ابحث أو اختر شخصية", en: "Search or select character", fr: "Choisir", ja: "選択" })}</option>`}
+            </select>
+            ${photoSubMode === "search" ? `
+              <button type="button" id="btnDeepSearchPhotosNow" class="album-rescan-btn" ${activeSearchBusy || (!cleanQ && !targetCharObj) ? "disabled" : ""}>
+                ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: "🔥 بحث شامل + GIF", en: "🔥 Deep Search + GIF", fr: "🔥 Recherche + GIF", ja: "🔥 詳細検索 + GIF" })}
+              </button>
+            ` : ""}
+          </div>
+        `;
+
+        const filterHtml = `
+          <div class="owner-photo-toolbar">
+            <button type="button" data-panim="anim_first" class="owner-filter-chip${photoAnimFilter === "anim_first" ? " active" : ""}">🎬 ${pickLang({ ar: "المتحركة أولاً", en: "Animated First", fr: "Animées d'abord", ja: "アニメ優先" })}</button>
+            <button type="button" data-panim="anim_only" class="owner-filter-chip${photoAnimFilter === "anim_only" ? " active" : ""}">✨ ${pickLang({ ar: "المتحركة فقط (GIF)", en: "Animated Only", fr: "Animées uniquement", ja: "GIFのみ" })}</button>
+            <button type="button" data-panim="all" class="owner-filter-chip${photoAnimFilter === "all" ? " active" : ""}">🖼️ ${pickLang({ ar: "الكل", en: "All", fr: "Tout", ja: "すべて" })}</button>
+            <span class="ltr-num" style="margin-inline-start:auto;color:#fde047;font-size:0.74rem;font-weight:900;">${items.length} 🖼️</span>
+          </div>
+        `;
+
+        const visible = items.slice(0, activeFlatRenderLimit);
+        const activeMainClean = targetCharObj ? cleanUrl(targetCharObj.image || "") : "";
+        const gridHtml = visible.length
+          ? `<div class="photo-album-viewer-grid" id="ownerFlatPhotosGrid">
+              ${visible.map((item, idx) => {
+                const effCid = selectedTargetCid || item.cid || 0;
+                const isMain = Boolean(item.isMain || (activeMainClean && canonPhotoKey(item.url) === canonPhotoKey(activeMainClean)));
+                const isFav = isPhotoFavorited(item.url);
+                const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(item.charName || "Hero", item.rarity || "R") : "";
+                const mediaHtml = item.isVideo
+                  ? `<video autoplay loop muted playsinline preload="metadata" src="${escTxt(item.url)}"></video>`
+                  : `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" />`;
+                return `
+                  <div class="photo-album-tile${isMain ? " is-main" : ""}" data-flat-pidx="${idx}">
+                    ${mediaHtml}
+                    <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${idx + 1}`}</span>
+                    ${item.isAnimated ? `<span class="photo-tile-gif-badge">${item.isVideo ? "VIDEO" : "GIF"}</span>` : ""}
+                    <button type="button" class="photo-tile-fav-btn${isFav ? " active" : ""}" data-pfav="${idx}" title="${pickLang({ ar: "حفظ في المفضلة أوفلاين", en: "Favorite offline", fr: "Favori hors-ligne", ja: "お気に入り保存" })}" aria-label="Favorite photo">${isFav ? "❤️" : "🤍"}</button>
+                    ${effCid > 0 && !item.isVideo ? `<button type="button" class="photo-tile-setmain-btn" data-psetmain="${idx}" title="${pickLang({ ar: "تعيين كصورة أساسية", en: "Set as main art", fr: "Définir principale", ja: "メイン設定" })}">⭐ ${pickLang({ ar: "أساسية", en: "Main", fr: "Main", ja: "メイン" })}</button>` : ""}
+                    <span class="photo-album-tile-zoom">🔍</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>`
+          : `<p class="muted-text" style="text-align:center;padding:24px;">${
+              photoSubMode === "favorites"
+                ? pickLang({ ar: "لا توجد صور مفضلة بعد. اضغط 🤍 على أي صورة لحفظها تلقائياً بدون إنترنت!", en: "No favorite photos yet. Tap 🤍 to save any image or GIF offline!", fr: "Aucun favori hors-ligne.", ja: "お気に入り画像がまだありません。" })
+                : (activeSearchBusy
+                  ? pickLang({ ar: "⏳ جاري سحب الصور والصور المتحركة من جميع المواقع...", en: "⏳ Searching images & GIFs across all sources...", fr: "⏳ Recherche approfondie...", ja: "⏳ 全ソースから検索中..." })
+                  : pickLang({ ar: "اكتب اسم الشخصية في الأعلى لسحب جميع صورها وصورها المتحركة بدون حدود", en: "Type a character name above to fetch unlimited images & GIFs", fr: "Tapez le nom d'un personnage ci-dessus", ja: "キャラ名を入力して画像・GIFを検索" }))
+            }</p>`;
+
+        const loadMoreHtml = (photoSubMode === "search" && items.length > visible.length)
+          ? `<button type="button" id="btnOwnerPhotosShowMore" class="mpro-more-btn">⬇️ ${pickLang({ ar: "عرض المزيد من القائمة", en: "Show more from list", fr: "Afficher plus", ja: "さらに表示" })} (${visible.length}/${items.length})</button>`
+          : "";
+        const fetchNextPageHtml = (photoSubMode === "search" && (cleanQ || targetCharObj) && navigator.onLine)
+          ? `<button type="button" id="btnOwnerPhotosFetchNext" class="mpro-more-btn" ${activeSearchBusy ? "disabled" : ""} style="border-color:rgba(245,158,11,0.55);color:#fde047;">🔥 ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: `جلب المزيد من المواقع (صفحة ${activeSearchPage + 1})`, en: `Fetch More From All Sites (Page ${activeSearchPage + 1})`, fr: `Charger plus (Page ${activeSearchPage + 1})`, ja: `さらにサイトから取得 (${activeSearchPage + 1}ページ)` })}</button>`
+          : "";
+
+        listWrap.innerHTML = subTabsHtml + targetBarHtml + filterHtml + gridHtml + loadMoreHtml + fetchNextPageHtml;
+
+        listWrap.querySelector("#btnPhotoSubSearch")?.addEventListener("click", () => {
+          photoSubMode = "search";
+          renderNow();
         });
-      });
-      if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(listWrap).catch(() => {});
+        listWrap.querySelector("#btnPhotoSubFavs")?.addEventListener("click", () => {
+          photoSubMode = "favorites";
+          renderNow();
+        });
+        listWrap.querySelector("#selOwnerPhotoTargetChar")?.addEventListener("change", (ev) => {
+          selectedTargetCid = Number(ev.target.value || 0);
+          renderNow();
+        });
+        listWrap.querySelector("#btnDeepSearchPhotosNow")?.addEventListener("click", () => {
+          triggerDeepLiveSearch(1, false);
+        });
+        listWrap.querySelectorAll("[data-panim]").forEach((b) => {
+          b.addEventListener("click", () => {
+            photoAnimFilter = b.dataset.panim || "anim_first";
+            renderNow();
+          });
+        });
+        listWrap.querySelector("#btnOwnerPhotosShowMore")?.addEventListener("click", () => {
+          activeFlatRenderLimit += 60;
+          renderNow();
+        });
+        listWrap.querySelector("#btnOwnerPhotosFetchNext")?.addEventListener("click", () => {
+          triggerDeepLiveSearch(activeSearchPage + 1, true);
+        });
+
+        listWrap.querySelectorAll("[data-pfav]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const it = visible[Number(btn.dataset.pfav || 0)];
+            if (!it) return;
+            const res = toggleOwnerFavoritePhoto(it, { cid: selectedTargetCid || it.cid, charName: targetCharObj?.name || it.charName });
+            showToast(res.favorited
+              ? pickLang({ ar: "❤️ تم الحفظ في ألبوم الصور المفضلة بدون إنترنت!", en: "❤️ Saved to Offline Favorites!", fr: "❤️ Enregistrée dans Favoris !", ja: "❤️ オフラインお気に入りに保存！" })
+              : pickLang({ ar: "تمت الإزالة من الصور المفضلة", en: "Removed from favorite photos", fr: "Retirée des favoris", ja: "お気に入りから削除" }));
+            renderNow();
+          });
+        });
+
+        listWrap.querySelectorAll("[data-psetmain]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const it = visible[Number(btn.dataset.psetmain || 0)];
+            if (!it) return;
+            btn.disabled = true;
+            await setPhotoAsCharacterMainPortrait(selectedTargetCid || it.cid, it.url, targetCharObj || it.charObj);
+            renderNow();
+          });
+        });
+
+        listWrap.querySelectorAll("[data-flat-pidx]").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            const pIdx = Number(tile.dataset.flatPidx || 0);
+            const urls = visible.map((x) => x.url);
+            const clicked = visible[pIdx];
+            openPhotoLightbox(urls, pIdx, targetCharObj || clicked?.charObj || { id: selectedTargetCid || clicked?.cid || 0, name: clicked?.charName || cleanQ || "Photo" }, {
+              onUpdated: () => renderNow()
+            });
+          });
+        });
+
+        if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(listWrap).catch(() => {});
+      };
+
+      renderNow();
+
+      // عند كتابة اسم شخصية (حرفين فأكثر) تشغيل البحث التلقائي المعمق بعد توقف قصير
+      if (photoSubMode === "search" && cleanQ.length >= 2 && navigator.onLine && !activeSearchItems.length && !activeSearchBusy) {
+        clearTimeout(activeSearchDebounce);
+        activeSearchDebounce = setTimeout(() => {
+          if (activeSearchQuery === cleanQ && document.body.contains(listWrap) && photoSubMode === "search" && !activeSearchBusy) {
+            triggerDeepLiveSearch(1, false);
+          }
+        }, 520);
+      }
     }
 
     window._monarchRecordOwnerPhotos = recordOwnerPhotos;
@@ -32101,17 +33581,27 @@ function classifyStrictRarity(ch) {
     window._monarchRenderOwnerPhotoAlbumsList = renderOwnerPhotoAlbumsList;
     window._monarchOpenCharPhotoAlbumModal = openCharPhotoAlbumModal;
     window._monarchOpenPhotoLightbox = openPhotoLightbox;
+    window._monarchToggleOwnerFavoritePhoto = toggleOwnerFavoritePhoto;
+    window._monarchGetOwnerFavoritePhotos = () => ownerFavPhotos.slice();
 
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchClampLightboxZoom = clampLightboxZoom;
       globalThis.__monarchBuildOwnerPhotoAlbums = buildOwnerPhotoAlbums;
+      globalThis.__monarchBuildFlatOwnerPhotos = buildFlatOwnerPhotosList;
       globalThis.__monarchMergeOwnerPhotos = mergeUniquePhotos;
+      globalThis.__monarchOwnerPhotoFavsApi = {
+        toggle: toggleOwnerFavoritePhoto,
+        getAll: () => ownerFavPhotos.slice(),
+        isFav: isPhotoFavorited,
+        clearForTest: () => { ownerFavPhotos = []; persistOwnerFavPhotos(); }
+      };
     }
 
     setTimeout(() => {
       if (isOwner()) {
         syncOwnerMapFromCatalogAndEpic();
         hydrateOwnerPhotoAlbumFromIdb();
+        hydrateOwnerFavPhotosFromIdb();
       }
     }, 1500);
   })();
