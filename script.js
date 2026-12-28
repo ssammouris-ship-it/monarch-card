@@ -62,7 +62,17 @@
     });
     db.ref(".info/connected").on("value", (s) => {
       rtDbConnectionInitialized = true;
+      const prevConnected = isRtDbConnected;
       isRtDbConnected = Boolean(s.val());
+      if (isRtDbConnected && !prevConnected) {
+        setTimeout(() => {
+          try {
+            if (typeof window._monarchRetryPendingChats === "function") window._monarchRetryPendingChats();
+            if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox(false);
+            if (rtDbUiReady && typeof syncPlayerToCloud === "function") syncPlayerToCloud(false);
+          } catch (_) {}
+        }, 120);
+      }
       if (rtDbUiReady) {
         if (typeof updateHud === "function") updateHud();
         if (document.getElementById("shopPacksGrid") && typeof renderShop === "function") renderShop();
@@ -92,15 +102,20 @@
       if (typeof auth.onAuthStateChanged === "function" && !window._monarchAuthRebindAttached) {
         window._monarchAuthRebindAttached = true;
         let sawAuthedOnce = Boolean(auth.currentUser);
+        let lastBoundAuthUid = String(auth.currentUser?.uid || "");
         auth.onAuthStateChanged((user) => {
-          if (user && !sawAuthedOnce) {
+          const nextAuthUid = String(user?.uid || "");
+          if (user && (!sawAuthedOnce || nextAuthUid !== lastBoundAuthUid)) {
             sawAuthedOnce = true;
+            lastBoundAuthUid = nextAuthUid;
             setTimeout(() => {
               try {
                 if (typeof initFirebaseListeners === "function") initFirebaseListeners(true);
                 if (typeof window._monarchForceLimitedRebind === "function") window._monarchForceLimitedRebind();
                 if (typeof window._monarchForceMarketBind === "function") window._monarchForceMarketBind();
                 if (typeof window._monarchForceRoomsRebind === "function") window._monarchForceRoomsRebind();
+                if (typeof window._monarchBindGlobalModeration === "function") window._monarchBindGlobalModeration(true);
+                if (typeof window._monarchBindReferralSync === "function") window._monarchBindReferralSync();
                 if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               } catch (_) {}
             }, 80);
@@ -2164,6 +2179,7 @@ function classifyStrictRarity(ch) {
   }
 
   const DUPLICATE_CHAR_REMAP = new Map();
+  const VARIANT_NAME_MARKER_RE = /^(xeno|black|dark|future|kid|gt|cc|super|crimson|fused|young|old|jr|ii|iii|iv|saiyan|god|mega)$/;
   function canonCharNameTokens(name) {
     const clean = String(name || "")
       .trim()
@@ -2173,14 +2189,18 @@ function classifyStrictRarity(ch) {
       .replace(/freeza/g, "frieza")
       .replace(/brolly/g, "broly")
       .replace(/vegeta\s+iv/g, "vegeta")
+      .replace(/\s*\((anime|manga|webtoon|manhwa|novel|tv|movie|ova)\)\s*/gi, " ")
       .replace(/['’`.,\-_:()]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (!clean) return "";
     const parts = clean.split(" ").filter(Boolean);
-    const hasVariantMarker = parts.some((p) => /^(xeno|black|dark|future|kid|gt|cc|super|crimson|fused|young|old|jr|ii|iii|iv|saiyan|god|mega)$/.test(p));
-    if (parts.length === 2 && !hasVariantMarker) {
-      return [...parts].sort().join(" ");
+    const hasVariantMarker = parts.some((p) => VARIANT_NAME_MARKER_RE.test(p));
+    if (!hasVariantMarker && parts.length >= 2 && parts.length <= 4) {
+      if (parts.length === 2) return [...parts].sort().join(" ");
+      // توحيد الأسماء المركبة ذات الوصلة أو المسافة مثل Sung Jin-Woo / Sung Jinwoo و Yoo Joong-Hyuk / Joonghyuk Yoo
+      const collapsed = [...parts].sort().join("");
+      if (collapsed.length >= 6) return collapsed;
     }
     return clean;
   }
@@ -5220,6 +5240,13 @@ function classifyStrictRarity(ch) {
     let lastLimitedSyncAt = 0;
   async function syncPlayerToCloud(forceLimited = false) {
     if (!db || !navigator.onLine) return;
+    const authInst = window.firebase?.auth?.();
+    if (authInst && !authInst.currentUser) {
+      if (typeof ensureGuestFirebaseAuth === "function") {
+        await ensureGuestFirebaseAuth(false).catch(() => null);
+      }
+      if (!authInst.currentUser) return;
+    }
     const now = Date.now();
     const rankObj = getRankByTrophies(state.trophies);
     const spCount = state.inventory.filter((c) => c.rarity === "SP").length;
@@ -5236,7 +5263,12 @@ function classifyStrictRarity(ch) {
         serial: Number(c.serial || 1)
       }));
 
-    db.ref(`players/${state.uid}`).update({
+    const fbCurUser = window.firebase?.auth?.()?.currentUser || null;
+    const activeAuthUid = String(
+      state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || ""
+    ).trim();
+
+    const playerPayload = {
       uid: state.uid,
       name: state.name,
       trophies: Number(state.trophies || 0),
@@ -5250,8 +5282,11 @@ function classifyStrictRarity(ch) {
       spCards: spCardsPayload,
       shieldUntil: state.shieldUntil || 0,
       lastActive: getServerTs()
+    };
+    if (activeAuthUid) playerPayload.authUid = activeAuthUid;
+    if (typeof _fcmTokenCached === "string" && _fcmTokenCached) playerPayload.fcmToken = _fcmTokenCached;
 
-    }).catch(() => {});
+    db.ref(`players/${state.uid}`).update(playerPayload).catch(() => {});
 
     if (!forceLimited && now - lastLimitedSyncAt < 120000) return;
     lastLimitedSyncAt = now;
@@ -5540,31 +5575,40 @@ function classifyStrictRarity(ch) {
   async function sendRemotePushNotification({ targetUid, title, body, kind = "chat", data = {} }) {
     try {
       const cleanTarget = String(targetUid || "").trim();
-      if (!cleanTarget || cleanTarget === String(state?.uid || "") || !navigator.onLine) return;
+      if (!cleanTarget || cleanTarget === String(state?.uid || "") || !navigator.onLine) return false;
       const auth = window.firebase?.auth?.();
-      if (!auth) return;
+      if (!auth) return false;
       let user = auth.currentUser;
-      if (!user && typeof auth.signInAnonymously === "function") {
-        const cred = await auth.signInAnonymously().catch(() => null);
-        user = cred?.user || auth.currentUser;
+      if (!user) {
+        user = await ensureGuestFirebaseAuth(true);
       }
-      if (!user || typeof user.getIdToken !== "function") return;
+      if (!user || typeof user.getIdToken !== "function") return false;
       const idToken = await user.getIdToken();
-      fetch(PUSH_WORKER_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${idToken}`
-        },
-        body: JSON.stringify({
-          targetUid: cleanTarget,
-          title: String(title || "Anime Card Legends"),
-          body: String(body || ""),
-          kind: String(kind || "chat"),
-          data: data && typeof data === "object" ? data : {}
-        })
-      }).catch(() => {});
-    } catch (_) {}
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 6000) : null;
+      try {
+        const res = await fetch(PUSH_WORKER_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${idToken}`
+          },
+          body: JSON.stringify({
+            targetUid: cleanTarget,
+            title: String(title || "Anime Card Legends"),
+            body: String(body || ""),
+            kind: String(kind || "chat"),
+            data: data && typeof data === "object" ? data : {}
+          }),
+          signal: ctrl?.signal
+        });
+        return Boolean(res && res.ok);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    } catch (_) {
+      return false;
+    }
   }
 
   async function probeNativeNotifPermission() {
@@ -6287,14 +6331,28 @@ function classifyStrictRarity(ch) {
   }
 
   let activeChallengesDbRef = null;
-  function bindIncomingChallengesListener(database = null) {
+  function bindIncomingChallengesListener(database = null, forceRebind = false) {
     const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
     if (!rt || !state?.uid) return;
-    if (activeChallengesDbRef) activeChallengesDbRef.off("value");
+    if (activeChallengesDbRef) {
+      try { activeChallengesDbRef.off("value"); } catch (_) {}
+    }
     activeChallengesDbRef = rt.ref(`challenges/${state.uid}`);
-    activeChallengesDbRef.on("value", (snap) => {
-      processIncomingChallengesList(snap.val());
-    });
+    activeChallengesDbRef.on(
+      "value",
+      (snap) => {
+        processIncomingChallengesList(snap.val());
+      },
+      (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          try { activeChallengesDbRef?.off("value"); } catch (_) {}
+          activeChallengesDbRef = null;
+          Promise.resolve(ensureGuestFirebaseAuth(false)).then((u) => {
+            if (u) setTimeout(() => bindIncomingChallengesListener(rt, true), 250);
+          });
+        }
+      }
+    );
   }
 
   let activeDuelSettlementsRef = null;
@@ -6451,11 +6509,13 @@ function classifyStrictRarity(ch) {
     return invRemoved;
   }
 
-  function bindDuelSettlementsListener(database = null) {
+  function bindDuelSettlementsListener(database = null, forceRebind = false) {
     const rt = database || (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
     if (!rt || !state?.uid) return;
-    if (activeDuelSettlementsRef && activeDuelSettlementsUid === state.uid) return;
-    if (activeDuelSettlementsRef) activeDuelSettlementsRef.off("value");
+    if (!forceRebind && activeDuelSettlementsRef && activeDuelSettlementsUid === state.uid) return;
+    if (activeDuelSettlementsRef) {
+      try { activeDuelSettlementsRef.off("value"); } catch (_) {}
+    }
     activeDuelSettlementsUid = state.uid;
     activeDuelSettlementsRef = rt.ref(`duelSettlements/${state.uid}`);
     activeDuelSettlementsRef.on("value", async (snap) => {
@@ -6550,10 +6610,10 @@ function classifyStrictRarity(ch) {
       });
     }
 
-    bindIncomingChallengesListener(db);
-    bindDuelSettlementsListener(db);
-    if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox();
-    if (typeof window._monarchBindOwnerRevocations === "function") window._monarchBindOwnerRevocations(db);
+    bindIncomingChallengesListener(db, forceRebind);
+    bindDuelSettlementsListener(db, forceRebind);
+    if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox(forceRebind);
+    if (typeof window._monarchBindOwnerRevocations === "function") window._monarchBindOwnerRevocations(db, forceRebind);
     if (typeof window._monarchSyncFcmSetup === "function") window._monarchSyncFcmSetup(false);
 
     // لوحة المتصدرين العالمية Top 50
@@ -7410,6 +7470,24 @@ function classifyStrictRarity(ch) {
     const regObj = (typeof limitedRegistry === "object" && limitedRegistry) ? limitedRegistry : {};
     const hasRegistryData = Object.keys(regObj).length > 0 || (typeof window !== "undefined" && Boolean(window._monarchIsRegistrySynced?.()));
 
+    const getSingleSpWinnerUid = (cid) => {
+      const reg = regObj[cid] || regObj[String(cid)];
+      const owners = reg?.owners;
+      if (!owners || typeof owners !== "object") return "";
+      const valid = [];
+      Object.entries(owners).forEach(([slotKey, ow]) => {
+        if (!ow || !ow.uid || !ow.name) return;
+        valid.push({
+          slot: Number(slotKey) || 1,
+          uid: ow.uid,
+          claimedAt: Number(ow.claimedAt || 0) || Number.MAX_SAFE_INTEGER
+        });
+      });
+      if (!valid.length) return "";
+      valid.sort((a, b) => (a.claimedAt - b.claimedAt) || (a.slot - b.slot));
+      return valid[0].uid;
+    };
+
     const pushSp = (entry) => {
       if (!entry) return;
       const rawCid = Number(entry.charId || entry.id || 0);
@@ -7426,11 +7504,12 @@ function classifyStrictRarity(ch) {
       if (normNm && seenNames.has(normNm)) return;
       if (canonKey && seenCanon.has(canonKey)) return;
 
-      // عند وجود سجل النوادر (limitedRegistry)، المصدر الوحيد للحقيقة هو getCleanOwnersForChar لتطابق النوادر والمتصدرين تماماً
+      // عند وجود سجل النوادر (limitedRegistry)، المصدر الوحيد للحقيقة هو المالك الأقدم في السجل لتطابق النوادر والمتصدرين تماماً
       if (hasRegistryData && cid && player?.uid) {
         const cleanSp = getCleanOwnersForChar(cid, 1);
         const owner1 = cleanSp?.get("1");
-        if (!owner1 || owner1.uid !== player.uid) return;
+        const winnerUid = owner1?.uid || getSingleSpWinnerUid(cid) || (rawCid !== cid ? getSingleSpWinnerUid(rawCid) : "");
+        if (winnerUid && winnerUid !== player.uid) return;
       }
 
       if (cid) seenIds.add(cid);
@@ -7456,7 +7535,8 @@ function classifyStrictRarity(ch) {
         if (rarity && rarity !== "SP") return;
         const cleanSp = getCleanOwnersForChar(cid, 1);
         const owner1 = cleanSp?.get("1");
-        if (!owner1 || owner1.uid !== player.uid) return;
+        const winnerUid = owner1?.uid || getSingleSpWinnerUid(cid) || getSingleSpWinnerUid(rawCid);
+        if (!winnerUid || winnerUid !== player.uid) return;
         if (cat) {
           pushSp({ id: cid, name: cat.name, anime: cat.anime, image: cat.image, serial: 1 });
         } else {
@@ -11428,11 +11508,15 @@ function classifyStrictRarity(ch) {
           suppressAlbumBatchRefresh = false;
         }
 
+        if (typeof dedupeCharacterCatalog === "function") dedupeCharacterCatalog();
         fetchedAlbumSeriesSet.add(normTarget);
         persistFetchedAlbumsSet();
         if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
         if (importedVaultBatch.length > 0) {
-          saveCatalogItemsToVault(importedVaultBatch);
+          const cleanVaultBatch = importedVaultBatch
+            .map((ch) => characterCatalog.get(resolveCanonicalCharId(ch?.id)) || characterCatalog.get(ch?.id))
+            .filter(Boolean);
+          saveCatalogItemsToVault(cleanVaultBatch.length ? cleanVaultBatch : importedVaultBatch);
           saveCharCache(true);
         }
         return Math.max(0, characterCatalog.size - before);
@@ -15575,6 +15659,13 @@ function classifyStrictRarity(ch) {
     syncPlayerToCloud = async function (forceLimited = false) {
       const database = getRealtimeDb();
       if (!database || !navigator.onLine) return;
+      const authInst = window.firebase?.auth?.();
+      if (authInst && !authInst.currentUser) {
+        if (typeof ensureGuestFirebaseAuth === "function") {
+          await ensureGuestFirebaseAuth(false).catch(() => null);
+        }
+        if (!authInst.currentUser) return;
+      }
       const now = srvNow();
       const rankObj = getRankByTrophies(state.trophies);
       const spCount = state.inventory.filter((c) => c.rarity === "SP").length;
@@ -15591,7 +15682,9 @@ function classifyStrictRarity(ch) {
           serial: Number(c.serial || 1)
         }));
 
-      database.ref(`players/${state.uid}`).update({
+      const fbCurUser = authInst?.currentUser || null;
+      const activeAuthUid = String(state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || "").trim();
+      const pPayload = {
         uid: state.uid,
         name: state.name,
         trophies: Number(state.trophies || 0),
@@ -15605,7 +15698,10 @@ function classifyStrictRarity(ch) {
         spCards: spCardsPayload,
         shieldUntil: state.shieldUntil || 0,
         lastActive: srvTs()
-      }).catch(() => {});
+      };
+      if (activeAuthUid) pPayload.authUid = activeAuthUid;
+      if (typeof _fcmTokenCached === "string" && _fcmTokenCached) pPayload.fcmToken = _fcmTokenCached;
+      database.ref(`players/${state.uid}`).update(pPayload).catch(() => {});
 
       if (!registrySynced) return;
       if (!forceLimited && now - lastSafeLimitedSync < 120000) return;
@@ -17270,6 +17366,13 @@ function classifyStrictRarity(ch) {
     async function registerMyCodeInFirebase() {
       const database = getRefDb();
       if (!database || !navigator.onLine) return;
+      const authInst = window.firebase?.auth?.();
+      if (authInst && !authInst.currentUser) {
+        if (typeof ensureGuestFirebaseAuth === "function") {
+          await ensureGuestFirebaseAuth(false).catch(() => null);
+        }
+        if (!authInst.currentUser) return;
+      }
       ensureInviteFields();
       try {
         await database.ref(`referrals/codes/${state.inviteCode}`).update({
@@ -17280,10 +17383,12 @@ function classifyStrictRarity(ch) {
       } catch (_) {}
     }
 
-    function listenForReferralRewards() {
-      if (rewardsListenerAttached) return;
+    function listenForReferralRewards(forceRebind = false) {
+      if (rewardsListenerAttached && !forceRebind) return;
       const database = getRefDb();
       if (!database || !navigator.onLine) return;
+      const authInst = window.firebase?.auth?.();
+      if (authInst && !authInst.currentUser) return;
       rewardsListenerAttached = true;
 
       const rewardsRef = database.ref(`referrals/rewards/${state.uid}`);
@@ -17315,7 +17420,17 @@ function classifyStrictRarity(ch) {
             }
           );
         });
+      }, (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          rewardsListenerAttached = false;
+        }
       });
+    }
+    if (typeof window !== "undefined") {
+      window._monarchBindReferralSync = () => {
+        registerMyCodeInFirebase();
+        listenForReferralRewards(true);
+      };
     }
 
     async function redeemFriendInviteCode() {
@@ -18038,6 +18153,13 @@ function classifyStrictRarity(ch) {
     syncPlayerToCloud = async function (forceLimited = false) {
       const database = getRealtimeDb();
       if (!database || !navigator.onLine) return;
+      const authInst = window.firebase?.auth?.();
+      if (authInst && !authInst.currentUser) {
+        if (typeof ensureGuestFirebaseAuth === "function") {
+          await ensureGuestFirebaseAuth(false).catch(() => null);
+        }
+        if (!authInst.currentUser) return;
+      }
       const now = srvNow();
       const rankObj = getRankByTrophies(state.trophies);
 
@@ -18083,9 +18205,10 @@ function classifyStrictRarity(ch) {
         0
       );
 
-      database.ref(`players/${state.uid}`).update({
+      const fbCurUser = authInst?.currentUser || null;
+      const activeAuthUid = String(state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || "").trim();
+      const playerPayload = {
         uid: state.uid,
-        authUid: state.authUid || "",
         name: state.name,
         trophies: Number(state.trophies || 0),
         spCount,
@@ -18098,7 +18221,11 @@ function classifyStrictRarity(ch) {
         spCards: spCardsPayload,
         shieldUntil: state.shieldUntil || 0,
         lastActive: srvTs()
-      }).catch(() => {});
+      };
+      if (activeAuthUid) playerPayload.authUid = activeAuthUid;
+      if (typeof _fcmTokenCached === "string" && _fcmTokenCached) playerPayload.fcmToken = _fcmTokenCached;
+
+      database.ref(`players/${state.uid}`).update(playerPayload).catch(() => {});
 
       if (!registrySynced) return;
       if (!forceLimited && now - lastMultiSyncAt < 120000) return;
@@ -23960,17 +24087,30 @@ function classifyStrictRarity(ch) {
       const isOwnerEmail = typeof OWNER_EMAIL_ALLOWLIST !== "undefined" && OWNER_EMAIL_ALLOWLIST.has(email);
 
       try {
-        const pSnap = await database.ref("players").once("value").catch(() => null);
-        if (!pSnap || !pSnap.exists()) return null;
         const rows = [];
-        pSnap.forEach((child) => {
-          const v = child.val();
-          if (!v || v._isSystemNode || String(child.key || "").startsWith("__")) return;
-          rows.push({ ...v, uid: String(v.uid || child.key || "").trim() });
-        });
+        const seenRowKeys = new Set();
+        const collectSnapRows = (snap) => {
+          if (!snap || !snap.exists()) return;
+          snap.forEach((child) => {
+            const k = String(child.key || "").trim();
+            const v = child.val();
+            if (!v || v._isSystemNode || k.startsWith("__") || seenRowKeys.has(k)) return;
+            seenRowKeys.add(k);
+            rows.push({ ...v, uid: String(v.uid || k).trim() });
+          });
+        };
+
+        const authSnap = await database.ref("players").orderByChild("authUid").equalTo(authUid).limitToFirst(6).once("value").catch(() => null);
+        collectSnapRows(authSnap);
 
         let matched = rows.filter((r) => r.authUid && String(r.authUid).trim() === authUid);
         if (!matched.length && isOwnerEmail) {
+          const [mouradUpperSnap, topTrophiesSnap] = await Promise.all([
+            database.ref("players").orderByChild("name").equalTo("MOURAD").limitToFirst(5).once("value").catch(() => null),
+            database.ref("players").orderByChild("trophies").limitToLast(50).once("value").catch(() => null)
+          ]);
+          collectSnapRows(mouradUpperSnap);
+          collectSnapRows(topTrophiesSnap);
           matched = rows.filter((r) => {
             const nk = typeof window._monarchNormalizePlayerNameKey === "function"
               ? window._monarchNormalizePlayerNameKey(r.name)
@@ -24078,6 +24218,10 @@ function classifyStrictRarity(ch) {
         return;
       }
       enterAppShellImmediatelyAfterLogin();
+      if (typeof initFirebaseListeners === "function") initFirebaseListeners(true);
+      if (typeof window !== "undefined" && typeof window._monarchBindChatInbox === "function") {
+        window._monarchBindChatInbox(true);
+      }
       if (typeof updateHud === "function") updateHud();
       if (typeof renderInventory === "function") renderInventory(false);
       if (typeof renderCodex === "function") renderCodex();
@@ -24234,9 +24378,24 @@ function classifyStrictRarity(ch) {
           } else {
             state.authUid = cred.user.uid;
             state.authEmail = cred.user.email || email;
+            if (typeof window !== "undefined" && typeof window._monarchSavePersistedSession === "function") {
+              window._monarchSavePersistedSession(cred.user);
+            }
+            if (typeof window !== "undefined" && typeof window._monarchClaimUniqueName === "function" && state?.name) {
+              await window._monarchClaimUniqueName(state.name, {
+                uid: state.uid,
+                authUid: cred.user.uid,
+                email: state.authEmail,
+                allowSameOwnerReclaim: true
+              }).catch(() => null);
+            }
             await secureUploadProgress(cred.user, true);
             localStorage.setItem("monarch_auth_uid", cred.user.uid);
             enterAppShellImmediatelyAfterLogin();
+            if (typeof initFirebaseListeners === "function") initFirebaseListeners(true);
+            if (typeof window !== "undefined" && typeof window._monarchBindChatInbox === "function") {
+              window._monarchBindChatInbox(true);
+            }
             upgradeSecureAuthUi();
             if (typeof updateHud === "function") updateHud();
             try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
@@ -24286,6 +24445,10 @@ function classifyStrictRarity(ch) {
           state.authEmail = cred.user.email || email;
           await secureUploadProgress(cred.user, true);
           enterAppShellImmediatelyAfterLogin();
+          if (typeof initFirebaseListeners === "function") initFirebaseListeners(true);
+          if (typeof window !== "undefined" && typeof window._monarchBindChatInbox === "function") {
+            window._monarchBindChatInbox(true);
+          }
           upgradeSecureAuthUi();
           if (typeof updateHud === "function") updateHud();
           try { window._monarchRefreshOwnerPhotoAlbumTab?.(); } catch (_) {}
@@ -26540,23 +26703,25 @@ function classifyStrictRarity(ch) {
       return hasCap ? pickedEpics.slice(0, limit) : pickedEpics;
     }
 
-    function buildSafebooruQuery(charTag, mode = "safe") {
+    function buildSafebooruQuery(charTag, mode = "all") {
       const cleanTag = String(charTag || "").trim().replace(/\s+/g, "_");
       if (!cleanTag) return "";
-      if (mode === "solo") return `${cleanTag} rating:safe solo`;
-      if (mode === "favcount") return `${cleanTag} rating:safe order:favcount`;
-      return `${cleanTag} rating:safe`;
+      if (mode === "safe") return `${cleanTag} rating:safe`;
+      if (mode === "solo") return `${cleanTag} solo`;
+      if (mode === "favcount") return `${cleanTag} order:favcount`;
+      if (mode === "sensitive") return `${cleanTag} rating:sensitive`;
+      if (mode === "questionable") return `${cleanTag} rating:questionable`;
+      if (mode === "explicit") return `${cleanTag} rating:explicit`;
+      return cleanTag;
     }
 
-    const NSFW_EXPLICIT_TAG_RE = /(?:^|\s|_)(explicit|hentai|nsfw|r18|r-18|18\+|uncensored|nude|naked|topless|bottomless|nipples?|areolae?|pussy|vaginal?|penis|testicles?|scrotum|cum|semen|creampie|sex|intercourse|anal|oral|fellatio|cunnilingus|masturbat\w*|erection|dildo|vibrator|bdsm|bondage|guro|rape|non-con|paizuri|ahegao|ecchi|lewd|erotic|lingerie|underwear|panties|bra|nipple_slip|cameltoe|spread_legs|upskirt|micro_bikini|no_panties|no_bra|censored|bar_censor|mosaic_censoring)(?:\s|$|_)/i;
     const ALWAYS_UNDERAGE_TAG_RE = /(?:^|\s|_)(loli|shota|toddler|infant|underage|child_porn|cub)(?:\s|$|_)/i;
     const MINOR_CONTEXT_TAG_RE = /(?:^|\s|_)(child|kid|young|baby|kid_goku|son_goku_\(kid\)|elementary_school|middle_school)(?:\s|$|_)/i;
 
     function filterSafebooruPost(p, charObj) {
       if (!p || p.is_deleted) return false;
       const rating = String(p.rating || "g").toLowerCase().trim();
-      const isSfwRating = rating === "g" || rating === "s" || rating === "general" || rating === "safe";
-      if (!isSfwRating) return false;
+      const isNonSafe = rating === "s" || rating === "q" || rating === "e" || rating === "sensitive" || rating === "questionable" || rating === "explicit";
 
       const targetAnime = String(charObj?.anime || "").trim();
       if (!targetAnime || /^anime legend$/i.test(targetAnime)) return false;
@@ -26581,9 +26746,9 @@ function classifyStrictRarity(ch) {
       const rawTagAll = String(p.tag_string || p.tags || "");
       const combinedTags = `${fullCharTags} ${genTags} ${rawTagAll}`;
 
-      // فلترة صارمة للمحتوى الآمن فقط ومنع أي محتوى +18 أو غير لائق
-      if (ALWAYS_UNDERAGE_TAG_RE.test(combinedTags) || NSFW_EXPLICIT_TAG_RE.test(combinedTags)) return false;
-      if (MINOR_CONTEXT_TAG_RE.test(combinedTags) && !isKidVariantName(charObj)) {
+      // حماية صارمة للقُصّر دائماً، مع إتاحة البحث العميق غير المقيد للشخصيات البالغة
+      if (ALWAYS_UNDERAGE_TAG_RE.test(combinedTags)) return false;
+      if ((MINOR_CONTEXT_TAG_RE.test(combinedTags) || isKidArtUrl(combinedTags)) && (!isKidVariantName(charObj) || isNonSafe)) {
         return false;
       }
 
@@ -26592,7 +26757,7 @@ function classifyStrictRarity(ch) {
       if ((w > 0 && w < 60) || (h > 0 && h < 60)) return false;
 
       const imgU = upgradeImageUrl(p.large_file_url || p.file_url || p.preview_file_url || "");
-      return Boolean(imgU && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(imgU) && !ALWAYS_UNDERAGE_TAG_RE.test(imgU) && !NSFW_EXPLICIT_TAG_RE.test(imgU));
+      return Boolean(imgU && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(imgU) && !ALWAYS_UNDERAGE_TAG_RE.test(imgU));
     }
 
     if (typeof globalThis !== "undefined") {
@@ -27301,22 +27466,47 @@ function classifyStrictRarity(ch) {
         const collectedPosts = [];
         const booruRequests = [];
         tagCandidates.slice(0, 4).forEach((cTag, idx) => {
-          const qSafe = buildSafebooruQuery(cTag, "safe");
-          if (!qSafe) return;
-          // مصادر آمنة وموثوقة للأنمي والمانهوا فقط (SFW)
-          booruRequests.push({ kind: "booru", url: `https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(qSafe)}&page=${pageNum}&limit=100` });
+          const qAll = buildSafebooruQuery(cTag, "all");
+          if (!qAll) return;
+          // بحث معمق غير مقيد للشخصيات عبر مصادر الرسم مع بقاء حماية القُصّر صارمة داخل filterSafebooruPost
+          booruRequests.push({ kind: "booru", url: `https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=100` });
+          booruRequests.push({ kind: "booru", url: `https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(buildSafebooruQuery(cTag, "safe"))}&page=${pageNum}&limit=100` });
           if (idx < 2) {
             const qSolo = buildSafebooruQuery(cTag, "solo");
-            booruRequests.push({ kind: "booru", url: `https://aibooru.online/posts.json?tags=${encodeURIComponent(qSolo || qSafe)}&page=${pageNum}&limit=60` });
+            booruRequests.push({ kind: "booru", url: `https://aibooru.online/posts.json?tags=${encodeURIComponent(qSolo || qAll)}&page=${pageNum}&limit=80` });
+            booruRequests.push({ kind: "booru", url: `https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(buildSafebooruQuery(cTag, "favcount"))}&page=${pageNum}&limit=80` });
+            booruRequests.push({ kind: "e621", url: `https://e621.net/posts.json?tags=${encodeURIComponent(qAll)}&page=${pageNum}&limit=60` });
           }
         });
 
         await Promise.allSettled(booruRequests.map(async (req) => {
           try {
-            const res = await fetchWithTimeout(req.url, {}, 3000);
+            const res = await fetchWithTimeout(req.url, {}, 3200);
             if (!res.ok) return;
             const json = await res.json();
-            const rawPosts = Array.isArray(json) ? json : [];
+            let rawPosts = [];
+            if (req.kind === "e621" && Array.isArray(json?.posts)) {
+              rawPosts = json.posts.map((ep) => ({
+                is_deleted: Boolean(ep?.flags?.deleted),
+                rating: ep?.rating || "g",
+                tag_string_copyright: Array.isArray(ep?.tags?.copyright) ? ep.tags.copyright.join(" ") : "",
+                tag_string_character: Array.isArray(ep?.tags?.character) ? ep.tags.character.join(" ") : "",
+                tag_string_general: Array.isArray(ep?.tags?.general) ? ep.tags.general.join(" ") : "",
+                tag_string: [
+                  ...(ep?.tags?.copyright || []),
+                  ...(ep?.tags?.character || []),
+                  ...(ep?.tags?.general || [])
+                ].join(" "),
+                image_width: ep?.file?.width || ep?.sample?.width || 0,
+                image_height: ep?.file?.height || ep?.sample?.height || 0,
+                large_file_url: ep?.sample?.url || ep?.file?.url || "",
+                file_url: ep?.file?.url || "",
+                fav_count: Number(ep?.fav_count || 0),
+                score: Number(ep?.score?.total || 0)
+              }));
+            } else {
+              rawPosts = Array.isArray(json) ? json : [];
+            }
             rawPosts.forEach((p) => {
               if (filterSafebooruPost(p, charObj)) collectedPosts.push(p);
             });
@@ -27353,7 +27543,7 @@ function classifyStrictRarity(ch) {
         const pid = Math.max(0, searchRound);
         const tasks = [];
         tagCandidates.slice(0, 3).forEach((cTag) => {
-          [`${cTag} rating:safe`, `${cTag} rating:safe solo`].forEach((tagQ) => {
+          [`${cTag}`, `${cTag} solo`].forEach((tagQ) => {
             tasks.push((async () => {
               try {
                 const url = `https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=100&pid=${pid}&tags=${encodeURIComponent(tagQ)}`;
@@ -27375,11 +27565,10 @@ function classifyStrictRarity(ch) {
         posts.forEach((p) => {
           if (!p || !p.directory || !p.image) return;
           const tags = String(p.tags || "");
-          if (ALWAYS_UNDERAGE_TAG_RE.test(tags) || NSFW_EXPLICIT_TAG_RE.test(tags)) return;
+          if (ALWAYS_UNDERAGE_TAG_RE.test(tags)) return;
           const rVal = String(p.rating || "general").toLowerCase();
-          const isSfw = rVal === "general" || rVal === "safe" || rVal === "g" || rVal === "s";
-          if (!isSfw) return;
-          if (MINOR_CONTEXT_TAG_RE.test(tags) && !isKidVariantName(charObj)) return;
+          const isNonSafe = rVal === "questionable" || rVal === "explicit" || rVal === "q" || rVal === "e" || rVal === "s" || rVal === "sensitive";
+          if ((MINOR_CONTEXT_TAG_RE.test(tags) || isKidArtUrl(tags)) && (!isKidVariantName(charObj) || isNonSafe)) return;
           const w = Number(p.width || 0);
           const h = Number(p.height || 0);
           if ((w > 0 && w < 60) || (h > 0 && h < 60)) return;
@@ -28891,14 +29080,35 @@ function classifyStrictRarity(ch) {
           renderChatPane();
         }
       };
-      activeRoomRef.on("value", activeRoomCb);
+      activeRoomRef.on("value", activeRoomCb, (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          detachActiveRoom();
+          setTimeout(() => {
+            if (typeof ensureGuestFirebaseAuth === "function") {
+              ensureGuestFirebaseAuth(false).then(() => {
+                if (activeChatPeer?.uid === peer.uid) bindActiveRoom(peer);
+              }).catch(() => {});
+            }
+          }, 800);
+        }
+      });
     }
 
-    function bindInboxListener() {
+    const fetchedThreadMsgKeys = new Map();
+    const inFlightRetryChatIds = new Set();
+
+    function withChatWriteTimeout(promise, ms = 7000) {
+      return Promise.race([
+        promise,
+        new Promise((resolve) => setTimeout(() => resolve(false), ms))
+      ]);
+    }
+
+    function bindInboxListener(forceRebind = false) {
       const database = getRtDb();
       const myUid = String(state?.uid || "").trim();
       if (!database || !myUid) return;
-      if (boundInboxUid === myUid && boundInboxRef) return;
+      if (!forceRebind && boundInboxUid === myUid && boundInboxRef) return;
 
       if (boundInboxRef && boundInboxCb && typeof boundInboxRef.off === "function") {
         try { boundInboxRef.off("value", boundInboxCb); } catch (_) {}
@@ -28973,8 +29183,11 @@ function classifyStrictRarity(ch) {
             });
           }
 
-          // سحب الرسائل المتتالية من صندوق اللاعب حتى لا تضيع أي رسالة أُرسلت أثناء انقطاع الاتصال
-          if (!hadMsgAlready && navigator.onLine && typeof database.ref === "function") {
+          // سحب الرسائل المتتالية مرة واحدة فقط لكل رسالة جديدة لتخفيف استهلاك الإنترنت الضعيف
+          const alreadyFetchedKey = fetchedThreadMsgKeys.get(peerUid);
+          const shouldFetchThread = !hadMsgAlready && (msgKey ? alreadyFetchedKey !== msgKey : !fetchedThreadMsgKeys.has(peerUid));
+          if (shouldFetchThread && navigator.onLine && typeof database.ref === "function") {
+            fetchedThreadMsgKeys.set(peerUid, msgKey || "__fetched__");
             const msgsQuery = database.ref(`challenges/${myUid}/_chatMsgs/${peerUid}`).limitToLast(25);
             if (typeof msgsQuery.once === "function") {
               msgsQuery.once("value").then((msnap) => {
@@ -28999,7 +29212,9 @@ function classifyStrictRarity(ch) {
                   markPeerMessagesAsSeen(peerUid);
                   renderChatPane();
                 }
-              }).catch(() => {});
+              }).catch(() => {
+                fetchedThreadMsgKeys.delete(peerUid);
+              });
             }
           }
 
@@ -29054,7 +29269,17 @@ function classifyStrictRarity(ch) {
           renderChatPane();
         }
       };
-      boundInboxRef.on("value", boundInboxCb);
+      boundInboxRef.on("value", boundInboxCb, (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          boundInboxRef = null;
+          boundInboxUid = "";
+          setTimeout(() => {
+            if (typeof ensureGuestFirebaseAuth === "function") {
+              ensureGuestFirebaseAuth(false).then(() => bindInboxListener(true)).catch(() => {});
+            }
+          }, 800);
+        }
+      });
     }
 
     function openPeerConversation(peer) {
@@ -29070,12 +29295,17 @@ function classifyStrictRarity(ch) {
       const database = getRtDb();
       if (database && navigator.onLine && state?.uid) {
         bindActiveRoom(cleanPeer);
+        retryPendingChatMessages();
       }
       renderChatPane();
     }
 
     async function ensureChatFirebaseAuthReady() {
       try {
+        if (typeof ensureGuestFirebaseAuth === "function") {
+          const restored = await ensureGuestFirebaseAuth(true);
+          if (restored) return restored;
+        }
         if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return null;
         const auth = firebase.auth();
         if (!auth) return null;
@@ -29090,12 +29320,134 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    async function deliverChatMessageToRtDb(peerObj, msgObj) {
+      const database = getRtDb();
+      const myUid = String(state?.uid || "").trim();
+      const recipUid = String(peerObj?.uid || "").trim();
+      if (!database || !navigator.onLine || !myUid || !recipUid || !msgObj?.id) return false;
+      const authUsr = await ensureChatFirebaseAuthReady();
+      if (!authUsr) return false;
+      const curPeerReadAt = Number(savedChats[recipUid]?.peerReadAt || 0);
+      const payloadForDb = {
+        id: msgObj.id,
+        senderUid: myUid,
+        senderName: String(msgObj.senderName || state.name || "Player"),
+        text: String(msgObj.text || ""),
+        ts: Number(msgObj.ts || Date.now()),
+        readAt: Number(msgObj.readAt || 0)
+      };
+
+      const mySummaryWrite = withChatWriteTimeout(
+        database.ref(`challenges/${myUid}/_chat/${recipUid}`).set({
+          peerUid: recipUid,
+          peerName: peerObj.name || "Player",
+          peerAvatar: peerObj.avatar || "",
+          lastMsgId: payloadForDb.id,
+          lastText: payloadForDb.text,
+          lastSenderUid: myUid,
+          updatedAt: payloadForDb.ts,
+          peerReadAt: curPeerReadAt,
+          unread: 0
+        }).then(() => true).catch(() => false)
+      );
+
+      const myMsgWrite = withChatWriteTimeout(
+        database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${payloadForDb.id}`).set(payloadForDb)
+          .then(() => true)
+          .catch(() => false)
+      );
+
+      const recipMsgWrite = withChatWriteTimeout(
+        database.ref(`challenges/${recipUid}/_chatMsgs/${myUid}/${payloadForDb.id}`).set(payloadForDb)
+          .then(() => true)
+          .catch(() => false)
+      );
+
+      const recipRef = database.ref(`challenges/${recipUid}/_chat/${myUid}`);
+      const recipPayload = {
+        peerUid: myUid,
+        peerName: state.name || "Player",
+        peerAvatar: state.avatar || "",
+        lastMsgId: payloadForDb.id,
+        lastText: payloadForDb.text,
+        lastSenderUid: myUid,
+        updatedAt: payloadForDb.ts
+      };
+      const incVal = (typeof window !== "undefined" && window.firebase?.database?.ServerValue?.increment)
+        ? window.firebase.database.ServerValue.increment(1)
+        : 1;
+      const recipInboxWrite = withChatWriteTimeout(
+        (typeof recipRef.update === "function")
+          ? recipRef.update({ ...recipPayload, unread: incVal })
+              .then(() => true)
+              .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
+          : recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false)
+      );
+
+      const [, myMsgOk, recipMsgOk, recipInboxOk] = await Promise.all([
+        mySummaryWrite,
+        myMsgWrite,
+        recipMsgWrite,
+        recipInboxWrite
+      ]);
+      const delivered = Boolean(myMsgOk && (recipMsgOk || recipInboxOk));
+      if (delivered) {
+        saveChatThread(peerObj, { ...payloadForDb, delivered: true }, activeChatPeer?.uid === recipUid);
+        sendRemotePushNotification({
+          targetUid: recipUid,
+          title: `💬 ${state.name || "Player"}`,
+          body: payloadForDb.text,
+          kind: "chat",
+          data: { peerUid: myUid }
+        });
+      }
+      return delivered;
+    }
+
+    async function retryPendingChatMessages() {
+      const database = getRtDb();
+      const myUid = String(state?.uid || "").trim();
+      if (!database || !navigator.onLine || !myUid) return 0;
+      const now = Date.now();
+      const pending = [];
+      Object.values(savedChats || {}).forEach((th) => {
+        if (!th?.peerUid || !Array.isArray(th.messages)) return;
+        th.messages.forEach((m) => {
+          if (m && String(m.senderUid) === myUid && m.delivered === false && (now - Number(m.ts || 0)) < 86400000 && !inFlightRetryChatIds.has(String(m.id))) {
+            pending.push({
+              peerObj: { uid: th.peerUid, name: th.peerName || "Player", avatar: th.peerAvatar || "" },
+              msgObj: m
+            });
+          }
+        });
+      });
+      if (!pending.length) return 0;
+
+      let sentCount = 0;
+      for (const item of pending.slice(0, 6)) {
+        const mid = String(item.msgObj.id || "");
+        if (!mid) continue;
+        inFlightRetryChatIds.add(mid);
+        try {
+          const ok = await deliverChatMessageToRtDb(item.peerObj, item.msgObj);
+          if (ok) sentCount++;
+        } finally {
+          inFlightRetryChatIds.delete(mid);
+        }
+      }
+      if (sentCount > 0 && document.getElementById("onlineChatPane")?.classList.contains("active")) {
+        renderChatPane();
+      }
+      return sentCount;
+    }
+
     async function sendChatMessage(rawText) {
       if (!activeChatPeer || !activeChatPeer.uid) return false;
       const txt = String(rawText || "").trim().slice(0, 400);
       if (!txt) return false;
       const now = Date.now();
       const myUid = String(state?.uid || "").trim() || "me";
+      const targetPeer = { ...activeChatPeer };
       const msgObj = {
         id: `m_${now}_${Math.random().toString(36).slice(2, 7)}`,
         senderUid: myUid,
@@ -29104,73 +29456,10 @@ function classifyStrictRarity(ch) {
         ts: now,
         readAt: 0
       };
-      saveChatThread(activeChatPeer, { ...msgObj, delivered: false }, true);
+      saveChatThread(targetPeer, { ...msgObj, delivered: false }, true);
       renderChatPane();
 
-      const database = getRtDb();
-      let delivered = false;
-      if (database && navigator.onLine && state?.uid) {
-        await ensureChatFirebaseAuthReady();
-        const recipUid = String(activeChatPeer.uid);
-        const curPeerReadAt = Number(savedChats[recipUid]?.peerReadAt || 0);
-        const mySummaryWrite = database.ref(`challenges/${myUid}/_chat/${recipUid}`).set({
-          peerUid: recipUid,
-          peerName: activeChatPeer.name,
-          peerAvatar: activeChatPeer.avatar || "",
-          lastMsgId: msgObj.id,
-          lastText: txt,
-          lastSenderUid: myUid,
-          updatedAt: now,
-          peerReadAt: curPeerReadAt,
-          unread: 0
-        }).then(() => true).catch(() => false);
-
-        const myMsgWrite = database.ref(`challenges/${myUid}/_chatMsgs/${recipUid}/${msgObj.id}`).set(msgObj)
-          .then(() => true)
-          .catch(() => false);
-
-        const recipMsgWrite = database.ref(`challenges/${recipUid}/_chatMsgs/${myUid}/${msgObj.id}`).set(msgObj)
-          .then(() => true)
-          .catch(() => false);
-
-        const recipRef = database.ref(`challenges/${recipUid}/_chat/${myUid}`);
-        const recipPayload = {
-          peerUid: myUid,
-          peerName: state.name || "Player",
-          peerAvatar: state.avatar || "",
-          lastMsgId: msgObj.id,
-          lastText: txt,
-          lastSenderUid: myUid,
-          updatedAt: now
-        };
-        const incVal = (typeof window !== "undefined" && window.firebase?.database?.ServerValue?.increment)
-          ? window.firebase.database.ServerValue.increment(1)
-          : 1;
-        const recipInboxWrite = (typeof recipRef.update === "function")
-          ? recipRef.update({ ...recipPayload, unread: incVal })
-              .then(() => true)
-              .catch(() => recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false))
-          : recipRef.set({ ...recipPayload, unread: 1 }).then(() => true).catch(() => false);
-
-        const [, myMsgOk, recipMsgOk, recipInboxOk] = await Promise.all([
-          mySummaryWrite,
-          myMsgWrite,
-          recipMsgWrite,
-          recipInboxWrite
-        ]);
-        delivered = Boolean(myMsgOk || recipMsgOk || recipInboxOk);
-        if (delivered) {
-          saveChatThread(activeChatPeer, { ...msgObj, delivered: true }, true);
-          sendRemotePushNotification({
-            targetUid: recipUid,
-            title: `💬 ${state.name || "Player"}`,
-            body: txt,
-            kind: "chat",
-            data: { peerUid: myUid }
-          });
-        }
-      }
-
+      const delivered = await deliverChatMessageToRtDb(targetPeer, msgObj);
       if (!delivered) {
         if (typeof showToast === "function") showToast(t("chat_send_err"));
       }
@@ -29227,7 +29516,7 @@ function classifyStrictRarity(ch) {
         const receiptState = mine ? getMessageReceiptState(m, thread, myUid) : "incoming";
         const ticksHtml = mine ? renderReceiptTicksHtml(receiptState, false) : "";
         chunks.push(`
-          <div style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
+          <div data-chat-msg-id="${escHtml(m.id || "")}" style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
             <div style="max-width:82%;padding:8px 11px;border-radius:${mine ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};font-size:0.84rem;line-height:1.42;word-break:break-word;background:${mine ? "linear-gradient(135deg,#075985,#1d4ed8)" : "#1e293b"};color:#f8fafc;border:1px solid ${mine ? "rgba(56,189,248,0.4)" : "#334155"};box-shadow:0 2px 6px rgba(0,0,0,0.22);">
               <div>${escHtml(m.text)}</div>
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:0.65rem;color:${mine ? "rgba(224,242,254,0.86)" : "#94a3b8"};margin-top:3px;" class="ltr-num">
@@ -29469,6 +29758,7 @@ function classifyStrictRarity(ch) {
     window._monarchEnsureOnlineChatUi = ensureOnlineChatUi;
     window._monarchRenderOnlineChatPane = renderChatPane;
     window._monarchBindChatInbox = bindInboxListener;
+    window._monarchRetryPendingChats = retryPendingChatMessages;
     window._monarchRefreshChatUi = () => {
       refreshChatTabBadge();
       if (document.getElementById("onlineChatPane")?.classList.contains("active")) {
@@ -29497,6 +29787,7 @@ function classifyStrictRarity(ch) {
           renderChatPane();
         },
         sendChatMessage,
+        retryPendingChatMessages,
         getActivePeer: () => activeChatPeer,
         ensureOnlineChatUi,
         bindInboxListener,
@@ -29519,7 +29810,13 @@ function classifyStrictRarity(ch) {
       ensureOnlineChatUi();
     }
     if (typeof window !== "undefined") {
-      window.addEventListener("online", bindInboxListener);
+      window.addEventListener("online", () => {
+        bindInboxListener(true);
+        retryPendingChatMessages();
+      });
+      setInterval(() => {
+        if (navigator.onLine) retryPendingChatMessages();
+      }, 25000);
     }
   })();
 
@@ -30701,11 +30998,11 @@ function classifyStrictRarity(ch) {
     let boundRevRef = null;
     let boundRevUid = "";
     let boundRevCb = null;
-    function bindOwnerRevocationsListener(explicitDb = null) {
+    function bindOwnerRevocationsListener(explicitDb = null, forceRebind = false) {
       const database = explicitDb || getRtDb();
       const uid = String(state?.uid || "").trim();
       if (!database || !uid) return;
-      if (boundRevRef && boundRevUid === uid) return;
+      if (!forceRebind && boundRevRef && boundRevUid === uid) return;
       if (boundRevRef && boundRevCb) {
         try { boundRevRef.off("value", boundRevCb); } catch (_) {}
       }
@@ -30718,7 +31015,12 @@ function classifyStrictRarity(ch) {
           applyOwnerRevocationRecord(rKey, rv, database);
         });
       };
-      boundRevRef.on("value", boundRevCb);
+      boundRevRef.on("value", boundRevCb, (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          boundRevRef = null;
+          boundRevUid = "";
+        }
+      });
     }
 
     async function syncOwnerLockOnSignIn(user) {
@@ -30786,18 +31088,23 @@ function classifyStrictRarity(ch) {
         : () => true;
 
       try {
-        const [playersSnap, limSnap] = await Promise.all([
-          database.ref("players").once("value").catch(() => null),
+        const [topSnap, mouradUpSnap, mouradLowSnap, limSnap] = await Promise.all([
+          database.ref("players").orderByChild("trophies").limitToLast(200).once("value").catch(() => null),
+          database.ref("players").orderByChild("name").equalTo("MOURAD").limitToFirst(10).once("value").catch(() => null),
+          database.ref("players").orderByChild("name").equalTo("mourad").limitToFirst(10).once("value").catch(() => null),
           database.ref("limitedCards").once("value").catch(() => null)
         ]);
 
         const byName = new Map();
         const byNameAndAuth = new Map();
-        if (playersSnap && playersSnap.exists()) {
-          playersSnap.forEach((child) => {
+        const seenCleanKeys = new Set();
+        const consumePlayersSnap = (snap) => {
+          if (!snap || !snap.exists()) return;
+          snap.forEach((child) => {
             const k = String(child.key || "").trim();
             const v = child.val();
-            if (!v || v._isSystemNode || k.startsWith("__") || !v.name) return;
+            if (!v || v._isSystemNode || k.startsWith("__") || !v.name || seenCleanKeys.has(k)) return;
+            seenCleanKeys.add(k);
             const uidVal = String(v.uid || k).trim() || k;
             const rowObj = { ...v, uid: uidVal };
             allPlayersByUid.set(k, rowObj);
@@ -30815,7 +31122,10 @@ function classifyStrictRarity(ch) {
               }
             }
           });
-        }
+        };
+        consumePlayersSnap(topSnap);
+        consumePlayersSnap(mouradUpSnap);
+        consumePlayersSnap(mouradLowSnap);
 
         if (typeof globalThis !== "undefined") {
           globalThis.__monarchAllPlayersByUid = allPlayersByUid;
@@ -31085,15 +31395,20 @@ function classifyStrictRarity(ch) {
     window._monarchCleanDuplicateOwnerAccounts = ownerCleanDuplicateAccounts;
 
     let rtdbBound = false;
+    let boundModRef = null;
+    let boundModCb = null;
     let lastAppliedModSig = "";
-    function bindGlobalOwnerModerationListener() {
+    function bindGlobalOwnerModerationListener(forceRebind = false) {
       const database = getRtDb();
       if (!database) return;
-      bindOwnerRevocationsListener(database);
-      if (rtdbBound) return;
+      bindOwnerRevocationsListener(database, forceRebind);
+      if (!forceRebind && rtdbBound) return;
+      if (boundModRef && boundModCb && typeof boundModRef.off === "function") {
+        try { boundModRef.off("value", boundModCb); } catch (_) {}
+      }
       rtdbBound = true;
-      const ref = database.ref(OWNER_MOD_RTDB_PATH);
-      const handleSnap = (snap) => {
+      boundModRef = database.ref(OWNER_MOD_RTDB_PATH);
+      boundModCb = (snap) => {
         if (!snap || !snap.exists()) return;
         const nextMod = sanitizeModerationPayload(snap.val());
         if (nextMod.ownerLock && nextMod.ownerLock.authUid && typeof globalThis !== "undefined" && typeof globalThis.__monarchSaveOwnerLockInfo === "function") {
@@ -31106,8 +31421,13 @@ function classifyStrictRarity(ch) {
         persistLocalMod();
         applyOwnerModerationToGame();
       };
-      ref.on("value", handleSnap);
+      boundModRef.on("value", boundModCb, (err) => {
+        if (/permission/i.test(String(err?.code || err?.message || ""))) {
+          rtdbBound = false;
+        }
+      });
     }
+    window._monarchBindGlobalModeration = bindGlobalOwnerModerationListener;
 
     function applyRemoteModerationPayload(raw) {
       modState = sanitizeModerationPayload(raw);
@@ -31134,6 +31454,7 @@ function classifyStrictRarity(ch) {
         cleanDuplicateAccounts: ownerCleanDuplicateAccounts,
         syncOwnerLockOnSignIn,
         bindOwnerRevocationsListener,
+        bindGlobalOwnerModerationListener,
         applyRemotePayload: applyRemoteModerationPayload,
         renderDossierControls: renderOwnerDossierControls,
         renderSettingsButton: renderOwnerSettingsButton,
@@ -31143,15 +31464,15 @@ function classifyStrictRarity(ch) {
 
     applyOwnerModerationToGame();
     if (typeof setTimeout === "function") {
-      setTimeout(bindGlobalOwnerModerationListener, 500);
+      setTimeout(() => bindGlobalOwnerModerationListener(false), 500);
     }
     if (typeof window !== "undefined") {
-      window.addEventListener("online", bindGlobalOwnerModerationListener);
+      window.addEventListener("online", () => bindGlobalOwnerModerationListener(true));
       try {
         const auth = typeof firebase !== "undefined" && typeof firebase.auth === "function" ? firebase.auth() : null;
         if (auth && typeof auth.onAuthStateChanged === "function") {
           auth.onAuthStateChanged(() => {
-            bindOwnerRevocationsListener();
+            bindGlobalOwnerModerationListener(true);
             const modal = document.getElementById("settingsModal");
             if (modal && !modal.classList.contains("hidden")) renderOwnerSettingsButton(modal);
           });
