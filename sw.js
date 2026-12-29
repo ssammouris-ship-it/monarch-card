@@ -1,4 +1,4 @@
-const CACHE_NAME = "anime-card-legends-v2026-8";
+const CACHE_NAME = "anime-card-legends-v2026-9";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -54,7 +54,13 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetData = event.notification?.data || {};
-  const kindParam = encodeURIComponent(targetData.kind || "challenge");
+  const extraQs = new URLSearchParams();
+  if (targetData.peerUid) extraQs.set("peerUid", String(targetData.peerUid));
+  if (targetData.peerName) extraQs.set("peerName", String(targetData.peerName));
+  if (targetData.peerAvatar) extraQs.set("peerAvatar", String(targetData.peerAvatar));
+  if (targetData.roomCode) extraQs.set("roomCode", String(targetData.roomCode));
+  const extraStr = extraQs.toString();
+  const targetUrl = `./?autostart=1&notif_kind=${encodeURIComponent(targetData.kind || "challenge")}${extraStr ? "&" + extraStr : ""}`;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
       for (const client of clientsList) {
@@ -67,7 +73,7 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow(`./?autostart=1&notif_kind=${kindParam}`);
+        return self.clients.openWindow(targetUrl);
       }
     })
   );
