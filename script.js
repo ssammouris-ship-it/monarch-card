@@ -223,14 +223,35 @@
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
       }
-      .inv-card img, .codex-card-img, .pop-card img, #triviaMediaBox img, .shadow-img, .mpro-img {
+      .inv-card img, .codex-card-img, .pop-card img, #triviaMediaBox img, .shadow-img, .mpro-img,
+      .inv-card video, .codex-card video, .pop-card video, #triviaMediaBox video, .mpro-img video {
         background-color: #0f172a;
       }
       .inv-card img, .codex-card-img, .dossier-poster, .pop-card img,
       #triviaMediaBox img, .duel-card-inner img, #summonCardStage img,
-      .mpro-img, .album-char-thumb img {
+      .mpro-img, .album-char-thumb img, .monarch-vid-wrap > video {
         object-fit: cover !important;
         object-position: center 18% !important;
+      }
+      .codex-card > .monarch-vid-wrap, .pop-card > .monarch-vid-wrap {
+        width: 100% !important; height: 195px !important; max-height: 195px !important;
+        display: block !important; overflow: hidden !important; flex-shrink: 0 !important; border-radius: 0 !important;
+      }
+      .trivia-media-box > .monarch-vid-wrap, #triviaMediaBox > .monarch-vid-wrap {
+        width: 155px !important; height: 195px !important; max-width: 155px !important; max-height: 195px !important;
+        border-radius: 12px !important; border: 2px solid var(--gold) !important; overflow: hidden !important; flex-shrink: 0 !important;
+      }
+      .inv-card > .monarch-vid-wrap, .album-char-thumb > .monarch-vid-wrap,
+      .summon-stage > .monarch-vid-wrap, .duel-card-inner > .monarch-vid-wrap {
+        position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+        z-index: 1 !important; overflow: hidden !important;
+      }
+      .inv-card-top, .inv-card-name, .album-char-badge, .album-char-state, .card-bottom-label {
+        z-index: 3 !important;
+      }
+      .stake-mini-card > .monarch-vid-wrap {
+        width: 100% !important; height: 64px !important; max-height: 64px !important;
+        border-radius: 8px !important; overflow: hidden !important;
       }
       .epic-gallery-strip {
         display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -287,7 +308,16 @@
       .epic-thumb-del:hover { transform: scale(1.08) !important; background: rgba(220,38,38,0.92) !important; color: #fff !important; }
       .dossier-poster-wrap {
         position: relative !important; display: inline-flex !important; flex-shrink: 0 !important;
-        align-self: flex-start !important;
+        align-self: flex-start !important; width: 118px !important; height: 162px !important;
+        min-width: 118px !important; max-width: 118px !important; max-height: 162px !important;
+        border-radius: 14px !important; overflow: hidden !important;
+        border: 2px solid var(--gold) !important; box-shadow: 0 0 20px var(--gold-glow) !important;
+        background: #0f172a !important;
+      }
+      .dossier-poster-wrap > .monarch-vid-wrap,
+      .dossier-poster-wrap .dossier-poster {
+        width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important;
+        border: none !important; box-shadow: none !important; border-radius: 0 !important; display: block !important;
       }
       .dossier-poster-del {
         position: absolute !important; top: 6px !important; inset-inline-end: 6px !important;
@@ -850,20 +880,20 @@
         gap: 8px; padding: 24px 16px; text-align: center;
       }
       .monarch-vid-wrap {
-        position: relative; width: 100%; height: 100%; display: block; overflow: hidden; border-radius: inherit;
+        position: relative; width: 100%; height: 100%; display: block; overflow: hidden; border-radius: inherit; background: #020617;
       }
-      .monarch-portrait-vid {
-        width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; background: #020617;
+      .monarch-portrait-vid, .monarch-vid-wrap > video {
+        width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 18% !important; display: block !important; background: #020617;
       }
       .monarch-video-mute-btn {
         position: absolute; bottom: 6px; inset-inline-end: 6px; z-index: 6;
         width: 26px; height: 26px; border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.38); background: rgba(2,6,23,0.78);
+        border: 1px solid rgba(255,255,255,0.42); background: rgba(2,6,23,0.82);
         color: #fff; font-size: 0.78rem; display: inline-flex; align-items: center; justify-content: center;
-        cursor: pointer; padding: 0; backdrop-filter: blur(4px);
+        cursor: pointer; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
       }
       .dossier-poster-wrap .monarch-video-mute-btn {
-        bottom: 8px; inset-inline-end: 42px; width: 30px; height: 30px; font-size: 0.88rem;
+        bottom: 6px; inset-inline-end: 40px; width: 28px; height: 28px; font-size: 0.84rem;
       }
       .global-genre-bar, .photo-cat-bar {
         display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
@@ -895,51 +925,107 @@
         border-top: 1px solid rgba(148,163,184,0.2); font-size: 0.75rem; color: #e2e8f0;
       }
       .chat-reply-quote {
-        padding: 4px 8px; margin-bottom: 4px; border-radius: 8px;
-        background: rgba(2,6,23,0.42); border-inline-start: 3px solid #38bdf8;
-        font-size: 0.7rem; color: #cbd5e1; cursor: pointer;
-        max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        padding: 5px 9px; margin-bottom: 5px; border-radius: 9px;
+        background: rgba(2,6,23,0.45); border-inline-start: 3px solid #38bdf8;
+        font-size: 0.72rem; color: #cbd5e1; cursor: pointer;
+        max-width: 100%; overflow: hidden;
+      }
+      .chat-reply-quote-author {
+        font-size: 0.68rem; font-weight: 900; color: #7dd3fc; margin-bottom: 1px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .chat-reply-quote-text {
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1;
       }
       .chat-msg-reactions {
         display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;
       }
-      .chat-reaction-pill {
+      .chat-reaction-pill, .chat-reaction-badge {
         display: inline-flex; align-items: center; gap: 3px;
-        padding: 1px 6px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
-        background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.35); color: #f8fafc;
-        cursor: pointer;
+        padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+        background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.34); color: #f8fafc;
+        cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       }
-      .chat-msg-more-btn {
-        border: none; background: transparent; color: rgba(226,232,240,0.65);
-        font-size: 0.74rem; cursor: pointer; padding: 0 3px; line-height: 1;
+      .chat-msg-tools {
+        display: inline-flex; align-items: center; gap: 4px; float: inline-end; margin-inline-start: 6px;
+      }
+      .chat-msg-more-btn, .chat-msg-qreply-btn {
+        border: 1px solid rgba(148,163,184,0.22); background: rgba(2,6,23,0.34); color: rgba(226,232,240,0.88);
+        font-size: 0.7rem; cursor: pointer; padding: 1px 6px; line-height: 1.3; border-radius: 999px;
+        transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+      }
+      .chat-msg-more-btn:hover, .chat-msg-qreply-btn:hover {
+        background: rgba(56,189,248,0.24); border-color: rgba(56,189,248,0.55); color: #fff;
       }
       .chat-msg-jump-flash {
         box-shadow: 0 0 0 2px #38bdf8, 0 0 14px rgba(56,189,248,0.55) !important;
         transition: box-shadow 0.25s ease;
       }
+      @keyframes chatSheetSlideUp {
+        from { opacity: 0; transform: translateY(18px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
       .chat-action-backdrop {
-        position: fixed; inset: 0; z-index: 10180; background: rgba(2,6,23,0.65);
-        backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; padding: 14px;
+        position: fixed; inset: 0; z-index: 10180; background: rgba(2,6,23,0.74);
+        display: flex; align-items: flex-end; justify-content: center; padding: 14px;
       }
       .chat-action-menu {
-        width: 100%; max-width: 360px; border-radius: 16px; background: #0f172a;
-        border: 1px solid rgba(148,163,184,0.3); padding: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+        width: 100%; max-width: 390px; border-radius: 22px;
+        background: linear-gradient(175deg, rgba(22,31,56,0.99), rgba(9,13,26,0.99));
+        border: 1px solid rgba(56,189,248,0.35); padding: 12px;
+        box-shadow: 0 -10px 42px rgba(0,0,0,0.78);
+        display: flex; flex-direction: column; gap: 9px;
+        animation: chatSheetSlideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
       }
-      .chat-action-emojis {
-        display: flex; justify-content: space-around; gap: 6px; padding: 6px 4px 10px;
-        border-bottom: 1px solid rgba(148,163,184,0.18); margin-bottom: 6px;
+      .chat-action-preview {
+        padding: 8px 11px; border-radius: 13px;
+        background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.18);
+        border-inline-start: 3.5px solid #38bdf8;
       }
-      .chat-action-emoji-btn {
-        width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(148,163,184,0.22);
-        background: #1e293b; font-size: 1.15rem; cursor: pointer;
+      .chat-action-preview-author {
+        font-size: 0.72rem; font-weight: 900; color: #7dd3fc; margin-bottom: 2px;
       }
-      .chat-action-row {
-        width: 100%; text-align: start; padding: 10px 12px; border-radius: 10px;
-        border: none; background: transparent; color: #f1f5f9; font-size: 0.85rem; font-weight: 700;
-        cursor: pointer; display: flex; align-items: center; gap: 10px;
+      .chat-action-preview-text {
+        font-size: 0.78rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .chat-action-row:hover { background: rgba(56,189,248,0.12); }
-      .chat-action-row.danger { color: #fda4af; }
+      .chat-action-reactions, .chat-action-emojis {
+        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+        padding: 7px; border-radius: 15px;
+        background: rgba(15,23,42,0.92); border: 1px solid rgba(148,163,184,0.18);
+      }
+      .chat-react-pick, .chat-action-emoji-btn {
+        height: 40px; border-radius: 11px; border: 1px solid transparent;
+        background: rgba(30,41,59,0.72); font-size: 1.2rem; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+        transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+      }
+      .chat-react-pick:hover, .chat-action-emoji-btn:hover {
+        transform: translateY(-2px) scale(1.06); background: rgba(51,65,85,0.9);
+      }
+      .chat-react-pick.active {
+        background: rgba(56,189,248,0.24); border-color: #38bdf8;
+        box-shadow: 0 0 10px rgba(56,189,248,0.35);
+      }
+      .chat-action-list {
+        display: flex; flex-direction: column; gap: 3px; padding: 5px;
+        border-radius: 15px; background: rgba(15,23,42,0.78);
+        border: 1px solid rgba(148,163,184,0.16);
+      }
+      .chat-action-btn, .chat-action-row {
+        width: 100%; min-height: 44px; text-align: start; padding: 10px 13px; border-radius: 11px;
+        border: none; background: transparent; color: #f1f5f9; font-size: 0.87rem; font-weight: 800;
+        cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        transition: background 0.14s ease, transform 0.1s ease;
+      }
+      .chat-action-btn:hover, .chat-action-row:hover { background: rgba(56,189,248,0.14); }
+      .chat-action-btn:active { transform: scale(0.985); }
+      .chat-action-btn.danger, .chat-action-row.danger { color: #fda4af; }
+      .chat-action-btn.danger:hover { background: rgba(244,63,94,0.16); }
+      .chat-action-btn.cancel {
+        background: rgba(30,41,59,0.92); border: 1px solid rgba(148,163,184,0.22);
+        border-radius: 14px; color: #cbd5e1; justify-content: center; font-weight: 900;
+      }
+      .chat-action-btn.cancel:hover { background: rgba(51,65,85,0.92); color: #fff; }
       .chat-scroll-fab {
         position: sticky; bottom: 8px; inset-inline-start: calc(100% - 42px);
         width: 34px; height: 34px; border-radius: 50%;
@@ -1005,163 +1091,300 @@
     { id: "mythic_sp", rarity: "SP", cls: "pack-sp", gems: 5000, goldReward: 100000 }
   ];
 
-  // قائمة VIP الموحدة والصارمة (تدمج VIP_RULES + EXTRA_LEGENDS + Gokuu Son بدون أي تعارض)
+  // قائمة VIP الموحدة والصارمة (تغطي الأنمي والمانهوا بتصنيف عادل ومنصف حسب القوة والمكانة)
 const STRICT_LEGENDS_RULES = [
-  // ==================== SP (الأقوى مطلقاً في عالمهم وعالم الأنمي) ====================
-  { names: ["zeno", "zen-oh", "whis", "beerus", "son goku", "goku son", "gokuu son", "goku"], anime: /dragon ball/i, rarity: "SP" },
-  { names: ["monkey d. luffy", "luffy monkey", "gol d. roger", "edward newgate", "newgate edward", "whitebeard", "shanks", "kaido", "kaidou"], anime: /one piece/i, rarity: "SP" },
-  { names: ["madara uchiha", "uchiha madara", "hashirama senju", "senju hashirama", "kaguya otsutsuki", "kaguya ootsutsuki", "naruto uzumaki", "uzumaki naruto"], anime: /naruto|boruto/i, rarity: "SP" },
-  { names: ["yhwach", "sosuke aizen", "sousuke aizen", "aizen sousuke", "ichigo kurosaki", "kurosaki ichigo", "genryuusai shigekuni yamamoto", "shigekuni yamamoto-genryuusai"], anime: /bleach/i, rarity: "SP" },
+  // ==================== SP (الأقوى مطلقاً في عالمهم وعالم الأنمي والمانهوا) ====================
+  { names: ["zeno", "zen-oh", "zenoh", "whis", "beerus", "son goku", "goku son", "gokuu son", "goku", "vegeta", "gogeta", "vegito", "vegetto", "broly", "grand priest", "daishinkan"], anime: /dragon ball/i, rarity: "SP" },
+  { names: ["monkey d. luffy", "luffy monkey", "gol d. roger", "edward newgate", "newgate edward", "whitebeard", "shanks", "kaido", "kaidou", "rocks d. xebec", "joy boy", "joyboy", "imu"], anime: /one piece/i, rarity: "SP" },
+  { names: ["madara uchiha", "uchiha madara", "hashirama senju", "senju hashirama", "kaguya otsutsuki", "kaguya ootsutsuki", "naruto uzumaki", "uzumaki naruto", "sasuke uchiha", "uchiha sasuke", "shibai otsutsuki", "isshiki otsutsuki", "isshiki ootsutsuki", "hagoromo otsutsuki"], anime: /naruto|boruto/i, rarity: "SP" },
+  { names: ["yhwach", "sosuke aizen", "sousuke aizen", "aizen sousuke", "ichigo kurosaki", "kurosaki ichigo", "genryuusai shigekuni yamamoto", "shigekuni yamamoto-genryuusai", "ichibei hyousube", "ichibei hyosube"], anime: /bleach/i, rarity: "SP" },
   { names: ["ryomen sukuna", "sukuna", "satoru gojo", "satoru gojou", "gojou satoru"], anime: /jujutsu/i, rarity: "SP" },
-  { names: ["meruem", "isaac netero", "netero isaac"], anime: /hunter/i, rarity: "SP" },
+  { names: ["meruem", "isaac netero", "netero isaac", "nanika", "alluka zoldyck"], anime: /hunter/i, rarity: "SP" },
+  { names: ["eren yeager", "eren jaeger", "levi ackerman"], anime: /shingeki|titan/i, rarity: "SP" },
   { names: ["yoriichi tsugikuni", "tsugikuni yoriichi", "muzan kibutsuji", "kibutsuji muzan"], anime: /kimetsu|demon slayer/i, rarity: "SP" },
-  { names: ["saitama"], anime: /one punch/i, rarity: "SP" },
-  { names: ["rimuru tempest", "tempest rimuru"], anime: /slime/i, rarity: "SP" },
-  { names: ["sung jin-woo", "jin-woo sung", "jin-u seong", "jinwoo sung"], anime: /solo leveling|ore dake/i, rarity: "SP" },
-  { names: ["all might", "toshinori yagi", "all for one"], anime: /hero academia|boku no hero/i, rarity: "SP" },
-  { names: ["julius novachrono", "lucius zogratis"], anime: /black clover/i, rarity: "SP" },
-  { names: ["father"], anime: /fullmetal|hagane/i, rarity: "SP" },
-  { names: ["giorno giovanna", "dio brando"], anime: /jojo/i, rarity: "SP" },
-  { names: ["guts", "griffith"], anime: /berserk/i, rarity: "SP" },
-  { names: ["gilgamesh"], anime: /fate/i, rarity: "SP" },
+  { names: ["saitama", "god", "garou", "blast"], anime: /one punch/i, rarity: "SP" },
+  { names: ["rimuru tempest", "tempest rimuru", "milim nava", "guy crimson", "veldanava"], anime: /slime/i, rarity: "SP" },
+  { names: ["sung jin-woo", "jin-woo sung", "jin-u seong", "sung jinwoo", "jinwoo sung", "ashborn", "antares"], anime: /solo leveling|ore dake|na honjaman/i, rarity: "SP" },
+  { names: ["kim dokja", "dokja kim", "kim dok-ja", "yoo joonghyuk", "yoo joong-hyuk", "yu junghyeok", "joonghyuk yoo", "oldest dream", "secretive plotter"], anime: /omniscient reader|jeonjijeok/i, rarity: "SP" },
+  { names: ["arthur leywin", "grey", "kezess indrath", "agrona vritra"], anime: /beginning after the end/i, rarity: "SP" },
+  { names: ["enryu", "phantaminum", "zahard", "jahad", "urek mazino", "twenty-fifth bam", "jue viole grace", "bam"], anime: /tower of god|kami no to/i, rarity: "SP" },
+  { names: ["mori jin", "jin mori", "tathagata", "mubong park", "mujiong park"], anime: /god of high/i, rarity: "SP" },
+  { names: ["cadis etrama di raizel", "raizel", "frankenstein", "muzak"], anime: /noblesse/i, rarity: "SP" },
+  { names: ["chung myung", "cheongmyeong", "cheong myeong"], anime: /blossoming blade|mount hua|hwasan/i, rarity: "SP" },
+  { names: ["cheon yeo-woon", "cheon yeowoon", "chun yeowun", "cheon ma", "mok gyeong-un", "mok gyeongun"], anime: /nano machine|myst,? might,? mayhem/i, rarity: "SP" },
+  { names: ["jin mu-won", "jin muwon"], anime: /northern blade/i, rarity: "SP" },
+  { names: ["zhou fan", "zhuo fan", "zhuo yifan"], anime: /demonic emperor|magic emperor|devil butler/i, rarity: "SP" },
+  { names: ["daniel park", "park hyung-seok", "ui daniel", "james lee", "kim gapryong", "gapryong kim"], anime: /lookism|ptj|questism|manager kim/i, rarity: "SP" },
+  { names: ["kayden", "kayden break"], anime: /eleceed/i, rarity: "SP" },
+  { names: ["lloyd frontera", "suho kim"], anime: /greatest estate developer|best engineer/i, rarity: "SP" },
+  { names: ["grid", "shin youngwoo"], anime: /overgeared/i, rarity: "SP" },
+  { names: ["cha yeon-woo", "yeon-woo cha", "yeonwoo cha"], anime: /second life ranker|ranker who lives/i, rarity: "SP" },
+  { names: ["cale henituse", "kim rok-soo", "raon miru"], anime: /count'?s family/i, rarity: "SP" },
+  { names: ["vikir van baskerville", "vikir"], anime: /iron[- ]blooded sword|baskerville/i, rarity: "SP" },
+  { names: ["jin runcandel", "cyron runcandel"], anime: /swordmaster'?s youngest son/i, rarity: "SP" },
+  { names: ["ijin yu", "yu ijin"], anime: /teenage mercenary|mercenary enrollment/i, rarity: "SP" },
+  { names: ["yu"], anime: /the boxer/i, rarity: "SP" },
+  { names: ["han chun-woo", "lee shi-woon", "goomoonryong", "nine arts dragon"], anime: /the breaker/i, rarity: "SP" },
+  { names: ["kim yuwon", "seo joo-heon", "kang jinhyeok", "han israt"], anime: /leveling with the gods|tomb raider king|max[- ]level newbie|pick me up/i, rarity: "SP" },
+  { names: ["yang kai", "luo zheng", "nie li"], anime: /martial peak|apotheosis|tales of demons/i, rarity: "SP" },
+  { names: ["all might", "toshinori yagi", "all for one", "izuku midoriya", "tomura shigaraki"], anime: /hero academia|boku no hero/i, rarity: "SP" },
+  { names: ["julius novachrono", "lucius zogratis", "asta"], anime: /black clover/i, rarity: "SP" },
+  { names: ["father", "van hohenheim", "edward elric"], anime: /fullmetal|hagane/i, rarity: "SP" },
+  { names: ["giorno giovanna", "dio brando", "jotaro kujo", "joutarou kuujou", "johnny joestar", "funny valentine"], anime: /jojo/i, rarity: "SP" },
+  { names: ["guts", "griffith", "skull knight"], anime: /berserk/i, rarity: "SP" },
+  { names: ["gilgamesh", "artoria pendragon", "saber", "enkidu"], anime: /fate/i, rarity: "SP" },
   { names: ["ainz ooal gown", "momonga"], anime: /overlord/i, rarity: "SP" },
-  { names: ["reinhard van astrea"], anime: /re:zero|rezero/i, rarity: "SP" },
+  { names: ["reinhard van astrea", "satella", "subaru natsuki"], anime: /re:zero|rezero/i, rarity: "SP" },
   { names: ["shigeo kageyama", "mob"], anime: /mob psycho/i, rarity: "SP" },
   { names: ["simon"], anime: /gurren lagann/i, rarity: "SP" },
   { names: ["alucard"], anime: /hellsing/i, rarity: "SP" },
   { names: ["sinbad"], anime: /magi/i, rarity: "SP" },
   { names: ["anos voldigoad"], anime: /maou gakuin|demon king/i, rarity: "SP" },
-  { names: ["mori jin", "jin mori"], anime: /god of high/i, rarity: "SP" },
-  { names: ["escanor", "meliodas"], anime: /nanatsu|seven deadly/i, rarity: "SP" },
-  { names: ["yuujirou hanma", "yujiro hanma"], anime: /baki/i, rarity: "SP" },
+  { names: ["escanor", "meliodas", "chaos arthur"], anime: /nanatsu|seven deadly|four knights/i, rarity: "SP" },
+  { names: ["yuujirou hanma", "yujiro hanma", "baki hanma"], anime: /baki/i, rarity: "SP" },
   { names: ["adam", "zeus"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SP" },
   { names: ["musashi miyamoto", "miyamoto musashi"], anime: /vagabond/i, rarity: "SP" },
-  { names: ["wang qi", "ouki", "ou ki"], anime: /kingdom/i, rarity: "SP" },
-  { names: ["orsted"], anime: /mushoku/i, rarity: "SP" },
+  { names: ["wang qi", "ouki", "ou ki", "li mu", "riboku"], anime: /kingdom/i, rarity: "SP" },
+  { names: ["orsted", "rudeus greyrat"], anime: /mushoku/i, rarity: "SP" },
+  { names: ["cid kagenou", "shadow"], anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "SP" },
+  { names: ["mash burndead", "innocent zero"], anime: /mashle/i, rarity: "SP" },
+  { names: ["wang ling"], anime: /immortal king/i, rarity: "SP" },
 
-  // ==================== UR (الثاني والثالث من حيث القوة + نخبة القتال الذهني) ====================
-  { names: ["vegeta", "broly", "jiren", "goku black", "gokuu black", "vegito", "gogeta"], anime: /dragon ball/i, rarity: "UR" },
-  { names: ["marshall d. teach", "blackbeard", "dracule mihawk", "mihawk dracule", "monkey d. garp", "garp monkey", "sakazuki", "akainu", "charlotte linlin", "big mom"], anime: /one piece/i, rarity: "UR" },
-  { names: ["sasuke uchiha", "uchiha sasuke", "minato namikaze", "namikaze minato", "obito uchiha", "uchiha obito", "isshiki otsutsuki", "isshiki ootsutsuki"], anime: /naruto|boruto/i, rarity: "UR" },
-  { names: ["kenpachi zaraki", "zaraki kenpachi", "kisuke urahara", "urahara kisuke", "shunsui kyouraku", "kyouraku shunsui", "ichibei hyousube"], anime: /bleach/i, rarity: "UR" },
-  { names: ["yuuta okkotsu", "yuta okkotsu", "okkotsu yuuta", "kenjaku", "toji fushiguro", "touji fushiguro", "fushiguro touji"], anime: /jujutsu/i, rarity: "UR" },
-  { names: ["hisoka morow", "hisoka", "chrollo lucilfer", "ging freecss", "zeno zoldyck", "silva zoldyck"], anime: /hunter/i, rarity: "UR" },
-  { names: ["kokushibo", "kokushibou", "gyomei himejima", "himejima gyoumei", "douma", "doma"], anime: /kimetsu|demon slayer/i, rarity: "UR" },
-  { names: ["mikasa ackerman", "zeke yeager", "zeke jaeger", "kenny ackerman"], anime: /shingeki|titan/i, rarity: "UR" },
-  { names: ["garou", "boros", "blast", "tatsumaki"], anime: /one punch/i, rarity: "UR" },
-  { names: ["milim nava", "guy crimson", "veldora tempest", "diablo"], anime: /slime/i, rarity: "UR" },
-  { names: ["ashborn", "antares", "thomas andre", "igris", "beru"], anime: /solo leveling|ore dake/i, rarity: "UR" },
-  { names: ["tomura shigaraki", "shigaraki tomura", "izuku midoriya", "midoriya izuku"], anime: /hero academia|boku no hero/i, rarity: "UR" },
-  { names: ["yami sukehiro", "sukehiro yami", "asta", "mereoleona vermillion"], anime: /black clover/i, rarity: "UR" },
-  { names: ["king bradley", "wrath", "roy mustang", "edward elric"], anime: /fullmetal|hagane/i, rarity: "UR" },
-  { names: ["jotaro kujo", "joutarou kuujou", "johnny joestar", "funny valentine", "enrico pucci"], anime: /jojo/i, rarity: "UR" },
-  { names: ["skull knight", "zodd", "nosferatu zodd"], anime: /berserk/i, rarity: "UR" },
-  { names: ["thors snorresson", "thorfinn", "thorfinn karlsefni", "thorkell"], anime: /vinland/i, rarity: "UR" },
-  { names: ["li mu", "riboku", "xin li", "li xin", "shin"], anime: /kingdom/i, rarity: "UR" },
-  { names: ["saber", "artoria pendragon", "archer", "emiya", "enkidu"], anime: /fate/i, rarity: "UR" },
-  { names: ["shalltear bloodfallen", "demiurge", "sebas tian"], anime: /overlord/i, rarity: "UR" },
-  { names: ["makima", "denji", "chainsaw man"], anime: /chainsaw/i, rarity: "UR" },
-  { names: ["frieren", "himmel", "serie"], anime: /frieren|sousou/i, rarity: "UR" },
-  { names: ["ken kaneki", "kaneki ken", "kishou arima", "arima kishou"], anime: /tokyo ghoul/i, rarity: "UR" },
+  // ==================== UR (النخبة العليا وقادة القوى والعقول المدبرة) ====================
+  { names: ["son gohan", "gohan son", "jiren", "goku black", "gokuu black", "frieza", "freeza", "piccolo", "granolah", "moro", "hit", "trunks", "future trunks"], anime: /dragon ball/i, rarity: "UR" },
+  { names: ["marshall d. teach", "blackbeard", "dracule mihawk", "mihawk dracule", "monkey d. garp", "garp monkey", "sakazuki", "akainu", "charlotte linlin", "big mom", "sengoku", "monkey d. dragon", "silvers rayleigh", "roronoa zoro", "zoro roronoa", "kuzan", "aokiji", "borsalino", "kizaru", "shiki", "figarland garling"], anime: /one piece/i, rarity: "UR" },
+  { names: ["minato namikaze", "namikaze minato", "obito uchiha", "uchiha obito", "itachi uchiha", "uchiha itachi", "nagato", "pain", "might guy", "maito gai", "boruto uzumaki", "kawaki", "momoshiki otsutsuki", "tobirama senju"], anime: /naruto|boruto/i, rarity: "UR" },
+  { names: ["kenpachi zaraki", "zaraki kenpachi", "kisuke urahara", "urahara kisuke", "shunsui kyouraku", "kyouraku shunsui", "jugram haschwalth", "gerard valkyrie", "lille barro", "byakuya kuchiki", "toshiro hitsugaya", "toushirou hitsugaya", "ulquiorra cifer", "retsu unohana"], anime: /bleach/i, rarity: "UR" },
+  { names: ["yuuta okkotsu", "yuta okkotsu", "okkotsu yuuta", "kenjaku", "toji fushiguro", "touji fushiguro", "fushiguro touji", "yuki tsukumo", "hajime kashimo", "yuji itadori", "yuuji itadori"], anime: /jujutsu/i, rarity: "UR" },
+  { names: ["hisoka morow", "hisoka", "chrollo lucilfer", "ging freecss", "zeno zoldyck", "silva zoldyck", "killua zoldyck", "gon freecss", "kurapika", "neferpitou"], anime: /hunter/i, rarity: "UR" },
+  { names: ["kokushibo", "kokushibou", "gyomei himejima", "himejima gyoumei", "douma", "doma", "akaza", "tanjiro kamado", "tanjirou kamado", "sanemi shinazugawa", "giyuu tomioka", "giyu tomioka", "muichiro tokito"], anime: /kimetsu|demon slayer/i, rarity: "UR" },
+  { names: ["mikasa ackerman", "zeke yeager", "zeke jaeger", "kenny ackerman", "armin arlert", "erwin smith", "ymir fritz"], anime: /shingeki|titan/i, rarity: "UR" },
+  { names: ["boros", "tatsumaki", "bang", "silver fang", "flashy flash", "atomic samurai"], anime: /one punch/i, rarity: "UR" },
+  { names: ["veldora tempest", "diablo", "zegion", "benimaru", "chloe aubert", "leon cromwell", "luminous valentine"], anime: /slime/i, rarity: "UR" },
+  { names: ["thomas andre", "igris", "beru", "bellion", "kamish", "sung il-hwan", "cha hae-in", "liu zhigang"], anime: /solo leveling|ore dake|na honjaman/i, rarity: "UR" },
+  { names: ["han sooyoung", "uriel", "sun wukong", "secretive plotter", "abyssal black flame dragon", "metatron", "persephone", "hades"], anime: /omniscient reader|jeonjijeok/i, rarity: "UR" },
+  { names: ["sylvie", "regis", "cecilia", "cadell vritra", "aldir", "windsom", "virion eralith"], anime: /beginning after the end/i, rarity: "UR" },
+  { names: ["khun eduan", "arie hon", "ha yurin", "po bidau gustang", "lo po bia traumerei", "grace mircea luslec", "adiori zahard", "baek ryun", "ha jinsung", "white", "evankhell", "khun aguero agnis"], anime: /tower of god|kami no to/i, rarity: "UR" },
+  { names: ["daewi han", "han daewi", "mira yoo", "yoo mira", "satan: 666", "666:satan", "odin", "jade emperor", "satan"], anime: /god of high/i, rarity: "UR" },
+  { names: ["lascrea", "raskreia", "gejutel k. landegre", "crombel", "maduke", "ignis", "ragarak"], anime: /noblesse/i, rarity: "UR" },
+  { names: ["tang bo", "cheong mun", "baek cheon", "jang ilso"], anime: /blossoming blade|mount hua|hwasan/i, rarity: "UR" },
+  { names: ["mun gyu", "yeon hwa", "bakgi"], anime: /nano machine|myst,? might,? mayhem/i, rarity: "UR" },
+  { names: ["dam soo-cheon", "moyong yul-cheon", "yeon cheon-hwa"], anime: /northern blade/i, rarity: "UR" },
+  { names: ["chu qingcheng", "ning'er", "danqing shen", "baili yutian"], anime: /demonic emperor|magic emperor|devil butler/i, rarity: "UR" },
+  { names: ["gun park", "jonggun", "goo kim", "joongoo", "tom lee", "elite", "choi dongsoo", "jinyoung park", "gitae kim", "manager kim", "hansu seong", "jincheol park", "shingen yamazaki"], anime: /lookism|ptj|questism|manager kim|viral hit/i, rarity: "UR" },
+  { names: ["kartein", "pluton", "gestella", "mioru", "greg", "seongik han", "jiwoo seo", "seo jiwoo"], anime: /eleceed/i, rarity: "UR" },
+  { names: ["javier asrahan", "alicia termina magentano"], anime: /greatest estate developer|best engineer/i, rarity: "UR" },
+  { names: ["braham", "kraugel", "madra", "muller", "baal", "zeratul", "pierre", "yura", "jishuka"], anime: /overgeared/i, rarity: "UR" },
+  { names: ["allforone", "summer queen", "martial king", "chiron", "kronos"], anime: /second life ranker|ranker who lives/i, rarity: "UR" },
+  { names: ["choi han", "eron", "alberu crossman", "beacrox molan", "ron molan"], anime: /count'?s family/i, rarity: "UR" },
+  { names: ["hugo les baskerville", "camus morgrath", "set"], anime: /iron[- ]blooded sword|baskerville/i, rarity: "UR" },
+  { names: ["luna runcandel", "temar runcandel", "misha", "murakan"], anime: /swordmaster'?s youngest son/i, rarity: "UR" },
+  { names: ["001", "002", "003", "004", "005", "mad dog"], anime: /teenage mercenary|mercenary enrollment/i, rarity: "UR" },
+  { names: ["aaron tide", "k", "jean pierre", "viktor", "j"], anime: /the boxer/i, rarity: "UR" },
+  { names: ["cha hyun-soo", "jin seon"], anime: /sweet home|bastard/i, rarity: "UR" },
+  { names: ["kwon jae-kyu", "kang sung", "so-chun", "hyuk so-chun"], anime: /the breaker/i, rarity: "UR" },
+  { names: ["john", "seraphina", "arlo", "vaughn"], anime: /unordinary/i, rarity: "UR" },
+  { names: ["ananta", "kali", "brahma", "visnu", "shiva", "kubera leez", "yuta", "maruna", "gandharva", "agni", "asha rahiro"], anime: /kubera/i, rarity: "UR" },
+  { names: ["su yan", "xia ningchang", "xue yue", "ye ziyun", "xiao ning'er", "duan jian"], anime: /martial peak|apotheosis|tales of demons/i, rarity: "UR" },
+  { names: ["katsuki bakugou", "bakugou katsuki", "enji todoroki", "endeavor", "shouto todoroki", "shoto todoroki", "dabi"], anime: /hero academia|boku no hero/i, rarity: "UR" },
+  { names: ["yami sukehiro", "sukehiro yami", "yuno grinberryall", "yuno", "mereoleona vermillion", "licht", "nacht faust"], anime: /black clover/i, rarity: "UR" },
+  { names: ["king bradley", "wrath", "roy mustang", "scar", "alphonse elric"], anime: /fullmetal|hagane/i, rarity: "UR" },
+  { names: ["enrico pucci", "josuke higashikata", "jolyne cujoh", "kars", "diavolo", "yoshikage kira", "joseph joestar"], anime: /jojo/i, rarity: "UR" },
+  { names: ["nosferatu zodd", "zodd", "casca"], anime: /berserk/i, rarity: "UR" },
+  { names: ["thors snorresson", "thorfinn", "thorfinn karlsefni", "thorkell", "askeladd"], anime: /vinland/i, rarity: "UR" },
+  { names: ["xin li", "li xin", "shin", "wang jian", "ousen", "yang duanhe", "youtanwa", "qiang lei", "kyoukai", "huan yi", "kanki", "meng wu", "moubu"], anime: /kingdom/i, rarity: "UR" },
+  { names: ["archer", "emiya", "shirou emiya", "cu chulainn", "cú chulainn", "heracles", "karna", "jeanne d'arc"], anime: /fate/i, rarity: "UR" },
+  { names: ["shalltear bloodfallen", "albedo", "demiurge", "sebas tian", "cocytus"], anime: /overlord/i, rarity: "UR" },
+  { names: ["makima", "denji", "chainsaw man", "pochita", "yoru", "quanxi", "kishibe"], anime: /chainsaw/i, rarity: "UR" },
+  { names: ["frieren", "himmel", "serie", "fern", "macht"], anime: /frieren|sousou/i, rarity: "UR" },
+  { names: ["ken kaneki", "kaneki ken", "kishou arima", "arima kishou", "eto yoshimura"], anime: /tokyo ghoul/i, rarity: "UR" },
   { names: ["esdeath", "akame"], anime: /akame ga kill/i, rarity: "UR" },
-  { names: ["ban", "king", "merlin"], anime: /nanatsu|seven deadly/i, rarity: "UR" },
-  { names: ["baki hanma", "hanma baki", "pickle", "musashi miyamoto"], anime: /baki/i, rarity: "UR" },
+  { names: ["ban", "king", "merlin", "zeldris", "mael"], anime: /nanatsu|seven deadly|four knights/i, rarity: "UR" },
+  { names: ["pickle", "jack hanma", "musashi miyamoto", "kaoru hanayama"], anime: /baki/i, rarity: "UR" },
   { names: ["sesshoumaru", "sesshomaru", "inuyasha"], anime: /inuyasha/i, rarity: "UR" },
-  { names: ["yusuke urameshi", "yuusuke urameshi", "hiei", "raizen"], anime: /yu yu|yuu yuu/i, rarity: "UR" },
-  { names: ["gintoki sakata", "sakata gintoki", "utsuro", "kamui"], anime: /gintama/i, rarity: "UR" },
+  { names: ["yusuke urameshi", "yuusuke urameshi", "hiei", "raizen", "kurama"], anime: /yu yu|yuu yuu/i, rarity: "UR" },
+  { names: ["gintoki sakata", "sakata gintoki", "utsuro", "kamui", "shinsuke takasugi"], anime: /gintama/i, rarity: "UR" },
   { names: ["chuuya nakahara", "nakahara chuuya", "osamu dazai", "dazai osamu", "fyodor dostoyevsky"], anime: /bungo|bungou/i, rarity: "UR" },
-  { names: ["kafka hibino", "hibino kafka", "mina ashiro"], anime: /kaiju|kaijuu/i, rarity: "UR" },
-  { names: ["tarou sakamoto", "taro sakamoto", "takamura"], anime: /sakamoto/i, rarity: "UR" },
-  { names: ["alucard"], anime: /castlevania/i, rarity: "UR" },
+  { names: ["kafka hibino", "hibino kafka", "mina ashiro", "gen narumi", "soushirou hoshina"], anime: /kaiju|kaijuu/i, rarity: "UR" },
+  { names: ["tarou sakamoto", "taro sakamoto", "takamura", "yoichi nagumo", "slur", "kei uzuki"], anime: /sakamoto/i, rarity: "UR" },
+  { names: ["alucard", "dracula"], anime: /castlevania/i, rarity: "UR" },
   { names: ["kusuo saiki", "saiki kusuo"], anime: /saiki/i, rarity: "UR" },
-  { names: ["thor", "poseidon", "buddha", "shiva", "hades"], anime: /shuumatsu|ragnarok|walk/i, rarity: "UR" },
-  // استثناءات القتال الذهني والتنافس القتالي (UR)
-  { names: ["lelouch lamperouge", "lelouch vi britannia", "suzaku kururugi"], anime: /code geass/i, rarity: "UR" },
+  { names: ["thor", "poseidon", "buddha", "shiva", "hades", "beelzebub", "nikola tesla", "qin shi huang", "sasaki kojirou", "lu bu"], anime: /shuumatsu|ragnarok|walk/i, rarity: "UR" },
+  { names: ["alpha", "aurora", "beatrix"], anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "UR" },
+  { names: ["ken takakura", "okarun", "momo ayase", "turbo granny", "seiko ayase"], anime: /dandadan/i, rarity: "UR" },
+  { names: ["wahlberg baigan", "rayne ames", "lance crown"], anime: /mashle/i, rarity: "UR" },
+  { names: ["andy", "victor", "juiz", "fuuko izumo"], anime: /undead unluck/i, rarity: "UR" },
+  { names: ["will serfort", "elfaria alvis serfort", "zeo thorzeus reinbolt"], anime: /wistoria/i, rarity: "UR" },
+  { names: ["david martinez", "lucy", "adam smasher"], anime: /cyberpunk|edgerunners/i, rarity: "UR" },
+  { names: ["ragna", "crimson", "ultimatia", "kamui"], anime: /ragna crimson/i, rarity: "UR" },
+  // نخبة القتال الذهني والرياضي (UR)
+  { names: ["lelouch lamperouge", "lelouch vi britannia", "suzaku kururugi", "kallen kouzuki"], anime: /code geass/i, rarity: "UR" },
   { names: ["light yagami", "yagami light", "l lawliet", "lawliet l"], anime: /death note/i, rarity: "UR" },
-  { names: ["johan liebert", "liebert johan"], anime: /monster/i, rarity: "UR" },
+  { names: ["johan liebert", "liebert johan", "kenzou tenma"], anime: /monster/i, rarity: "UR" },
   { names: ["kiyotaka ayanokouji", "ayanokouji kiyotaka", "kiyotaka ayanokoji"], anime: /classroom of the elite|youkoso jitsuryoku/i, rarity: "UR" },
-  { names: ["senkuu ishigami", "senku ishigami", "ishigami senkuu"], anime: /dr\.?\s*stone/i, rarity: "UR" },
+  { names: ["senkuu ishigami", "senku ishigami", "ishigami senkuu", "tsukasa shishio", "tsukasa shishiou"], anime: /dr\.?\s*stone/i, rarity: "UR" },
   { names: ["yuuichi katagiri", "yuichi katagiri", "katagiri yuuichi"], anime: /tomodachi game/i, rarity: "UR" },
-  { names: ["rin itoshi", "itoshi rin", "sae itoshi", "itoshi sae", "michael kaiser", "noel noa"], anime: /blue lock/i, rarity: "UR" },
-  { names: ["mamoru takamura", "takamura mamoru"], anime: /hajime no ippo/i, rarity: "UR" },
+  { names: ["rin itoshi", "itoshi rin", "sae itoshi", "itoshi sae", "michael kaiser", "noel noa", "yoichi isagi", "isagi yoichi", "julian loki"], anime: /blue lock/i, rarity: "UR" },
+  { names: ["mamoru takamura", "takamura mamoru", "ricardo martinez", "ippo makunouchi"], anime: /hajime no ippo/i, rarity: "UR" },
+  { names: ["loid forger", "yor forger"], anime: /spy\s*x\s*family/i, rarity: "UR" },
+  { names: ["seijuro akashi", "daiki aomine", "tetsuya kuroko", "taiga kagami"], anime: /kuroko/i, rarity: "UR" },
+  { names: ["shoyo hinata", "tobio kageyama", "toru oikawa", "wakatoshi ushijima"], anime: /haikyuu/i, rarity: "UR" },
+  { names: ["hanamichi sakuragi", "kaede rukawa", "akira sendo"], anime: /slam dunk/i, rarity: "UR" },
 
-  // ==================== SSR (من الرابع إلى العاشر من حيث القوة) ====================
-  { names: ["son gohan", "gohan son", "piccolo", "frieza", "freeza", "cell", "majin buu", "trunks", "future trunks", "hit", "android 17", "no. 17"], anime: /dragon ball/i, rarity: "SSR" },
-  { names: ["roronoa zoro", "zoro roronoa", "sanji", "vinsmoke sanji", "trafalgar law", "trafalgar d. water law", "eustass kid", "silvers rayleigh", "katakuri charlotte", "charlotte katakuri", "yamato", "kuzan", "aokiji", "borsalino", "kizaru", "sabo", "marco", "portgas d. ace", "ace portgas", "boa hancock", "jinbe", "king", "ben beckman"], anime: /one piece/i, rarity: "SSR" },
-  { names: ["itachi uchiha", "uchiha itachi", "nagato", "pain", "kakashi hatake", "hatake kakashi", "might guy", "maito gai", "jiraiya", "tobirama senju", "hiruzen sarutobi", "orochimaru", "tsunade", "tsunade senju", "gaara", "killer b", "kisame hoshigaki", "shisui uchiha", "kabuto yakushi"], anime: /naruto|boruto/i, rarity: "SSR" },
-  { names: ["ulquiorra cifer", "byakuya kuchiki", "kuchiki byakuya", "toshiro hitsugaya", "toushirou hitsugaya", "gin ichimaru", "ichimaru gin", "grimmjow jaegerjaquez", "coyote starrk", "yoruichi shihouin", "retsu unohana", "shinji hirako", "hirako shinji", "renji abarai", "abarai renji", "rukia kuchiki", "uryuu ishida", "jugram haschwalth"], anime: /bleach/i, rarity: "SSR" },
-  { names: ["suguru geto", "suguru getou", "getou suguru", "yuki tsukumo", "hajime kashimo", "yuuji itadori", "yuji itadori", "itadori yuuji", "maki zenin", "megumi fushiguro", "fushiguro megumi", "mahito", "jougo", "jogo", "choso", "chousou", "kinji hakari", "kento nanami", "aoi todo", "aoi toudou"], anime: /jujutsu/i, rarity: "SSR" },
-  { names: ["killua zoldyck", "zoldyck killua", "gon freecss", "kurapika", "neferpitou", "illumi zoldyck", "feitan portor", "feitan", "kite", "biscuit krueger", "shaiapouf", "menthuthuyoupi", "razor", "uvogin", "morel mackernasey"], anime: /hunter/i, rarity: "SSR" },
-  { names: ["akaza", "tanjirou kamado", "tanjiro kamado", "sanemi shinazugawa", "giyuu tomioka", "kyojuro rengoku", "kyoujurou rengoku", "muichiro tokito", "muichirou tokitou", "obanai iguro", "tengen uzui", "zenitsu agatsuma", "inosuke hashibira", "mitsuri kanroji", "shinobu kochou", "shinobu kocho", "nezuko kamado"], anime: /kimetsu|demon slayer/i, rarity: "SSR" },
-  { names: ["reiner braun", "annie leonhart", "erwin smith", "armin arlert", "bertholdt hoover", "porco galliard", "hange zoe", "hanji zoe"], anime: /shingeki|titan/i, rarity: "SSR" },
-  { names: ["bang", "silver fang", "flashy flash", "atomic samurai", "genos", "metal bat", "onsoku no sonic", "speed-o'-sound sonic", "watchman dog", "darkshine", "king"], anime: /one punch/i, rarity: "SSR" },
-  { names: ["benimaru", "shion", "zegion", "ranga", "souei", "hinata sakaguchi", "leon cromwell", "luminous valentine", "carrion"], anime: /slime/i, rarity: "SSR" },
-  { names: ["cha hae-in", "hae-in cha", "go gun-hee", "liu zhigang", "hwang dongsoo"], anime: /solo leveling|ore dake/i, rarity: "SSR" },
-  { names: ["katsuki bakugou", "bakugou katsuki", "enji todoroki", "todoroki enji", "endeavor", "shouto todoroki", "shoto todoroki", "keigo takami", "hawks", "dabi", "rumi usagiyama", "mirko", "shouta aizawa", "mirio togata", "twice", "himiko toga", "fumikage tokoyami"], anime: /hero academia|boku no hero/i, rarity: "SSR" },
-  { names: ["yuno", "yuno grinberryall", "nozel silva", "fuegoleon vermillion", "licht", "nacht faust", "noelle silva", "dante zogratis", "zenon zogratis", "vanica zogratis", "william vangeance", "zora ideale"], anime: /black clover/i, rarity: "SSR" },
-  { names: ["scar", "alphonse elric", "greed", "ling yao", "pride", "envy", "lust", "olivier mira armstrong", "alex louis armstrong", "izumi curtis", "riza hawkeye"], anime: /fullmetal|hagane/i, rarity: "SSR" },
-  { names: ["josuke higashikata", "jousuke higashikata", "joseph joestar", "yoshikage kira", "diavolo", "jean pierre polnareff", "bruno bucciarati", "jolyne cujoh", "gyro zeppeli", "noriaki kakyoin", "jonathan joestar", "kars", "leone abbacchio"], anime: /jojo/i, rarity: "SSR" },
-  { names: ["askeladd", "bjorn", "canute"], anime: /vinland/i, rarity: "SSR" },
-  { names: ["qiang lei", "kyoukai", "huan yi", "kanki", "wang jian", "ousen", "yang duanhe", "youtanwa", "meng wu", "moubu"], anime: /kingdom/i, rarity: "SSR" },
-  { names: ["cu chulainn", "cú chulainn", "lancer", "karna", "heracles", "berserker", "iskandar", "jeanne d'arc", "mordred", "medusa"], anime: /fate/i, rarity: "SSR" },
-  { names: ["albedo", "cocytus", "aura bella fiora", "mare bello fiore", "pandora's actor", "narberal gamma"], anime: /overlord/i, rarity: "SSR" },
-  { names: ["aki hayakawa", "power", "kishibe", "reze", "quanxi", "katana man"], anime: /chainsaw/i, rarity: "SSR" },
-  { names: ["fern", "stark", "eisen", "flamme", "aura", "macht"], anime: /frieren|sousou/i, rarity: "SSR" },
-  { names: ["touka kirishima", "ayato kirishima", "juuzou suzuya", "eto yoshimura", "koutarou amon", "shuu tsukiyama", "renji yomo"], anime: /tokyo ghoul/i, rarity: "SSR" },
+  // ==================== SSR (نخبة المقاتلين والأبطال الرئيسيين) ====================
+  { names: ["cell", "majin buu", "android 17", "no. 17", "android 18", "krillin", "kuririn", "master roshi", "kame-sennin", "bardock", "cooler", "janemba", "gotenks", "kefla", "toppo"], anime: /dragon ball/i, rarity: "SSR" },
+  { names: ["sanji", "vinsmoke sanji", "trafalgar law", "trafalgar d. water law", "eustass kid", "katakuri charlotte", "charlotte katakuri", "yamato", "sabo", "marco", "portgas d. ace", "ace portgas", "boa hancock", "jinbe", "king", "ben beckman", "queen", "crocodile", "donquixote doflamingo", "enel", "bartholomew kuma", "magellan", "nico robin"], anime: /one piece/i, rarity: "SSR" },
+  { names: ["kakashi hatake", "hatake kakashi", "jiraiya", "hiruzen sarutobi", "orochimaru", "tsunade", "tsunade senju", "gaara", "killer b", "kisame hoshigaki", "shisui uchiha", "kabuto yakushi", "rock lee", "neji hyuuga", "neji hyuga", "shikamaru nara", "hinata hyuuga", "sakura haruno", "konan", "deidara", "sasori", "hidan", "kakuzu"], anime: /naruto|boruto/i, rarity: "SSR" },
+  { names: ["gin ichimaru", "ichimaru gin", "grimmjow jaegerjaquez", "coyote starrk", "yoruichi shihouin", "shinji hirako", "hirako shinji", "renji abarai", "abarai renji", "rukia kuchiki", "uryuu ishida", "uryu ishida", "orihime inoue", "nelliel tu odelschwanck", "mayuri kurotsuchi", "kaname tosen", "baraggan louisenbairn", "tier harribel", "bazz-b"], anime: /bleach/i, rarity: "SSR" },
+  { names: ["suguru geto", "suguru getou", "getou suguru", "maki zenin", "megumi fushiguro", "fushiguro megumi", "mahito", "jougo", "jogo", "choso", "chousou", "kinji hakari", "kento nanami", "aoi todo", "aoi toudou", "nobara kugisaki", "hiromi higuruma", "uraume", "fumihiko takaba"], anime: /jujutsu/i, rarity: "SSR" },
+  { names: ["illumi zoldyck", "feitan portor", "feitan", "kite", "biscuit krueger", "shaiapouf", "menthuthuyoupi", "razor", "uvogin", "morel mackernasey", "leorio paladiknight", "machi komacine", "nobunaga hazama", "phinks magcub"], anime: /hunter/i, rarity: "SSR" },
+  { names: ["kyojuro rengoku", "kyoujurou rengoku", "obanai iguro", "tengen uzui", "zenitsu agatsuma", "inosuke hashibira", "mitsuri kanroji", "shinobu kochou", "shinobu kocho", "nezuko kamado", "kanao tsuyuri", "genya shinazugawa", "gyutaro", "daki", "hantengu"], anime: /kimetsu|demon slayer/i, rarity: "SSR" },
+  { names: ["reiner braun", "annie leonhart", "bertholdt hoover", "porco galliard", "hange zoe", "hanji zoe", "jean kirstein", "historia reiss", "sasha braus", "pieck finger", "grisha yeager"], anime: /shingeki|titan/i, rarity: "SSR" },
+  { names: ["genos", "metal bat", "onsoku no sonic", "speed-o'-sound sonic", "watchman dog", "darkshine", "king", "drive knight", "zombieman", "fubuki", "suiryu"], anime: /one punch/i, rarity: "SSR" },
+  { names: ["shion", "ranga", "souei", "hinata sakaguchi", "carrion", "frey", "shuna", "gabiru", "ultima", "testarossa"], anime: /slime/i, rarity: "SSR" },
+  { names: ["go gun-hee", "hwang dongsoo", "christopher reed", "siddharth bachchan", "goto ryuji", "baek yoon-ho", "choi jong-in", "yoo jinho", "lee joohee", "esilk radiru"], anime: /solo leveling|ore dake|na honjaman/i, rarity: "SSR" },
+  { names: ["jung heewon", "lee hyunsung", "yoo sangah", "lee jihye", "shin yoosung", "lee gilyoung", "nirvana moebius", "kyrgios rodgraim"], anime: /omniscient reader|jeonjijeok/i, rarity: "SSR" },
+  { names: ["tessia eralith", "bairon wykes", "varay aurae", "mica earthborn", "seris vritra", "caera denoire", "nico sever", "jasmine flamesworth"], anime: /beginning after the end/i, rarity: "SSR" },
+  { names: ["rak wraithraiser", "endorsi zahard", "karaka", "yuri ha zahard", "kallavan", "yihwa yeon", "hwa ryun", "hwaryun", "elaine", "kaiser", "baylord yama", "jinsung ha"], anime: /tower of god|kami no to/i, rarity: "SSR" },
+  { names: ["ilpyo park", "park ilpyo", "taejin jin", "jin taejin", "jegal taek", "q", "sujin lee", "ardun", "pandora", "uma", "dean"], anime: /god of high/i, rarity: "SSR" },
+  { names: ["m-21", "regis k. landegre", "seira j. loyard", "tao", "takeo", "rajark kertia", "rael kertia", "karias berca", "rozaria"], anime: /noblesse/i, rarity: "SSR" },
+  { names: ["yu iseol", "jo geol", "yoon jong", "hye yeon", "tang soso", "hyun jong", "im sobyeong"], anime: /blossoming blade|mount hua|hwasan/i, rarity: "SSR" },
+  { names: ["ko wanghur", "hu bong", "baek gi", "sama chak"], anime: /nano machine|myst,? might,? mayhem/i, rarity: "SSR" },
+  { names: ["eun ha-seol", "seo mu-sang", "ha jin-wol", "tang mi-ryeo", "kwan-ho"], anime: /northern blade/i, rarity: "SSR" },
+  { names: ["shangguan qingyan", "luo yunhai", "xie tianyang", "gu santong", "li jingtian"], anime: /demonic emperor|magic emperor|devil butler/i, rarity: "SSR" },
+  { names: ["johan seong", "jake kim", "eli jang", "vasco", "zack lee", "samuel seo", "sinu han", "seongji yuk", "taesoo ma", "gongseop ji", "jichang kwak", "hobin yoo", "taehoon seong", "samdak", "kim suhyeon"], anime: /lookism|ptj|questism|manager kim|viral hit/i, rarity: "SSR" },
+  { names: ["jinyoung yoo", "veramonte patrick", "amyeong", "subin lee", "wooin", "jisuk yoo", "duke grayson"], anime: /eleceed/i, rarity: "SSR" },
+  { names: ["julien", "bibeong", "podong"], anime: /greatest estate developer|best engineer/i, rarity: "SSR" },
+  { names: ["pius", "mercedes", "irene", "kasim", "chris", "faker", "regasus"], anime: /overgeared/i, rarity: "SSR" },
+  { names: ["edora", "phante", "shannon", "rebecca", "valdebich"], anime: /second life ranker|ranker who lives/i, rarity: "SSR" },
+  { names: ["rosalyn", "mary", "lock", "cage", "on", "hong", "clopeh sekka"], anime: /count'?s family/i, rarity: "SSR" },
+  { names: ["pomeranian", "dolores", "sinclair", "ahael"], anime: /iron[- ]blooded sword|baskerville/i, rarity: "SSR" },
+  { names: ["yona runcandel", "rosa runcandel", "kashmir", "gilly", "quikantel"], anime: /swordmaster'?s youngest son/i, rarity: "SSR" },
+  { names: ["seokju kang", "yeona shin", "alice", "forest"], anime: /teenage mercenary|mercenary enrollment/i, rarity: "SSR" },
+  { names: ["ryu baek-san", "in-jae", "takeda yuto"], anime: /the boxer/i, rarity: "SSR" },
+  { names: ["pyeon sang-wook", "lee eun-hyuk", "yoon ji-soo", "kyun"], anime: /sweet home|bastard/i, rarity: "SSR" },
+  { names: ["sera kang", "jinnie", "so-seol"], anime: /the breaker/i, rarity: "SSR" },
+  { names: ["remi", "blyke", "isen", "kuyo", "cecil"], anime: /unordinary/i, rarity: "SSR" },
+  { names: ["brilith ruine", "chandra", "kasak rajof", "surya", "vayu", "shess", "ran sairofe"], anime: /kubera/i, rarity: "SSR" },
+  { names: ["keigo takami", "hawks", "rumi usagiyama", "mirko", "shouta aizawa", "mirio togata", "twice", "himiko toga", "fumikage tokoyami", "ochako uraraka"], anime: /hero academia|boku no hero/i, rarity: "SSR" },
+  { names: ["nozel silva", "fuegoleon vermillion", "noelle silva", "dante zogratis", "zenon zogratis", "vanica zogratis", "william vangeance", "zora ideale", "luck voltia", "charming pappitson"], anime: /black clover/i, rarity: "SSR" },
+  { names: ["greed", "ling yao", "pride", "envy", "lust", "olivier mira armstrong", "alex louis armstrong", "izumi curtis", "riza hawkeye"], anime: /fullmetal|hagane/i, rarity: "SSR" },
+  { names: ["jean pierre polnareff", "bruno bucciarati", "gyro zeppeli", "noriaki kakyoin", "jonathan joestar", "leone abbacchio", "guido mista", "rohan kishibe"], anime: /jojo/i, rarity: "SSR" },
+  { names: ["bjorn", "canute", "einarr"], anime: /vinland/i, rarity: "SSR" },
+  { names: ["meng tian", "mouten", "wang ben", "ouhon", "zheng ying", "ei sei", "teng", "tou"], anime: /kingdom/i, rarity: "SSR" },
+  { names: ["lancer", "berserker", "iskandar", "mordred", "medusa", "rin tohsaka", "kotomine kirei", "sakura matou", "astolfo"], anime: /fate/i, rarity: "SSR" },
+  { names: ["aura bella fiora", "mare bello fiore", "pandora's actor", "narberal gamma", "gazeff stronoff", "brain unglans"], anime: /overlord/i, rarity: "SSR" },
+  { names: ["aki hayakawa", "power", "reze", "katana man", "angel devil", "asa mitaka", "kobeni higashiyama"], anime: /chainsaw/i, rarity: "SSR" },
+  { names: ["stark", "eisen", "flamme", "aura", "ubel", "denkens"], anime: /frieren|sousou/i, rarity: "SSR" },
+  { names: ["touka kirishima", "ayato kirishima", "juuzou suzuya", "koutarou amon", "shuu tsukiyama", "renji yomo", "hinami fueguchi"], anime: /tokyo ghoul/i, rarity: "SSR" },
   { names: ["tatsumi", "leone", "bulat", "lubbock", "mine", "najenda", "kurome", "wave"], anime: /akame ga kill/i, rarity: "SSR" },
-  { names: ["gowther", "diane", "zeldris", "estarossa", "mael", "arthur pendragon"], anime: /nanatsu|seven deadly/i, rarity: "SSR" },
-  { names: ["jack hanma", "kaoru hanayama", "doppo orochi", "retsu kaiou", "biscuit oliva", "goki shibukawa"], anime: /baki/i, rarity: "SSR" },
-  { names: ["kurama", "kazuma kuwabara", "toguro", "sensui", "genkai"], anime: /yu yu|yuu yuu/i, rarity: "SSR" },
+  { names: ["gowther", "diane", "estarossa", "arthur pendragon", "percival", "lancelot"], anime: /nanatsu|seven deadly|four knights/i, rarity: "SSR" },
+  { names: ["doppo orochi", "retsu kaiou", "biscuit oliva", "goki shibukawa", "motobe izou", "katsumi orochi"], anime: /baki/i, rarity: "SSR" },
+  { names: ["kazuma kuwabara", "toguro", "sensui", "genkai", "botan"], anime: /yu yu|yuu yuu/i, rarity: "SSR" },
   { names: ["naraku", "kikyou", "kagome higurashi", "miroku", "sango"], anime: /inuyasha/i, rarity: "SSR" },
-  { names: ["shinsuke takasugi", "kotarou katsura", "toushirou hijikata", "sougo okita", "kagura", "umibouzu"], anime: /gintama/i, rarity: "SSR" },
-  { names: ["ryuunosuke akutagawa", "atsushi nakajima", "yukichi fukuzawa", "ougei mori", "ranpo edogawa", "kyouka izumi", "akiko yosano"], anime: /bungo|bungou/i, rarity: "SSR" },
+  { names: ["kotarou katsura", "toushirou hijikata", "sougo okita", "kagura", "umibouzu", "isao kondo"], anime: /gintama/i, rarity: "SSR" },
+  { names: ["ryuunosuke akutagawa", "atsushi nakajima", "yukichi fukuzawa", "ougei mori", "ranpo edogawa", "kyouka izumi", "akiko yosano", "nikolai gogol"], anime: /bungo|bungou/i, rarity: "SSR" },
   { names: ["aladdin", "alibaba saluja", "morgiana", "hakuryuu ren", "judar", "kouen ren"], anime: /magi/i, rarity: "SSR" },
-  { names: ["rudeus greyrat", "ruijerd superdia", "eris boreas greyrat", "ghislaine dedoldia", "roxy migurdia"], anime: /mushoku/i, rarity: "SSR" },
-  { names: ["soushirou hoshina", "hoshina soushirou", "kikoru shinomiya", "gen narumi", "reno ichikawa"], anime: /kaiju|kaijuu/i, rarity: "SSR" },
-  { names: ["yoichi nagumo", "nagumo yoichi", "shin asakura", "shishiba", "osaragi", "kei uzuki"], anime: /sakamoto/i, rarity: "SSR" },
-  { names: ["manjirou sano", "mikey", "ken ryuguji", "draken", "izana kurokawa", "baji keisuke"], anime: /tokyo revengers/i, rarity: "SSR" },
-  { names: ["sebastian michaelis", "undertaker", "grell sutcliff"], anime: /kuroshitsuji|black butler/i, rarity: "SSR" },
+  { names: ["ruijerd superdia", "eris boreas greyrat", "ghislaine dedoldia", "roxy migurdia", "sylphiette", "paul greyrat"], anime: /mushoku/i, rarity: "SSR" },
+  { names: ["kikoru shinomiya", "reno ichikawa", "kaiju no. 9"], anime: /kaiju|kaijuu/i, rarity: "SSR" },
+  { names: ["shin asakura", "shishiba", "osaragi", "lu xiaotang", "heisuke mashimo", "gaku"], anime: /sakamoto/i, rarity: "SSR" },
+  { names: ["manjirou sano", "mikey", "ken ryuguji", "draken", "izana kurokawa", "baji keisuke", "takemichi hanagaki", "chifuyu matsuno", "taiju shiba"], anime: /tokyo revengers/i, rarity: "SSR" },
+  { names: ["sebastian michaelis", "undertaker", "grell sutcliff", "ciel phantomhive"], anime: /kuroshitsuji|black butler/i, rarity: "SSR" },
   { names: ["koro-sensei", "karma akabane", "nagisa shiota"], anime: /assassination|ansatsu/i, rarity: "SSR" },
-  { names: ["shinei nouzen"], anime: /86/i, rarity: "SSR" },
-  { names: ["sasaki kojirou", "jack the ripper", "lu bu", "qin shi huang", "nikola tesla", "beelzebub"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SSR" },
-  { names: ["yami yuugi", "yami yugi", "seto kaiba"], anime: /yu-gi-oh|yugioh/i, rarity: "SSR" },
+  { names: ["shinei nouzen", "vladilena milize"], anime: /86/i, rarity: "SSR" },
+  { names: ["jack the ripper", "heracles", "raiden tameemon", "leonidas", "apollo", "okita souji", "susanoo no mikoto"], anime: /shuumatsu|ragnarok|walk/i, rarity: "SSR" },
+  { names: ["yami yuugi", "yami yugi", "seto kaiba", "joey wheeler"], anime: /yu-gi-oh|yugioh/i, rarity: "SSR" },
   { names: ["franken stein", "death the kid", "maka albarn", "black star"], anime: /soul eater/i, rarity: "SSR" },
-  { names: ["kallen kouzuki", "kallen stadtfeld"], anime: /code geass/i, rarity: "SSR" },
-  { names: ["natsu dragneel", "erza scarlet", "gildarts clive", "acnologia", "zeref dragneel", "laxus dreyar", "gray fullbuster"], anime: /fairy tail/i, rarity: "SSR" },
-  { names: ["shinra kusakabe", "benimaru shinmon", "arthur boyle", "joker", "sho kusakabe"], anime: /fire force|enen no shouboutai/i, rarity: "SSR" },
-  { names: ["rudo", "enjin"], anime: /gachiakuta/i, rarity: "SSR" },
-  { names: ["vash the stampede", "nicholas d. wolfwood"], anime: /trigun/i, rarity: "SSR" },
-  { names: ["spike spiegel", "vicious"], anime: /cowboy bebop/i, rarity: "SSR" },
-  { names: ["kamina", "yoko littner", "lordgenome"], anime: /gurren lagann/i, rarity: "SSR" },
-  { names: ["satan jacob", "maou sadao"], anime: /hataraku maou|devil is a part/i, rarity: "SSR" },
-  // استثناءات القتال الذهني والتنافس القتالي (SSR)
-  { names: ["ryuk", "near", "nate river", "mello"], anime: /death note/i, rarity: "SSR" },
-  { names: ["kenzou tenma", "kenzo tenma", "wolfgang grimmer"], anime: /monster/i, rarity: "SSR" },
-  { names: ["arisu sakayanagi", "kakeru ryuuen", "rokusuke kouenji"], anime: /classroom of the elite|youkoso jitsuryoku/i, rarity: "SSR" },
-  { names: ["tsukasa shishiou", "tsukasa shishio", "ryuusui nanami", "gen asagiri", "kohaku"], anime: /dr\.?\s*stone/i, rarity: "SSR" },
+  { names: ["natsu dragneel", "erza scarlet", "gildarts clive", "acnologia", "zeref dragneel", "laxus dreyar", "gray fullbuster", "jellal fernandes", "wendy marvell"], anime: /fairy tail/i, rarity: "SSR" },
+  { names: ["shinra kusakabe", "benimaru shinmon", "arthur boyle", "joker", "sho kusakabe", "obi akitaru", "tamaki kotatsu"], anime: /fire force|enen no shouboutai/i, rarity: "SSR" },
+  { names: ["rudo", "enjin", "riyo", "zanka"], anime: /gachiakuta/i, rarity: "SSR" },
+  { names: ["vash the stampede", "nicholas d. wolfwood", "knives millions"], anime: /trigun/i, rarity: "SSR" },
+  { names: ["spike spiegel", "vicious", "jet black", "faye valentine"], anime: /cowboy bebop/i, rarity: "SSR" },
+  { names: ["kamina", "yoko littner", "lordgenome", "viral"], anime: /gurren lagann/i, rarity: "SSR" },
+  { names: ["satan jacob", "maou sadao", "emi yusa"], anime: /hataraku maou|devil is a part/i, rarity: "SSR" },
+  { names: ["beta", "gamma", "delta", "epsilon", "rose oriana"], anime: /eminence in shadow|kage no jitsuryokusha/i, rarity: "SSR" },
+  { names: ["aira shiratori", "jin enjouji", "vamola"], anime: /dandadan/i, rarity: "SSR" },
+  { names: ["dot barrett", "finn ames", "domina blowelive"], anime: /mashle/i, rarity: "SSR" },
+  { names: ["billy alfred", "shen xiang", "rip tristan"], anime: /undead unluck/i, rarity: "SSR" },
+  { names: ["rebecca", "maine"], anime: /cyberpunk|edgerunners/i, rarity: "SSR" },
+  // استثناءات القتال الذهني والتنافس الرياضي (SSR)
+  { names: ["ryuk", "near", "nate river", "mello", "misa amane"], anime: /death note/i, rarity: "SSR" },
+  { names: ["wolfgang grimmer", "nina fortner"], anime: /monster/i, rarity: "SSR" },
+  { names: ["arisu sakayanagi", "kakeru ryuuen", "rokusuke kouenji", "suzune horikita", "ichika amasawa"], anime: /classroom of the elite|youkoso jitsuryoku/i, rarity: "SSR" },
+  { names: ["ryuusui nanami", "gen asagiri", "kohaku", "hyoga", "moz", "xeno"], anime: /dr\.?\s*stone/i, rarity: "SSR" },
   { names: ["rintarou okabe", "okabe rintarou", "kurisu makise", "makise kurisu"], anime: /steins;?gate/i, rarity: "SSR" },
-  { names: ["yoichi isagi", "isagi yoichi", "seishirou nagi", "seishiro nagi", "meguru bachira", "shouei barou", "shoei barou", "ryuusei shidou", "hyouma chigiri", "oliver aiku"], anime: /blue lock/i, rarity: "SSR" },
-  { names: ["ippo makunouchi", "makunouchi ippo", "ichirou miyata", "ichiro miyata", "takeshi sendou", "takeshi sendo", "ryou mashiba", "ryo mashiba"], anime: /hajime no ippo/i, rarity: "SSR" }
+  { names: ["seishirou nagi", "seishiro nagi", "meguru bachira", "shouei barou", "shoei barou", "ryuusei shidou", "hyouma chigiri", "oliver aiku", "rensuke kunigami", "reo mikage", "shoei baro"], anime: /blue lock/i, rarity: "SSR" },
+  { names: ["ichirou miyata", "ichiro miyata", "takeshi sendou", "takeshi sendo", "ryou mashiba", "ryo mashiba", "eiji date", "wally"], anime: /hajime no ippo/i, rarity: "SSR" },
+  { names: ["anya forger", "yuri briar", "fiona frost"], anime: /spy\s*x\s*family/i, rarity: "SSR" },
+  { names: ["shintaro midorima", "ryota kise", "atsushi murasakibara", "shuzo nijimura"], anime: /kuroko/i, rarity: "SSR" },
+  { names: ["kotaro bokuto", "atsumu miya", "osamu miya", "kei tsukishima", "tetsuro kuroo", "kenma kozume", "yu nishinoya"], anime: /haikyuu/i, rarity: "SSR" },
+  { names: ["hisashi mitsui", "ryota miyagi", "takenori akagi", "shinichi maki", "kenji fujima"], anime: /slam dunk/i, rarity: "SSR" }
 ];
 
+function legendNameNormKey(rawName) {
+  let clean = String(rawName || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  clean = clean
+    .replace(/\s*\((anime|manga|webtoon|manhwa|novel|tv|movie|ova)\)\s*/gi, " ")
+    .replace(/-/g, "")
+    .replace(/['’`.,_:()]/g, " ")
+    .replace(/\bseong\b/g, "sung")
+    .replace(/\bjeong\b/g, "jung")
+    .replace(/\bcheon\b/g, "chun")
+    .replace(/hyeok/g, "hyuk")
+    .replace(/hyeon/g, "hyun")
+    .replace(/yeong/g, "young")
+    .replace(/yeo/g, "yo")
+    .replace(/joong/g, "jung")
+    .replace(/gyeong/g, "kyung")
+    .replace(/ae/g, "e")
+    .replace(/eo/g, "o")
+    .replace(/eu/g, "u")
+    .replace(/ou/g, "o")
+    .replace(/oo/g, "u")
+    .replace(/uu/g, "u")
+    .replace(/ii/g, "i")
+    .replace(/([a-z])\1+/g, "$1")
+    .replace(/freeza/g, "frieza")
+    .replace(/brolly/g, "broly")
+    .replace(/vegeta\s+iv/g, "vegeta")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return "";
+  const parts = clean.split(" ").filter(Boolean);
+  if (parts.length === 2) return [...parts].sort().join("");
+  if (parts.length === 3) return [parts.join(""), parts[1] + parts[2] + parts[0]].sort()[0];
+  return clean.replace(/\s+/g, "");
+}
+
 const STRICT_LEGENDS_MAP = new Map();
+function addLegendRuleIndex(key, rule) {
+  if (!key) return;
+  let bucket = STRICT_LEGENDS_MAP.get(key);
+  if (!bucket) { bucket = []; STRICT_LEGENDS_MAP.set(key, bucket); }
+  if (!bucket.includes(rule)) bucket.push(rule);
+}
 for (let i = 0; i < STRICT_LEGENDS_RULES.length; i++) {
   const rule = STRICT_LEGENDS_RULES[i];
   for (let j = 0; j < rule.names.length; j++) {
-    const key = rule.names[j];
-    let bucket = STRICT_LEGENDS_MAP.get(key);
-    if (!bucket) { bucket = []; STRICT_LEGENDS_MAP.set(key, bucket); }
-    bucket.push(rule);
+    const rawKey = String(rule.names[j] || "").trim().toLowerCase();
+    addLegendRuleIndex(rawKey, rule);
+    const normKey = legendNameNormKey(rawKey);
+    if (normKey && normKey !== rawKey) addLegendRuleIndex(normKey, rule);
   }
 }
 
-const ALLOWED_EXCEPTION_ANIME_RE = /death note|code geass|monster|classroom of the elite|youkoso jitsuryoku|dr\.?\s*stone|steins;?gate|tomodachi game|blue lock|hajime no ippo|detective conan|meitantei conan|case closed|no guns life|vinland saga|kingdom|berserk|vagabond|hellsing|tokyo ghoul|bungou stray dogs|psycho-pass/i;
-const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|haruhi|dress-up|komi|bunny girl|seishun buta|kuroko|haikyuu|slam dunk|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|apothecary diaries|kusuriya|spy x family|my dress-up|rent-a-girlfriend|kanojo, okarishimasu|quintessential quintuplets|gotoubun|nisekoi|chuunibyou|tamako|non non biyori|yuru camp|laid-back camp/i;
+const ALLOWED_EXCEPTION_ANIME_RE = /death note|code geass|monster|classroom of the elite|youkoso jitsuryoku|dr\.?\s*stone|steins;?gate|tomodachi game|blue lock|hajime no ippo|detective conan|meitantei conan|case closed|no guns life|vinland saga|kingdom|berserk|vagabond|hellsing|tokyo ghoul|bungou stray dogs|psycho-pass|spy\s*x\s*family|haikyuu|kuroko|slam dunk/i;
+const NON_COMBAT_ANIME_RE = /k-on|silent voice|koe no katachi|clannad|toradora|kaguya-sama|horimiya|bocchi|oregairu|fruits basket|your lie in april|shigatsu|hyouka|nichijou|kimi ni todoke|violet evergarden|anohana|haruhi|dress-up|komi|bunny girl|seishun buta|aikatsu|real girl|food wars|shokugeki|paradise kiss|oshi no ko|lucky star|love live|idolmaster|nana|beck|given|banana fish|initial d|totoro|spirited away|sen to chihiro|apothecary diaries|kusuriya|my dress-up|rent-a-girlfriend|kanojo, okarishimasu|quintessential quintuplets|gotoubun|nisekoi|chuunibyou|tamako|non non biyori|yuru camp|laid-back camp/i;
+const MANHWA_RARITY_BOOST_ANIME_RE = /manhwa|webtoon|solo leveling|ore dake level up|na honjaman|omniscient reader|jeonjijeok|beginning after the end|tower of god|kami no to|god of high|noblesse|blossoming blade|mount hua|nano machine|northern blade|demonic emperor|magic emperor|lookism|eleceed|greatest estate|overgeared|second life ranker|count'?s family|sword ?hound|baskerville|swordmaster'?s youngest|teenage mercenary|mercenary enrollment|the boxer|the breaker|unordinary|kubera|tomb raider king|max[- ]level newbie|myst,?\s*might|apotheosis|martial peak|tales of demons/i;
 const CORE_COMBAT_GENRES = ["Action", "Martial Arts", "Mecha"];
 const MAGIC_FANTASY_GENRES = ["Fantasy", "Supernatural", "Sci-Fi", "Adventure"];
 const COMBAT_STORY_RE = /\b(fight|battle|warrior|sword|demon|curse|magic|power|assassin|hero|villain|saiyan|titan|alchemist|stand|quirk|strongest|vampire|mecha|martial|monster|ninja|shinobi|pirate|shinigami|hunter|slayer|knight|combat|blade|weapon|sorcerer|mage|guild|dungeon|boss|dragon|detective|inspector|cyborg)\b/i;
-const MAJOR_ROLE_STORY_RE = /\b(main protagonist|protagonist|demon lord|supreme|emperor|empress|monarch|god of|pillar|hashira|hokage|kage|admiral|yonko|captain|commander|archmage|grandmaster|founder|sovereign|dragon king|s-rank|national level|upper moon|espada|akatsuki|sternritter|archbishop|four knights|ten commandments|seven deadly|king of)\b/i;
-const COMBAT_ROLE_STORY_RE = /\b(knight|paladin|wizard|sorcerer|hunter|assassin|swordsman|fighter|warrior|general|lieutenant|inspector|detective|officer|captain|cyborg|android|demon|angel|vampire|martial artist|hero|villain)\b/i;
+const MAJOR_ROLE_STORY_RE = /\b(main protagonist|protagonist|demon lord|supreme|emperor|empress|monarch|god of|pillar|hashira|hokage|kage|admiral|yonko|captain|commander|archmage|grandmaster|founder|sovereign|dragon king|s-rank|national level|upper moon|espada|akatsuki|sternritter|archbishop|four knights|ten commandments|seven deadly|king of|ranker|high ranker|family head|irregular|constellation|regressor|tower climber|demon king)\b/i;
+const COMBAT_ROLE_STORY_RE = /\b(knight|paladin|wizard|sorcerer|hunter|assassin|swordsman|fighter|warrior|general|lieutenant|inspector|detective|officer|captain|cyborg|android|demon|angel|vampire|martial artist|hero|villain|murim|ranker|mercenary|necromancer|awakened)\b/i;
 
 const BLOCKED_GENRES_SET = new Set();
 const BLOCKED_IMMORAL_SERIES_RE = /$^/;
@@ -1186,16 +1409,28 @@ if (typeof globalThis !== "undefined") {
   globalThis.__monarchBlockedImmoralRe = BLOCKED_IMMORAL_SERIES_RE;
 }
 
-function matchLegendRule(name, anime) {
-  const matchedRules = STRICT_LEGENDS_MAP.get(name);
-  if (!matchedRules) return null;
-  const isSingleWord = !name.includes(" ");
-  for (let i = 0; i < matchedRules.length; i++) {
-    const rule = matchedRules[i];
-    const animeOk = !rule.anime
-      || (!anime && !isSingleWord)
-      || (anime && ((rule.anime instanceof RegExp || typeof rule.anime.test === "function") ? rule.anime.test(anime) : anime.includes(rule.anime)));
-    if (animeOk) return rule;
+function matchLegendRule(name, anime, altNames = null) {
+  const tryNames = [name];
+  if (Array.isArray(altNames)) {
+    for (let k = 0; k < altNames.length; k++) {
+      const a = String(altNames[k] || "").trim().toLowerCase();
+      if (a) tryNames.push(a);
+    }
+  }
+  for (let nIdx = 0; nIdx < tryNames.length; nIdx++) {
+    const raw = String(tryNames[nIdx] || "").trim().toLowerCase();
+    if (!raw) continue;
+    const norm = legendNameNormKey(raw);
+    const matchedRules = STRICT_LEGENDS_MAP.get(raw) || (norm ? STRICT_LEGENDS_MAP.get(norm) : null);
+    if (!matchedRules) continue;
+    const isSingleWord = !raw.includes(" ") && raw.length <= 7;
+    for (let i = 0; i < matchedRules.length; i++) {
+      const rule = matchedRules[i];
+      const animeOk = !rule.anime
+        || (!anime && !isSingleWord)
+        || (anime && ((rule.anime instanceof RegExp || typeof rule.anime.test === "function") ? rule.anime.test(anime) : anime.includes(rule.anime)));
+      if (animeOk) return rule;
+    }
   }
   return null;
 }
@@ -1204,7 +1439,7 @@ function isAllowedAnimeCharacter(ch) {
   if (!ch || isBlockedFranchiseChar(ch)) return false;
   const name = String(ch.name || "").trim().toLowerCase();
   const anime = String(ch.anime || "").trim().toLowerCase();
-  if (matchLegendRule(name, anime)) return true;
+  if (matchLegendRule(name, anime, ch.altNames)) return true;
   if (ALLOWED_EXCEPTION_ANIME_RE.test(anime)) return true;
   if (NON_COMBAT_ANIME_RE.test(anime)) return false;
 
@@ -1231,7 +1466,7 @@ function classifyStrictRarity(ch) {
   const anime = String(ch.anime || "").trim().toLowerCase();
   const favs = Number(ch.favorites || ch.favourites || 0);
 
-  const legend = matchLegendRule(name, anime);
+  const legend = matchLegendRule(name, anime, ch.altNames);
   if (legend) return legend.rarity;
 
   const genres = Array.isArray(ch.genres) ? ch.genres : [];
@@ -1239,12 +1474,28 @@ function classifyStrictRarity(ch) {
   const isMajorRole = MAJOR_ROLE_STORY_RE.test(story);
   const isCombatRole = COMBAT_ROLE_STORY_RE.test(story);
 
+  let isManhwa = MANHWA_RARITY_BOOST_ANIME_RE.test(anime);
+  if (!isManhwa) {
+    try {
+      if (typeof isManhwaSeries === "function" && isManhwaSeries(ch.anime, [ch])) isManhwa = true;
+    } catch (_) {}
+  }
+
+  if (isManhwa) {
+    if (favs >= 5000) return "UR";
+    if (favs >= 1000 || (favs >= 180 && isMajorRole)) return "SSR";
+    if (favs >= 150 || isMajorRole || isCombatRole) return "SR";
+    if (favs >= 35) return "R";
+    if (favs >= 8) return "C";
+    return "N";
+  }
+
   if (ALLOWED_EXCEPTION_ANIME_RE.test(anime)) {
-    if (favs >= 12000) return "UR";
-    if (favs >= 3500 || isMajorRole) return "SSR";
-    if (favs >= 500 || isCombatRole) return "SR";
-    if (favs >= 120) return "R";
-    if (favs >= 25) return "C";
+    if (favs >= 10000) return "UR";
+    if (favs >= 2800 || isMajorRole) return "SSR";
+    if (favs >= 400 || isCombatRole) return "SR";
+    if (favs >= 100) return "R";
+    if (favs >= 20) return "C";
     return "N";
   }
 
@@ -1260,17 +1511,17 @@ function classifyStrictRarity(ch) {
     COMBAT_STORY_RE.test(story);
 
   if (isCombat) {
-    if (favs >= 20000) return "UR";
-    if (favs >= 4500) return "SSR";
-    if (favs >= 450 || isMajorRole) return "SR";
-    if (favs >= 110 || isCombatRole) return "R";
-    if (favs >= 25) return "C";
+    if (favs >= 16000) return "UR";
+    if (favs >= 3600 || (favs >= 900 && isMajorRole)) return "SSR";
+    if (favs >= 380 || isMajorRole) return "SR";
+    if (favs >= 90 || isCombatRole) return "R";
+    if (favs >= 20) return "C";
     return "N";
   }
 
-  if (favs >= 9000 || isMajorRole) return "SR";
-  if (favs >= 1800 || isCombatRole) return "R";
-  if (favs >= 350) return "C";
+  if (favs >= 8000 || isMajorRole) return "SR";
+  if (favs >= 1500 || isCombatRole) return "R";
+  if (favs >= 300) return "C";
   return "N";
 }
 
@@ -2387,27 +2638,73 @@ function classifyStrictRarity(ch) {
   const VARIANT_NAME_MARKER_RE = /^(xeno|black|dark|future|kid|gt|cc|super|crimson|fused|young|old|jr|ii|iii|iv|saiyan|god|mega)$/;
   function canonCharNameTokens(name) {
     const clean = String(name || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       .trim()
       .toLowerCase()
+      .replace(/\s*\((anime|manga|webtoon|manhwa|novel|tv|movie|ova)\)\s*/gi, " ")
+      .replace(/['’`.,_:()]/g, " ")
+      .replace(/-/g, "")
+      .replace(/\bseong\b/g, "sung")
+      .replace(/\bjeong\b/g, "jung")
+      .replace(/\bcheon\b/g, "chun")
+      .replace(/hyeok/g, "hyuk")
+      .replace(/hyeon/g, "hyun")
+      .replace(/yeong/g, "young")
+      .replace(/yeo/g, "yo")
+      .replace(/joong/g, "jung")
+      .replace(/gyeong/g, "kyung")
+      .replace(/ae/g, "e")
+      .replace(/eo/g, "o")
+      .replace(/eu/g, "u")
       .replace(/ou/g, "o")
+      .replace(/oo/g, "u")
       .replace(/uu/g, "u")
+      .replace(/ii/g, "i")
+      .replace(/([a-z])\1+/g, "$1")
       .replace(/freeza/g, "frieza")
       .replace(/brolly/g, "broly")
       .replace(/vegeta\s+iv/g, "vegeta")
-      .replace(/\s*\((anime|manga|webtoon|manhwa|novel|tv|movie|ova)\)\s*/gi, " ")
-      .replace(/['’`.,\-_:()]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (!clean) return "";
     const parts = clean.split(" ").filter(Boolean);
     const hasVariantMarker = parts.some((p) => VARIANT_NAME_MARKER_RE.test(p));
     if (!hasVariantMarker && parts.length >= 2 && parts.length <= 4) {
-      if (parts.length === 2) return [...parts].sort().join(" ");
-      // توحيد الأسماء المركبة ذات الوصلة أو المسافة مثل Sung Jin-Woo / Sung Jinwoo و Yoo Joong-Hyuk / Joonghyuk Yoo
+      if (parts.length === 2) return [...parts].sort().join("");
+      if (parts.length === 3) {
+        const c1 = parts.join("");
+        const c2 = parts[1] + parts[2] + parts[0];
+        return c1 < c2 ? c1 : c2;
+      }
       const collapsed = [...parts].sort().join("");
       if (collapsed.length >= 6) return collapsed;
     }
     return clean;
+  }
+  function getCanonCharCandidateNameKeys(ch) {
+    const out = new Set();
+    if (!ch) return out;
+    const rawNames = [ch.name];
+    if (Array.isArray(ch.altNames)) {
+      for (let i = 0; i < ch.altNames.length; i++) {
+        if (ch.altNames[i]) rawNames.push(ch.altNames[i]);
+      }
+    }
+    for (let i = 0; i < rawNames.length; i++) {
+      const tok = canonCharNameTokens(rawNames[i]);
+      if (tok) out.add(tok);
+      const rawNoHyphen = String(rawNames[i] || "").trim().toLowerCase().replace(/[-\s'’`.,_:()]+/g, "");
+      if (rawNoHyphen.length >= 4) {
+        const parts = String(rawNames[i] || "").trim().toLowerCase().replace(/-/g, " ").replace(/['’`.,_:()]/g, " ").split(/\s+/).filter(Boolean);
+        if (parts.length >= 2 && parts.length <= 3 && !parts.some((p) => VARIANT_NAME_MARKER_RE.test(p))) {
+          const rot = parts.length === 3 ? [parts.join(""), parts[1] + parts[2] + parts[0]].sort()[0] : [...parts].sort().join("");
+          const normRot = canonCharNameTokens(rot);
+          if (normRot) out.add(normRot);
+        }
+      }
+    }
+    return out;
   }
   function canonCharFranchiseRoot(anime) {
     const raw = String(anime || "").trim().toLowerCase();
@@ -2656,6 +2953,7 @@ function classifyStrictRarity(ch) {
     }
 
     const groups = new Map();
+    const aliasKeyToGroup = new Map();
     characterCatalog.forEach((ch, mapKey) => {
       if (!ch) return;
       const numId = Number(ch.id || mapKey || 0);
@@ -2663,8 +2961,24 @@ function classifyStrictRarity(ch) {
       if (ch.id !== numId) ch.id = numId;
       const ck = getCanonCharIdentityKey(ch);
       if (!ck) return;
-      if (!groups.has(ck)) groups.set(ck, []);
-      groups.get(ck).push(ch);
+      const root = canonCharFranchiseRoot(ch.anime || "") || "any";
+      const candNames = getCanonCharCandidateNameKeys(ch);
+      const nativeKey = String(ch.nativeName || "").trim();
+      let targetGroupKey = ck;
+      for (const tok of candNames) {
+        const ak = `${root}::${tok}`;
+        if (aliasKeyToGroup.has(ak)) { targetGroupKey = aliasKeyToGroup.get(ak); break; }
+      }
+      if (nativeKey && nativeKey.length >= 2) {
+        const nk = `${root}::nat::${nativeKey}`;
+        if (aliasKeyToGroup.has(nk)) targetGroupKey = aliasKeyToGroup.get(nk);
+        aliasKeyToGroup.set(nk, targetGroupKey);
+      }
+      for (const tok of candNames) {
+        aliasKeyToGroup.set(`${root}::${tok}`, targetGroupKey);
+      }
+      if (!groups.has(targetGroupKey)) groups.set(targetGroupKey, []);
+      groups.get(targetGroupKey).push(ch);
     });
 
     const hasActiveOwnerScore = (cid) => {
@@ -2938,7 +3252,10 @@ function classifyStrictRarity(ch) {
       const vidCls = opts.className ? `monarch-portrait-vid ${safeEscHtml(opts.className)}` : "monarch-portrait-vid";
       const showMute = opts.showMute !== false;
       const wrapCls = opts.wrapClass ? `monarch-vid-wrap ${safeEscHtml(opts.wrapClass)}` : "monarch-vid-wrap";
-      return `<span class="${wrapCls}"${opts.wrapStyle ? ` style="${safeEscHtml(opts.wrapStyle)}"` : ""}><video class="${vidCls}"${style} data-video-portrait="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" autoplay loop ${unmuted ? "" : "muted "}playsinline preload="metadata"></video>${showMute ? `<button type="button" class="monarch-video-mute-btn" data-vid-mute="${encodeURIComponent(cleanOrig)}" aria-pressed="${unmuted ? "true" : "false"}" title="${pickLang({ ar: "كتم / تشغيل الصوت", en: "Mute / Unmute", fr: "Son / Muet", ja: "消音 / 音声" })}">${unmuted ? "🔊" : "🔇"}</button>` : ""}</span>`;
+      const wrapSizing = opts.wrapStyle || (opts.className !== "dossier-poster" && opts.className !== "codex-card-img" ? opts.style : "");
+      const wrapStyleAttr = wrapSizing ? ` style="${safeEscHtml(wrapSizing)}"` : "";
+      const vidStyleAttr = opts.wrapStyle || wrapSizing ? ` style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;"` : style;
+      return `<span class="${wrapCls}"${wrapStyleAttr}><video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" autoplay loop ${unmuted ? "" : "muted "}playsinline preload="metadata"></video>${showMute ? `<button type="button" class="monarch-video-mute-btn" data-vid-mute="${encodeURIComponent(cleanOrig)}" aria-pressed="${unmuted ? "true" : "false"}" title="${pickLang({ ar: "كتم / تشغيل الصوت", en: "Mute / Unmute", fr: "Son / Muet", ja: "消音 / 音声" })}">${unmuted ? "🔊" : "🔇"}</button>` : ""}</span>`;
     }
     const loadingAttr = opts.loading ? ` loading="${opts.loading}"` : "";
     return `<img${cls}${style} referrerpolicy="no-referrer" src="${safeEscHtml(resolved)}" data-orig-src="${safeEscHtml(cleanOrig)}"${fallback} alt="${alt}"${loadingAttr} decoding="async"${onerrAttr} />`;
@@ -3554,6 +3871,7 @@ function classifyStrictRarity(ch) {
               if (parsedMod && Number(parsedMod.updatedAt || 0) > Number(curMod?.updatedAt || 0)) {
                 safeLocalStorageSet("monarch_owner_mod_v1", modJson, false);
                 ownerVaultRestored = true;
+                setTimeout(() => { try { window._monarchSyncOwnerModFromLs?.(); } catch (_) {} }, 0);
               }
             } catch (_) {}
             return;
@@ -8121,7 +8439,7 @@ function classifyStrictRarity(ch) {
         return `
           <div class="album-char-card" style="border-color:${borderCol};display:flex;flex-direction:column;">
             <div class="album-char-thumb">
-              <img referrerpolicy="no-referrer" src="${cImg}" data-orig-src="${upgradeImageUrl(c.image || "")}" alt="" onerror="this.onerror=null;this.src='${fb}'" />
+              ${renderPortraitMediaHtml(c.image || fb, { alt: c.name, fallback: fb, showMute: false })}
               <span class="album-char-badge" style="border-color:${badgeCol};color:${txtCol};">${rarityLabel} #${serialNum}/${maxC}</span>
             </div>
             <div class="album-char-name">${escHtml(c.name)}</div>
@@ -12137,18 +12455,30 @@ function classifyStrictRarity(ch) {
       if (isRemovedFn && isRemovedFn(series)) return;
       let bucket = seriesBucketsByCmp.get(cmp);
       if (!bucket) {
-        bucket = { displayName: series, chars: new Map() };
+        bucket = { displayName: series, chars: new Map(), seenKeys: new Set() };
         seriesBucketsByCmp.set(cmp, bucket);
       } else if (series.length < bucket.displayName.length && !/\.\.\.|…/.test(series)) {
         bucket.displayName = series;
       }
       const mapForSeries = bucket.chars;
+      const seenKeys = bucket.seenKeys;
       const rawCid = Number(ch.charId || ch.id || 0);
       const cid = (typeof resolveCanonicalCharId === "function" ? resolveCanonicalCharId(rawCid) : rawCid) || rawCid;
       const normNm = String(ch.name || "").trim().toLowerCase();
       const ck = typeof getCanonCharIdentityKey === "function" ? getCanonCharIdentityKey(ch) : "";
       const key = ck ? `ck_${ck}` : (cid ? `id_${cid}` : `nm_${normNm}`);
-      if (mapForSeries.has(key)) return;
+      if (mapForSeries.has(key) || seenKeys.has(key)) return;
+      const candNames = typeof getCanonCharCandidateNameKeys === "function" ? getCanonCharCandidateNameKeys(ch) : new Set();
+      const nativeTok = String(ch.nativeName || "").trim();
+      for (const tok of candNames) {
+        if (seenKeys.has(`tok_${tok}`)) return;
+      }
+      if (nativeTok.length >= 2 && seenKeys.has(`nat_${nativeTok}`)) return;
+      if (cid && seenKeys.has(`id_${cid}`)) return;
+      seenKeys.add(key);
+      if (cid) seenKeys.add(`id_${cid}`);
+      if (nativeTok.length >= 2) seenKeys.add(`nat_${nativeTok}`);
+      candNames.forEach((tok) => seenKeys.add(`tok_${tok}`));
       const rawImg = upgradeImageUrl(ch.image || "");
       mapForSeries.set(key, {
         id: cid || ch.id,
@@ -13146,12 +13476,18 @@ function classifyStrictRarity(ch) {
       activeFilteredAlbums = [];
       const curCat = hubAlbumCategory === "manhwa" ? "manhwa" : "anime";
       const inGameCmpSet = new Set();
-      const mergedMap = new Map();
+      for (let i = 0; i < allAlbums.length; i++) {
+        const al = allAlbums[i];
+        if ((al.category === "manhwa") !== (curCat === "manhwa")) continue;
+        const alCmp = seriesCanonCmpKey(al.anime) || al.anime.toLowerCase();
+        if (alCmp) inGameCmpSet.add(alCmp);
+      }
 
+      const mergedMap = new Map();
       const addLocalMerged = (name, opts = {}) => {
         const norm = normalizeAlbumSeries(name) || String(name || "").trim();
         const cmp = seriesCanonCmpKey(norm) || norm.toLowerCase();
-        if (!norm || !cmp) return;
+        if (!norm || !cmp || inGameCmpSet.has(cmp)) return;
         const low = norm.toLowerCase();
         if (q && !low.includes(q)) return;
         if (globalSeriesGenreFilter !== "ALL" && Array.isArray(opts.genres) && opts.genres.length) {
@@ -13174,16 +13510,6 @@ function classifyStrictRarity(ch) {
           ex.charsCount = Math.max(ex.charsCount || 0, Number(opts.charsCount || 0));
         }
       };
-
-      for (let i = 0; i < allAlbums.length; i++) {
-        const al = allAlbums[i];
-        if ((al.category === "manhwa") !== (curCat === "manhwa")) continue;
-        const alCmp = seriesCanonCmpKey(al.anime) || al.anime.toLowerCase();
-        inGameCmpSet.add(alCmp);
-        if (globalSeriesGenreFilter === "ALL") {
-          addLocalMerged(al.anime, { category: curCat, cover: al.coverRaw || al.cover, charsCount: al.total, score: 500 + al.total });
-        }
-      }
 
       if (globalSeriesGenreFilter === "ALL") {
         const removedMap = typeof window._monarchGetRemovedSeriesMap === "function" ? (window._monarchGetRemovedSeriesMap() || {}) : {};
@@ -22964,7 +23290,7 @@ function classifyStrictRarity(ch) {
             return `
               <div class="album-char-card${has ? " owned" : ""}" data-alchar-idx="${idx}" style="cursor:pointer;">
                 <div class="album-char-thumb">
-                  <img referrerpolicy="no-referrer" src="${resolveImgForOffline(c.rawImage || c.image)}" data-orig-src="${upgradeImageUrl(c.rawImage || c.image)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'" />
+                  ${renderPortraitMediaHtml(c.rawImage || c.image || fb, { alt: c.name, fallback: fb, loading: "lazy", showMute: false })}
                   <span class="album-char-badge" style="border-color:${rColor};color:${rColor};">${c.rarity || "N"}</span>
                   <span class="album-char-state">${has ? "✅" : "🔒"}</span>
                 </div>
@@ -30802,7 +31128,7 @@ function classifyStrictRarity(ch) {
         chunks.push(`
           <div class="chat-msg-row ${mine ? "mine" : "theirs"}" data-chat-msg-id="${escHtml(m.id || "")}" style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
             <div class="chat-msg-bubble" style="max-width:82%;padding:8px 11px;border-radius:${mine ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};font-size:0.84rem;line-height:1.42;word-break:break-word;background:${mine ? "linear-gradient(135deg,#075985,#1d4ed8)" : "#1e293b"};color:#f8fafc;border:1px solid ${mine ? "rgba(56,189,248,0.4)" : "#334155"};box-shadow:0 2px 6px rgba(0,0,0,0.22);">
-              ${!m.deletedForAll ? `<button type="button" class="chat-msg-more-btn" data-chat-menu="${escHtml(m.id || "")}" aria-label="Message options">▾</button>` : ""}
+              ${!m.deletedForAll ? `<span class="chat-msg-tools"><button type="button" class="chat-msg-qreply-btn" data-chat-qreply="${escHtml(m.id || "")}" aria-label="Reply">↩️</button><button type="button" class="chat-msg-more-btn" data-chat-menu="${escHtml(m.id || "")}" aria-label="Message options">▾</button></span>` : ""}
               ${replyHtml}
               ${bodyHtml}
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:0.65rem;color:${mine ? "rgba(224,242,254,0.86)" : "#94a3b8"};margin-top:3px;" class="ltr-num">
@@ -30822,21 +31148,34 @@ function classifyStrictRarity(ch) {
       const myUid = String(state?.uid || "");
       const isMine = String(msgObj.senderUid) === myUid;
       const isDeleted = Boolean(msgObj.deletedForAll);
+      const myReact = msgObj.reactions && typeof msgObj.reactions === "object" ? String(msgObj.reactions[myUid] || "") : "";
+      const previewAuthor = isMine ? t("chat_you") : (msgObj.senderName || peer.name || "Player");
+      const previewSnippet = isDeleted
+        ? pickLang({ ar: "🚫 تم حذف هذه الرسالة", en: "🚫 Deleted message", fr: "🚫 Message supprimé", ja: "🚫 削除されたメッセージ" })
+        : String(msgObj.text || "").slice(0, 140);
 
       const bd = document.createElement("div");
       bd.className = "chat-action-backdrop";
       bd.innerHTML = `
         <div class="chat-action-menu" role="dialog">
+          <div class="chat-action-preview">
+            <div class="chat-action-preview-author">${escHtml(previewAuthor)}</div>
+            <div class="chat-action-preview-text">${escHtml(previewSnippet)}</div>
+          </div>
           ${!isDeleted ? `
             <div class="chat-action-reactions">
-              ${QUICK_REACTIONS.map((em) => `<button type="button" class="chat-react-pick" data-react-em="${em}">${em}</button>`).join("")}
+              ${QUICK_REACTIONS.map((em) => `<button type="button" class="chat-react-pick${myReact === em ? " active" : ""}" data-react-em="${em}">${em}</button>`).join("")}
             </div>
-            <button type="button" class="chat-action-btn" data-cact="reply">↩️ ${pickLang({ ar: "رد على الرسالة", en: "Reply", fr: "Répondre", ja: "返信" })}</button>
-            <button type="button" class="chat-action-btn" data-cact="copy">📋 ${pickLang({ ar: "نسخ النص", en: "Copy Text", fr: "Copier", ja: "コピー" })}</button>
           ` : ""}
-          <button type="button" class="chat-action-btn danger" data-cact="del_me">🗑️ ${pickLang({ ar: "حذف لديّ فقط", en: "Delete for me", fr: "Supprimer pour moi", ja: "自分だけ削除" })}</button>
-          ${isMine && !isDeleted ? `<button type="button" class="chat-action-btn danger" data-cact="del_all">🧹 ${pickLang({ ar: "حذف لدى الجميع", en: "Delete for everyone", fr: "Supprimer pour tous", ja: "全員から削除" })}</button>` : ""}
-          <button type="button" class="chat-action-btn" data-cact="cancel">✕ ${pickLang({ ar: "إلغاء", en: "Cancel", fr: "Annuler", ja: "キャンセル" })}</button>
+          <div class="chat-action-list">
+            ${!isDeleted ? `
+              <button type="button" class="chat-action-btn" data-cact="reply"><span>${pickLang({ ar: "رد على الرسالة", en: "Reply", fr: "Répondre", ja: "返信" })}</span><span>↩️</span></button>
+              <button type="button" class="chat-action-btn" data-cact="copy"><span>${pickLang({ ar: "نسخ النص", en: "Copy Text", fr: "Copier", ja: "コピー" })}</span><span>📋</span></button>
+            ` : ""}
+            <button type="button" class="chat-action-btn danger" data-cact="del_me"><span>${pickLang({ ar: "حذف لديّ فقط", en: "Delete for me", fr: "Supprimer pour moi", ja: "自分だけ削除" })}</span><span>🗑️</span></button>
+            ${isMine && !isDeleted ? `<button type="button" class="chat-action-btn danger" data-cact="del_all"><span>${pickLang({ ar: "حذف لدى الجميع", en: "Delete for everyone", fr: "Supprimer pour tous", ja: "全員から削除" })}</span><span>🧹</span></button>` : ""}
+          </div>
+          <button type="button" class="chat-action-btn cancel" data-cact="cancel">✕ ${pickLang({ ar: "إلغاء", en: "Cancel", fr: "Annuler", ja: "キャンセル" })}</button>
         </div>
       `;
       document.body.appendChild(bd);
@@ -30859,7 +31198,7 @@ function classifyStrictRarity(ch) {
             activeReplyTarget = {
               id: msgObj.id,
               senderUid: msgObj.senderUid,
-              senderName: String(msgObj.senderUid) === myUid ? t("chat_you") : (msgObj.senderName || peer.name || "Player"),
+              senderName: isMine ? t("chat_you") : (msgObj.senderName || peer.name || "Player"),
               text: String(msgObj.text || "").slice(0, 120)
             };
             renderChatPane();
@@ -30892,6 +31231,22 @@ function classifyStrictRarity(ch) {
             void targetRow.offsetWidth;
             targetRow.classList.add("chat-msg-jump-flash");
           }
+        });
+      });
+
+      listEl.querySelectorAll("[data-chat-qreply]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const mObj = byId.get(String(btn.dataset.chatQreply || ""));
+          if (!mObj || mObj.deletedForAll) return;
+          activeReplyTarget = {
+            id: mObj.id,
+            senderUid: mObj.senderUid,
+            senderName: String(mObj.senderUid) === myUid ? t("chat_you") : (mObj.senderName || peer.name || "Player"),
+            text: String(mObj.text || "").slice(0, 120)
+          };
+          renderChatPane();
+          document.getElementById("chatMsgInput")?.focus();
         });
       });
 
@@ -31343,6 +31698,7 @@ function classifyStrictRarity(ch) {
   ========================================================= */
   (function initOwnerModerationSystem() {
     const OWNER_MOD_KEY = "monarch_owner_mod_v1";
+    const OWNER_MOD_PENDING_KEY = "monarch_owner_mod_pending_v1";
     const OWNER_MOD_RTDB_PATH = "players/__owner_moderation_v1";
     const OWNER_ALLOWED_EMAILS = new Set([
       "mouradessalouany047@gmail.com",
@@ -31450,12 +31806,43 @@ function classifyStrictRarity(ch) {
       return (typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(decoded) : "") || decoded;
     }
 
+    function toSafeModKey(rawKey) {
+      const s = String(rawKey || "").trim().toLowerCase();
+      if (!s) return "";
+      return s.replace(/[.#$\[\]\/%\s:]/g, (ch) => (ch === ":" ? "__" : `_${ch.charCodeAt(0).toString(16)}_`)).slice(0, 140);
+    }
+
+    function getSafeCanonModKey(charObj) {
+      if (!charObj || typeof getCanonCharIdentityKey !== "function") return "";
+      try {
+        return toSafeModKey(getCanonCharIdentityKey(charObj));
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function resolveCharModIds(charOrId) {
+      const rawCid = Number(typeof charOrId === "object" && charOrId ? (charOrId.charId || charOrId.id || 0) : charOrId) || 0;
+      const canonCid = (rawCid && typeof resolveCanonicalCharId === "function") ? (Number(resolveCanonicalCharId(rawCid)) || rawCid) : rawCid;
+      const ids = [];
+      if (rawCid > 0) ids.push(rawCid);
+      if (canonCid > 0 && canonCid !== rawCid) ids.push(canonCid);
+      let charObj = (typeof charOrId === "object" && charOrId) ? charOrId : null;
+      if (!charObj && typeof characterCatalog !== "undefined" && characterCatalog) {
+        charObj = (canonCid ? characterCatalog.get(canonCid) : null) || (rawCid ? characterCatalog.get(rawCid) : null) || null;
+      }
+      const safeKey = charObj ? getSafeCanonModKey(charObj) : "";
+      return { rawCid, canonCid, primaryCid: canonCid || rawCid, ids, charObj, safeKey };
+    }
+
     function emptyModerationState() {
       return {
         _isSystemNode: true,
         ownerLock: null,
         rarityOverrides: {},
+        rarityOverridesByKey: {},
         demotedFromRares: {},
+        demotedFromRaresByKey: {},
         bannedChars: {},
         deletedImages: {},
         charImageOverrides: {},
@@ -31482,10 +31869,23 @@ function classifyStrictRarity(ch) {
           if (cid !== "0" && VALID_RARITIES.includes(r)) out.rarityOverrides[cid] = r;
         });
       }
+      if (raw.rarityOverridesByKey && typeof raw.rarityOverridesByKey === "object") {
+        Object.keys(raw.rarityOverridesByKey).forEach((k) => {
+          const sk = toSafeModKey(k);
+          const r = String(raw.rarityOverridesByKey[k] || "").toUpperCase();
+          if (sk && VALID_RARITIES.includes(r)) out.rarityOverridesByKey[sk] = r;
+        });
+      }
       if (raw.demotedFromRares && typeof raw.demotedFromRares === "object") {
         Object.keys(raw.demotedFromRares).forEach((k) => {
           const cid = String(Number(k) || 0);
           if (cid !== "0" && raw.demotedFromRares[k]) out.demotedFromRares[cid] = 1;
+        });
+      }
+      if (raw.demotedFromRaresByKey && typeof raw.demotedFromRaresByKey === "object") {
+        Object.keys(raw.demotedFromRaresByKey).forEach((k) => {
+          const sk = toSafeModKey(k);
+          if (sk && raw.demotedFromRaresByKey[k]) out.demotedFromRaresByKey[sk] = 1;
         });
       }
       if (raw.bannedChars && typeof raw.bannedChars === "object") {
@@ -31543,11 +31943,120 @@ function classifyStrictRarity(ch) {
       return out;
     }
 
+    function readPendingModDelta() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(OWNER_MOD_PENDING_KEY) || "null");
+        if (!raw || typeof raw !== "object" || !raw.updatedAt) return null;
+        return {
+          updatedAt: Number(raw.updatedAt || 0),
+          setRarityById: (raw.setRarityById && typeof raw.setRarityById === "object") ? raw.setRarityById : {},
+          setRarityByKey: (raw.setRarityByKey && typeof raw.setRarityByKey === "object") ? raw.setRarityByKey : {},
+          demoteById: (raw.demoteById && typeof raw.demoteById === "object") ? raw.demoteById : {},
+          demoteByKey: (raw.demoteByKey && typeof raw.demoteByKey === "object") ? raw.demoteByKey : {},
+          clearIds: Array.isArray(raw.clearIds) ? raw.clearIds : [],
+          clearKeys: Array.isArray(raw.clearKeys) ? raw.clearKeys : [],
+          banById: (raw.banById && typeof raw.banById === "object") ? raw.banById : {}
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writePendingModDelta(delta) {
+      try {
+        if (!delta) {
+          localStorage.removeItem(OWNER_MOD_PENDING_KEY);
+          return;
+        }
+        safeLocalStorageSet(OWNER_MOD_PENDING_KEY, JSON.stringify(delta), false);
+      } catch (_) {}
+    }
+
+    function recordPendingRarityDelta(mutator) {
+      const cur = readPendingModDelta() || {
+        updatedAt: 0,
+        setRarityById: {},
+        setRarityByKey: {},
+        demoteById: {},
+        demoteByKey: {},
+        clearIds: [],
+        clearKeys: [],
+        banById: {}
+      };
+      mutator(cur);
+      cur.updatedAt = Date.now();
+      writePendingModDelta(cur);
+      return cur;
+    }
+
+    function mergePendingIntoModState(targetMod, pendingDelta) {
+      if (!targetMod || !pendingDelta) return targetMod;
+      const out = sanitizeModerationPayload(targetMod);
+      (pendingDelta.clearIds || []).forEach((id) => {
+        const s = String(Number(id) || 0);
+        if (s !== "0") {
+          delete out.rarityOverrides[s];
+          delete out.demotedFromRares[s];
+        }
+      });
+      (pendingDelta.clearKeys || []).forEach((k) => {
+        const sk = toSafeModKey(k);
+        if (sk) {
+          delete out.rarityOverridesByKey[sk];
+          delete out.demotedFromRaresByKey[sk];
+        }
+      });
+      Object.entries(pendingDelta.setRarityById || {}).forEach(([id, r]) => {
+        const s = String(Number(id) || 0);
+        const rr = String(r || "").toUpperCase();
+        if (s !== "0" && VALID_RARITIES.includes(rr)) {
+          out.rarityOverrides[s] = rr;
+          if ((RANK_POWER[rr] || 0) >= (RANK_POWER.SSR || 5)) delete out.demotedFromRares[s];
+        }
+      });
+      Object.entries(pendingDelta.setRarityByKey || {}).forEach(([k, r]) => {
+        const sk = toSafeModKey(k);
+        const rr = String(r || "").toUpperCase();
+        if (sk && VALID_RARITIES.includes(rr)) {
+          out.rarityOverridesByKey[sk] = rr;
+          if ((RANK_POWER[rr] || 0) >= (RANK_POWER.SSR || 5)) delete out.demotedFromRaresByKey[sk];
+        }
+      });
+      Object.entries(pendingDelta.demoteById || {}).forEach(([id, v]) => {
+        const s = String(Number(id) || 0);
+        if (s !== "0" && v) {
+          out.demotedFromRares[s] = 1;
+          delete out.rarityOverrides[s];
+        }
+      });
+      Object.entries(pendingDelta.demoteByKey || {}).forEach(([k, v]) => {
+        const sk = toSafeModKey(k);
+        if (sk && v) {
+          out.demotedFromRaresByKey[sk] = 1;
+          delete out.rarityOverridesByKey[sk];
+        }
+      });
+      Object.entries(pendingDelta.banById || {}).forEach(([id, v]) => {
+        const s = String(Number(id) || 0);
+        if (s !== "0" && v) {
+          out.bannedChars[s] = 1;
+          delete out.rarityOverrides[s];
+          delete out.demotedFromRares[s];
+        }
+      });
+      out.updatedAt = Math.max(Number(out.updatedAt || 0), Number(pendingDelta.updatedAt || 0));
+      return out;
+    }
+
     let modState = emptyModerationState();
     try {
       const cached = JSON.parse(localStorage.getItem(OWNER_MOD_KEY) || "null");
       if (cached) modState = sanitizeModerationPayload(cached);
     } catch (_) {}
+    {
+      const pendingBoot = readPendingModDelta();
+      if (pendingBoot) modState = mergePendingIntoModState(modState, pendingBoot);
+    }
 
     function persistLocalMod() {
       try {
@@ -31560,8 +32069,11 @@ function classifyStrictRarity(ch) {
     window._monarchSyncOwnerModFromLs = () => {
       try {
         const cached = JSON.parse(localStorage.getItem(OWNER_MOD_KEY) || "null");
-        if (cached && Number(cached.updatedAt || 0) >= Number(modState.updatedAt || 0)) {
-          modState = sanitizeModerationPayload(cached);
+        const pending = readPendingModDelta();
+        let next = cached ? sanitizeModerationPayload(cached) : null;
+        if (next && pending) next = mergePendingIntoModState(next, pending);
+        if (next && Number(next.updatedAt || 0) >= Number(modState.updatedAt || 0)) {
+          modState = next;
           applyOwnerModerationToGame();
         }
       } catch (_) {}
@@ -31569,7 +32081,8 @@ function classifyStrictRarity(ch) {
 
     async function syncModerationToRtDb(subPath = "", value = null) {
       if (!isOwnerAccount()) return false;
-      modState.updatedAt = Date.now();
+      const syncStamp = Math.max(Date.now(), Number(modState.updatedAt || 0));
+      modState.updatedAt = syncStamp;
       persistLocalMod();
       const database = getRtDb();
       if (!database || (typeof navigator !== "undefined" && !navigator.onLine)) return false;
@@ -31581,9 +32094,46 @@ function classifyStrictRarity(ch) {
           await database.ref(`${OWNER_MOD_RTDB_PATH}/updatedAt`).set(modState.updatedAt);
           await database.ref(`${OWNER_MOD_RTDB_PATH}/_isSystemNode`).set(true);
         }
+        const curPending = readPendingModDelta();
+        if (curPending && Number(curPending.updatedAt || 0) <= syncStamp) {
+          writePendingModDelta(null);
+        }
         return true;
       } catch (_) {
         return false;
+      }
+    }
+
+    let pendingFlushInFlight = false;
+    async function flushPendingModeration() {
+      if (pendingFlushInFlight || !isOwnerAccount()) return false;
+      const pending = readPendingModDelta();
+      if (!pending) return false;
+      const database = getRtDb();
+      if (!database || (typeof navigator !== "undefined" && !navigator.onLine)) return false;
+      pendingFlushInFlight = true;
+      try {
+        let basePayload = modState;
+        try {
+          const snap = await database.ref(OWNER_MOD_RTDB_PATH).get();
+          if (snap && snap.exists()) {
+            basePayload = sanitizeModerationPayload(snap.val());
+          }
+        } catch (_) {}
+        const merged = mergePendingIntoModState(basePayload, pending);
+        modState = merged;
+        persistLocalMod();
+        await database.ref(OWNER_MOD_RTDB_PATH).set({ ...merged, _isSystemNode: true });
+        const latestPending = readPendingModDelta();
+        if (!latestPending || Number(latestPending.updatedAt || 0) <= Number(pending.updatedAt || 0)) {
+          writePendingModDelta(null);
+        }
+        applyOwnerModerationToGame();
+        return true;
+      } catch (_) {
+        return false;
+      } finally {
+        pendingFlushInFlight = false;
       }
     }
 
@@ -31641,13 +32191,32 @@ function classifyStrictRarity(ch) {
     classifyStrictRarity = function (ch) {
       if (!ch) return "N";
       const cid = Number(ch.charId || ch.id || 0);
+      const canonCid = (cid && typeof resolveCanonicalCharId === "function") ? (Number(resolveCanonicalCharId(cid)) || cid) : cid;
       const idStr = String(cid || "");
-      if (cid && modState.bannedChars[idStr]) return "N";
+      const canonIdStr = String(canonCid || "");
+      if ((cid && modState.bannedChars[idStr]) || (canonCid && modState.bannedChars[canonIdStr])) return "N";
       if (cid && modState.rarityOverrides[idStr] && VALID_RARITIES.includes(modState.rarityOverrides[idStr])) {
         return modState.rarityOverrides[idStr];
       }
+      if (canonCid && canonCid !== cid && modState.rarityOverrides[canonIdStr] && VALID_RARITIES.includes(modState.rarityOverrides[canonIdStr])) {
+        return modState.rarityOverrides[canonIdStr];
+      }
+      const hasByKeyOv = Boolean(modState.rarityOverridesByKey && Object.keys(modState.rarityOverridesByKey).length > 0);
+      const hasByKeyDem = Boolean(modState.demotedFromRaresByKey && Object.keys(modState.demotedFromRaresByKey).length > 0);
+      let safeCanonKey = "";
+      if (hasByKeyOv || hasByKeyDem) {
+        safeCanonKey = getSafeCanonModKey(ch);
+        if (hasByKeyOv && safeCanonKey && modState.rarityOverridesByKey[safeCanonKey] && VALID_RARITIES.includes(modState.rarityOverridesByKey[safeCanonKey])) {
+          return modState.rarityOverridesByKey[safeCanonKey];
+        }
+      }
       const base = prevClassifyBeforeOwner.call(this, ch);
-      if (cid && modState.demotedFromRares[idStr] && (RANK_POWER[base] || 0) >= (RANK_POWER.SSR || 5)) {
+      const isDemoted = Boolean(
+        (cid && modState.demotedFromRares[idStr])
+        || (canonCid && modState.demotedFromRares[canonIdStr])
+        || (hasByKeyDem && safeCanonKey && modState.demotedFromRaresByKey[safeCanonKey])
+      );
+      if (isDemoted && (RANK_POWER[base] || 0) >= (RANK_POWER.SSR || 5)) {
         return "SR";
       }
       return base;
@@ -31736,6 +32305,7 @@ function classifyStrictRarity(ch) {
     }
 
     let prevRarityTrackedIds = new Set();
+    let prevRarityTrackedKeys = new Set();
     function applyOwnerModerationToGame(onlyCid = null) {
       let catalogDirty = false;
       let invDirty = false;
@@ -31769,7 +32339,7 @@ function classifyStrictRarity(ch) {
           } catch (_) {}
         }
 
-        // 2. تحديث الرتب المخصصة / المحذوفة من النوادر في الكتالوج والمخزون (فقط للمعرفات المتأثرة O(modKeys))
+        // 2. تحديث الرتب المخصصة / المحذوفة من النوادر في الكتالوج والمخزون (مع دعم canonicalId + rarityOverridesByKey)
         const syncCatalogEntry = (cat, cid) => {
           if (!cat) return;
           const nextR = classifyStrictRarity(cat);
@@ -31781,28 +32351,61 @@ function classifyStrictRarity(ch) {
           }
         };
 
-        const activeRarityIds = new Set([
-          ...Object.keys(modState.rarityOverrides).map(Number),
-          ...Object.keys(modState.demotedFromRares).map(Number)
-        ].filter((n) => n > 0));
+        const activeRarityIds = new Set();
+        [...Object.keys(modState.rarityOverrides), ...Object.keys(modState.demotedFromRares)].forEach((k) => {
+          const n = Number(k);
+          if (n > 0) {
+            activeRarityIds.add(n);
+            const cn = typeof resolveCanonicalCharId === "function" ? Number(resolveCanonicalCharId(n)) : n;
+            if (cn > 0) activeRarityIds.add(cn);
+          }
+        });
+        const activeRarityKeys = new Set([
+          ...Object.keys(modState.rarityOverridesByKey || {}),
+          ...Object.keys(modState.demotedFromRaresByKey || {})
+        ].filter(Boolean));
+        const hasKeyTargets = activeRarityKeys.size > 0 || prevRarityTrackedKeys.size > 0;
+
+        let onlyCanonCid = onlyCid ? ((typeof resolveCanonicalCharId === "function" ? Number(resolveCanonicalCharId(Number(onlyCid))) : Number(onlyCid)) || Number(onlyCid)) : 0;
+        let onlySafeKey = "";
         if (onlyCid) {
           const cNum = Number(onlyCid);
+          const refCat = characterCatalog.get(onlyCanonCid) || characterCatalog.get(cNum) || null;
+          onlySafeKey = refCat ? getSafeCanonModKey(refCat) : "";
           if (cNum && characterCatalog.has(cNum)) syncCatalogEntry(characterCatalog.get(cNum), cNum);
+          if (onlyCanonCid && onlyCanonCid !== cNum && characterCatalog.has(onlyCanonCid)) {
+            syncCatalogEntry(characterCatalog.get(onlyCanonCid), onlyCanonCid);
+          }
+          if (onlySafeKey) {
+            characterCatalog.forEach((cat, cidKey) => {
+              if (cat && getSafeCanonModKey(cat) === onlySafeKey) syncCatalogEntry(cat, cidKey);
+            });
+          }
         } else {
           const scanIds = new Set([...activeRarityIds, ...prevRarityTrackedIds]);
           scanIds.forEach((cid) => {
             if (characterCatalog.has(cid)) syncCatalogEntry(characterCatalog.get(cid), cid);
           });
+          if (hasKeyTargets) {
+            const combinedKeys = new Set([...activeRarityKeys, ...prevRarityTrackedKeys]);
+            characterCatalog.forEach((cat, cidKey) => {
+              if (!cat) return;
+              const sk = getSafeCanonModKey(cat);
+              if (sk && combinedKeys.has(sk)) syncCatalogEntry(cat, cidKey);
+            });
+          }
         }
         prevRarityTrackedIds = activeRarityIds;
+        prevRarityTrackedKeys = activeRarityKeys;
 
-        if (Array.isArray(state?.inventory) && (onlyCid || activeRarityIds.size || prevRarityTrackedIds.size)) {
+        if (Array.isArray(state?.inventory) && (onlyCid || activeRarityIds.size || prevRarityTrackedIds.size || hasKeyTargets)) {
           for (let i = 0; i < state.inventory.length; i++) {
             const it = state.inventory[i];
             if (!it) continue;
             const cid = Number(it.charId || it.id || 0);
-            if (onlyCid && cid !== Number(onlyCid)) continue;
-            const cat = cid ? characterCatalog.get(cid) : null;
+            const canonItCid = cid && typeof resolveCanonicalCharId === "function" ? (Number(resolveCanonicalCharId(cid)) || cid) : cid;
+            if (onlyCid && cid !== Number(onlyCid) && canonItCid !== onlyCanonCid && (!onlySafeKey || getSafeCanonModKey(it) !== onlySafeKey)) continue;
+            const cat = (canonItCid ? characterCatalog.get(canonItCid) : null) || (cid ? characterCatalog.get(cid) : null);
             const realR = classifyStrictRarity(cat || it);
             const wasLimited = Boolean(LIMITED_CAPS[it.rarity]);
             if (it.rarity !== realR) {
@@ -31986,7 +32589,8 @@ function classifyStrictRarity(ch) {
       if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
       if (catalogDirty) {
         cachedRarityPools = null;
-        saveCharCache();
+        if (typeof flushCharCacheNow === "function") flushCharCacheNow(true);
+        else saveCharCache();
       }
       if (invDirty) flushSaveNow();
 
@@ -32011,62 +32615,145 @@ function classifyStrictRarity(ch) {
     // إجراءات المالك الحصرية (مقيدة بالكامل بـ isOwnerAccount)
     async function ownerSetCharRarity(charOrId, targetRarity) {
       if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
-      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
+      const { primaryCid, ids, safeKey } = resolveCharModIds(charOrId);
       const r = String(targetRarity || "").toUpperCase();
-      if (!cid || !VALID_RARITIES.includes(r)) return { ok: false, reason: "invalid" };
-      const idStr = String(cid);
-      modState.rarityOverrides[idStr] = r;
-      if ((RANK_POWER[r] || 0) >= (RANK_POWER.SSR || 5)) {
-        delete modState.demotedFromRares[idStr];
+      if (!primaryCid || !VALID_RARITIES.includes(r)) return { ok: false, reason: "invalid" };
+      ids.forEach((idNum) => {
+        const s = String(idNum);
+        modState.rarityOverrides[s] = r;
+        if ((RANK_POWER[r] || 0) >= (RANK_POWER.SSR || 5)) delete modState.demotedFromRares[s];
+      });
+      if (safeKey) {
+        modState.rarityOverridesByKey[safeKey] = r;
+        if ((RANK_POWER[r] || 0) >= (RANK_POWER.SSR || 5)) delete modState.demotedFromRaresByKey[safeKey];
       }
-      applyOwnerModerationToGame(cid);
+      recordPendingRarityDelta((d) => {
+        ids.forEach((idNum) => {
+          const s = String(idNum);
+          d.setRarityById[s] = r;
+          delete d.demoteById[s];
+          d.clearIds = (d.clearIds || []).filter((x) => String(x) !== s);
+        });
+        if (safeKey) {
+          d.setRarityByKey[safeKey] = r;
+          delete d.demoteByKey[safeKey];
+          d.clearKeys = (d.clearKeys || []).filter((x) => x !== safeKey);
+        }
+      });
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      applyOwnerModerationToGame(primaryCid);
       const synced = await syncModerationToRtDb();
-      return { ok: true, synced, cid, rarity: r };
+      return { ok: true, synced, cid: primaryCid, rarity: r, key: safeKey };
     }
 
     async function ownerDemoteFromRares(charOrId) {
       if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
-      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
-      if (!cid) return { ok: false, reason: "invalid" };
-      const idStr = String(cid);
-      modState.demotedFromRares[idStr] = 1;
-      delete modState.rarityOverrides[idStr];
-      applyOwnerModerationToGame(cid);
+      const { primaryCid, ids, safeKey } = resolveCharModIds(charOrId);
+      if (!primaryCid) return { ok: false, reason: "invalid" };
+      ids.forEach((idNum) => {
+        const s = String(idNum);
+        modState.demotedFromRares[s] = 1;
+        delete modState.rarityOverrides[s];
+      });
+      if (safeKey) {
+        modState.demotedFromRaresByKey[safeKey] = 1;
+        delete modState.rarityOverridesByKey[safeKey];
+      }
+      recordPendingRarityDelta((d) => {
+        ids.forEach((idNum) => {
+          const s = String(idNum);
+          d.demoteById[s] = 1;
+          delete d.setRarityById[s];
+          d.clearIds = (d.clearIds || []).filter((x) => String(x) !== s);
+        });
+        if (safeKey) {
+          d.demoteByKey[safeKey] = 1;
+          delete d.setRarityByKey[safeKey];
+          d.clearKeys = (d.clearKeys || []).filter((x) => x !== safeKey);
+        }
+      });
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      applyOwnerModerationToGame(primaryCid);
       const database = getRtDb();
       if (database && navigator.onLine) {
-        database.ref(`limitedCards/${cid}/owners`).remove().catch(() => {});
+        ids.forEach((idNum) => database.ref(`limitedCards/${idNum}/owners`).remove().catch(() => {}));
       }
       const synced = await syncModerationToRtDb();
-      return { ok: true, synced, cid };
+      return { ok: true, synced, cid: primaryCid, key: safeKey };
     }
 
-    async function ownerRestoreToRares(charOrId) {
+    async function ownerRestoreToRares(charOrId, safeKeyOverride = "") {
       if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
-      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
-      if (!cid) return { ok: false, reason: "invalid" };
-      const idStr = String(cid);
-      delete modState.demotedFromRares[idStr];
-      delete modState.rarityOverrides[idStr];
-      applyOwnerModerationToGame(cid);
+      const resolved = charOrId ? resolveCharModIds(charOrId) : { primaryCid: 0, ids: [], safeKey: "" };
+      const ids = resolved.ids;
+      const safeKey = toSafeModKey(safeKeyOverride || resolved.safeKey || "");
+      if (!resolved.primaryCid && !safeKey) return { ok: false, reason: "invalid" };
+      ids.forEach((idNum) => {
+        const s = String(idNum);
+        delete modState.demotedFromRares[s];
+        delete modState.rarityOverrides[s];
+      });
+      if (safeKey) {
+        delete modState.demotedFromRaresByKey[safeKey];
+        delete modState.rarityOverridesByKey[safeKey];
+      }
+      recordPendingRarityDelta((d) => {
+        ids.forEach((idNum) => {
+          const s = String(idNum);
+          delete d.setRarityById[s];
+          delete d.demoteById[s];
+          if (!d.clearIds.includes(s)) d.clearIds.push(s);
+        });
+        if (safeKey) {
+          delete d.setRarityByKey[safeKey];
+          delete d.demoteByKey[safeKey];
+          if (!d.clearKeys.includes(safeKey)) d.clearKeys.push(safeKey);
+        }
+      });
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      applyOwnerModerationToGame(resolved.primaryCid || null);
       const synced = await syncModerationToRtDb();
-      return { ok: true, synced, cid };
+      return { ok: true, synced, cid: resolved.primaryCid, key: safeKey };
     }
 
     async function ownerBanCharFromGame(charOrId) {
       if (!isOwnerAccount()) return { ok: false, reason: "forbidden" };
-      const cid = Number(typeof charOrId === "object" ? (charOrId.charId || charOrId.id) : charOrId);
-      if (!cid) return { ok: false, reason: "invalid" };
-      const idStr = String(cid);
-      modState.bannedChars[idStr] = 1;
-      delete modState.rarityOverrides[idStr];
-      delete modState.demotedFromRares[idStr];
-      applyOwnerModerationToGame(cid);
+      const { primaryCid, ids, safeKey } = resolveCharModIds(charOrId);
+      if (!primaryCid) return { ok: false, reason: "invalid" };
+      ids.forEach((idNum) => {
+        const s = String(idNum);
+        modState.bannedChars[s] = 1;
+        delete modState.rarityOverrides[s];
+        delete modState.demotedFromRares[s];
+      });
+      if (safeKey) {
+        delete modState.rarityOverridesByKey[safeKey];
+        delete modState.demotedFromRaresByKey[safeKey];
+      }
+      recordPendingRarityDelta((d) => {
+        ids.forEach((idNum) => {
+          const s = String(idNum);
+          d.banById[s] = 1;
+          delete d.setRarityById[s];
+          delete d.demoteById[s];
+        });
+        if (safeKey) {
+          delete d.setRarityByKey[safeKey];
+          delete d.demoteByKey[safeKey];
+        }
+      });
+      modState.updatedAt = Date.now();
+      persistLocalMod();
+      applyOwnerModerationToGame(primaryCid);
       const database = getRtDb();
       if (database && navigator.onLine) {
-        database.ref(`limitedCards/${cid}/owners`).remove().catch(() => {});
+        ids.forEach((idNum) => database.ref(`limitedCards/${idNum}/owners`).remove().catch(() => {}));
       }
       const synced = await syncModerationToRtDb();
-      return { ok: true, synced, cid };
+      return { ok: true, synced, cid: primaryCid };
     }
 
     async function ownerUnbanCharFromGame(charOrId) {
@@ -32195,9 +32882,12 @@ function classifyStrictRarity(ch) {
         slotEl.innerHTML = "";
         return;
       }
-      const idStr = String(cid);
+      const resolvedIds = resolveCharModIds(charObj);
       const curRarity = classifyStrictRarity(charObj);
-      const isDemoted = Boolean(modState.demotedFromRares[idStr]);
+      const isDemoted = Boolean(
+        resolvedIds.ids.some((idNum) => modState.demotedFromRares[String(idNum)])
+        || (resolvedIds.safeKey && modState.demotedFromRaresByKey?.[resolvedIds.safeKey])
+      );
 
       slotEl.innerHTML = `
         <div class="mpro-card" style="margin:10px 0;padding:10px;border:1px solid rgba(251,191,36,0.45);background:linear-gradient(135deg,rgba(120,53,15,0.28),rgba(15,23,42,0.92));">
@@ -32300,7 +32990,21 @@ function classifyStrictRarity(ch) {
         const body = overlay.querySelector("#ownerControlBody");
         if (!body) return;
         const ovIds = Object.keys(modState.rarityOverrides);
+        const ovKeyOnly = Object.keys(modState.rarityOverridesByKey || {}).filter((sk) => {
+          return !ovIds.some((id) => {
+            const c = characterCatalog.get(Number(id));
+            return c && getSafeCanonModKey(c) === sk;
+          });
+        });
+        const totalOvCount = ovIds.length + ovKeyOnly.length;
         const demIds = Object.keys(modState.demotedFromRares);
+        const demKeyOnly = Object.keys(modState.demotedFromRaresByKey || {}).filter((sk) => {
+          return !demIds.some((id) => {
+            const c = characterCatalog.get(Number(id));
+            return c && getSafeCanonModKey(c) === sk;
+          });
+        });
+        const totalDemCount = demIds.length + demKeyOnly.length;
         const banIds = Object.keys(modState.bannedChars);
         const delImgCount = Object.values(modState.deletedImages).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
 
@@ -32313,8 +33017,8 @@ function classifyStrictRarity(ch) {
 
         body.innerHTML = `
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;">
-            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fbbf24;">${ovIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">تعديلات الرتب</div></div>
-            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fb923c;">${demIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">إزالة من النوادر</div></div>
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fbbf24;">${totalOvCount}</div><div style="font-size:0.65rem;color:#94a3b8;">تعديلات الرتب</div></div>
+            <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#fb923c;">${totalDemCount}</div><div style="font-size:0.65rem;color:#94a3b8;">إزالة من النوادر</div></div>
             <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#f87171;">${banIds.length}</div><div style="font-size:0.65rem;color:#94a3b8;">محذوفة كلياً</div></div>
             <div class="mpro-card" style="padding:7px 4px;"><div style="font-size:0.95rem;font-weight:900;color:#38bdf8;">${delImgCount}</div><div style="font-size:0.65rem;color:#94a3b8;">صور محذوفة</div></div>
           </div>
@@ -32349,7 +33053,7 @@ function classifyStrictRarity(ch) {
           }
 
           ${
-            (ovIds.length || demIds.length || banIds.length)
+            (totalOvCount || totalDemCount || banIds.length)
               ? `<div style="font-weight:900;font-size:0.8rem;color:#fbbf24;margin:10px 0 6px;">التعديلات النشطة على السيرفر:</div>`
               : `<p class="muted-text" style="font-size:0.76rem;text-align:center;margin-top:8px;">افتح أي بطاقة أو ابحث أعلاه لتغيير تصنيفها أو حذف صورها غير المناسبة للجميع.</p>`
           }
@@ -32360,6 +33064,12 @@ function classifyStrictRarity(ch) {
               <button type="button" data-ov-res="${id}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
             </div>`;
           }).join("")}
+          ${ovKeyOnly.map((sk) => `
+            <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;">
+              <span>⭐ ${sk.replace(/__/g, " • ")} → <b>${modState.rarityOverridesByKey[sk]}</b></span>
+              <button type="button" data-ov-res-key="${sk}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
+            </div>
+          `).join("")}
           ${demIds.map((id) => {
             const c = characterCatalog.get(Number(id));
             return `<div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;">
@@ -32367,6 +33077,12 @@ function classifyStrictRarity(ch) {
               <button type="button" data-ov-res="${id}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
             </div>`;
           }).join("")}
+          ${demKeyOnly.map((sk) => `
+            <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;">
+              <span>🚫 ${sk.replace(/__/g, " • ")} (محذوف من النوادر)</span>
+              <button type="button" data-ov-res-key="${sk}" class="mpro-btn" style="padding:3px 8px;font-size:0.7rem;">استعادة</button>
+            </div>
+          `).join("")}
           ${banIds.map((id) => `
             <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:5px;font-size:0.76rem;border-color:rgba(239,68,68,0.4);">
               <span>🗑️ شخصية #${id} (محذوفة نهائياً)</span>
@@ -32419,6 +33135,12 @@ function classifyStrictRarity(ch) {
         body.querySelectorAll("[data-ov-res]").forEach((b) => {
           b.addEventListener("click", async () => {
             await ownerRestoreToRares(Number(b.dataset.ovRes));
+            renderPanel();
+          });
+        });
+        body.querySelectorAll("[data-ov-res-key]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ownerRestoreToRares(0, b.dataset.ovResKey);
             renderPanel();
           });
         });
@@ -33030,6 +33752,38 @@ function classifyStrictRarity(ch) {
     let boundModRef = null;
     let boundModCb = null;
     let lastAppliedModSig = "";
+    function applyRemoteModerationPayload(raw, opts = {}) {
+      let nextMod = sanitizeModerationPayload(raw);
+      if (nextMod.ownerLock && nextMod.ownerLock.authUid && typeof globalThis !== "undefined" && typeof globalThis.__monarchSaveOwnerLockInfo === "function") {
+        globalThis.__monarchSaveOwnerLockInfo(nextMod.ownerLock);
+      }
+      const pending = readPendingModDelta();
+      const forceOverwrite = Boolean(opts && opts.force === true);
+      if (!forceOverwrite && isOwnerAccount()) {
+        if (Number(modState.updatedAt || 0) > Number(nextMod.updatedAt || 0)) {
+          nextMod = {
+            ...nextMod,
+            rarityOverrides: { ...nextMod.rarityOverrides, ...modState.rarityOverrides },
+            rarityOverridesByKey: { ...nextMod.rarityOverridesByKey, ...modState.rarityOverridesByKey },
+            demotedFromRares: { ...nextMod.demotedFromRares, ...modState.demotedFromRares },
+            demotedFromRaresByKey: { ...nextMod.demotedFromRaresByKey, ...modState.demotedFromRaresByKey },
+            updatedAt: Number(modState.updatedAt || 0)
+          };
+          if (pending) nextMod = mergePendingIntoModState(nextMod, pending);
+          if (typeof setTimeout === "function") setTimeout(() => { flushPendingModeration().catch(() => {}); }, 250);
+        } else if (pending) {
+          nextMod = mergePendingIntoModState(nextMod, pending);
+          if (typeof setTimeout === "function") setTimeout(() => { flushPendingModeration().catch(() => {}); }, 250);
+        }
+      }
+      const nextSig = JSON.stringify(nextMod);
+      if (nextSig === lastAppliedModSig) return;
+      lastAppliedModSig = nextSig;
+      modState = nextMod;
+      persistLocalMod();
+      applyOwnerModerationToGame();
+    }
+
     function bindGlobalOwnerModerationListener(forceRebind = false) {
       const database = getRtDb();
       if (!database) return;
@@ -33042,34 +33796,18 @@ function classifyStrictRarity(ch) {
       boundModRef = database.ref(OWNER_MOD_RTDB_PATH);
       boundModCb = (snap) => {
         if (!snap || !snap.exists()) return;
-        const nextMod = sanitizeModerationPayload(snap.val());
-        if (nextMod.ownerLock && nextMod.ownerLock.authUid && typeof globalThis !== "undefined" && typeof globalThis.__monarchSaveOwnerLockInfo === "function") {
-          globalThis.__monarchSaveOwnerLockInfo(nextMod.ownerLock);
-        }
-        const nextSig = JSON.stringify(nextMod);
-        if (nextSig === lastAppliedModSig) return;
-        lastAppliedModSig = nextSig;
-        modState = nextMod;
-        persistLocalMod();
-        applyOwnerModerationToGame();
+        applyRemoteModerationPayload(snap.val());
       };
       boundModRef.on("value", boundModCb, (err) => {
         if (/permission/i.test(String(err?.code || err?.message || ""))) {
           rtdbBound = false;
         }
       });
+      if (isOwnerAccount() && readPendingModDelta()) {
+        flushPendingModeration().catch(() => {});
+      }
     }
     window._monarchBindGlobalModeration = bindGlobalOwnerModerationListener;
-
-    function applyRemoteModerationPayload(raw) {
-      modState = sanitizeModerationPayload(raw);
-      if (modState.ownerLock && modState.ownerLock.authUid && typeof globalThis !== "undefined" && typeof globalThis.__monarchSaveOwnerLockInfo === "function") {
-        globalThis.__monarchSaveOwnerLockInfo(modState.ownerLock);
-      }
-      lastAppliedModSig = JSON.stringify(modState);
-      persistLocalMod();
-      applyOwnerModerationToGame();
-    }
 
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchOwnerApi = {
@@ -33091,6 +33829,7 @@ function classifyStrictRarity(ch) {
         syncOwnerLockOnSignIn,
         bindOwnerRevocationsListener,
         bindGlobalOwnerModerationListener,
+        flushPendingModeration,
         applyRemotePayload: applyRemoteModerationPayload,
         renderDossierControls: renderOwnerDossierControls,
         renderSettingsButton: renderOwnerSettingsButton,
@@ -33103,12 +33842,16 @@ function classifyStrictRarity(ch) {
       setTimeout(() => bindGlobalOwnerModerationListener(false), 500);
     }
     if (typeof window !== "undefined") {
-      window.addEventListener("online", () => bindGlobalOwnerModerationListener(true));
+      window.addEventListener("online", () => {
+        bindGlobalOwnerModerationListener(true);
+        flushPendingModeration().catch(() => {});
+      });
       try {
         const auth = typeof firebase !== "undefined" && typeof firebase.auth === "function" ? firebase.auth() : null;
         if (auth && typeof auth.onAuthStateChanged === "function") {
           auth.onAuthStateChanged(() => {
             bindGlobalOwnerModerationListener(true);
+            flushPendingModeration().catch(() => {});
             const modal = document.getElementById("settingsModal");
             if (modal && !modal.classList.contains("hidden")) renderOwnerSettingsButton(modal);
           });
