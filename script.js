@@ -215,8 +215,16 @@
     st.id = "monarchUnifiedCss";
     st.textContent = `
       * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      html { scroll-behavior: smooth; }
+      button, [role="button"], .nav-btn, .sub-tab, .r-chip, .inv-card, .codex-card, .mpro-tab, .photo-album-tile {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
       .panel-card { overflow: hidden; max-width: 100%; }
       .inv-card, .codex-card, .pack-card, .mythic-pack-card { contain: layout style; }
+      .inv-card, .codex-card, .album-char-card { content-visibility: auto; contain-intrinsic-size: 165px 230px; }
+      .photo-album-tile { content-visibility: auto; contain-intrinsic-size: 110px 146px; }
+      .mpro-scroll, .trade-pick-list, .mlb-stage, .epic-gallery-strip { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
       /* خلفية خفيفة ثابتة أثناء التحميل بدون استهلاك معالج الهاتف بحركة لا نهائية */
       @keyframes mShimmer {
@@ -788,7 +796,10 @@
       .foil-shimmer { position: relative; overflow: hidden; }
       .foil-shimmer::after {
         content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
-        background: linear-gradient(105deg, rgba(255,255,255,0) 20%, rgba(253,224,71,0.22) 48%, rgba(236,72,153,0.18) 54%, rgba(255,255,255,0) 80%);
+        background: linear-gradient(125deg, rgba(255,255,255,0) 24%, rgba(253,224,71,0.16) 49%, rgba(236,72,153,0.13) 56%, rgba(255,255,255,0) 78%);
+      }
+      .summon-stage.foil-shimmer::after,
+      .dossier-poster-wrap.foil-shimmer::after {
         transform: translateX(-140%) skewX(-18deg);
         will-change: transform;
         animation: monarchFoilSweep 3.8s ease-in-out infinite;
@@ -885,16 +896,6 @@
       .monarch-portrait-vid, .monarch-vid-wrap > video {
         width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 18% !important; display: block !important; background: #020617;
       }
-      .monarch-video-mute-btn {
-        position: absolute; bottom: 6px; inset-inline-end: 6px; z-index: 6;
-        width: 26px; height: 26px; border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.42); background: rgba(2,6,23,0.82);
-        color: #fff; font-size: 0.78rem; display: inline-flex; align-items: center; justify-content: center;
-        cursor: pointer; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-      }
-      .dossier-poster-wrap .monarch-video-mute-btn {
-        bottom: 6px; inset-inline-end: 40px; width: 28px; height: 28px; font-size: 0.84rem;
-      }
       .global-genre-bar, .photo-cat-bar {
         display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
         padding: 4px 2px 8px; margin-bottom: 6px; scrollbar-width: none;
@@ -911,12 +912,6 @@
       }
       .photo-cat-chip.active {
         border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fef08a;
-      }
-      .photo-tile-mute-btn {
-        position: absolute; top: 6px; left: 6px; z-index: 4;
-        width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35);
-        background: rgba(2,6,23,0.78); color: #fff; font-size: 0.76rem;
-        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       }
       .chat-reply-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -3196,45 +3191,79 @@ function classifyStrictRarity(ch) {
     return clean;
   }
 
-  if (typeof window !== "undefined") {
-    window._monarchUnmutedVideoUrl = window._monarchUnmutedVideoUrl || "";
-    if (!window._monarchVidMuteDelegated && typeof document !== "undefined") {
-      window._monarchVidMuteDelegated = true;
-      document.addEventListener("click", (ev) => {
-        const btn = ev.target?.closest?.("[data-vid-mute]");
-        if (!btn) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        let targetOrig = "";
-        try { targetOrig = decodeURIComponent(btn.dataset.vidMute || ""); } catch (_) { targetOrig = btn.dataset.vidMute || ""; }
-        const wrap = btn.closest(".monarch-vid-wrap") || btn.parentElement;
-        const vid = wrap?.querySelector("video") || null;
-        const nextUnmuted = (window._monarchUnmutedVideoUrl === targetOrig) ? "" : targetOrig;
-        window._monarchUnmutedVideoUrl = nextUnmuted;
-        document.querySelectorAll("video[data-video-portrait]").forEach((v) => {
-          const vOrig = upgradeImageUrl(v.dataset?.origSrc || "");
-          const shouldUnmute = Boolean(nextUnmuted && vOrig === nextUnmuted);
-          try {
-            v.muted = !shouldUnmute;
-            if (shouldUnmute && v.paused) v.play().catch(() => {});
-          } catch (_) {}
-        });
-        if (vid) {
-          const shouldUnmute = Boolean(nextUnmuted && upgradeImageUrl(vid.dataset?.origSrc || "") === nextUnmuted);
-          try {
-            vid.muted = !shouldUnmute;
-            if (shouldUnmute) vid.play().catch(() => {});
-          } catch (_) {}
-        }
-        document.querySelectorAll("[data-vid-mute]").forEach((b) => {
-          let bOrig = "";
-          try { bOrig = decodeURIComponent(b.dataset.vidMute || ""); } catch (_) { bOrig = b.dataset.vidMute || ""; }
-          const active = Boolean(nextUnmuted && bOrig === nextUnmuted);
-          b.textContent = active ? "🔊" : "🔇";
-          b.setAttribute("aria-pressed", active ? "true" : "false");
-        });
-      });
+  const MAX_ACTIVE_GRID_VIDEOS = 2;
+  let silentGridVideoObserver = null;
+  const activePlayingGridVideos = new Set();
+
+  function lockVideoSilent(v) {
+    if (!v || v.tagName !== "VIDEO") return;
+    try {
+      v.muted = true;
+      v.defaultMuted = true;
+      v.volume = 0;
+      v.disableRemotePlayback = true;
+      v.setAttribute("muted", "");
+    } catch (_) {}
+  }
+
+  function trimActiveGridVideos() {
+    activePlayingGridVideos.forEach((v) => {
+      if (!v || !v.isConnected || v.paused) activePlayingGridVideos.delete(v);
+    });
+    while (activePlayingGridVideos.size > MAX_ACTIVE_GRID_VIDEOS) {
+      const oldest = activePlayingGridVideos.values().next().value;
+      activePlayingGridVideos.delete(oldest);
+      try { oldest?.pause?.(); } catch (_) {}
     }
+  }
+
+  function ensureSilentGridVideoObserver() {
+    if (silentGridVideoObserver || typeof IntersectionObserver === "undefined") return silentGridVideoObserver;
+    silentGridVideoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((ent) => {
+        const v = ent.target;
+        if (!v || v.tagName !== "VIDEO") return;
+        lockVideoSilent(v);
+        if (ent.isIntersecting && typeof document !== "undefined" && !document.hidden) {
+          if (activePlayingGridVideos.size >= MAX_ACTIVE_GRID_VIDEOS && !activePlayingGridVideos.has(v)) {
+            const oldest = activePlayingGridVideos.values().next().value;
+            activePlayingGridVideos.delete(oldest);
+            try { oldest?.pause?.(); } catch (_) {}
+          }
+          activePlayingGridVideos.add(v);
+          v.play?.().catch?.(() => {});
+        } else {
+          activePlayingGridVideos.delete(v);
+          v.pause?.();
+        }
+      });
+    }, { rootMargin: "90px 0px" });
+    return silentGridVideoObserver;
+  }
+
+  function observeSilentGridVideos(rootEl = null) {
+    if (typeof document === "undefined") return;
+    const scope = rootEl && typeof rootEl.querySelectorAll === "function" ? rootEl : document;
+    const vids = scope.querySelectorAll("video[data-video-portrait], video[data-silent-vid]");
+    if (!vids.length) return;
+    const io = ensureSilentGridVideoObserver();
+    vids.forEach((v) => {
+      lockVideoSilent(v);
+      if (v.dataset.gridLazyVid === "1" && io) {
+        io.observe(v);
+      }
+    });
+    trimActiveGridVideos();
+  }
+
+  if (typeof document !== "undefined" && !document._monarchSilentVidVisBound) {
+    document._monarchSilentVidVisBound = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        activePlayingGridVideos.forEach((v) => { try { v?.pause?.(); } catch (_) {} });
+        activePlayingGridVideos.clear();
+      }
+    });
   }
 
   function renderPortraitMediaHtml(rawUrl, opts = {}) {
@@ -3248,16 +3277,19 @@ function classifyStrictRarity(ch) {
       ? ` onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;return;}this.onerror=null;this.src=this.dataset.fallbackSrc;"`
       : "";
     if (isVideoMediaUrl(cleanOrig)) {
-      const unmuted = typeof window !== "undefined" && window._monarchUnmutedVideoUrl === cleanOrig;
       const vidCls = opts.className ? `monarch-portrait-vid ${safeEscHtml(opts.className)}` : "monarch-portrait-vid";
-      const showMute = opts.showMute !== false;
       const wrapCls = opts.wrapClass ? `monarch-vid-wrap ${safeEscHtml(opts.wrapClass)}` : "monarch-vid-wrap";
+      const isStagePoster = opts.className === "dossier-poster" || opts.autoplay === true;
       const wrapSizing = opts.wrapStyle || (opts.className !== "dossier-poster" && opts.className !== "codex-card-img" ? opts.style : "");
       const wrapStyleAttr = wrapSizing ? ` style="${safeEscHtml(wrapSizing)}"` : "";
       const vidStyleAttr = opts.wrapStyle || wrapSizing ? ` style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;"` : style;
-      return `<span class="${wrapCls}"${wrapStyleAttr}><video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" autoplay loop muted playsinline preload="metadata"></video>${showMute ? `<button type="button" class="monarch-video-mute-btn" data-vid-mute="${encodeURIComponent(cleanOrig)}" aria-pressed="false" title="${pickLang({ ar: "كتم / تشغيل الصوت", en: "Mute / Unmute", fr: "Son / Muet", ja: "消音 / 音声" })}">🔇</button>` : ""}</span>`;
+      const playbackAttrs = isStagePoster
+        ? `autoplay loop muted playsinline disableRemotePlayback preload="metadata"`
+        : `data-grid-lazy-vid="1" loop muted playsinline disableRemotePlayback preload="none"`;
+      return `<span class="${wrapCls}"${wrapStyleAttr}><video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-silent-vid="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" ${playbackAttrs} onloadedmetadata="this.muted=true;this.defaultMuted=true;this.volume=0;" onvolumechange="if(!this.muted||this.volume>0){this.muted=true;this.volume=0;}"></video></span>`;
     }
-    const loadingAttr = opts.loading ? ` loading="${opts.loading}"` : "";
+    const effectiveLoading = opts.loading || (opts.className === "codex-card-img" ? "lazy" : "");
+    const loadingAttr = effectiveLoading ? ` loading="${effectiveLoading}"` : "";
     return `<img${cls}${style} referrerpolicy="no-referrer" src="${safeEscHtml(resolved)}" data-orig-src="${safeEscHtml(cleanOrig)}"${fallback} alt="${alt}"${loadingAttr} decoding="async"${onerrAttr} />`;
   }
 
@@ -3274,13 +3306,7 @@ function classifyStrictRarity(ch) {
       poster.dataset.origSrc = cleanOrig;
       poster.src = resolveImgForOffline(cleanOrig);
       if (wantVid) {
-        const unmuted = window._monarchUnmutedVideoUrl === cleanOrig;
-        poster.muted = !unmuted;
-        const mBtn = wrap.querySelector("[data-vid-mute]");
-        if (mBtn) {
-          mBtn.dataset.vidMute = encodeURIComponent(cleanOrig);
-          mBtn.textContent = unmuted ? "🔊" : "🔇";
-        }
+        lockVideoSilent(poster);
         try { poster.play().catch(() => {}); } catch (_) {}
       }
       return;
@@ -3290,13 +3316,15 @@ function classifyStrictRarity(ch) {
     const html = renderPortraitMediaHtml(cleanOrig, {
       className: "dossier-poster",
       style: "cursor:zoom-in;",
-      alt: poster?.getAttribute("alt") || ""
+      alt: poster?.getAttribute("alt") || "",
+      autoplay: true
     });
     const tmp = document.createElement("div");
     tmp.innerHTML = html;
     const newEl = tmp.firstElementChild;
     if (newEl) {
       oldMedia.replaceWith(newEl);
+      observeSilentGridVideos(wrap);
     }
   }
 
@@ -3584,6 +3612,9 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    if (typeof scope.querySelectorAll === "function") {
+      observeSilentGridVideos(scope);
+    }
     if (!visibleNeedDb.length) return;
     await withIdbUiPriority(async () => {
       const concurrency = 4;
@@ -3603,12 +3634,26 @@ function classifyStrictRarity(ch) {
     });
   }
 
-  function scheduleDomImageHydration() {
-    if (offlineDomRefreshTimer || typeof document === "undefined") return;
+  const pendingHydrateRoots = new Set();
+  function scheduleDomImageHydration(rootNode = null) {
+    if (typeof document === "undefined") return;
+    if (rootNode && rootNode.nodeType === 1) pendingHydrateRoots.add(rootNode);
+    if (offlineDomRefreshTimer) return;
     offlineDomRefreshTimer = setTimeout(() => {
       offlineDomRefreshTimer = null;
-      hydrateDomImagesFromIdb(document).catch(() => {});
-    }, 60);
+      const roots = Array.from(pendingHydrateRoots);
+      pendingHydrateRoots.clear();
+      if (!roots.length) {
+        observeSilentGridVideos(document);
+        hydrateDomImagesFromIdb(document).catch(() => {});
+        return;
+      }
+      const deduped = roots.filter((el, idx) => el.isConnected && !roots.some((other, j) => j !== idx && other.isConnected && other.contains(el)));
+      deduped.forEach((el) => {
+        observeSilentGridVideos(el);
+        hydrateDomImagesFromIdb(el).catch(() => {});
+      });
+    }, 120);
   }
 
   function startOfflineDomImageObserver() {
@@ -3616,15 +3661,17 @@ function classifyStrictRarity(ch) {
     offlineDomObserverStarted = true;
     try {
       const obs = new MutationObserver((muts) => {
-        if (navigator.onLine && cachedImgKeySet.size === 0) return;
+        const needImgCheck = !navigator.onLine || cachedImgKeySet.size > 0;
         for (let i = 0; i < muts.length; i++) {
           const added = muts[i].addedNodes;
           if (added && added.length) {
             for (let j = 0; j < added.length; j++) {
               const nd = added[j];
-              if (nd && nd.nodeType === 1 && (nd.tagName === "IMG" || nd.querySelector?.("img[data-orig-src]"))) {
-                scheduleDomImageHydration();
-                return;
+              if (!nd || nd.nodeType !== 1) continue;
+              const hasVid = nd.tagName === "VIDEO" || Boolean(nd.querySelector?.("video[data-video-portrait], video[data-silent-vid]"));
+              const hasImg = needImgCheck && (nd.tagName === "IMG" || Boolean(nd.querySelector?.("img[data-orig-src]")));
+              if (hasVid || hasImg) {
+                scheduleDomImageHydration(nd);
               }
             }
           }
@@ -3763,7 +3810,7 @@ function classifyStrictRarity(ch) {
     const seen = new Set();
     const pushUrl = (u) => {
       const clean = upgradeImageUrl(u);
-      if (!clean || /^blob:|^data:/i.test(clean) || seen.has(clean)) return;
+      if (!clean || /^blob:|^data:/i.test(clean) || isVideoMediaUrl(clean) || seen.has(clean)) return;
       seen.add(clean);
       targets.push(clean);
     };
@@ -5680,6 +5727,19 @@ function classifyStrictRarity(ch) {
     }, 2100);
   }
 
+  let sharedSfxCtx = null;
+  function getSharedSfxAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedSfxCtx || sharedSfxCtx.state === "closed") {
+      sharedSfxCtx = new AudioCtx();
+    }
+    if (sharedSfxCtx.state === "suspended") {
+      sharedSfxCtx.resume().catch(() => {});
+    }
+    return sharedSfxCtx;
+  }
+
   function playSfx(type = "click") {
     if (!state.sfxEnabled) return;
     if (type === "win" || type === "levelup") vibrate([20, 30, 35]);
@@ -5687,9 +5747,8 @@ function classifyStrictRarity(ch) {
     else vibrate(10);
 
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = getSharedSfxAudioCtx();
+      if (!ctx) return;
       const now = ctx.currentTime;
 
       const playNotes = (freqs, oscType = "triangle", step = 0.06, peak = 0.11, dur = 0.32) => {
@@ -5738,7 +5797,6 @@ function classifyStrictRarity(ch) {
           osc.stop(now + 0.08);
         }
       }
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
     } catch (_) {}
   }
   let bgmCtx = null;
@@ -5789,9 +5847,13 @@ function classifyStrictRarity(ch) {
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!bgmCtx) return;
-    if (document.hidden) bgmCtx.suspend().catch(() => {});
-    else if (state.bgmEnabled) bgmCtx.resume().catch(() => {});
+    if (document.hidden) {
+      if (bgmCtx) bgmCtx.suspend().catch(() => {});
+      if (sharedSfxCtx) sharedSfxCtx.suspend().catch(() => {});
+    } else {
+      if (bgmCtx && state.bgmEnabled) bgmCtx.resume().catch(() => {});
+      if (sharedSfxCtx && state.sfxEnabled) sharedSfxCtx.resume().catch(() => {});
+    }
   });
 
   
@@ -14527,9 +14589,15 @@ function classifyStrictRarity(ch) {
     });
     document.getElementById("btnDeclineConsent")?.addEventListener("click", () => leaveCurrentRoom(true));
 
+    let invSearchTimer = null;
     document.getElementById("invSearch")?.addEventListener("input", (e) => {
       invSearchQuery = e.target.value;
-      renderInventory(true);
+      clearTimeout(invSearchTimer);
+      if (!invSearchQuery.trim()) {
+        renderInventory(true);
+        return;
+      }
+      invSearchTimer = setTimeout(() => renderInventory(true), 130);
     });
     document.querySelectorAll("#invRarityFilters .r-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -14545,10 +14613,16 @@ function classifyStrictRarity(ch) {
     });
 
     let codexSearchTimer = null;
+    let codexLocalRenderTimer = null;
     document.getElementById("codexSearch")?.addEventListener("input", (e) => {
       codexSearch = e.target.value;
       codexRenderLimit = 48;
-      renderCodex();
+      clearTimeout(codexLocalRenderTimer);
+      if (!codexSearch.trim()) {
+        renderCodex();
+      } else {
+        codexLocalRenderTimer = setTimeout(() => renderCodex(), 130);
+      }
       clearTimeout(codexSearchTimer);
       if (codexSearch.trim().length >= 2 && navigator.onLine) {
         codexSearchTimer = setTimeout(async () => {
@@ -21706,6 +21780,7 @@ function classifyStrictRarity(ch) {
     let marketSort = "newest";
     let marketSearch = "";
     let marketListenersBound = false;
+    let marketUiDirty = false;
 
     const getRtDb = () => (typeof db !== "undefined" && db) || (window.firebase?.database ? firebase.database() : null);
     const getSvTs = () => (window.firebase?.database?.ServerValue?.TIMESTAMP || Date.now());
@@ -23251,8 +23326,11 @@ function classifyStrictRarity(ch) {
       if (titleEl) titleEl.textContent = ml("liveMarketTitle");
       if (descEl) descEl.textContent = ml("liveMarketDesc");
       if (searchEl) searchEl.placeholder = ml("searchPh");
-      renderMarketFiltersRow();
-      renderMarketListingsGrid();
+      if (activeShopSubTab === "market" || marketUiDirty) {
+        marketUiDirty = false;
+        renderMarketFiltersRow();
+        renderMarketListingsGrid();
+      }
 
       grid.style.display = activeShopSubTab === "packs" ? "" : "none";
       marketCard.style.display = activeShopSubTab === "market" ? "" : "none";
@@ -23677,8 +23755,17 @@ function classifyStrictRarity(ch) {
           });
           if (seenChanged) localStorage.setItem(seenMktKey, JSON.stringify(Array.from(seenSet).slice(-80)));
         } catch (_) {}
-        renderMarketFiltersRow();
-        renderMarketListingsGrid();
+        const isMarketVisible = Boolean(
+          document.getElementById("viewShop")?.classList.contains("active")
+          && document.getElementById("shopMarketTabCard")?.style.display !== "none"
+        );
+        if (isMarketVisible) {
+          marketUiDirty = false;
+          renderMarketFiltersRow();
+          renderMarketListingsGrid();
+        } else {
+          marketUiDirty = true;
+        }
       });
 
       database.ref(`playerMarket/payouts/${state.uid}`).on("value", (snap) => {
@@ -33888,7 +33975,7 @@ function classifyStrictRarity(ch) {
 
     let photoSubMode = "search"; // "search" | "favorites"
     let photoAnimFilter = "anim_first"; // "anim_first" | "anim_only" | "all"
-    let photoCategoryFilter = "all"; // "all" | "anim_gif" | "video_sound" | "action_aura" | "portrait_hd" | "wallpaper"
+    let photoCategoryFilter = "all"; // "all" | "anim_gif" | "video_silent" | "action_aura" | "portrait_hd" | "wallpaper"
     let selectedTargetCid = 0;
     let activeSearchQuery = "";
     let activeSearchPage = 1;
@@ -34231,9 +34318,10 @@ function classifyStrictRarity(ch) {
       if (cat === "all") return true;
       const u = String(item?.url || "");
       const tags = String(item?.tags || "").toLowerCase();
+      if (/\b(?:sound|has_audio)\b/i.test(tags)) return false;
       const isVid = Boolean(item?.isVideo || isVideoMediaUrl(u));
       const isAnim = Boolean(item?.isAnimated || isGifOrAnimatedUrl(u, tags));
-      if (cat === "video_sound") return isVid || /\b(sound|audio|mp4|webm|sakuga|video)\b/i.test(tags);
+      if (cat === "video_silent" || cat === "video_sound") return isVid || /\b(mp4|webm|sakuga|video)\b/i.test(tags);
       if (cat === "anim_gif") return isAnim;
       if (cat === "action_aura") return /\b(action|fight|battle|combat|aura|power|glow|magic|sword|fire|lightning|energy|sakuga|dynamic|epic)\b/i.test(tags) || isVid;
       if (cat === "wallpaper") return /\b(wallpaper|scenery|background|wide|landscape|widescreen|16:9)\b/i.test(tags) || /wallhaven|konachan|yande/i.test(String(item?.source || ""));
@@ -34241,7 +34329,7 @@ function classifyStrictRarity(ch) {
       return true;
     }
 
-    // بناء قائمة صور مسطّحة مباشرة (بدون مجلدات للشخصيات) مع أولوية المتحركة والفيديو
+    // بناء قائمة صور مسطّحة مباشرة مع تفضيل الصور المتحركة السريعة والفيديو الصامت بدون صوت
     function buildFlatOwnerPhotosList({
       catalogChars = [],
       inventoryChars = [],
@@ -34272,8 +34360,10 @@ function classifyStrictRarity(ch) {
         const k = cu.split("?")[0].split("#")[0].toLowerCase();
         if (seenUrl.has(k)) return;
         const tagsStr = String(item?.tags || "");
-        const isAnim = Boolean(item.isAnimated || isGifOrAnimatedUrl(cu, tagsStr));
+        if (/\b(?:sound|has_audio)\b/i.test(tagsStr)) return;
         const isVid = Boolean(item.isVideo || isVideoMediaUrl(cu));
+        const isAnim = Boolean(item.isAnimated || isGifOrAnimatedUrl(cu, tagsStr));
+        const isGif = /\.gif(\?|$)/i.test(cu) || (!isVid && isAnim);
         if (animFilter === "anim_only" && !isAnim) return;
         const candidate = {
           url: cu,
@@ -34282,11 +34372,11 @@ function classifyStrictRarity(ch) {
           anime: String(item.anime || ""),
           rarity: String(item.rarity || "R"),
           tags: tagsStr,
-          hasSound: Boolean(item.hasSound || /\bsound\b|\bwebm\b|\bmp4\b/i.test(tagsStr) || isVid),
+          hasSound: false,
           isAnimated: isAnim,
           isVideo: isVid,
           isMain: Boolean(item.isMain),
-          score: Number(item.score || 0) + (isAnim ? 5000 : 0) + (isVid ? 1200 : 0),
+          score: Number(item.score || 0) + (isAnim ? 5000 : 0) + (isGif ? 600 : 0),
           source: String(item.source || "saved"),
           charObj: item.charObj || null
         };
@@ -34316,7 +34406,7 @@ function classifyStrictRarity(ch) {
       });
 
       if (animFilter === "anim_first") {
-        out.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (Number(b.hasSound) - Number(a.hasSound)) || (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
+        out.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
       } else {
         out.sort((a, b) => (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
       }
@@ -34361,10 +34451,21 @@ function classifyStrictRarity(ch) {
         .slice(0, 40);
     }
 
-    // بحث معمق شامل من جميع المصادر بدون حدود مع دعم الفيديو + الصوت والإلغاء التلقائي لتخفيف الذاكرة
+    const deepSearchMemCache = new Map();
+    const DEEP_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+    // بحث معمق من جميع المصادر (بدون صوت نهائياً) مع حوض طلبات متوازن وذاكرة مؤقتة
     async function deepSearchUnlimitedCharacterMedia(queryStr, targetCharObj = null, pageNum = 1, parentSignal = null) {
       const cleanQ = String(queryStr || "").trim();
       if ((!cleanQ && !targetCharObj) || !navigator.onLine || typeof fetch !== "function") return [];
+
+      const cid = Number(targetCharObj?.charId || targetCharObj?.id || 0);
+      const pg = Math.max(1, Number(pageNum) || 1);
+      const cacheKey = `${cleanQ.toLowerCase()}|${cid}|${pg}`;
+      const cachedHit = deepSearchMemCache.get(cacheKey);
+      if (cachedHit && (Date.now() - cachedHit.at) < DEEP_SEARCH_CACHE_TTL_MS) {
+        return cachedHit.items.slice();
+      }
 
       const safeFetchJson = async (url, opts = {}, timeoutMs = 4200) => {
         if (parentSignal?.aborted) return null;
@@ -34406,7 +34507,6 @@ function classifyStrictRarity(ch) {
         }
       });
 
-      const cid = Number(targetCharObj?.charId || targetCharObj?.id || 0);
       const charNameLabel = String(targetCharObj?.name || seedName);
       const animeLabel = String(targetCharObj?.anime || "Live Search");
       const results = [];
@@ -34418,11 +34518,12 @@ function classifyStrictRarity(ch) {
         const k = canonPhotoKey(u);
         if (seenUrls.has(k)) return;
         const tagsStr = String(meta.tags || "");
+        if (/\b(?:sound|has_audio)\b/i.test(tagsStr)) return;
         if (!checkSafeMedia(tagsStr, u, meta.rating || "g", targetCharObj)) return;
         seenUrls.add(k);
         const isVid = isVideoMediaUrl(u);
         const anim = Boolean(meta.isAnimated || isGifOrAnimatedUrl(u, tagsStr) || isVid);
-        const hasSound = Boolean(meta.hasSound || /\bsound\b/i.test(tagsStr) || isVid);
+        const isGif = /\.gif(\?|$)/i.test(u) || (!isVid && anim);
         results.push({
           url: u,
           cid,
@@ -34431,35 +34532,21 @@ function classifyStrictRarity(ch) {
           rarity: targetCharObj?.rarity || "R",
           isAnimated: anim,
           isVideo: isVid,
-          hasSound,
+          hasSound: false,
           tags: tagsStr,
-          score: Number(meta.score || 100) + (anim ? 5000 : 0) + (hasSound ? 1200 : 0),
+          score: Number(meta.score || 100) + (anim ? 5000 : 0) + (isGif ? 600 : 0),
           source,
           charObj: targetCharObj || (cid ? { id: cid, name: charNameLabel, anime: animeLabel } : null)
         });
       };
 
-      const tasks = [];
-      const pg = Math.max(1, Number(pageNum) || 1);
+      const taskFactories = [];
       const pid = pg - 1;
 
       tagCandidates.slice(0, 2).forEach((tag, tIdx) => {
-        // 1) تركيز عالٍ على الفيديو بالصوت + الصور المتحركة + البورتريهات
-        if (tIdx === 0) {
-          tasks.push((async () => {
-            const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} sound`)}&page=${pg}&limit=50`);
-            if (Array.isArray(data)) {
-              data.forEach((p) => {
-                const u = p?.file_url || p?.large_file_url || "";
-                const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""} sound`;
-                pushResult(u, "danbooru-sound", { tags: tAll, rating: p?.rating, isAnimated: true, hasSound: true, score: (Number(p?.fav_count || 0) * 3) + Number(p?.score || 0) + 1800 });
-              });
-            }
-          })());
-        }
-
-        tasks.push((async () => {
-          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated_gif`)}&page=${pg}&limit=80`);
+        // 1) صور متحركة وفيديوهات صامتة بدون صوت (-sound) + بورتريهات
+        taskFactories.push(async () => {
+          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated_gif -sound`)}&page=${pg}&limit=80`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
               const u = p?.file_url || p?.large_file_url || "";
@@ -34467,22 +34554,22 @@ function classifyStrictRarity(ch) {
               pushResult(u, "danbooru-gif", { tags: tAll, rating: p?.rating, isAnimated: true, score: (Number(p?.fav_count || 0) * 3) + Number(p?.score || 0) + 1200 });
             });
           }
-        })());
+        });
 
-        tasks.push((async () => {
-          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`);
+        taskFactories.push(async () => {
+          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=80`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
               const ext = String(p?.file_ext || "").toLowerCase();
               const isVidExt = ext === "mp4" || ext === "webm";
               const u = (ext === "gif" || isVidExt) ? (p?.file_url || p?.large_file_url) : (p?.large_file_url || p?.file_url || "");
               const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
-              pushResult(u, "danbooru", { tags: tAll, rating: p?.rating, isAnimated: ext === "gif" || isVidExt || /animated|gif|sound/i.test(tAll), hasSound: /\bsound\b/i.test(tAll) || isVidExt, score: (Number(p?.fav_count || 0) * 2) + Number(p?.score || 0) + 400 });
+              pushResult(u, "danbooru", { tags: tAll, rating: p?.rating, isAnimated: ext === "gif" || isVidExt || /animated|gif/i.test(tAll), score: (Number(p?.fav_count || 0) * 2) + Number(p?.score || 0) + 400 });
             });
           }
-        })());
+        });
 
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const data = await safeFetchJson(`https://www.sakugabooru.com/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
@@ -34490,10 +34577,10 @@ function classifyStrictRarity(ch) {
               pushResult(u, "sakugabooru", { tags: `${p?.tags || ""} animated`, rating: p?.rating || "g", isAnimated: true, score: Number(p?.score || 0) + 1400 });
             });
           }
-        })());
+        });
 
-        tasks.push((async () => {
-          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated`)}&page=${pg}&limit=100`);
+        taskFactories.push(async () => {
+          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated -sound`)}&page=${pg}&limit=100`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
               const u = p?.file_url || p?.large_file_url || "";
@@ -34501,11 +34588,11 @@ function classifyStrictRarity(ch) {
               pushResult(u, "safebooru-anim", { tags: tAll, rating: p?.rating || "g", isAnimated: true, score: (Number(p?.fav_count || 0) * 2) + 950 });
             });
           }
-        })());
+        });
 
         if (tIdx === 0) {
-          tasks.push((async () => {
-            const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
+          taskFactories.push(async () => {
+            const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=100`);
             if (Array.isArray(data)) {
               data.forEach((p) => {
                 const u = p?.large_file_url || p?.file_url || "";
@@ -34513,9 +34600,9 @@ function classifyStrictRarity(ch) {
                 pushResult(u, "safebooru-donmai", { tags: tAll, rating: p?.rating || "g", score: Number(p?.fav_count || 0) + 320 });
               });
             }
-          })());
+          });
 
-          tasks.push((async () => {
+          taskFactories.push(async () => {
             const data = await safeFetchJson(`https://aibooru.online/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
             if (Array.isArray(data)) {
               data.forEach((p) => {
@@ -34524,37 +34611,37 @@ function classifyStrictRarity(ch) {
                 pushResult(u, "aibooru", { tags: tAll, rating: p?.rating, score: Number(p?.fav_count || 0) + 280 });
               });
             }
-          })());
+          });
 
-          tasks.push((async () => {
-            const data = await safeFetchJson(`https://e621.net/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`);
+          taskFactories.push(async () => {
+            const data = await safeFetchJson(`https://e621.net/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=80`);
             const posts = Array.isArray(data?.posts) ? data.posts : [];
             posts.forEach((ep) => {
               const u = ep?.file?.url || ep?.sample?.url || "";
               const tAll = [...(ep?.tags?.character || []), ...(ep?.tags?.general || [])].join(" ");
               pushResult(u, "e621", { tags: tAll, rating: ep?.rating || "g", isAnimated: ep?.file?.ext === "gif" || ep?.file?.ext === "webm", score: Number(ep?.fav_count || 0) + 260 });
             });
-          })());
+          });
 
-          tasks.push((async () => {
+          taskFactories.push(async () => {
             const data = await safeFetchJson(`https://konachan.net/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
             if (Array.isArray(data)) {
               data.forEach((p) => {
                 pushResult(p?.sample_url || p?.file_url || "", "konachan", { tags: p?.tags || "", rating: p?.rating || "s", score: Number(p?.score || 0) + 250 });
               });
             }
-          })());
+          });
 
-          tasks.push((async () => {
+          taskFactories.push(async () => {
             const data = await safeFetchJson(`https://yande.re/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=100`);
             if (Array.isArray(data)) {
               data.forEach((p) => {
                 pushResult(p?.sample_url || p?.file_url || "", "yandere", { tags: p?.tags || "", rating: p?.rating || "s", score: Number(p?.score || 0) + 240 });
               });
             }
-          })());
+          });
 
-          tasks.push((async () => {
+          taskFactories.push(async () => {
             const data = await safeFetchJson(`https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=100&pid=${pid}&tags=${encodeURIComponent(tag)}`);
             if (Array.isArray(data)) {
               data.forEach((p) => {
@@ -34562,20 +34649,20 @@ function classifyStrictRarity(ch) {
                 pushResult(`https://safebooru.org/images/${p.directory}/${p.image}`, "safebooru.org", { tags: p?.tags || "", rating: p?.rating || "general", score: Number(p?.score || 0) + 210 });
               });
             }
-          })());
+          });
         }
       });
 
       // 2) GIF APIs (nekos.best GIF + Jikan Character Pictures + AniList + Kitsu)
       if (pg === 1) {
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const j = await safeFetchJson(`https://nekos.best/api/v2/search?query=${encodeURIComponent(seedName)}&type=2&amount=20`);
           (j?.results || []).forEach((it) => {
             if (it?.url) pushResult(it.url, "nekos.best-gif", { isAnimated: true, score: 1100, tags: `animated_gif ${it?.anime_name || ""}` });
           });
-        })());
+        });
 
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const j = await safeFetchJson(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(seedName)}&limit=5&order_by=favorites&sort=desc`);
           const chars = Array.isArray(j?.data) ? j.data : [];
           for (let i = 0; i < Math.min(2, chars.length); i++) {
@@ -34590,9 +34677,9 @@ function classifyStrictRarity(ch) {
               });
             }
           }
-        })());
+        });
 
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const resJson = await safeFetchJson("https://graphql.anilist.co", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -34604,26 +34691,41 @@ function classifyStrictRarity(ch) {
           (resJson?.data?.Page?.characters || []).forEach((c) => {
             if (c?.image?.large) pushResult(c.image.large, "anilist", { score: 190 });
           });
-        })());
+        });
 
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const kj = await safeFetchJson(`https://kitsu.io/api/edge/characters?filter[name]=${encodeURIComponent(seedName)}&page[limit]=8`);
           (kj?.data || []).forEach((k) => {
             const u = k?.attributes?.image?.original || k?.attributes?.image?.large || "";
             if (u) pushResult(u, "kitsu", { score: 170 });
           });
-        })());
+        });
       }
 
       if (targetCharObj && typeof window._monarchFetchVerifiedEpicGallery === "function") {
-        tasks.push((async () => {
+        taskFactories.push(async () => {
           const gal = await window._monarchFetchVerifiedEpicGallery(targetCharObj, pg > 1, pg - 1, []).catch(() => []);
           (Array.isArray(gal) ? gal : []).forEach((u, i) => pushResult(u, "verified-gallery", { score: 350 - i * 8 }));
-        })());
+        });
       }
 
-      await Promise.allSettled(tasks);
+      let tCursor = 0;
+      const CONCURRENCY_LIMIT = 5;
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY_LIMIT, taskFactories.length) }, async () => {
+        while (tCursor < taskFactories.length && !parentSignal?.aborted) {
+          const fn = taskFactories[tCursor++];
+          try { await fn(); } catch (_) {}
+        }
+      }));
+
       results.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (b.score - a.score));
+      if (!parentSignal?.aborted && results.length) {
+        if (deepSearchMemCache.size >= 24) {
+          const oldestKey = deepSearchMemCache.keys().next().value;
+          deepSearchMemCache.delete(oldestKey);
+        }
+        deepSearchMemCache.set(cacheKey, { at: Date.now(), items: results.slice() });
+      }
       return results;
     }
 
@@ -34740,14 +34842,13 @@ function classifyStrictRarity(ch) {
         <div class="mlb-stage" id="mlbStage">
           ${list.length > 1 ? `<button type="button" id="mlbPrev" class="mlb-nav prev" aria-label="Prev">‹</button>` : ""}
           <img id="mlbImg" class="mlb-img" src="" alt="" />
-          <video id="mlbVid" class="mlb-img" autoplay loop muted playsinline style="display:none;"></video>
+          <video id="mlbVid" class="mlb-img" autoplay loop muted playsinline disableRemotePlayback style="display:none;"></video>
           ${list.length > 1 ? `<button type="button" id="mlbNext" class="mlb-nav next" aria-label="Next">›</button>` : ""}
         </div>
         <div class="mlb-bottom">
           <button type="button" id="mlbZoomOut" class="mlb-btn">➖ ${pickLang({ ar: "تصغير", en: "Zoom Out", fr: "Dézoomer", ja: "縮小" })}</button>
           <button type="button" id="mlbZoomReset" class="mlb-btn">↺ 100%</button>
           <button type="button" id="mlbZoomIn" class="mlb-btn gold">➕ ${pickLang({ ar: "تكبير", en: "Zoom In", fr: "Zoomer", ja: "拡大" })}</button>
-          <button type="button" id="mlbMuteBtn" class="mlb-btn" style="display:none;">🔇 ${pickLang({ ar: "تشغيل الصوت", en: "Sound On", fr: "Activer le son", ja: "音声オン" })}</button>
           ${ownerActive ? `<button type="button" id="mlbFavBtn" class="mlb-btn">🤍 ${pickLang({ ar: "مفضلة أوفلاين", en: "Fav Offline", fr: "Favori", ja: "お気に入り" })}</button>` : ""}
           ${cid > 0 ? `<button type="button" id="mlbSaveOffline" class="mlb-btn">💾 ${pickLang({ ar: "حفظ أوفلاين", en: "Save Offline", fr: "Hors-ligne", ja: "保存" })}</button>` : ""}
           ${canOwnerEdit ? `<button type="button" id="mlbSetMain" class="mlb-btn gold">⭐ ${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set Main Media", fr: "Définir principal", ja: "メイン設定" })}</button>` : ""}
@@ -34762,15 +34863,10 @@ function classifyStrictRarity(ch) {
       const counterEl = ov.querySelector("#mlbCounter");
       const zoomBadge = ov.querySelector("#mlbZoomBadge");
       const favBtn = ov.querySelector("#mlbFavBtn");
-      const muteBtn = ov.querySelector("#mlbMuteBtn");
-
-      const syncMuteBtn = () => {
-        if (!muteBtn || !vidEl) return;
-        const isAudible = vidEl.style.display !== "none" && !vidEl.muted;
-        muteBtn.innerHTML = isAudible
-          ? `🔊 ${pickLang({ ar: "كتم الصوت", en: "Mute", fr: "Muet", ja: "消音" })}`
-          : `🔇 ${pickLang({ ar: "تشغيل الصوت", en: "Sound On", fr: "Son activé", ja: "音声オン" })}`;
-      };
+      if (vidEl) {
+        lockVideoSilent(vidEl);
+        vidEl.onvolumechange = () => lockVideoSilent(vidEl);
+      }
 
       const refreshFavBtn = () => {
         if (!favBtn) return;
@@ -34800,19 +34896,19 @@ function classifyStrictRarity(ch) {
         if (isVideoMediaUrl(curUrl) && vidEl) {
           imgEl.style.display = "none";
           vidEl.style.display = "block";
-          vidEl.muted = true;
+          lockVideoSilent(vidEl);
           vidEl.src = typeof resolveImgForOffline === "function" ? resolveImgForOffline(curUrl) : curUrl;
           vidEl.play?.().catch?.(() => {});
-          if (muteBtn) muteBtn.style.display = "";
-          syncMuteBtn();
           if (typeof ensureOfflineBlobUrl === "function") {
             ensureOfflineBlobUrl(curUrl).then((bUrl) => {
-              if (bUrl && list[idx] === curUrl && document.body.contains(ov)) vidEl.src = bUrl;
+              if (bUrl && list[idx] === curUrl && document.body.contains(ov)) {
+                lockVideoSilent(vidEl);
+                vidEl.src = bUrl;
+              }
             }).catch(() => {});
           }
           return;
         }
-        if (muteBtn) muteBtn.style.display = "none";
         if (vidEl) { vidEl.pause?.(); vidEl.style.display = "none"; vidEl.src = ""; }
         imgEl.style.display = "block";
         imgEl.referrerPolicy = "";
@@ -34856,7 +34952,13 @@ function classifyStrictRarity(ch) {
       }, { passive: false });
 
       const cleanupKeyHandler = () => document.removeEventListener("keydown", onKey);
-      const closeBox = () => { cleanupKeyHandler(); ov.remove(); };
+      const closeBox = () => {
+        cleanupKeyHandler();
+        if (vidEl) {
+          try { vidEl.pause?.(); vidEl.removeAttribute("src"); vidEl.load?.(); } catch (_) {}
+        }
+        ov.remove();
+      };
       function onKey(e) {
         if (!document.body.contains(ov)) return cleanupKeyHandler();
         if (e.key === "Escape") closeBox();
@@ -34884,15 +34986,6 @@ function classifyStrictRarity(ch) {
       ov.querySelector("#mlbZoomIn")?.addEventListener("click", () => applyZoom(zoom + 0.45));
       ov.querySelector("#mlbZoomOut")?.addEventListener("click", () => applyZoom(zoom - 0.45));
       ov.querySelector("#mlbZoomReset")?.addEventListener("click", () => applyZoom(1));
-      muteBtn?.addEventListener("click", () => {
-        if (!vidEl) return;
-        vidEl.muted = !vidEl.muted;
-        if (!vidEl.muted) {
-          vidEl.volume = 0.85;
-          vidEl.play?.().catch?.(() => {});
-        }
-        syncMuteBtn();
-      });
 
       favBtn?.addEventListener("click", async () => {
         const curUrl = list[idx];
@@ -35072,7 +35165,7 @@ function classifyStrictRarity(ch) {
               rarity: "SP",
               isAnimated: Boolean(f.isAnimated || isGifOrAnimatedUrl(f.url)),
               isVideo: isVideoMediaUrl(f.url),
-              hasSound: isVideoMediaUrl(f.url),
+              hasSound: false,
               isMain: false,
               source: "offline-fav",
               charObj: (f.charId && characterCatalog.get(Number(f.charId))) || targetCharObj || null
@@ -35118,7 +35211,7 @@ function classifyStrictRarity(ch) {
             </select>
             ${photoSubMode === "search" ? `
               <button type="button" id="btnDeepSearchPhotosNow" class="album-rescan-btn" ${activeSearchBusy || (!cleanQ && !targetCharObj) ? "disabled" : ""}>
-                ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: "🔥 بحث شامل + فيديو", en: "🔥 Deep Search + Video", fr: "🔥 Recherche + Vidéo", ja: "🔥 詳細検索 + 動画" })}
+                ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: "🔥 بحث شامل (صامت)", en: "🔥 Deep Search (Silent)", fr: "🔥 Recherche (Muet)", ja: "🔥 詳細検索 (無音)" })}
               </button>
             ` : ""}
           </div>
@@ -35126,7 +35219,7 @@ function classifyStrictRarity(ch) {
 
         const photoCats = [
           { k: "all", lbl: pickLang({ ar: "✨ الكل", en: "✨ All", fr: "✨ Tout", ja: "✨ すべて" }) },
-          { k: "video_sound", lbl: pickLang({ ar: "🎬 فيديو + صوت", en: "🎬 Video + Sound", fr: "🎬 Vidéo + Son", ja: "🎬 動画+音声" }) },
+          { k: "video_silent", lbl: pickLang({ ar: "🎬 فيديو صامت", en: "🎬 Silent Video", fr: "🎬 Vidéo muette", ja: "🎬 無音動画" }) },
           { k: "anim_gif", lbl: pickLang({ ar: "⚡ متحركة GIF", en: "⚡ Animated GIF", fr: "⚡ GIF Animés", ja: "⚡ アニメGIF" }) },
           { k: "action_aura", lbl: pickLang({ ar: "🔥 قتال وطاقة", en: "🔥 Action & Aura", fr: "🔥 Action & Aura", ja: "🔥 アクション" }) },
           { k: "portrait_hd", lbl: pickLang({ ar: "🖼️ بورتريه HD", en: "🖼️ HD Portraits", fr: "🖼️ Portraits HD", ja: "🖼️ 高画質立ち絵" }) },
@@ -35157,14 +35250,13 @@ function classifyStrictRarity(ch) {
                 const isFav = isPhotoFavorited(item.url);
                 const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(item.charName || "Hero", item.rarity || "R") : "";
                 const mediaHtml = item.isVideo
-                  ? `<video class="photo-tile-vid" loop muted playsinline preload="none" src="${escTxt(resolveImgForOffline(item.url))}" data-orig-src="${escTxt(item.url)}"></video>`
+                  ? `<video class="photo-tile-vid" loop muted playsinline disableRemotePlayback preload="none" src="${escTxt(resolveImgForOffline(item.url))}" data-orig-src="${escTxt(item.url)}"></video>`
                   : `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" />`;
                 return `
                   <div class="photo-album-tile${isMain ? " is-main" : ""}" data-flat-pidx="${idx}">
                     ${mediaHtml}
                     <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${idx + 1}`}</span>
-                    ${item.isAnimated ? `<span class="photo-tile-gif-badge">${item.isVideo ? (item.hasSound ? "🎬🔊" : "VIDEO") : "GIF"}</span>` : ""}
-                    ${item.isVideo ? `<button type="button" class="photo-tile-mute-btn" data-pmute="${idx}" title="${pickLang({ ar: "تشغيل/كتم الصوت", en: "Mute/Unmute", fr: "Son", ja: "音声" })}" aria-label="Sound">🔇</button>` : ""}
+                    ${item.isAnimated ? `<span class="photo-tile-gif-badge">${item.isVideo ? "🎬" : "GIF"}</span>` : ""}
                     <button type="button" class="photo-tile-fav-btn${isFav ? " active" : ""}" data-pfav="${idx}" title="${pickLang({ ar: "حفظ في المفضلة أوفلاين", en: "Favorite offline", fr: "Favori hors-ligne", ja: "お気に入り保存" })}" aria-label="Favorite photo">${isFav ? "❤️" : "🤍"}</button>
                     ${effCid > 0 ? `<button type="button" class="photo-tile-setmain-btn" data-psetmain="${idx}" title="${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set as main media", fr: "Définir principale", ja: "メイン設定" })}">${item.isVideo ? "🎬" : "⭐"} ${pickLang({ ar: "أساسية", en: "Main", fr: "Main", ja: "メイン" })}</button>` : ""}
                     <span class="photo-album-tile-zoom">🔍</span>
@@ -35176,8 +35268,8 @@ function classifyStrictRarity(ch) {
               photoSubMode === "favorites"
                 ? pickLang({ ar: "لا توجد صور مفضلة بعد. اضغط 🤍 على أي صورة أو فيديو لحفظه تلقائياً بدون إنترنت!", en: "No favorite photos yet. Tap 🤍 to save any image, GIF, or video offline!", fr: "Aucun favori hors-ligne.", ja: "お気に入り画像がまだありません。" })
                 : (activeSearchBusy
-                  ? pickLang({ ar: "⏳ جاري سحب الصور والفيديوهات المتحركة من جميع المواقع...", en: "⏳ Searching images, GIFs & videos across all sources...", fr: "⏳ Recherche approfondie...", ja: "⏳ 全ソースから検索中..." })
-                  : pickLang({ ar: "اكتب اسم الشخصية في الأعلى لسحب جميع صورها ومتحركاتها بدون حدود", en: "Type a character name above to fetch unlimited images, GIFs & videos", fr: "Tapez le nom d'un personnage ci-dessus", ja: "キャラ名を入力して画像・GIF・動画を検索" }))
+                  ? pickLang({ ar: "⏳ جاري سحب الصور والفيديوهات الصامتة من جميع المواقع...", en: "⏳ Searching images, GIFs & silent videos across all sources...", fr: "⏳ Recherche approfondie...", ja: "⏳ 全ソースから検索中..." })
+                  : pickLang({ ar: "اكتب اسم الشخصية في الأعلى لسحب جميع صورها ومتحركاتها بدون حدود", en: "Type a character name above to fetch unlimited images, GIFs & silent videos", fr: "Tapez le nom d'un personnage ci-dessus", ja: "キャラ名を入力して画像・GIF・動画を検索" }))
             }</p>`;
 
         const loadMoreHtml = (photoSubMode === "search" && items.length > visible.length)
@@ -35190,18 +35282,30 @@ function classifyStrictRarity(ch) {
         listWrap.innerHTML = subTabsHtml + targetBarHtml + categoryBarHtml + filterHtml + gridHtml + loadMoreHtml + fetchNextPageHtml;
 
         if (typeof IntersectionObserver === "function") {
+          const playingPhotoTiles = new Set();
           photoVideoObserver = new IntersectionObserver((entries) => {
             entries.forEach((ent) => {
               const v = ent.target;
               if (!v || v.tagName !== "VIDEO") return;
-              if (ent.isIntersecting) {
+              lockVideoSilent(v);
+              if (ent.isIntersecting && !document.hidden) {
+                if (playingPhotoTiles.size >= MAX_ACTIVE_GRID_VIDEOS && !playingPhotoTiles.has(v)) {
+                  const oldest = playingPhotoTiles.values().next().value;
+                  playingPhotoTiles.delete(oldest);
+                  try { oldest?.pause?.(); } catch (_) {}
+                }
+                playingPhotoTiles.add(v);
                 v.play?.().catch?.(() => {});
               } else {
+                playingPhotoTiles.delete(v);
                 v.pause?.();
               }
             });
-          }, { rootMargin: "120px" });
-          listWrap.querySelectorAll("video.photo-tile-vid").forEach((v) => photoVideoObserver.observe(v));
+          }, { rootMargin: "90px" });
+          listWrap.querySelectorAll("video.photo-tile-vid").forEach((v) => {
+            lockVideoSilent(v);
+            photoVideoObserver.observe(v);
+          });
         }
 
         listWrap.querySelector("#btnPhotoSubSearch")?.addEventListener("click", () => {
@@ -35241,22 +35345,6 @@ function classifyStrictRarity(ch) {
         });
         listWrap.querySelector("#btnOwnerPhotosFetchNext")?.addEventListener("click", () => {
           triggerDeepLiveSearch(activeSearchPage + 1, true);
-        });
-
-        listWrap.querySelectorAll("[data-pmute]").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            const tile = btn.closest(".photo-album-tile");
-            const vid = tile?.querySelector("video");
-            if (!vid) return;
-            vid.muted = !vid.muted;
-            if (!vid.muted) {
-              vid.volume = 0.85;
-              vid.play?.().catch?.(() => {});
-            }
-            btn.textContent = vid.muted ? "🔇" : "🔊";
-          });
         });
 
         listWrap.querySelectorAll("[data-pfav]").forEach((btn) => {
@@ -35329,7 +35417,10 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchClampLightboxZoom = clampLightboxZoom;
       globalThis.__monarchBuildOwnerPhotoAlbums = buildOwnerPhotoAlbums;
       globalThis.__monarchBuildFlatOwnerPhotos = buildFlatOwnerPhotosList;
+      globalThis.__monarchMatchesPhotoCategoryFilter = matchesPhotoCategoryFilter;
+      globalThis.__monarchDeepSearchCharacterMedia = deepSearchUnlimitedCharacterMedia;
       globalThis.__monarchMergeOwnerPhotos = mergeUniquePhotos;
+      globalThis.__monarchRenderPortraitMediaHtml = renderPortraitMediaHtml;
       globalThis.__monarchOwnerPhotoFavsApi = {
         toggle: toggleOwnerFavoritePhoto,
         getAll: () => ownerFavPhotos.slice(),
@@ -35485,7 +35576,7 @@ function classifyStrictRarity(ch) {
       sortedChars.forEach((c) => {
         const cid = Number(c.charId || c.id || 0);
         if (!cid) return;
-        const pUrls = [cleanU(c.image), cleanU(c.origImage)].filter(isValidHttp);
+        const pUrls = [cleanU(c.image), cleanU(c.origImage)].filter((u) => isValidHttp(u) && !isVideoMediaUrl(u));
         pUrls.forEach((u) => {
           if (!portraitSeen.has(u)) {
             portraitSeen.add(u);
@@ -35514,7 +35605,7 @@ function classifyStrictRarity(ch) {
             ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
             ...(Array.isArray(c.epicGallery) ? c.epicGallery : []),
             ...(Array.isArray(ownerArr) ? ownerArr : [])
-          ].map(cleanU).filter(isValidHttp);
+          ].map(cleanU).filter((u) => isValidHttp(u) && !isVideoMediaUrl(u));
 
           galPool.forEach((u) => {
             if (!portraitSeen.has(u) && !albumSeen.has(u)) {
