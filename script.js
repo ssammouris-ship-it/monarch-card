@@ -4161,35 +4161,23 @@ function classifyStrictRarity(ch) {
         if (limDiff !== 0) return limDiff;
         return Number(b?.favorites || 0) - Number(a?.favorites || 0);
       });
-      const compactForStorage = arr.slice(0, 350).map((c) => ({
+      const compactForStorage = arr.slice(0, 650).map((c) => ({
         id: c.id,
         name: c.name,
         nativeName: c.nativeName || "",
-        altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 2) : undefined,
+        altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 4) : undefined,
         anime: c.anime || "Anime Legend",
-        genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 3) : undefined,
+        genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 4) : undefined,
         favorites: Number(c.favorites || 0),
         rarity: c.rarity || "R",
         image: c.image || "",
         origImage: c.origImage || undefined,
-        bioEn: c.bioEn ? c.bioEn.slice(0, 100) : ""
+        bioEn: c.bioEn ? c.bioEn.slice(0, 140) : ""
       }));
       if (!safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage), false)) {
-        safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 120)), false);
+        safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 250)), false);
       }
       safeLocalStorageSet("monarch_anilist_cursor_v1", String(codexPageCursor), false);
-    }
-    if (characterCatalog.size > 800) {
-      const keysToRemove = [];
-      let scanned = 0;
-      characterCatalog.forEach((c, key) => {
-        scanned++;
-        const owned = (state.inventory || []).some((it) => Number(it?.charId || it?.id) === Number(key));
-        if (!owned && scanned > 350 && characterCatalog.size - keysToRemove.length > 500) {
-          keysToRemove.push(key);
-        }
-      });
-      keysToRemove.forEach((k) => characterCatalog.delete(k));
     }
     if (dirtyCatalogIds.size > 0) {
       const dirtyItems = [];
