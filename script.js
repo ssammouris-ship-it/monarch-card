@@ -3255,7 +3255,7 @@ function classifyStrictRarity(ch) {
       const wrapSizing = opts.wrapStyle || (opts.className !== "dossier-poster" && opts.className !== "codex-card-img" ? opts.style : "");
       const wrapStyleAttr = wrapSizing ? ` style="${safeEscHtml(wrapSizing)}"` : "";
       const vidStyleAttr = opts.wrapStyle || wrapSizing ? ` style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;"` : style;
-      return `<span class="${wrapCls}"${wrapStyleAttr}><video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" autoplay loop ${unmuted ? "" : "muted "}playsinline preload="metadata"></video>${showMute ? `<button type="button" class="monarch-video-mute-btn" data-vid-mute="${encodeURIComponent(cleanOrig)}" aria-pressed="${unmuted ? "true" : "false"}" title="${pickLang({ ar: "كتم / تشغيل الصوت", en: "Mute / Unmute", fr: "Son / Muet", ja: "消音 / 音声" })}">${unmuted ? "🔊" : "🔇"}</button>` : ""}</span>`;
+      return `<span class="${wrapCls}"${wrapStyleAttr}><video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" autoplay loop muted playsinline preload="metadata"></video>${showMute ? `<button type="button" class="monarch-video-mute-btn" data-vid-mute="${encodeURIComponent(cleanOrig)}" aria-pressed="false" title="${pickLang({ ar: "كتم / تشغيل الصوت", en: "Mute / Unmute", fr: "Son / Muet", ja: "消音 / 音声" })}">🔇</button>` : ""}</span>`;
     }
     const loadingAttr = opts.loading ? ` loading="${opts.loading}"` : "";
     return `<img${cls}${style} referrerpolicy="no-referrer" src="${safeEscHtml(resolved)}" data-orig-src="${safeEscHtml(cleanOrig)}"${fallback} alt="${alt}"${loadingAttr} decoding="async"${onerrAttr} />`;
@@ -4161,23 +4161,35 @@ function classifyStrictRarity(ch) {
         if (limDiff !== 0) return limDiff;
         return Number(b?.favorites || 0) - Number(a?.favorites || 0);
       });
-      const compactForStorage = arr.slice(0, 650).map((c) => ({
+      const compactForStorage = arr.slice(0, 350).map((c) => ({
         id: c.id,
         name: c.name,
         nativeName: c.nativeName || "",
-        altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 4) : undefined,
+        altNames: Array.isArray(c.altNames) && c.altNames.length ? c.altNames.slice(0, 2) : undefined,
         anime: c.anime || "Anime Legend",
-        genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 4) : undefined,
+        genres: Array.isArray(c.genres) && c.genres.length ? c.genres.slice(0, 3) : undefined,
         favorites: Number(c.favorites || 0),
         rarity: c.rarity || "R",
         image: c.image || "",
         origImage: c.origImage || undefined,
-        bioEn: c.bioEn ? c.bioEn.slice(0, 140) : ""
+        bioEn: c.bioEn ? c.bioEn.slice(0, 100) : ""
       }));
       if (!safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage), false)) {
-        safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 250)), false);
+        safeLocalStorageSet(CACHE_CHARS_KEY, JSON.stringify(compactForStorage.slice(0, 120)), false);
       }
       safeLocalStorageSet("monarch_anilist_cursor_v1", String(codexPageCursor), false);
+    }
+    if (characterCatalog.size > 800) {
+      const keysToRemove = [];
+      let scanned = 0;
+      characterCatalog.forEach((c, key) => {
+        scanned++;
+        const owned = (state.inventory || []).some((it) => Number(it?.charId || it?.id) === Number(key));
+        if (!owned && scanned > 350 && characterCatalog.size - keysToRemove.length > 500) {
+          keysToRemove.push(key);
+        }
+      });
+      keysToRemove.forEach((k) => characterCatalog.delete(k));
     }
     if (dirtyCatalogIds.size > 0) {
       const dirtyItems = [];
