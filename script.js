@@ -247,35 +247,17 @@
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
       }
-      .inv-card img, .codex-card-img, .pop-card img, #triviaMediaBox img, .shadow-img, .mpro-img,
-      .inv-card video, .codex-card video, .pop-card video, #triviaMediaBox video, .mpro-img video {
-        background-color: #0f172a;
+      .inv-card img, .codex-card-img, .pop-card img, #triviaMediaBox img, .shadow-img, .mpro-img {
+        background-color: #0b1120;
       }
       .inv-card img, .codex-card-img, .dossier-poster, .pop-card img,
       #triviaMediaBox img, .duel-card-inner img, #summonCardStage img,
-      .mpro-img, .album-char-thumb img, .monarch-vid-wrap > video {
+      .mpro-img, .album-char-thumb img {
         object-fit: cover !important;
         object-position: center 18% !important;
       }
-      .codex-card > .monarch-vid-wrap, .pop-card > .monarch-vid-wrap {
-        width: 100% !important; height: 195px !important; max-height: 195px !important;
-        display: block !important; overflow: hidden !important; flex-shrink: 0 !important; border-radius: 0 !important;
-      }
-      .trivia-media-box > .monarch-vid-wrap, #triviaMediaBox > .monarch-vid-wrap {
-        width: 155px !important; height: 195px !important; max-width: 155px !important; max-height: 195px !important;
-        border-radius: 12px !important; border: 2px solid var(--gold) !important; overflow: hidden !important; flex-shrink: 0 !important;
-      }
-      .inv-card > .monarch-vid-wrap, .album-char-thumb > .monarch-vid-wrap,
-      .summon-stage > .monarch-vid-wrap, .duel-card-inner > .monarch-vid-wrap {
-        position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
-        z-index: 1 !important; overflow: hidden !important;
-      }
-      .inv-card-top, .inv-card-name, .album-char-badge, .album-char-state, .card-bottom-label {
+      .inv-card-top, .inv-card-name, .inv-card-foot, .album-char-badge, .album-char-state, .card-bottom-label {
         z-index: 3 !important;
-      }
-      .stake-mini-card > .monarch-vid-wrap {
-        width: 100% !important; height: 64px !important; max-height: 64px !important;
-        border-radius: 8px !important; overflow: hidden !important;
       }
       .epic-gallery-strip {
         display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -338,7 +320,6 @@
         border: 2px solid var(--gold) !important; box-shadow: 0 0 20px var(--gold-glow) !important;
         background: #0f172a !important;
       }
-      .dossier-poster-wrap > .monarch-vid-wrap,
       .dossier-poster-wrap .dossier-poster {
         width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important;
         border: none !important; box-shadow: none !important; border-radius: 0 !important; display: block !important;
@@ -526,7 +507,7 @@
         background: #0f172a; border: 1.5px solid rgba(148,163,184,0.28); cursor: pointer;
       }
       .photo-album-tile.is-main { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.35); }
-      .photo-album-tile img, .photo-album-tile video {
+      .photo-album-tile img {
         width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block;
       }
       .photo-album-tile-badge {
@@ -808,17 +789,10 @@
       .shop-subtab-btn { padding: 9px 6px; border-radius: 11px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; cursor: pointer; text-align: center; transition: all 0.18s ease; }
       .shop-subtab-btn.active { border-color: #f59e0b; background: rgba(245,158,11,0.2); color: #fde047; }
       .empty-state-card { text-align: center; padding: 20px 14px; border-radius: 12px; border: 1px dashed rgba(148,163,184,0.3); background: rgba(15,23,42,0.55); color: #94a3b8; font-size: 0.82rem; line-height: 1.55; }
-      @keyframes monarchFoilSweep { 0% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(240%) skewX(-18deg); } }
       .foil-shimmer { position: relative; overflow: hidden; }
       .foil-shimmer::after {
         content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
-        background: linear-gradient(125deg, rgba(255,255,255,0) 24%, rgba(253,224,71,0.16) 49%, rgba(236,72,153,0.13) 56%, rgba(255,255,255,0) 78%);
-      }
-      .summon-stage.foil-shimmer::after,
-      .dossier-poster-wrap.foil-shimmer::after {
-        transform: translateX(-140%) skewX(-18deg);
-        will-change: transform;
-        animation: monarchFoilSweep 3.8s ease-in-out infinite;
+        background: linear-gradient(128deg, rgba(255,255,255,0) 18%, rgba(253,224,71,0.14) 46%, rgba(236,72,153,0.11) 56%, rgba(255,255,255,0) 82%);
       }
       .synergy-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
@@ -905,32 +879,6 @@
         background: radial-gradient(circle at 50% 20%, rgba(56,189,248,0.12), rgba(15,23,42,0.85));
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: 8px; padding: 24px 16px; text-align: center;
-      }
-      .monarch-vid-wrap {
-        position: relative; width: 100%; height: 100%; display: block; overflow: hidden; border-radius: inherit; background: #0b1120;
-      }
-      .monarch-vid-poster {
-        position: absolute; inset: 0; width: 100% !important; height: 100% !important;
-        object-fit: cover !important; object-position: center 18% !important;
-        display: block !important; z-index: 1; pointer-events: none;
-      }
-      .monarch-portrait-vid, .monarch-vid-wrap > video {
-        position: relative; z-index: 2;
-        width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 18% !important;
-        display: block !important; background: transparent !important;
-        opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
-      }
-      .monarch-vid-wrap > video.monarch-vid-ready {
-        opacity: 1;
-      }
-      video.monarch-portrait-vid::-webkit-media-controls,
-      video.monarch-portrait-vid::-webkit-media-controls-enclosure,
-      video.monarch-portrait-vid::-webkit-media-controls-panel,
-      video.photo-tile-vid::-webkit-media-controls,
-      video.photo-tile-vid::-webkit-media-controls-enclosure {
-        display: none !important;
-        opacity: 0 !important;
-        -webkit-appearance: none !important;
       }
       .album-title-ltr {
         flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1115,6 +1063,591 @@
       }
     `;
     document.head.appendChild(st);
+  })();
+
+  (function injectMonarchMasterProTheme() {
+    if (typeof document === "undefined" || !document.head || document.getElementById("monarchMasterProTheme")) return;
+    const theme = document.createElement("style");
+    theme.id = "monarchMasterProTheme";
+    theme.textContent = `
+      :root {
+        --bg-deep: #060913;
+        --bg-surface: #0b1120;
+        --bg-card: #0e1628;
+        --bg-card-2: #141f38;
+        --border-soft: rgba(148, 163, 184, 0.2);
+        --gold: #f59e0b;
+        --gold-bright: #fde047;
+        --gold-glow: rgba(245, 158, 11, 0.34);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --cyan: #38bdf8;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0; min-height: 100%;
+        background: radial-gradient(circle at 50% 0%, #101933 0%, #060913 62%) fixed;
+        color: var(--text-main);
+        font-family: 'Cairo', 'Outfit', system-ui, -apple-system, sans-serif;
+        overflow-x: hidden;
+      }
+      .hidden { display: none !important; }
+      body[data-state="playing"] #startScreen { display: none !important; }
+
+      /* Toast & notifications */
+      .toast-banner {
+        position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+        background: rgba(11, 17, 32, 0.96);
+        border: 1px solid rgba(245, 158, 11, 0.65);
+        color: #f8fafc; border-radius: 12px; padding: 10px 16px;
+        font-weight: 800; font-size: 0.84rem;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+        z-index: 999999; opacity: 0; pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .toast-banner.show { opacity: 1; pointer-events: auto; }
+
+      /* Start Screen */
+      .start-screen {
+        position: fixed; inset: 0; z-index: 500;
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px; background: #060913; overflow: hidden;
+      }
+      .start-bg-cards {
+        position: absolute; inset: 0;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px;
+        opacity: 0.22; pointer-events: none; transform: scale(1.06);
+      }
+      .start-bg-cards img {
+        width: 100%; height: 100%; object-fit: cover; object-position: center 18%;
+        border-radius: 14px; border: 1px solid rgba(245, 158, 11, 0.25);
+      }
+      .start-overlay {
+        position: absolute; inset: 0;
+        background: radial-gradient(circle at 50% 34%, rgba(16, 25, 51, 0.62) 0%, rgba(6, 9, 19, 0.92) 64%, #060913 100%);
+        pointer-events: none;
+      }
+      .start-content {
+        position: relative; z-index: 2; width: 100%; max-width: 420px;
+        display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+        padding: 28px 22px; border-radius: 22px;
+        background: linear-gradient(170deg, rgba(14, 22, 40, 0.94), rgba(6, 9, 19, 0.98));
+        border: 1px solid rgba(245, 158, 11, 0.36);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      .emblem-box {
+        width: 68px; height: 68px; border-radius: 18px;
+        background: linear-gradient(145deg, rgba(245, 158, 11, 0.22), rgba(56, 189, 248, 0.14));
+        border: 1.5px solid rgba(253, 224, 71, 0.65);
+        display: flex; align-items: center; justify-content: center; font-size: 2rem;
+        box-shadow: 0 8px 26px rgba(245, 158, 11, 0.25);
+      }
+      .game-title {
+        margin: 0; font-size: clamp(1.45rem, 4.8vw, 1.95rem); font-weight: 900;
+        color: #f8fafc; line-height: 1.25; letter-spacing: -0.01em;
+      }
+      .game-subtitle {
+        margin: 0; font-size: 0.86rem; color: #cbd5e1; font-weight: 700; line-height: 1.5;
+      }
+      .player-welcome-pill {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 7px 14px; border-radius: 10px;
+        background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(245, 158, 11, 0.38);
+        color: #fde047; font-weight: 800; font-size: 0.86rem;
+      }
+      .btn-start-glow {
+        width: 100%; min-height: 52px; padding: 12px 20px; border-radius: 14px;
+        border: 1px solid rgba(254, 240, 138, 0.75);
+        background: linear-gradient(135deg, #f59e0b 0%, #eab308 55%, #d97706 100%);
+        color: #060913; font-weight: 900; font-size: 1.05rem; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        box-shadow: 0 10px 28px rgba(245, 158, 11, 0.35);
+        transition: transform 0.14s ease, filter 0.14s ease;
+      }
+      .btn-start-glow:hover { filter: brightness(1.07); transform: translateY(-1px); }
+      .btn-start-glow:active { transform: translateY(0) scale(0.99); }
+      .start-lang-row {
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%;
+      }
+      .lang-chip {
+        min-height: 36px; padding: 6px 12px; border-radius: 9px;
+        border: 1px solid rgba(148, 163, 184, 0.28); background: #0f172a; color: #cbd5e1;
+        font-weight: 800; font-size: 0.76rem; cursor: pointer;
+      }
+      .lang-chip.active {
+        border-color: #f59e0b; background: rgba(245, 158, 11, 0.18); color: #fde047;
+      }
+
+      /* App Shell & Top HUD */
+      .app-shell {
+        min-height: 100dvh; max-width: 960px; margin: 0 auto;
+        display: flex; flex-direction: column; position: relative;
+      }
+      .top-hud {
+        position: sticky; top: 0; z-index: 120;
+        background: rgba(7, 11, 22, 0.97);
+        border-bottom: 1px solid rgba(245, 158, 11, 0.24);
+        padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .hud-profile {
+        min-height: 38px; padding: 4px 10px 4px 6px; border-radius: 999px;
+        border: 1px solid rgba(245, 158, 11, 0.42); background: #10182d; color: #f8fafc;
+        display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      }
+      .net-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+      .net-dot.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.75); }
+      .hud-currencies { display: flex; align-items: center; gap: 6px; }
+      .curr-pill {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 5px 10px; border-radius: 10px; background: #0c1324;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        font-size: 0.78rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      }
+      .curr-pill.gold { border-color: rgba(245, 158, 11, 0.45); color: #fde047; }
+      .curr-pill.gem { border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+      .curr-pill.ticket { border-color: rgba(168, 85, 247, 0.45); color: #d8b4fe; cursor: pointer; }
+      .hud-actions { display: flex; align-items: center; gap: 6px; }
+      .icon-btn {
+        min-width: 38px; min-height: 38px; border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.26); background: #10182d; color: #f8fafc;
+        font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .icon-btn:hover { border-color: rgba(245, 158, 11, 0.65); background: #16223d; }
+
+      /* Main Stage & Panels */
+      .main-stage { flex: 1; width: 100%; padding: 12px 12px 94px; }
+      .tab-view { display: none; }
+      .tab-view.active { display: block; }
+      .solo-pane, .online-pane { display: none; }
+      .solo-pane.active, .online-pane.active { display: block; }
+      .sub-nav { display: flex; gap: 8px; margin-bottom: 12px; }
+      .sub-tab {
+        flex: 1; min-height: 44px; padding: 8px 10px; border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.22); background: #0c1324; color: #cbd5e1;
+        font-weight: 800; font-size: 0.82rem; cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+      }
+      .sub-tab.active {
+        border-color: rgba(245, 158, 11, 0.8);
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(16, 24, 45, 0.96));
+        color: #fde047;
+      }
+      .panel-card {
+        background: linear-gradient(168deg, #0d1529 0%, #090e1c 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 18px; padding: 16px; margin-bottom: 14px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      }
+      .panel-head {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+      }
+      .panel-head h2, .section-header h2 {
+        margin: 0; font-size: 1.04rem; font-weight: 900; color: #f8fafc;
+      }
+      .section-header { margin-bottom: 12px; }
+      .section-header.row-between {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      }
+      .muted-text { color: #94a3b8; font-size: 0.8rem; margin: 2px 0 0; }
+      .status-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 5px 10px; border-radius: 9px;
+        background: #10192e; border: 1px solid rgba(245, 158, 11, 0.36);
+        color: #fde047; font-size: 0.76rem; font-weight: 800;
+      }
+      .field-label { display: block; font-size: 0.8rem; font-weight: 800; color: #cbd5e1; margin-bottom: 6px; }
+      .row-gap { display: flex; align-items: center; gap: 8px; }
+
+      /* Shared Buttons & Inputs */
+      .primary-btn {
+        min-height: 44px; padding: 10px 18px; border-radius: 12px;
+        border: 1px solid rgba(254, 240, 138, 0.52);
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: #060913; font-weight: 900; font-size: 0.88rem; cursor: pointer;
+        transition: transform 0.14s ease, filter 0.14s ease;
+      }
+      .primary-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+      .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .secondary-btn {
+        min-height: 42px; padding: 9px 14px; border-radius: 11px;
+        border: 1px solid rgba(148, 163, 184, 0.28); background: #131d36; color: #f1f5f9;
+        font-weight: 800; font-size: 0.82rem; cursor: pointer;
+      }
+      .secondary-btn:hover:not(:disabled) { border-color: rgba(245, 158, 11, 0.55); background: #192646; }
+      .accent-btn {
+        min-height: 44px; padding: 10px 16px; border-radius: 11px;
+        border: 1px solid rgba(56, 189, 248, 0.52);
+        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        color: #fff; font-weight: 900; font-size: 0.84rem; cursor: pointer;
+      }
+      .danger-btn-sm {
+        min-height: 36px; padding: 6px 12px; border-radius: 9px;
+        border: 1px solid rgba(244, 63, 94, 0.52); background: rgba(225, 29, 72, 0.18);
+        color: #fda4af; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+      }
+      .full-w { width: 100%; }
+      .dark-input {
+        width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 11px;
+        border: 1px solid rgba(148, 163, 184, 0.28); background: #070b16;
+        color: #f8fafc; font-size: 0.86rem; font-weight: 700; outline: none;
+      }
+      .dark-input:focus { border-color: #f59e0b; }
+
+      /* Difficulty, Score Strip, Filters */
+      .difficulty-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+      .diff-btn, .trivia-mode-btn {
+        min-height: 40px; padding: 8px 6px; border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.24); background: #10192e; color: #cbd5e1;
+        font-weight: 800; font-size: 0.78rem; cursor: pointer;
+      }
+      .diff-btn.active, .trivia-mode-btn.active {
+        border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #fde047;
+      }
+      .score-strip {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 8px 12px; border-radius: 11px; background: #070b16;
+        border: 1px solid rgba(148, 163, 184, 0.16); margin-bottom: 10px;
+        font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      }
+      .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+      .rarity-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .r-chip {
+        min-height: 36px; padding: 6px 12px; border-radius: 9px;
+        border: 1px solid rgba(148, 163, 184, 0.25); background: #0d1527; color: #cbd5e1;
+        font-weight: 800; font-size: 0.76rem; cursor: pointer;
+      }
+      .r-chip.active { border-color: #f59e0b; background: rgba(245, 158, 11, 0.2); color: #fde047; }
+
+      /* Rarity Tokens */
+      .card-rarity-pill {
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 2px 7px; border-radius: 6px;
+        font-size: 0.66rem; font-weight: 900; letter-spacing: 0.04em;
+        line-height: 1.3; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      }
+      .r-SP  { background: linear-gradient(135deg, #db2777, #9333ea) !important; color: #fff !important; border: 1px solid rgba(249, 168, 212, 0.72); }
+      .r-UR  { background: linear-gradient(135deg, #dc2626, #ea580c) !important; color: #fff !important; border: 1px solid rgba(253, 186, 116, 0.68); }
+      .r-SSR { background: linear-gradient(135deg, #f59e0b, #eab308) !important; color: #060913 !important; border: 1px solid rgba(254, 240, 138, 0.85); }
+      .r-SR  { background: linear-gradient(135deg, #7e22ce, #a855f7) !important; color: #fff !important; }
+      .r-R   { background: linear-gradient(135deg, #1d4ed8, #3b82f6) !important; color: #fff !important; }
+      .r-C   { background: linear-gradient(135deg, #15803d, #22c55e) !important; color: #fff !important; }
+      .r-N   { background: #334155 !important; color: #e2e8f0 !important; }
+
+      .serial-tag {
+        display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 6px;
+        background: rgba(6, 9, 19, 0.88); border: 1px solid rgba(245, 158, 11, 0.48);
+        color: #fde047; font-size: 0.64rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      }
+
+      /* Grids & Upgraded TCG Collector Cards */
+      .cards-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 11px;
+      }
+      .codex-cards-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px;
+      }
+      .inv-card, .summon-stage {
+        position: relative; aspect-ratio: 5 / 7; border-radius: 14px; overflow: hidden;
+        background: #080d1a; border: 2px solid rgba(148, 163, 184, 0.3);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease;
+      }
+      .inv-card:hover { transform: translateY(-2px); }
+      .inv-card[data-rarity="SP"], .summon-stage[data-rarity="SP"] {
+        border-color: #ec4899;
+        box-shadow: 0 8px 24px rgba(236, 72, 153, 0.32), inset 0 0 0 1px rgba(249, 168, 212, 0.35);
+      }
+      .inv-card[data-rarity="UR"], .summon-stage[data-rarity="UR"] {
+        border-color: #ef4444;
+        box-shadow: 0 8px 22px rgba(239, 68, 68, 0.28), inset 0 0 0 1px rgba(253, 186, 116, 0.3);
+      }
+      .inv-card[data-rarity="SSR"], .summon-stage[data-rarity="SSR"] {
+        border-color: #f59e0b;
+        box-shadow: 0 7px 20px rgba(245, 158, 11, 0.26), inset 0 0 0 1px rgba(254, 240, 138, 0.3);
+      }
+      .inv-card[data-rarity="SR"], .summon-stage[data-rarity="SR"] { border-color: #a855f7; }
+      .inv-card[data-rarity="R"], .summon-stage[data-rarity="R"]   { border-color: #3b82f6; }
+      .inv-card[data-rarity="C"], .summon-stage[data-rarity="C"]   { border-color: #22c55e; }
+      .inv-card[data-rarity="N"], .summon-stage[data-rarity="N"]   { border-color: #475569; }
+      .inv-card > img, .summon-stage > img {
+        position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      }
+      .inv-card-top {
+        position: absolute; top: 6px; inset-inline: 6px;
+        display: flex; align-items: center; justify-content: space-between; gap: 4px;
+        pointer-events: none;
+      }
+      .inv-card-foot {
+        position: absolute; bottom: 0; inset-inline: 0; z-index: 3;
+        background: linear-gradient(180deg, rgba(4, 7, 15, 0) 0%, rgba(4, 7, 15, 0.82) 38%, rgba(4, 7, 15, 0.97) 100%);
+        padding: 20px 8px 7px; text-align: center; pointer-events: none;
+      }
+      .inv-card-foot .inv-card-name {
+        position: static; background: none; padding: 0; margin: 0;
+        font-size: 0.77rem; font-weight: 900; color: #f8fafc;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .inv-card-anime {
+        font-size: 0.62rem; font-weight: 700; color: #cbd5e1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        margin-top: 1px; direction: ltr; unicode-bidi: isolate;
+      }
+      .inv-card > .inv-card-name, .summon-stage > .inv-card-name {
+        position: absolute; bottom: 0; inset-inline: 0;
+        background: linear-gradient(180deg, rgba(4, 7, 15, 0) 0%, rgba(4, 7, 15, 0.95) 55%);
+        padding: 18px 8px 7px; font-size: 0.78rem; font-weight: 900; color: #f8fafc;
+        text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .inv-card .inv-fav-btn, .inv-card .copy-count-badge {
+        bottom: 42px !important; z-index: 4;
+      }
+      .summon-stage {
+        width: 210px; max-width: 72vw; margin: 12px auto;
+      }
+
+      /* Codex Cards */
+      .codex-card {
+        position: relative; border-radius: 15px; overflow: hidden;
+        background: linear-gradient(180deg, #0d1528 0%, #080c17 100%);
+        border: 2px solid #334155; display: flex; flex-direction: column;
+        cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      }
+      .codex-card:hover { transform: translateY(-2px); }
+      .codex-card.tier-SP  { border-color: #ec4899; box-shadow: 0 8px 24px rgba(236, 72, 153, 0.28); }
+      .codex-card.tier-UR  { border-color: #ef4444; box-shadow: 0 8px 22px rgba(239, 68, 68, 0.25); }
+      .codex-card.tier-SSR { border-color: #f59e0b; box-shadow: 0 7px 20px rgba(245, 158, 11, 0.24); }
+      .codex-card-img { width: 100%; height: 195px; display: block; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+      .codex-card-body { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 3px; }
+      .codex-card-body h4 {
+        margin: 0; font-size: 0.84rem; font-weight: 900; color: #f8fafc;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .codex-card-body .anime-sub {
+        font-size: 0.7rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .codex-card-foot {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 0.71rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums;
+      }
+      .album-char-card {
+        background: linear-gradient(180deg, #0d1528 0%, #080c17 100%) !important;
+        border: 2px solid #26334d !important;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+        transition: transform 0.14s ease, border-color 0.14s ease;
+      }
+      .album-char-card:hover { transform: translateY(-2px); }
+      .album-char-card[data-rarity="SP"]  { border-color: rgba(236, 72, 153, 0.72) !important; }
+      .album-char-card[data-rarity="UR"]  { border-color: rgba(239, 68, 68, 0.72) !important; }
+      .album-char-card[data-rarity="SSR"] { border-color: rgba(245, 158, 11, 0.72) !important; }
+      .album-char-card.owned { border-color: #22c55e !important; box-shadow: 0 4px 16px rgba(34, 197, 94, 0.24) !important; }
+
+      /* Duel Board Cards (Face-Up & Face-Down TCG Card Back) */
+      .duel-card-inner {
+        position: relative; border-radius: 13px; overflow: hidden;
+        background: #080d1a; border: 2px solid #475569;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+      }
+      .duel-card-inner[data-rarity="SP"]  { border-color: #ec4899; }
+      .duel-card-inner[data-rarity="UR"]  { border-color: #ef4444; }
+      .duel-card-inner[data-rarity="SSR"] { border-color: #f59e0b; }
+      .duel-card-inner[data-rarity="SR"]  { border-color: #a855f7; }
+      .duel-card-inner[data-rarity="R"]   { border-color: #3b82f6; }
+      .duel-card-inner[data-rarity="C"]   { border-color: #22c55e; }
+      .duel-card-inner img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .duel-card-inner .card-rarity-pill { position: absolute; top: 6px; inset-inline-start: 6px; z-index: 3; }
+      .card-bottom-label {
+        position: absolute; bottom: 0; inset-inline: 0;
+        background: linear-gradient(180deg, rgba(4, 7, 15, 0) 0%, rgba(4, 7, 15, 0.95) 56%);
+        padding: 18px 6px 6px; text-align: center;
+        font-size: 0.72rem; font-weight: 900; color: #f8fafc;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .duel-card-inner.picked-me { border-color: #22c55e !important; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.45); }
+      .duel-card-inner.picked-opp { border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45); }
+      .duel-card-inner.face-down {
+        border: 2px solid rgba(245, 158, 11, 0.65);
+        background-color: #0b1326;
+        background-image:
+          radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.16) 0%, transparent 62%),
+          repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.08) 0 6px, transparent 6px 14px),
+          repeating-linear-gradient(-45deg, rgba(56, 189, 248, 0.06) 0 6px, transparent 6px 14px);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .duel-card-inner.face-down::after {
+        content: "⚔️";
+        width: 42px; height: 42px; border-radius: 12px; transform: rotate(45deg);
+        background: #070b16; border: 1.5px solid rgba(253, 224, 71, 0.7);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.15rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      }
+
+      /* Trivia & Popularity Duel */
+      .trivia-media-box { display: flex; justify-content: center; margin: 10px 0; }
+      #triviaMediaBox img {
+        width: 155px; height: 195px; border-radius: 14px;
+        border: 2px solid #f59e0b; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      }
+      .trivia-lore {
+        background: #080d1a; border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 12px; padding: 12px; font-size: 0.84rem; line-height: 1.65; color: #e2e8f0;
+      }
+      .trivia-prompt { text-align: center; font-weight: 900; font-size: 0.94rem; margin: 8px 0; color: #f8fafc; }
+      .trivia-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+      .trivia-options button {
+        min-height: 44px; padding: 9px 10px; border-radius: 11px;
+        border: 1px solid rgba(148, 163, 184, 0.28); background: #10192e; color: #f8fafc;
+        font-weight: 800; font-size: 0.82rem; cursor: pointer;
+      }
+      .trivia-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .pop-duel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pop-card {
+        border-radius: 14px; overflow: hidden; background: #0c1324;
+        border: 2px solid rgba(148, 163, 184, 0.24); cursor: pointer;
+      }
+      .pop-card img { width: 100%; height: 195px; display: block; }
+      .pop-card h4 { margin: 8px 8px 2px; font-size: 0.84rem; color: #f8fafc; }
+      .pop-card p { margin: 0 8px 10px; font-size: 0.72rem; color: #94a3b8; }
+
+      /* Online Lobby & Shop */
+      .duel-hero-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .duel-crown-ico {
+        width: 44px; height: 44px; border-radius: 12px;
+        background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45);
+        display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+      }
+      .duel-mode-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+      .duel-mode-card {
+        display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
+        padding: 11px 12px; border-radius: 13px;
+        border: 1px solid rgba(148, 163, 184, 0.22); background: #0a101e; color: #f8fafc; cursor: pointer;
+      }
+      .duel-mode-card.active {
+        border-color: #f59e0b; background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), #0e1629);
+      }
+      .dm-icon { font-size: 1.35rem; flex-shrink: 0; }
+      .dm-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+      .dm-text strong { font-size: 0.88rem; }
+      .dm-text small { font-size: 0.74rem; color: #94a3b8; }
+      .dm-check { color: transparent; font-weight: 900; }
+      .duel-mode-card.active .dm-check { color: #fde047; }
+      .online-actions-grid { display: flex; flex-direction: column; gap: 8px; }
+      .join-box { display: flex; gap: 8px; }
+      .duel-players-bar {
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+        padding: 10px; border-radius: 12px; background: #080d1a;
+        border: 1px solid rgba(148, 163, 184, 0.18); margin-bottom: 10px; text-align: center;
+      }
+      .vs-badge {
+        padding: 4px 10px; border-radius: 8px; background: rgba(245, 158, 11, 0.18);
+        border: 1px solid rgba(245, 158, 11, 0.45); color: #fde047; font-weight: 900; font-size: 0.78rem;
+      }
+      .round-banner {
+        text-align: center; padding: 8px 10px; border-radius: 10px; margin-bottom: 10px;
+        background: #10192e; border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #bae6fd; font-weight: 800; font-size: 0.84rem;
+      }
+      .stack-list { display: flex; flex-direction: column; gap: 8px; }
+      .shop-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 11px;
+      }
+      .pack-card {
+        background: linear-gradient(155deg, #0f172d 0%, #090e1c 100%);
+        border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 15px;
+        padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      }
+      .pack-info h3 { margin: 0 0 4px; font-size: 0.94rem; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+      .pack-desc { font-size: 0.78rem; color: #94a3b8; line-height: 1.45; }
+      .pack-btns { display: flex; gap: 7px; }
+      .buy-btn {
+        flex: 1; min-height: 40px; padding: 8px 10px; border-radius: 10px;
+        border: 1px solid transparent; font-weight: 900; font-size: 0.82rem; cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      .buy-btn.gold { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fde047; }
+      .buy-btn.gem  { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+      .gold-sink-box { grid-column: 1 / -1; margin: 0 !important; }
+
+      /* Bottom Nav */
+      .bottom-nav {
+        position: fixed; bottom: 0; left: 0; right: 0; max-width: 960px; margin: 0 auto;
+        z-index: 130; background: rgba(7, 11, 22, 0.98);
+        border-top: 1px solid rgba(245, 158, 11, 0.24);
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+      }
+      .nav-btn {
+        position: relative; min-height: 52px; border: none; background: transparent;
+        color: #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        font-size: 0.72rem; font-weight: 800; cursor: pointer; border-radius: 10px;
+      }
+      .nav-btn .nav-ico { font-size: 1.15rem; line-height: 1; }
+      .nav-btn.active {
+        color: #fde047;
+        background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), transparent);
+      }
+      .nav-btn.active::before {
+        content: ""; position: absolute; top: 0; width: 28px; height: 2.5px;
+        border-radius: 999px; background: #f59e0b;
+      }
+      .nav-alert {
+        position: absolute; top: 6px; inset-inline-end: 22%;
+        width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
+      }
+
+      /* Modals & Dossier */
+      .modal {
+        position: fixed; inset: 0; z-index: 10010;
+        background: rgba(3, 6, 14, 0.88);
+        display: flex; align-items: center; justify-content: center; padding: 14px;
+      }
+      .modal-card {
+        width: 100%; max-width: 460px; max-height: 88dvh; overflow-y: auto;
+        background: #0b1120; border: 1px solid rgba(245, 158, 11, 0.38);
+        border-radius: 18px; padding: 16px; color: #f8fafc;
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+      }
+      .modal-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;
+      }
+      .modal-head h3 { margin: 0; font-size: 1rem; font-weight: 900; color: #fde047; }
+      .dossier-hero { display: flex; gap: 12px; margin-bottom: 12px; }
+      .dossier-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+      .dossier-native { font-size: 0.78rem; color: #cbd5e1; font-weight: 700; }
+      .dossier-stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+      .dossier-stat-box {
+        background: #070b16; border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 9px; padding: 6px 8px; font-size: 0.7rem; color: #94a3b8;
+        display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums;
+      }
+      .dossier-stat-box b { color: #f8fafc; font-size: 0.8rem; }
+      .dossier-lore-box {
+        background: #070b16; border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; color: #e2e8f0;
+        max-height: 200px; overflow-y: auto;
+      }
+      .dossier-owners-section { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+      .dossier-owner-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 7px 10px; border-radius: 10px; background: #10192e;
+        border: 1px solid rgba(148, 163, 184, 0.18); font-size: 0.78rem;
+      }
+      .toggle-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 9px 10px; border-radius: 10px; background: #070b16;
+        border: 1px solid rgba(148, 163, 184, 0.16); margin-top: 8px; font-size: 0.82rem; font-weight: 700;
+      }
+      .info-box {
+        background: #070b16; border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 11px; padding: 10px 12px; font-size: 0.78rem; color: #cbd5e1;
+      }
+      .info-box p { margin: 4px 0; }
+      .load-more-box { text-align: center; margin-top: 12px; }
+    `;
+    document.head.appendChild(theme);
   })();
 
   /* =========================================================
@@ -3345,8 +3878,17 @@ function classifyStrictRarity(ch) {
     return upgraded.replace(/^http:\/\//i, "https://");
   }
 
+  function isAnimatedOrVideoUrl(url, extraTags = "") {
+    const clean = String(url || "").split("#")[0];
+    if (/\.(mp4|webm|m4v|mov|avi|mkv|ogv|gif|gifv|apng)(\?|$)/i.test(clean)) return true;
+    if (/sakugabooru\.com/i.test(clean)) return true;
+    if (/\.(webp)(\?|$)/i.test(clean) && /anim|gif|ugoira|sakuga/i.test(String(extraTags || ""))) return true;
+    if (extraTags && /\b(animated|animated_gif|gif|ugoira|sakuga|video|mp4|webm|has_audio)\b/i.test(String(extraTags))) return true;
+    return false;
+  }
+
   function isVideoMediaUrl(url) {
-    return /\.(mp4|webm|m4v)(\?|$)/i.test(String(url || "").split("#")[0]);
+    return isAnimatedOrVideoUrl(url);
   }
 
   function routeLimitedOverflowToChallengeShard(rarity) {
@@ -3381,6 +3923,7 @@ function classifyStrictRarity(ch) {
 
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchIsVideoMediaUrl = isVideoMediaUrl;
+    globalThis.__monarchIsAnimatedMediaUrl = isAnimatedOrVideoUrl;
     globalThis.__monarchGrantChallengeCardSafely = grantChallengeCardSafely;
     globalThis.__monarchRouteLimitedOverflowToShard = routeLimitedOverflowToChallengeShard;
   }
@@ -3419,85 +3962,15 @@ function classifyStrictRarity(ch) {
     return clean;
   }
 
-  const MAX_ACTIVE_GRID_VIDEOS = 2;
-  let silentGridVideoObserver = null;
-  const activePlayingGridVideos = new Set();
-
-  function lockVideoSilent(v) {
-    if (!v || v.tagName !== "VIDEO") return;
-    try {
-      v.muted = true;
-      v.defaultMuted = true;
-      v.volume = 0;
-      v.disableRemotePlayback = true;
-      v.setAttribute("muted", "");
-    } catch (_) {}
-  }
-
-  function trimActiveGridVideos() {
-    activePlayingGridVideos.forEach((v) => {
-      if (!v || !v.isConnected || v.paused) activePlayingGridVideos.delete(v);
-    });
-    while (activePlayingGridVideos.size > MAX_ACTIVE_GRID_VIDEOS) {
-      const oldest = activePlayingGridVideos.values().next().value;
-      activePlayingGridVideos.delete(oldest);
-      try { oldest?.pause?.(); } catch (_) {}
-    }
-  }
-
-  function ensureSilentGridVideoObserver() {
-    if (silentGridVideoObserver || typeof IntersectionObserver === "undefined") return silentGridVideoObserver;
-    silentGridVideoObserver = new IntersectionObserver((entries) => {
-      entries.forEach((ent) => {
-        const v = ent.target;
-        if (!v || v.tagName !== "VIDEO") return;
-        lockVideoSilent(v);
-        if (ent.isIntersecting && typeof document !== "undefined" && !document.hidden) {
-          if (activePlayingGridVideos.size >= MAX_ACTIVE_GRID_VIDEOS && !activePlayingGridVideos.has(v)) {
-            const oldest = activePlayingGridVideos.values().next().value;
-            activePlayingGridVideos.delete(oldest);
-            try { oldest?.pause?.(); } catch (_) {}
-          }
-          activePlayingGridVideos.add(v);
-          v.play?.().catch?.(() => {});
-        } else {
-          activePlayingGridVideos.delete(v);
-          v.pause?.();
-        }
-      });
-    }, { rootMargin: "90px 0px" });
-    return silentGridVideoObserver;
-  }
-
-  function observeSilentGridVideos(rootEl = null) {
-    if (typeof document === "undefined") return;
-    const scope = rootEl && typeof rootEl.querySelectorAll === "function" ? rootEl : document;
-    const vids = scope.querySelectorAll("video[data-video-portrait], video[data-silent-vid]");
-    if (!vids.length) return;
-    const io = ensureSilentGridVideoObserver();
-    vids.forEach((v) => {
-      lockVideoSilent(v);
-      if (v.dataset.gridLazyVid === "1" && io) {
-        io.observe(v);
-      }
-    });
-    trimActiveGridVideos();
-  }
-
-  if (typeof document !== "undefined" && !document._monarchSilentVidVisBound) {
-    document._monarchSilentVidVisBound = true;
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        activePlayingGridVideos.forEach((v) => { try { v?.pause?.(); } catch (_) {} });
-        activePlayingGridVideos.clear();
-      }
-    });
-  }
+  function lockVideoSilent() {}
+  function trimActiveGridVideos() {}
+  function ensureSilentGridVideoObserver() { return null; }
+  function observeSilentGridVideos() {}
 
   function resolveStaticPosterUrl(charOrUrl, fallbackUrl = "") {
     const pickStatic = (u) => {
       const clean = upgradeImageUrl(u || "");
-      return (clean && !isVideoMediaUrl(clean) && !/default\.jpg/i.test(clean)) ? clean : "";
+      return (clean && !isAnimatedOrVideoUrl(clean) && !/default\.jpg/i.test(clean)) ? clean : "";
     };
     if (typeof charOrUrl === "string") {
       return pickStatic(charOrUrl) || pickStatic(fallbackUrl) || "";
@@ -3525,34 +3998,23 @@ function classifyStrictRarity(ch) {
   }
 
   function renderPortraitMediaHtml(rawUrl, opts = {}) {
-    const cleanOrig = upgradeImageUrl(rawUrl || "");
-    const resolved = resolveImgForOffline(cleanOrig);
+    let cleanOrig = upgradeImageUrl(rawUrl || "");
+    if (!cleanOrig || isAnimatedOrVideoUrl(cleanOrig)) {
+      const staticAlt = resolveStaticPosterUrl(
+        { image: cleanOrig, poster: opts.poster },
+        opts.fallback || ""
+      );
+      cleanOrig = staticAlt || (opts.fallback && !isAnimatedOrVideoUrl(opts.fallback) ? upgradeImageUrl(opts.fallback) : makeFallbackSvg(opts.alt || "Hero", "SP"));
+    }
+    const resolved = resolveImgForOffline(cleanOrig) || cleanOrig;
     const cls = opts.className ? ` class="${safeEscHtml(opts.className)}"` : "";
     const style = opts.style ? ` style="${safeEscHtml(opts.style)}"` : "";
     const alt = safeEscHtml(opts.alt || "");
-    const fallback = opts.fallback ? ` data-fallback-src="${safeEscHtml(opts.fallback)}"` : "";
-    const onerrAttr = opts.fallback
-      ? ` onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;return;}this.onerror=null;this.src=this.dataset.fallbackSrc;"`
+    const safeFb = opts.fallback && !isAnimatedOrVideoUrl(opts.fallback) ? upgradeImageUrl(opts.fallback) : makeFallbackSvg(opts.alt || "Hero", "R");
+    const fallback = safeFb ? ` data-fallback-src="${safeEscHtml(safeFb)}"` : "";
+    const onerrAttr = safeFb
+      ? ` onerror="if(!this.dataset.noRefTried && this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;return;}if(!this.dataset.wsrvTried && this.dataset.origSrc && typeof navigator!=='undefined' && navigator.onLine && /^https?:/i.test(this.dataset.origSrc) && !/wsrv\\.nl|cdn\\.aibooru\\.download/i.test(this.dataset.origSrc)){this.dataset.wsrvTried='1';this.src='https://wsrv.nl/?url='+encodeURIComponent(this.dataset.origSrc)+'&w=440&output=webp';return;}this.onerror=null;this.src=this.dataset.fallbackSrc;"`
       : "";
-    if (isVideoMediaUrl(cleanOrig)) {
-      const vidCls = opts.className ? `monarch-portrait-vid ${safeEscHtml(opts.className)}` : "monarch-portrait-vid";
-      const wrapCls = opts.wrapClass ? `monarch-vid-wrap ${safeEscHtml(opts.wrapClass)}` : "monarch-vid-wrap";
-      const isStagePoster = opts.className === "dossier-poster" || opts.autoplay === true;
-      const wrapSizing = opts.wrapStyle || (opts.className !== "dossier-poster" && opts.className !== "codex-card-img" ? opts.style : "");
-      const wrapStyleAttr = wrapSizing ? ` style="${safeEscHtml(wrapSizing)}"` : "";
-      const vidStyleAttr = opts.wrapStyle || wrapSizing ? ` style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;"` : style;
-      const rawPoster = upgradeImageUrl(opts.poster || "");
-      const posterOrig = (rawPoster && !isVideoMediaUrl(rawPoster))
-        ? rawPoster
-        : ((opts.fallback && !isVideoMediaUrl(opts.fallback)) ? upgradeImageUrl(opts.fallback) : makeFallbackSvg(opts.alt || "Hero", "SP"));
-      const posterResolved = resolveImgForOffline(posterOrig) || posterOrig;
-      const posterCls = opts.className ? `monarch-vid-poster ${safeEscHtml(opts.className)}` : "monarch-vid-poster";
-      const posterHtml = `<img class="${posterCls}" referrerpolicy="no-referrer" src="${safeEscHtml(posterResolved)}" data-orig-src="${safeEscHtml(posterOrig)}"${fallback} alt="${alt}" decoding="async"${onerrAttr} />`;
-      const playbackAttrs = isStagePoster
-        ? `autoplay loop muted playsinline disableRemotePlayback preload="metadata" poster="${safeEscHtml(posterResolved)}"`
-        : `data-grid-lazy-vid="1" loop muted playsinline disableRemotePlayback preload="none" poster="${safeEscHtml(posterResolved)}"`;
-      return `<span class="${wrapCls}"${wrapStyleAttr}>${posterHtml}<video class="${vidCls}"${vidStyleAttr} data-video-portrait="1" data-silent-vid="1" data-orig-src="${safeEscHtml(cleanOrig)}" src="${safeEscHtml(resolved)}" ${playbackAttrs} onloadedmetadata="this.muted=true;this.defaultMuted=true;this.volume=0;" onloadeddata="this.muted=true;this.volume=0;if(this.readyState>=2)this.classList.add('monarch-vid-ready');" onplaying="this.muted=true;this.volume=0;this.classList.add('monarch-vid-ready');" onerror="this.classList.remove('monarch-vid-ready');this.style.display='none';" onvolumechange="if(!this.muted||this.volume>0){this.muted=true;this.volume=0;}"></video></span>`;
-    }
     const effectiveLoading = opts.loading || (opts.className === "codex-card-img" ? "lazy" : "");
     const loadingAttr = effectiveLoading ? ` loading="${effectiveLoading}"` : "";
     return `<img${cls}${style} referrerpolicy="no-referrer" src="${safeEscHtml(resolved)}" data-orig-src="${safeEscHtml(cleanOrig)}"${fallback} alt="${alt}"${loadingAttr} decoding="async"${onerrAttr} />`;
@@ -3564,46 +4026,33 @@ function classifyStrictRarity(ch) {
 
   function updateDossierPosterMedia(modal, rawUrl, posterFallback = "") {
     if (!modal || !rawUrl) return;
-    const cleanOrig = upgradeImageUrl(rawUrl);
+    let cleanOrig = upgradeImageUrl(rawUrl);
+    if (isAnimatedOrVideoUrl(cleanOrig)) {
+      cleanOrig = (posterFallback && !isAnimatedOrVideoUrl(posterFallback))
+        ? upgradeImageUrl(posterFallback)
+        : makeFallbackSvg(modal.querySelector("#cardModalTitle")?.textContent || "Hero", "R");
+    }
     const wrap = modal.querySelector(".dossier-poster-wrap");
     if (!wrap) return;
-    const poster = wrap.querySelector("video.dossier-poster, img.dossier-poster");
-    const wantVid = isVideoMediaUrl(cleanOrig);
-    const isCurVid = Boolean(poster && poster.tagName === "VIDEO");
-    const cleanPoster = posterFallback && !isVideoMediaUrl(posterFallback) ? upgradeImageUrl(posterFallback) : "";
-    if (wantVid === isCurVid && poster) {
-      if (poster.tagName === "IMG") poster.referrerPolicy = "no-referrer";
+    const poster = wrap.querySelector("img.dossier-poster");
+    if (poster) {
+      poster.referrerPolicy = "no-referrer";
       poster.dataset.origSrc = cleanOrig;
-      poster.src = resolveImgForOffline(cleanOrig);
-      if (wantVid) {
-        const bgImg = wrap.querySelector(".monarch-vid-poster");
-        if (bgImg && cleanPoster) {
-          bgImg.dataset.origSrc = cleanPoster;
-          bgImg.src = resolveImgForOffline(cleanPoster);
-        }
-        poster.style.display = "block";
-        poster.classList.remove("monarch-vid-ready");
-        lockVideoSilent(poster);
-        try { poster.play().catch(() => {}); } catch (_) {}
-      }
+      poster.src = resolveImgForOffline(cleanOrig) || cleanOrig;
       return;
     }
-    const oldMedia = wrap.querySelector(".monarch-vid-wrap") || poster;
+    const oldMedia = wrap.querySelector(".monarch-vid-wrap") || wrap.querySelector("video, img");
     if (!oldMedia) return;
     const html = renderPortraitMediaHtml(cleanOrig, {
       className: "dossier-poster",
       style: "cursor:zoom-in;",
-      alt: poster?.getAttribute("alt") || "",
-      poster: cleanPoster || undefined,
-      autoplay: true
+      alt: oldMedia?.getAttribute?.("alt") || "",
+      fallback: posterFallback || undefined
     });
     const tmp = document.createElement("div");
     tmp.innerHTML = html;
     const newEl = tmp.firstElementChild;
-    if (newEl) {
-      oldMedia.replaceWith(newEl);
-      observeSilentGridVideos(wrap);
-    }
+    if (newEl) oldMedia.replaceWith(newEl);
   }
 
   function openOfflineDb() {
@@ -3946,9 +4395,8 @@ function classifyStrictRarity(ch) {
             for (let j = 0; j < added.length; j++) {
               const nd = added[j];
               if (!nd || nd.nodeType !== 1) continue;
-              const hasVid = nd.tagName === "VIDEO" || Boolean(nd.querySelector?.("video[data-video-portrait], video[data-silent-vid]"));
               const hasImg = needImgCheck && (nd.tagName === "IMG" || Boolean(nd.querySelector?.("img[data-orig-src]")));
-              if (hasVid || hasImg) {
+              if (hasImg) {
                 scheduleDomImageHydration(nd);
               }
             }
@@ -3961,7 +4409,7 @@ function classifyStrictRarity(ch) {
 
   async function getCachedImageBlob(url, kind = "portrait") {
     const clean = upgradeImageUrl(url);
-    if (!clean || /^blob:|^data:/i.test(clean)) return null;
+    if (!clean || /^blob:|^data:/i.test(clean) || isAnimatedOrVideoUrl(clean)) return null;
     if (offlineBlobPromiseMap.has(clean)) return offlineBlobPromiseMap.get(clean);
 
     const p = (async () => {
@@ -3982,7 +4430,7 @@ function classifyStrictRarity(ch) {
         return rec.blob;
       }
       if (!navigator.onLine || typeof fetch !== "function") return null;
-      const fetchBlobCandidate = async (fetchUrl, timeoutMs = 6000, useNoRef = false) => {
+      const fetchBlobCandidate = async (fetchUrl, timeoutMs = 5500, useNoRef = false) => {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
         try {
@@ -3991,7 +4439,7 @@ function classifyStrictRarity(ch) {
           const res = await fetch(fetchUrl, opts);
           if (!res || !res.ok) return null;
           const blob = await res.blob();
-          if (blob && blob.size > 350 && (!blob.type || /^(?:image|video\/(?:mp4|webm|ogg))/i.test(blob.type))) return blob;
+          if (blob && blob.size > 350 && (!blob.type || /^image\/(?!gif)/i.test(blob.type))) return blob;
           return null;
         } catch (_) {
           return null;
@@ -4000,18 +4448,14 @@ function classifyStrictRarity(ch) {
         }
       };
       try {
-        const isGifUrl = /\.gif(\?|$)/i.test(clean);
-        const isVidUrl = isVideoMediaUrl(clean);
         const isWikiaOrBooru = /static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean);
-        let blob = await fetchBlobCandidate(clean, isVidUrl ? 8500 : 5500, !isWikiaOrBooru);
+        let blob = await fetchBlobCandidate(clean, 5200, !isWikiaOrBooru);
         if (!blob && !isWikiaOrBooru) {
-          blob = await fetchBlobCandidate(clean, isVidUrl ? 8000 : 5000, false);
+          blob = await fetchBlobCandidate(clean, 4800, false);
         }
-        if (!blob && !isVidUrl && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean)) {
-          const proxyUrl = isGifUrl
-            ? `https://wsrv.nl/?url=${encodeURIComponent(clean)}&n=-1`
-            : `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=${kind === "shadow" ? "png" : "webp"}`;
-          blob = await fetchBlobCandidate(proxyUrl, 5500, true);
+        if (!blob && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean)) {
+          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=${kind === "shadow" ? "png" : "webp"}`;
+          blob = await fetchBlobCandidate(proxyUrl, 5200, true);
         }
         if (blob) {
           await saveImageBlobToVault(clean, blob, kind);
@@ -4110,7 +4554,7 @@ function classifyStrictRarity(ch) {
     const seen = new Set();
     const pushUrl = (u) => {
       const clean = upgradeImageUrl(u);
-      if (!clean || /^blob:|^data:/i.test(clean) || isVideoMediaUrl(clean) || seen.has(clean)) return;
+      if (!clean || /^blob:|^data:/i.test(clean) || isAnimatedOrVideoUrl(clean) || seen.has(clean)) return;
       seen.add(clean);
       targets.push(clean);
     };
@@ -4835,27 +5279,27 @@ function classifyStrictRarity(ch) {
     const ownerOverrideImg = typeof window !== "undefined" && typeof window._monarchGetOwnerImageOverride === "function"
       ? upgradeImageUrl(window._monarchGetOwnerImageOverride(id) || "")
       : "";
-    const ownerImgSafe = ownerOverrideImg && !isRejectedFn(id, ownerOverrideImg) ? ownerOverrideImg : "";
-    const prevImgSafe = prev?.image && !isRejectedFn(id, prev.image) ? prev.image : "";
-    const rawImgSafe = !isRejectedFn(id, imgUrl) ? imgUrl : "";
-    const preservedEpic = ownerImgSafe
-      || ((prev?.epicGallery?.length && prevImgSafe) ? prevImgSafe : (prevImgSafe || rawImgSafe || makeFallbackSvg(raw.name || prev?.name || "Hero", raw.rarity || prev?.rarity || "R")));
+    const ownerImgSafe = ownerOverrideImg && !isAnimatedOrVideoUrl(ownerOverrideImg) && !isRejectedFn(id, ownerOverrideImg) ? ownerOverrideImg : "";
+    const prevImgSafe = prev?.image && !isAnimatedOrVideoUrl(prev.image) && !isRejectedFn(id, prev.image) ? prev.image : "";
+    const rawImgSafe = !isAnimatedOrVideoUrl(imgUrl) && !isRejectedFn(id, imgUrl) ? imgUrl : "";
     const incomingBio = String(raw.bioEn || "").trim();
     const prevBio = String(prev?.bioEn || "").trim();
     const bestBio = (incomingBio && (!prevBio || (incomingBio.length > prevBio.length && !/is a character from/i.test(incomingBio))))
       ? incomingBio
       : (prevBio || `${raw.name || "Hero"} is a character from ${raw.anime || "anime"}.`);
 
-    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isRejectedFn(id, u)).slice(0, 16) : undefined;
-    const prevGallery = Array.isArray(prev?.epicGallery) && prev.epicGallery.length ? prev.epicGallery.filter((u) => u && !isRejectedFn(id, u)) : undefined;
+    const rawGallery = Array.isArray(raw.epicGallery) ? raw.epicGallery.map(upgradeImageUrl).filter((u) => u && !isAnimatedOrVideoUrl(u) && !isRejectedFn(id, u)).slice(0, 16) : undefined;
+    const prevGallery = Array.isArray(prev?.epicGallery) && prev.epicGallery.length ? prev.epicGallery.filter((u) => u && !isAnimatedOrVideoUrl(u) && !isRejectedFn(id, u)) : undefined;
     const rawOrig = raw.origImage ? upgradeImageUrl(raw.origImage) : "";
-    const prevOrigSafe = prev?.origImage && !isRejectedFn(id, prev.origImage) && !isVideoMediaUrl(prev.origImage) ? prev.origImage : "";
-    const galleryStaticFallback = (prevGallery || rawGallery || []).find((u) => u && !isVideoMediaUrl(u)) || "";
+    const prevOrigSafe = prev?.origImage && !isRejectedFn(id, prev.origImage) && !isAnimatedOrVideoUrl(prev.origImage) ? prev.origImage : "";
+    const galleryStaticFallback = (prevGallery || rawGallery || []).find((u) => u && !isAnimatedOrVideoUrl(u)) || "";
     const resolvedOrig = prevOrigSafe
-      || ((/anilist\.co/i.test(rawOrig) && !isVideoMediaUrl(rawOrig) && !isRejectedFn(id, rawOrig)) ? rawOrig
-        : ((/anilist\.co/i.test(imgUrl) && !isVideoMediaUrl(imgUrl) && !isRejectedFn(id, imgUrl)) ? imgUrl
-          : ((rawOrig && !isVideoMediaUrl(rawOrig) && !isRejectedFn(id, rawOrig)) ? rawOrig
-            : ((!isVideoMediaUrl(rawImgSafe) && rawImgSafe) ? rawImgSafe : galleryStaticFallback))));
+      || ((/anilist\.co/i.test(rawOrig) && !isAnimatedOrVideoUrl(rawOrig) && !isRejectedFn(id, rawOrig)) ? rawOrig
+        : ((/anilist\.co/i.test(imgUrl) && !isAnimatedOrVideoUrl(imgUrl) && !isRejectedFn(id, imgUrl)) ? imgUrl
+          : ((rawOrig && !isAnimatedOrVideoUrl(rawOrig) && !isRejectedFn(id, rawOrig)) ? rawOrig
+            : (rawImgSafe || galleryStaticFallback))));
+    const preservedEpic = ownerImgSafe
+      || ((prevGallery?.length && prevImgSafe) ? prevImgSafe : (prevImgSafe || rawImgSafe || resolvedOrig || makeFallbackSvg(raw.name || prev?.name || "Hero", raw.rarity || prev?.rarity || "R")));
     const obj = {
       id,
       name: (prev?.name && prev.id === id) ? prev.name : (raw.name || prev?.name || "Anime Hero"),
@@ -8346,6 +8790,7 @@ function classifyStrictRarity(ch) {
       const div = document.createElement("div");
       const isFoil = card.rarity === "SP" || card.rarity === "UR";
       div.className = "inv-card" + (isFoil ? " foil-shimmer" : "");
+      div.dataset.rarity = String(card.rarity || "N");
       const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
       const copies = Math.max(1, Number(card.copies || card.count || 1));
       const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
@@ -8358,7 +8803,10 @@ function classifyStrictRarity(ch) {
           ${serialHtml}
         </div>
         ${copyHtml}
-        <div class="inv-card-name">${card.name}</div>
+        <div class="inv-card-foot">
+          <div class="inv-card-name">${safeEscHtml(card.name)}</div>
+          <div class="inv-card-anime">${safeEscHtml(card.anime || "Anime Legend")}</div>
+        </div>
       `;
       div.addEventListener("click", () => openCardDossierModal(card, true));
       frag.appendChild(div);
@@ -8772,7 +9220,7 @@ function classifyStrictRarity(ch) {
           <div class="anime-sub">${safeEscHtml(ch.anime || "Anime Legend")}</div>
           <div class="codex-card-foot">
             <span style="color:${freeCount > 0 ? "#4ade80" : "#fb7185"};">${t("lbl_free_slots")}: ${freeCount}/${max}</span>
-            <span style="color:var(--gold);">ℹ️</span>
+            <span style="color:var(--gold);display:inline-flex;align-items:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
           </div>
         </div>
       `;
@@ -10023,6 +10471,7 @@ function classifyStrictRarity(ch) {
     const stage = document.getElementById("summonCardStage");
     if (!modal || !stage) return;
     stage.classList.toggle("foil-shimmer", r === "SP" || r === "UR");
+    stage.dataset.rarity = r;
     const fallback = makeFallbackSvg(card.name, card.rarity);
     document.getElementById("summonHeadline").textContent = `✨ ${card.rarity} — ${card.name}`;
     document.getElementById("summonNote").textContent = noteText;
@@ -10030,7 +10479,10 @@ function classifyStrictRarity(ch) {
     stage.innerHTML = `
       ${renderPortraitMediaHtml(card.image, { alt: card.name, fallback })}
       <div class="inv-card-top"><span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>${serialHtml}</div>
-      <div class="inv-card-name">${card.name}</div>
+      <div class="inv-card-foot">
+        <div class="inv-card-name">${safeEscHtml(card.name)}</div>
+        <div class="inv-card-anime">${safeEscHtml(card.anime || "Anime Legend")}</div>
+      </div>
     `;
     modal.classList.remove("hidden");
   }
@@ -10161,7 +10613,7 @@ function classifyStrictRarity(ch) {
       const borderCls = owner === "player" ? " picked-me" : owner === "bot" ? " picked-opp" : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
       slot.innerHTML = showFace
-        ? `<div class="duel-card-inner${borderCls}"><img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" /><span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span><div class="card-bottom-label">${card.name}</div></div>`
+        ? `<div class="duel-card-inner${borderCls}" data-rarity="${safeEscHtml(card.rarity)}"><img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${safeEscHtml(card.name)}" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" /><span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span><div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
         : `<div class="duel-card-inner face-down"></div>`;
       slot.addEventListener("click", () => handleSoloCardClick(idx));
       frag.appendChild(slot);
@@ -11472,7 +11924,7 @@ function classifyStrictRarity(ch) {
       const borderCls = owner === currentRole ? " picked-me" : owner !== "" ? " picked-opp" : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
       slot.innerHTML = showFace
-        ? `<div class="duel-card-inner${borderCls}">${renderPortraitMediaHtml(card.image, { alt: card.name, fallback, showMute: false })}<span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span><div class="card-bottom-label">${card.name}</div></div>`
+        ? `<div class="duel-card-inner${borderCls}" data-rarity="${safeEscHtml(card.rarity)}">${renderPortraitMediaHtml(card.image, { alt: card.name, fallback, showMute: false })}<span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span><div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
         : `<div class="duel-card-inner face-down"></div>`;
       slot.addEventListener("click", () => handleOnlineCardPick(room, idx));
       frag.appendChild(slot);
@@ -13568,6 +14020,8 @@ function classifyStrictRarity(ch) {
     });
 
     const seriesBucketsByCmp = new Map();
+    const bioCmp = (a, b) => (typeof compareCharacterBios === "function" ? compareCharacterBios(a, b) : { conflict: false, match: false });
+    const nearNmFn = (a, b) => (typeof areCharNamesNearSimilar === "function" ? areCharNamesNearSimilar(a, b) : false);
     const pushCharToBuckets = (ch) => {
       if (!ch || isBlockedFranchiseChar(ch)) return;
       const series = normalizeAlbumSeries(ch.anime);
@@ -13576,7 +14030,7 @@ function classifyStrictRarity(ch) {
       if (isRemovedFn && isRemovedFn(series)) return;
       let bucket = seriesBucketsByCmp.get(cmp);
       if (!bucket) {
-        bucket = { displayName: series, chars: new Map(), seenKeys: new Set() };
+        bucket = { displayName: series, chars: new Map(), seenKeys: new Set(), byTok: new Map(), byNat: new Map(), byPfx: new Map() };
         seriesBucketsByCmp.set(cmp, bucket);
       } else if (series.length < bucket.displayName.length && !/\.\.\.|…/.test(series)) {
         bucket.displayName = series;
@@ -13591,8 +14045,25 @@ function classifyStrictRarity(ch) {
       if (cid && seenKeys.has(`id_${cid}`)) return;
       const candNames = typeof getCanonCharCandidateNameKeys === "function" ? getCanonCharCandidateNameKeys(ch) : new Set();
       const nativeTok = String(ch.nativeName || "").trim();
-      const bioCmp = (a, b) => (typeof compareCharacterBios === "function" ? compareCharacterBios(a, b) : { conflict: false, match: false });
-      const nearNmFn = (a, b) => (typeof areCharNamesNearSimilar === "function" ? areCharNamesNearSimilar(a, b) : false);
+      const pfxKey = normNm.replace(/[^a-z0-9]/g, "").slice(0, 4);
+
+      const indexBucketKeys = (ek) => {
+        if (nativeTok.length >= 2) {
+          let s = bucket.byNat.get(nativeTok);
+          if (!s) { s = []; bucket.byNat.set(nativeTok, s); }
+          if (!s.includes(ek)) s.push(ek);
+        }
+        candNames.forEach((tok) => {
+          let s = bucket.byTok.get(tok);
+          if (!s) { s = []; bucket.byTok.set(tok, s); }
+          if (!s.includes(ek)) s.push(ek);
+        });
+        if (pfxKey.length >= 3) {
+          let s = bucket.byPfx.get(pfxKey);
+          if (!s) { s = []; bucket.byPfx.set(pfxKey, s); }
+          if (!s.includes(ek)) s.push(ek);
+        }
+      };
 
       let matchedExistingKey = null;
       if (mapForSeries.has(key)) {
@@ -13600,10 +14071,25 @@ function classifyStrictRarity(ch) {
         if (!bioCmp(existingEntry.rawChar, ch).conflict) matchedExistingKey = key;
       }
       if (!matchedExistingKey) {
-        for (const [ek, ev] of mapForSeries.entries()) {
+        const candidateKeys = new Set();
+        candNames.forEach((tok) => {
+          const hits = bucket.byTok.get(tok);
+          if (hits) for (let h = 0; h < hits.length; h++) candidateKeys.add(hits[h]);
+        });
+        if (nativeTok.length >= 2) {
+          const nhits = bucket.byNat.get(nativeTok);
+          if (nhits) for (let h = 0; h < nhits.length; h++) candidateKeys.add(nhits[h]);
+        }
+        if (pfxKey.length >= 3) {
+          const phits = bucket.byPfx.get(pfxKey);
+          if (phits) for (let h = 0; h < phits.length; h++) candidateKeys.add(phits[h]);
+        }
+        for (const ek of candidateKeys) {
+          const ev = mapForSeries.get(ek);
+          if (!ev) continue;
           const sameTok = Array.from(candNames).some((tok) => ev._candNames?.has(tok));
           const sameNat = nativeTok.length >= 2 && ev.nativeName && nativeTok === String(ev.nativeName).trim();
-          const nearSim = nearNmFn(ch, ev.rawChar);
+          const nearSim = sameTok || sameNat || nearNmFn(ch, ev.rawChar);
           if (!sameTok && !sameNat && !nearSim) continue;
           const bCheck = bioCmp(ev.rawChar, ch);
           if (bCheck.conflict) continue;
@@ -13614,7 +14100,7 @@ function classifyStrictRarity(ch) {
         }
       }
 
-      const rawImg = upgradeImageUrl(ch.image || "");
+      const rawImg = resolveStaticPosterUrl(ch, makeFallbackSvg(ch.name || "Hero", ch.rarity || "N")) || upgradeImageUrl(ch.image || "");
       const makeEntryObj = () => ({
         id: cid || ch.id,
         name: ch.name || "Hero",
@@ -13634,6 +14120,7 @@ function classifyStrictRarity(ch) {
         if (nextScore > curScore) {
           mapForSeries.set(matchedExistingKey, makeEntryObj());
         }
+        indexBucketKeys(matchedExistingKey);
         if (cid) seenKeys.add(`id_${cid}`);
         return;
       }
@@ -13641,9 +14128,8 @@ function classifyStrictRarity(ch) {
       const uniqueMapKey = mapForSeries.has(key) ? `${key}_${cid || mapForSeries.size}` : key;
       seenKeys.add(uniqueMapKey);
       if (cid) seenKeys.add(`id_${cid}`);
-      if (nativeTok.length >= 2) seenKeys.add(`nat_${nativeTok}`);
-      candNames.forEach((tok) => seenKeys.add(`tok_${tok}`));
       mapForSeries.set(uniqueMapKey, makeEntryObj());
+      indexBucketKeys(uniqueMapKey);
     };
 
     characterCatalog.forEach(pushCharToBuckets);
@@ -15658,8 +16144,13 @@ function classifyStrictRarity(ch) {
   }
 
   function bindAllEvents() {
-    document.getElementById("btnStartGame")?.addEventListener("click", () => {
-      document.getElementById("startScreen")?.classList.add("hidden");
+    const enterGameFromStart = () => {
+      document.body.dataset.state = "playing";
+      const startEl = document.getElementById("startScreen");
+      if (startEl) {
+        startEl.classList.add("hidden");
+        startEl.style.display = "none";
+      }
       document.getElementById("appShell")?.classList.remove("hidden");
       updateBgmPlayback();
       syncPlayerToCloud();
@@ -15675,7 +16166,25 @@ function classifyStrictRarity(ch) {
           showQuickOnboardingIfFirstTime();
         }
       }, 650);
+    };
+    document.getElementById("btnStartGame")?.addEventListener("click", enterGameFromStart);
+    document.addEventListener("keydown", (ev) => {
+      if ((ev.key === "Enter" || ev.key === " ") && document.body.dataset.state !== "playing") {
+        const startEl = document.getElementById("startScreen");
+        if (startEl && !startEl.classList.contains("hidden") && startEl.style.display !== "none") {
+          const activeTag = document.activeElement?.tagName;
+          if (!activeTag || activeTag === "BODY" || document.activeElement?.id === "btnStartGame") {
+            ev.preventDefault();
+            enterGameFromStart();
+          }
+        }
+      }
     });
+    try {
+      if (typeof location !== "undefined" && /[?&]autostart=1/i.test(location.search || "")) {
+        setTimeout(enterGameFromStart, 0);
+      }
+    } catch (_) {}
 
     document.querySelectorAll(".lang-chip").forEach((c) => {
       c.addEventListener("click", () => applyLanguage(c.dataset.lang));
@@ -18048,6 +18557,7 @@ function classifyStrictRarity(ch) {
 
         const div = document.createElement("div");
         div.className = "inv-card" + (isSelected ? " bulk-selected" : "") + (isLockedForSell ? " bulk-locked" : "");
+        div.dataset.rarity = String(card.rarity || "N");
         const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
         const copies = Math.max(1, Number(card.copies || card.count || 1));
         const copyHtml = !card.serial && copies > 1 ? `<span class="copy-count-badge">×${copies}</span>` : "";
@@ -18057,15 +18567,18 @@ function classifyStrictRarity(ch) {
           : "";
 
         div.innerHTML = `
-          <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${card.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
+          <img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${safeEscHtml(card.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" />
           <div class="inv-card-top">
-            <span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>
+            <span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span>
             ${serialHtml}
           </div>
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
           ${copyHtml}
-          <div class="inv-card-name">${card.name}</div>
+          <div class="inv-card-foot">
+            <div class="inv-card-name">${safeEscHtml(card.name)}</div>
+            <div class="inv-card-anime">${safeEscHtml(card.anime || "Anime Legend")}</div>
+          </div>
         `;
 
         div.querySelector(".inv-fav-btn").addEventListener("click", (e) => {
@@ -24522,7 +25035,7 @@ function classifyStrictRarity(ch) {
           pop.className = "mpro-overlay";
           pop.style.zIndex = "10088";
 
-          const ALBUM_CHAR_PAGE_SIZE = 48;
+          const ALBUM_CHAR_PAGE_SIZE = 32;
           let charLimit = ALBUM_CHAR_PAGE_SIZE;
           let currentChars = [];
           let renderedCharsCount = 0;
@@ -24533,13 +25046,13 @@ function classifyStrictRarity(ch) {
             const fb = makeFallbackSvg(c.name, c.rarity);
             const tilePoster = resolveStaticPosterUrl(c.rawChar || c, fb);
             return `
-              <div class="album-char-card${has ? " owned" : ""}" data-alchar-idx="${idx}" style="cursor:pointer;">
+              <div class="album-char-card${has ? " owned" : ""}" data-alchar-idx="${idx}" data-rarity="${safeEscHtml(c.rarity || "N")}" style="cursor:pointer;">
                 <div class="album-char-thumb">
                   ${renderPortraitMediaHtml(c.rawImage || c.image || fb, { alt: c.name, fallback: fb, poster: tilePoster, loading: "lazy", showMute: false })}
-                  <span class="album-char-badge" style="border-color:${rColor};color:${rColor};">${c.rarity || "N"}</span>
+                  <span class="album-char-badge" style="border-color:${rColor};color:${rColor};">${safeEscHtml(c.rarity || "N")}</span>
                   <span class="album-char-state">${has ? "✅" : "🔒"}</span>
                 </div>
-                <div class="album-char-name">${c.name}</div>
+                <div class="album-char-name">${safeEscHtml(c.name)}</div>
               </div>`;
           };
 
@@ -25372,6 +25885,7 @@ function classifyStrictRarity(ch) {
         const div = document.createElement("div");
         const isFoilInv = card.rarity === "SP" || card.rarity === "UR";
         div.className = "inv-card" + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
+        div.dataset.rarity = String(card.rarity || "N");
         div.innerHTML = `
           ${renderPortraitMediaHtml(card.image, { alt: card.name, fallback: fb, loading: "lazy" })}
           <div class="inv-card-top">
@@ -25381,7 +25895,10 @@ function classifyStrictRarity(ch) {
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
           ${copyHtml}
-          <div class="inv-card-name">${safeEscHtml(card.name)}</div>
+          <div class="inv-card-foot">
+            <div class="inv-card-name">${safeEscHtml(card.name)}</div>
+            <div class="inv-card-anime">${safeEscHtml(card.anime || "Anime Legend")}</div>
+          </div>
         `;
 
         div.querySelector(".inv-fav-btn").addEventListener("click", (e) => {
@@ -28722,6 +29239,20 @@ function classifyStrictRarity(ch) {
               purgeIds.push(cid);
               return;
             }
+            const cleanGal = Array.isArray(c.epicGallery) ? c.epicGallery.filter((u) => u && !isAnimatedOrVideoUrl(u)) : undefined;
+            if (cleanGal && cleanGal.length !== (c.epicGallery?.length || 0)) {
+              c.epicGallery = cleanGal;
+              changedCatalog = true;
+            }
+            if (c.origImage && isAnimatedOrVideoUrl(c.origImage)) {
+              c.origImage = (cleanGal && cleanGal[0]) || "";
+              changedCatalog = true;
+            }
+            if (c.image && isAnimatedOrVideoUrl(c.image)) {
+              c.image = resolveStaticPosterUrl(c, makeFallbackSvg(c.name || "Hero", c.rarity || "R")) || makeFallbackSvg(c.name || "Hero", c.rarity || "R");
+              if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
+              changedCatalog = true;
+            }
             const r = classifyStrictRarity(c);
             if (c.rarity !== r) {
               c.rarity = r;
@@ -28802,6 +29333,25 @@ function classifyStrictRarity(ch) {
             }
             invDirty = true;
           }
+          if (item.epicGallery && Array.isArray(item.epicGallery)) {
+            const cleanInvGal = item.epicGallery.filter((u) => u && !isAnimatedOrVideoUrl(u));
+            if (cleanInvGal.length !== item.epicGallery.length) {
+              item.epicGallery = cleanInvGal;
+              invDirty = true;
+            }
+          }
+          if (item.origImage && isAnimatedOrVideoUrl(item.origImage)) {
+            item.origImage = (cat?.origImage && !isAnimatedOrVideoUrl(cat.origImage)) ? cat.origImage : "";
+            invDirty = true;
+          }
+          if (item.image && isAnimatedOrVideoUrl(item.image)) {
+            item.image = resolveStaticPosterUrl(cat || item, makeFallbackSvg(item.name || "Hero", item.rarity || "R")) || makeFallbackSvg(item.name || "Hero", item.rarity || "R");
+            invDirty = true;
+          }
+        }
+        if (state.avatar && isAnimatedOrVideoUrl(state.avatar)) {
+          state.avatar = "";
+          invDirty = true;
         }
 
         // التأكد أن صورة البروفايل مقتصرة على البطاقات المملوكة فقط
@@ -28939,7 +29489,7 @@ function classifyStrictRarity(ch) {
 
     function sanitizeEpicGalleryList(list, cid = 0) {
       return dedupeImageUrls((Array.isArray(list) ? list : [])
-        .filter((u) => u && !/^data:image\/svg/i.test(String(u)) && !/\/default\.jpg|questionmark/i.test(String(u)))
+        .filter((u) => u && !isAnimatedOrVideoUrl(u) && !/^data:image\/svg/i.test(String(u)) && !/\/default\.jpg|questionmark/i.test(String(u)))
       ).filter((u) => !cid || !isRejectedCharImg(cid, u)).slice(0, MAX_EPIC_GALLERY);
     }
 
@@ -30367,6 +30917,8 @@ function classifyStrictRarity(ch) {
               rawPosts = Array.isArray(json) ? json : [];
             }
             rawPosts.forEach((p) => {
+              const ext = String(p?.file_ext || "").toLowerCase();
+              if (ext === "mp4" || ext === "webm" || ext === "gif" || ext === "zip" || ext === "apng") return;
               if (filterSafebooruPost(p, charObj)) collectedPosts.push(p);
             });
           } catch (_) {}
@@ -30376,7 +30928,7 @@ function classifyStrictRarity(ch) {
           .sort((a, b) => (((b.fav_count || 0) * 3) + (b.score || 0)) - (((a.fav_count || 0) * 3) + (a.score || 0)))
           .forEach((p) => {
             const imgU = upgradeImageUrl(p.large_file_url || p.file_url || "");
-            if (imgU && !found.some((x) => canonicalImgKey(x) === canonicalImgKey(imgU))) {
+            if (imgU && !isAnimatedOrVideoUrl(imgU) && !found.some((x) => canonicalImgKey(x) === canonicalImgKey(imgU))) {
               found.push(imgU);
             }
           });
@@ -30424,7 +30976,7 @@ function classifyStrictRarity(ch) {
         posts.forEach((p) => {
           if (!p || !p.directory || !p.image) return;
           const tags = String(p.tags || "");
-          if (ALWAYS_UNDERAGE_TAG_RE.test(tags)) return;
+          if (ALWAYS_UNDERAGE_TAG_RE.test(tags) || /\b(animated|animated_gif|ugoira|sakuga|video)\b/i.test(tags)) return;
           const rVal = String(p.rating || "general").toLowerCase();
           const isNonSafe = rVal === "questionable" || rVal === "explicit" || rVal === "q" || rVal === "e" || rVal === "s" || rVal === "sensitive";
           if ((MINOR_CONTEXT_TAG_RE.test(tags) || isKidArtUrl(tags)) && (!isKidVariantName(charObj) || isNonSafe)) return;
@@ -30436,7 +30988,7 @@ function classifyStrictRarity(ch) {
           const seriesOk = tagTokens.some((ct) => doesSeriesMatch([ct], targetAnime));
           if (!charOk || !seriesOk) return;
           const imgU = upgradeImageUrl(`https://safebooru.org/images/${p.directory}/${p.image}`);
-          if (imgU && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(imgU) && !found.some((x) => canonicalImgKey(x) === canonicalImgKey(imgU))) {
+          if (imgU && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(imgU) && !isAnimatedOrVideoUrl(imgU) && !found.some((x) => canonicalImgKey(x) === canonicalImgKey(imgU))) {
             found.push(imgU);
           }
         });
@@ -30637,10 +31189,10 @@ function classifyStrictRarity(ch) {
       }
       markCharSettled(cid);
       if (cat) {
-        if ((!cat.origImage || isVideoMediaUrl(cat.origImage)) && oldImg && !isVideoMediaUrl(oldImg) && !isRejectedCharImg(cid, oldImg)) {
+        if ((!cat.origImage || isAnimatedOrVideoUrl(cat.origImage)) && oldImg && !isAnimatedOrVideoUrl(oldImg) && !isRejectedCharImg(cid, oldImg)) {
           cat.origImage = oldImg;
         }
-        cat.image = cleanBest;
+        cat.image = isAnimatedOrVideoUrl(cleanBest) ? (cat.origImage || makeFallbackSvg(cat.name || "Hero", cat.rarity || "R")) : cleanBest;
         if (isOwnerEditor || cleanGallery.length) cat.epicGallery = cleanGallery;
         if (typeof markCatalogCharDirty === "function") markCatalogCharDirty(cid);
         saveCatalogItemsToVault([cat]);
@@ -30649,12 +31201,12 @@ function classifyStrictRarity(ch) {
       state.inventory.forEach((item) => {
         if (item && Number(item.charId || item.id) === Number(cid)) {
           const itemKey = canonicalImgKey(item.image || "");
-          if ((oldKey && avKey === oldKey) || (itemKey && avKey === itemKey)) state.avatar = cleanBest;
-          const staticCandidate = (!isVideoMediaUrl(cat?.origImage) ? cat?.origImage : "") || (!isVideoMediaUrl(item.image) ? item.image : "") || (!isVideoMediaUrl(cleanBest) ? cleanBest : "");
-          if ((!item.origImage || isVideoMediaUrl(item.origImage)) && staticCandidate && !isRejectedCharImg(cid, staticCandidate)) {
+          if ((oldKey && avKey === oldKey) || (itemKey && avKey === itemKey)) state.avatar = isAnimatedOrVideoUrl(cleanBest) ? "" : cleanBest;
+          const staticCandidate = (!isAnimatedOrVideoUrl(cat?.origImage) ? cat?.origImage : "") || (!isAnimatedOrVideoUrl(item.image) ? item.image : "") || (!isAnimatedOrVideoUrl(cleanBest) ? cleanBest : "");
+          if ((!item.origImage || isAnimatedOrVideoUrl(item.origImage)) && staticCandidate && !isRejectedCharImg(cid, staticCandidate)) {
             item.origImage = staticCandidate;
           }
-          item.image = cleanBest;
+          item.image = isAnimatedOrVideoUrl(cleanBest) ? (staticCandidate || makeFallbackSvg(item.name || "Hero", item.rarity || "R")) : cleanBest;
           if (isOwnerEditor || cleanGallery.length) item.epicGallery = cleanGallery;
           invUpdated = true;
         }
@@ -31506,13 +32058,22 @@ function classifyStrictRarity(ch) {
     characterCatalog.set = function (key, val) {
       const idKey = Number(key);
       const isNew = !characterCatalog.has(key);
+      if (val && Array.isArray(val.epicGallery)) {
+        val.epicGallery = val.epicGallery.filter((u) => u && !isAnimatedOrVideoUrl(u));
+      }
+      if (val && val.origImage && isAnimatedOrVideoUrl(val.origImage)) {
+        val.origImage = (Array.isArray(val.epicGallery) && val.epicGallery[0]) || "";
+      }
+      if (val && val.image && isAnimatedOrVideoUrl(val.image)) {
+        val.image = val.origImage || (Array.isArray(val.epicGallery) && val.epicGallery[0]) || makeFallbackSvg(val.name || "Hero", val.rarity || "R");
+      }
       if (val && idKey && isRejectedCharImg(idKey, val.image || "")) {
-        const altGal = Array.isArray(val.epicGallery) ? val.epicGallery.find((u) => !isRejectedCharImg(idKey, u)) : "";
+        const altGal = Array.isArray(val.epicGallery) ? val.epicGallery.find((u) => !isAnimatedOrVideoUrl(u) && !isRejectedCharImg(idKey, u)) : "";
         val.image = altGal || makeFallbackSvg(val.name || "Hero", val.rarity || "R");
       }
       if (val && idKey && typeof window._monarchGetOwnerImageOverride === "function") {
         const ovUrl = upgradeImageUrl(window._monarchGetOwnerImageOverride(idKey) || "");
-        if (ovUrl && !isRejectedCharImg(idKey, ovUrl)) {
+        if (ovUrl && !isAnimatedOrVideoUrl(ovUrl) && !isRejectedCharImg(idKey, ovUrl)) {
           if (!val.origImage && val.image && !/^data:image\/svg/i.test(val.image) && !isRejectedCharImg(idKey, val.image)) {
             val.origImage = upgradeImageUrl(val.image);
           }
@@ -35281,8 +35842,8 @@ function classifyStrictRarity(ch) {
     let ownerFavHydrated = false;
 
     let photoSubMode = "search"; // "search" | "favorites"
-    let photoAnimFilter = "anim_first"; // "anim_first" | "anim_only" | "all"
-    let photoCategoryFilter = "all"; // "all" | "anim_gif" | "video_silent" | "action_aura" | "portrait_hd" | "wallpaper"
+    let photoAnimFilter = "all"; // static HD photos only
+    let photoCategoryFilter = "all"; // "all" | "portrait_hd" | "action_aura" | "wallpaper"
     let selectedTargetCid = 0;
     let activeSearchQuery = "";
     let activeSearchPage = 1;
@@ -35294,26 +35855,23 @@ function classifyStrictRarity(ch) {
     let activeSearchItems = [];
     let activeFlatRenderLimit = 24;
     let lastOwnerSyncSignature = "";
-    let photoVideoObserver = null;
+    let ownerAlbumStatsCache = { sig: "", stats: { albumCount: 0, photoCount: 0, favCount: 0 } };
+    let ownerPhotoAlbumsMemo = { sig: "", albums: null };
 
     const cleanUrl = (u) => (typeof upgradeImageUrl === "function" ? upgradeImageUrl(String(u || "").trim()) : String(u || "").trim());
     const escTxt = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const isRejected = (cid, u) => typeof window._monarchIsRejectedCharImg === "function" && window._monarchIsRejectedCharImg(cid, u);
-    const isVideoMediaUrl = (u) => /\.(webm|mp4|m4v)(\?|$)/i.test(String(u || ""));
-    const isGifOrAnimatedUrl = (u, extraTags = "") => (
-      /\.(gif|apng)(\?|$)/i.test(String(u || ""))
-      || (/\.(webp)(\?|$)/i.test(String(u || "")) && /anim|gif|ugoira/i.test(String(extraTags || "")))
-      || /\b(animated|animated_gif|gif|ugoira|sakuga)\b/i.test(String(extraTags || ""))
-      || isVideoMediaUrl(u)
-    );
+    const isVideoMediaUrl = (u) => isAnimatedOrVideoUrl(u);
+    const isGifOrAnimatedUrl = (u, extraTags = "") => isAnimatedOrVideoUrl(u, extraTags);
     const isValidPhotoUrl = (cid, u) => {
       const c = cleanUrl(u);
-      if (!c || !/^https?:\/\//i.test(c) || /^data:image\/svg/i.test(c) || /\/default\.jpg|questionmark/i.test(c)) return false;
+      if (!c || !/^https?:\/\//i.test(c) || /^data:image\/svg/i.test(c) || /\/default\.jpg|questionmark/i.test(c) || isAnimatedOrVideoUrl(c)) return false;
       return !cid || !isRejected(cid, c);
     };
     const isOwner = () => typeof window._monarchIsOwnerAccount === "function" && Boolean(window._monarchIsOwnerAccount());
 
     const checkSafeMedia = (tags, url, rating = "g", charObj = null) => {
+      if (isAnimatedOrVideoUrl(url, tags)) return false;
       if (typeof window._monarchCheckSafeMediaPost === "function") {
         return window._monarchCheckSafeMediaPost({ tags, url, rating, charObj });
       }
@@ -35322,13 +35880,23 @@ function classifyStrictRarity(ch) {
 
     try {
       const parsed = JSON.parse(localStorage.getItem(OWNER_PHOTO_ALBUM_KEY) || "{}");
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ownerPhotoAlbumMap = parsed;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        Object.keys(parsed).forEach((k) => {
+          const cid = Number(k || 0);
+          if (!cid || !Array.isArray(parsed[k])) return;
+          const cleanArr = parsed[k].map(cleanUrl).filter((u) => u && !isAnimatedOrVideoUrl(u));
+          if (cleanArr.length) ownerPhotoAlbumMap[cid] = cleanArr;
+        });
+      }
     } catch (_) { ownerPhotoAlbumMap = {}; }
 
     try {
       const parsedFav = JSON.parse(localStorage.getItem(OWNER_FAV_PHOTOS_KEY) || "[]");
       if (Array.isArray(parsedFav)) {
-        ownerFavPhotos = parsedFav.filter((x) => x && cleanUrl(x.url));
+        ownerFavPhotos = parsedFav.filter((x) => {
+          const cu = x && cleanUrl(x.url);
+          return Boolean(cu && !isAnimatedOrVideoUrl(cu));
+        });
       }
     } catch (_) { ownerFavPhotos = []; }
 
@@ -35356,7 +35924,7 @@ function classifyStrictRarity(ch) {
       if (!isOwner()) return { ok: false, favorited: false };
       const rawUrl = typeof itemOrUrl === "string" ? itemOrUrl : (itemOrUrl?.url || "");
       const u = cleanUrl(rawUrl);
-      if (!u || !/^https?:\/\//i.test(u)) return { ok: false, favorited: false };
+      if (!u || !/^https?:\/\//i.test(u) || isAnimatedOrVideoUrl(u)) return { ok: false, favorited: false };
       const k = canonPhotoKey(u);
       const existingIdx = ownerFavPhotos.findIndex((x) => canonPhotoKey(x.url) === k);
       if (existingIdx !== -1) {
@@ -35369,12 +35937,12 @@ function classifyStrictRarity(ch) {
         charId: Number((typeof itemOrUrl === "object" ? itemOrUrl?.cid || itemOrUrl?.charId : 0) || meta.cid || meta.charId || 0),
         charName: String((typeof itemOrUrl === "object" ? itemOrUrl?.charName : "") || meta.charName || "").trim(),
         anime: String((typeof itemOrUrl === "object" ? itemOrUrl?.anime : "") || meta.anime || "").trim(),
-        isAnimated: Boolean((typeof itemOrUrl === "object" ? itemOrUrl?.isAnimated : false) || meta.isAnimated || isGifOrAnimatedUrl(u)),
+        isAnimated: false,
         addedAt: Date.now()
       };
       ownerFavPhotos.unshift(entry);
       persistOwnerFavPhotos();
-      if (typeof getCachedImageBlob === "function" && !isVideoMediaUrl(u)) {
+      if (typeof getCachedImageBlob === "function") {
         getCachedImageBlob(u, "fav").catch(() => {});
       }
       return { ok: true, favorited: true, count: ownerFavPhotos.length, entry };
@@ -35390,9 +35958,9 @@ function classifyStrictRarity(ch) {
           arr.forEach((x) => {
             const cu = cleanUrl(x?.url || "");
             const k = canonPhotoKey(cu);
-            if (!cu || !k || seen.has(k)) return;
+            if (!cu || !k || seen.has(k) || isAnimatedOrVideoUrl(cu)) return;
             seen.add(k);
-            ownerFavPhotos.push({ ...x, url: cu });
+            ownerFavPhotos.push({ ...x, url: cu, isAnimated: false });
             changed = true;
           });
           if (changed) persistOwnerFavPhotos();
@@ -35554,10 +36122,18 @@ function classifyStrictRarity(ch) {
     }
 
     function buildOwnerPhotoAlbums({ catalogChars = [], inventoryChars = [], epicMap = {}, ownerMap = {}, overrides = {}, query = "", isRejectedFn = null } = {}) {
-      const albums = [];
-      const seenCids = new Set();
       const q = String(query || "").trim().toLowerCase();
       const normQ = q.replace(/[-_']/g, " ").replace(/\s+/g, " ").trim();
+      const canMemo = !normQ && typeof isRejectedFn !== "function" && catalogChars.length > 0;
+      const memoSig = canMemo
+        ? `${catalogChars.length}|${Array.isArray(inventoryChars) ? inventoryChars.length : 0}|${Object.keys(epicMap || {}).length}|${Object.keys(ownerMap || {}).length}|${Object.keys(overrides || {}).length}`
+        : "";
+      if (canMemo && ownerPhotoAlbumsMemo.albums && ownerPhotoAlbumsMemo.sig === memoSig) {
+        return ownerPhotoAlbumsMemo.albums;
+      }
+
+      const albums = [];
+      const seenCids = new Set();
       const rejectCheck = typeof isRejectedFn === "function" ? isRejectedFn : isRejected;
       const invById = new Map();
       (Array.isArray(inventoryChars) ? inventoryChars : []).forEach((ic) => {
@@ -35584,7 +36160,7 @@ function classifyStrictRarity(ch) {
         const pSeen = new Set();
         rawPool.forEach((u) => {
           const cu = cleanUrl(u);
-          if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu)) return;
+          if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu) || isAnimatedOrVideoUrl(cu)) return;
           if (rejectCheck(cid, cu)) return;
           const k = cu.split("?")[0].toLowerCase();
           if (pSeen.has(k)) return;
@@ -35624,26 +36200,24 @@ function classifyStrictRarity(ch) {
       });
 
       albums.sort((a, b) => (b.photos.length - a.photos.length) || (b.favorites - a.favorites) || a.name.localeCompare(b.name));
+      if (canMemo) {
+        ownerPhotoAlbumsMemo = { sig: memoSig, albums };
+      }
       return albums;
     }
 
     function matchesPhotoCategoryFilter(item, catFilter = "all") {
       const cat = String(catFilter || "all");
-      if (cat === "all") return true;
       const u = String(item?.url || "");
       const tags = String(item?.tags || "").toLowerCase();
-      if (/\b(?:sound|has_audio)\b/i.test(tags)) return false;
-      const isVid = Boolean(item?.isVideo || isVideoMediaUrl(u));
-      const isAnim = Boolean(item?.isAnimated || isGifOrAnimatedUrl(u, tags));
-      if (cat === "video_silent" || cat === "video_sound") return isVid || /\b(mp4|webm|sakuga|video)\b/i.test(tags);
-      if (cat === "anim_gif") return isAnim;
-      if (cat === "action_aura") return /\b(action|fight|battle|combat|aura|power|glow|magic|sword|fire|lightning|energy|sakuga|dynamic|epic)\b/i.test(tags) || isVid;
+      if (isAnimatedOrVideoUrl(u, tags)) return false;
+      if (cat === "all" || cat === "portrait_hd") return true;
+      if (cat === "action_aura") return /\b(action|fight|battle|combat|aura|power|glow|magic|sword|fire|lightning|energy|dynamic|epic)\b/i.test(tags);
       if (cat === "wallpaper") return /\b(wallpaper|scenery|background|wide|landscape|widescreen|16:9)\b/i.test(tags) || /wallhaven|konachan|yande/i.test(String(item?.source || ""));
-      if (cat === "portrait_hd") return !isVid && !/\.gif(\?|$)/i.test(u);
-      return true;
+      return false;
     }
 
-    // بناء قائمة صور مسطّحة مباشرة مع تفضيل الصور المتحركة السريعة والفيديو الصامت بدون صوت
+    // بناء قائمة صور مسطّحة عالية الدقة (صور ثابتة فقط بدون فيديوهات أو صور متحركة)
     function buildFlatOwnerPhotosList({
       catalogChars = [],
       inventoryChars = [],
@@ -35652,7 +36226,7 @@ function classifyStrictRarity(ch) {
       overrides = {},
       liveResults = [],
       query = "",
-      animFilter = "anim_first",
+      animFilter = "all",
       categoryFilter = "all",
       isRejectedFn = null
     } = {}) {
@@ -35671,14 +36245,10 @@ function classifyStrictRarity(ch) {
       const pushEntry = (item) => {
         const cu = cleanUrl(item?.url || "");
         if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu)) return;
+        const tagsStr = String(item?.tags || "");
+        if (isAnimatedOrVideoUrl(cu, tagsStr) || item?.isVideo || item?.isAnimated) return;
         const k = cu.split("?")[0].split("#")[0].toLowerCase();
         if (seenUrl.has(k)) return;
-        const tagsStr = String(item?.tags || "");
-        if (/\b(?:sound|has_audio)\b/i.test(tagsStr)) return;
-        const isVid = Boolean(item.isVideo || isVideoMediaUrl(cu));
-        const isAnim = Boolean(item.isAnimated || isGifOrAnimatedUrl(cu, tagsStr));
-        const isGif = /\.gif(\?|$)/i.test(cu) || (!isVid && isAnim);
-        if (animFilter === "anim_only" && !isAnim) return;
         const candidate = {
           url: cu,
           cid: Number(item.cid || 0),
@@ -35687,10 +36257,10 @@ function classifyStrictRarity(ch) {
           rarity: String(item.rarity || "R"),
           tags: tagsStr,
           hasSound: false,
-          isAnimated: isAnim,
-          isVideo: isVid,
+          isAnimated: false,
+          isVideo: false,
           isMain: Boolean(item.isMain),
-          score: Number(item.score || 0) + (isAnim ? 5000 : 0) + (isGif ? 600 : 0),
+          score: Number(item.score || 0),
           source: String(item.source || "saved"),
           charObj: item.charObj || null
         };
@@ -35710,7 +36280,7 @@ function classifyStrictRarity(ch) {
             charName: al.name,
             anime: al.anime,
             rarity: al.rarity,
-            isAnimated: isGifOrAnimatedUrl(u),
+            isAnimated: false,
             isMain: Boolean(activeImg && canonPhotoKey(u) === canonPhotoKey(activeImg)),
             score: Math.max(0, 800 - pIdx * 10) + Math.min(2000, Math.floor((al.favorites || 0) / 10)),
             source: "saved",
@@ -35719,11 +36289,7 @@ function classifyStrictRarity(ch) {
         });
       });
 
-      if (animFilter === "anim_first") {
-        out.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
-      } else {
-        out.sort((a, b) => (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
-      }
+      out.sort((a, b) => (Number(b.isMain) - Number(a.isMain)) || (b.score - a.score));
       return out;
     }
 
@@ -35845,26 +36411,23 @@ function classifyStrictRarity(ch) {
       const pushResult = (rawUrl, source, meta = {}) => {
         const u = cleanUrl(rawUrl);
         if (!u || !/^https?:\/\//i.test(u) || /^data:image\/svg/i.test(u) || /\/default\.jpg|questionmark|site-logo|placeholder/i.test(u)) return;
+        const tagsStr = String(meta.tags || "");
+        if (isAnimatedOrVideoUrl(u, tagsStr)) return;
         const k = canonPhotoKey(u);
         if (seenUrls.has(k)) return;
-        const tagsStr = String(meta.tags || "");
-        if (/\b(?:sound|has_audio)\b/i.test(tagsStr)) return;
         if (!checkSafeMedia(tagsStr, u, meta.rating || "g", targetCharObj)) return;
         seenUrls.add(k);
-        const isVid = isVideoMediaUrl(u);
-        const anim = Boolean(meta.isAnimated || isGifOrAnimatedUrl(u, tagsStr) || isVid);
-        const isGif = /\.gif(\?|$)/i.test(u) || (!isVid && anim);
         results.push({
           url: u,
           cid,
           charName: String(meta.charName || charNameLabel),
           anime: String(meta.anime || animeLabel),
           rarity: targetCharObj?.rarity || "R",
-          isAnimated: anim,
-          isVideo: isVid,
+          isAnimated: false,
+          isVideo: false,
           hasSound: false,
           tags: tagsStr,
-          score: Number(meta.score || 100) + (anim ? 5000 : 0) + (isGif ? 600 : 0),
+          score: Number(meta.score || 100),
           source,
           charObj: targetCharObj || (cid ? { id: cid, name: charNameLabel, anime: animeLabel } : null)
         });
@@ -35873,7 +36436,7 @@ function classifyStrictRarity(ch) {
       const taskFactories = [];
       const pid = pg - 1;
 
-      // 1) مصادر CORS موثوقة وسريعة أولاً (AniList + Jikan + Fandom + Kitsu + Wikipedia + Shikimori)
+      // 1) مصادر CORS سريعة للصور الثابتة عالية الجودة (AniList + Jikan + Fandom + Kitsu + Wikipedia + Shikimori)
       taskFactories.push(async () => {
         const resJson = await safeFetchJson("https://graphql.anilist.co", {
           method: "POST",
@@ -35940,7 +36503,7 @@ function classifyStrictRarity(ch) {
               if (p?.original?.source) pushResult(p.original.source, "fandom-wiki", { charName: p.title || charNameLabel, score: 340 - idx * 10 });
               if (p?.thumbnail?.source) pushResult(p.thumbnail.source, "fandom-wiki", { charName: p.title || charNameLabel, score: 320 - idx * 10 });
               (p?.images || []).forEach((im) => {
-                if (im?.title && /\.(png|jpe?g|webp|gif)$/i.test(im.title) && !/site-|logo|icon|badge|flag|stub/i.test(im.title)) {
+                if (im?.title && /\.(png|jpe?g|webp)$/i.test(im.title) && !/site-|logo|icon|badge|flag|stub/i.test(im.title)) {
                   fileTitles.push(im.title);
                 }
               });
@@ -35951,12 +36514,12 @@ function classifyStrictRarity(ch) {
               safeFetchJson(`https://${sub}.fandom.com/api.php?action=query&list=search&srnamespace=6&srsearch=${encodeURIComponent(seedName)}&srlimit=12&format=json&origin=*`, {}, 2600)
             ]);
             (gJson?.parse?.images || []).slice(0, 20).forEach((fn) => {
-              if (/\.(png|jpe?g|webp|gif)$/i.test(fn) && !/site-|logo|icon|badge|flag|stub/i.test(fn)) {
+              if (/\.(png|jpe?g|webp)$/i.test(fn) && !/site-|logo|icon|badge|flag|stub/i.test(fn)) {
                 fileTitles.push(String(fn).startsWith("File:") ? fn : `File:${fn}`);
               }
             });
             (fJson?.query?.search || []).forEach((it) => {
-              if (it?.title && /\.(png|jpe?g|webp|gif)$/i.test(it.title)) fileTitles.push(it.title);
+              if (it?.title && /\.(png|jpe?g|webp)$/i.test(it.title)) fileTitles.push(it.title);
             });
             const uniqFiles = Array.from(new Set(fileTitles)).slice(0, 28);
             if (uniqFiles.length) {
@@ -35964,13 +36527,11 @@ function classifyStrictRarity(ch) {
               Object.values(infoJson?.query?.pages || {}).forEach((fp, fIdx) => {
                 const ii = fp?.imageinfo?.[0];
                 if (!ii) return;
-                const isGifFile = /\.gif(\?|$)/i.test(ii.url || fp?.title || "");
-                const mediaU = isGifFile ? (ii.url || ii.thumburl) : (ii.thumburl || ii.url);
-                if (mediaU) {
-                  pushResult(mediaU, isGifFile ? "fandom-gif" : "fandom-gallery", {
-                    isAnimated: isGifFile,
-                    tags: isGifFile ? "animated_gif fandom" : "fandom",
-                    score: (isGifFile ? 900 : 300) - fIdx * 4
+                const mediaU = ii.thumburl || ii.url;
+                if (mediaU && !isAnimatedOrVideoUrl(mediaU)) {
+                  pushResult(mediaU, "fandom-gallery", {
+                    tags: "fandom",
+                    score: 300 - fIdx * 4
                   });
                 }
               });
@@ -36039,82 +36600,39 @@ function classifyStrictRarity(ch) {
         });
       });
 
-      // 2) مصادر الرسوم والمتحركات والفيديوهات الصامتة (بحد أقصى وسمين فقط لـ Danbooru/Safebooru لتفادي HTTP 422، بدون صوت نهائياً -sound)
+      // 2) مصادر الصور الثابتة عالية الجودة فقط (بحد أقصى وسمين لـ Danbooru/Safebooru بدون أي فيديوهات أو GIFs)
       effectiveBooruTags.forEach((tag, tIdx) => {
         taskFactories.push(async () => {
-          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=80`);
+          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -animated`)}&page=${pg}&limit=80`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
               const ext = String(p?.file_ext || "").toLowerCase();
-              const isVidExt = ext === "mp4" || ext === "webm";
-              const u = (ext === "gif" || isVidExt) ? (p?.file_url || p?.large_file_url) : (p?.large_file_url || p?.file_url || "");
+              if (ext === "gif" || ext === "mp4" || ext === "webm" || ext === "zip") return;
+              const u = p?.large_file_url || p?.file_url || "";
               const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
-              pushResult(u, (ext === "gif" || /animated_gif/.test(tAll)) ? "danbooru-gif" : "danbooru", {
+              pushResult(u, "danbooru", {
                 tags: tAll,
                 rating: p?.rating,
-                isAnimated: ext === "gif" || isVidExt || /animated|gif/i.test(tAll),
-                score: (Number(p?.fav_count || 0) * 2) + Number(p?.score || 0) + (ext === "gif" ? 1200 : 450)
+                score: (Number(p?.fav_count || 0) * 2) + Number(p?.score || 0) + 450
               });
             });
           }
         });
 
         taskFactories.push(async () => {
-          const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated_gif`)}&page=${pg}&limit=60`);
-          if (Array.isArray(data)) {
-            data.forEach((p) => {
-              const u = p?.file_url || p?.large_file_url || "";
-              const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""} animated_gif`;
-              pushResult(u, "danbooru-gif", { tags: tAll, rating: p?.rating, isAnimated: true, score: (Number(p?.fav_count || 0) * 3) + Number(p?.score || 0) + 1200 });
-            });
-          }
-        });
-
-        taskFactories.push(async () => {
-          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=80`);
+          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} -animated`)}&page=${pg}&limit=80`);
           if (Array.isArray(data)) {
             data.forEach((p) => {
               const ext = String(p?.file_ext || "").toLowerCase();
-              const u = (ext === "gif" || ext === "mp4" || ext === "webm") ? (p?.file_url || p?.large_file_url) : (p?.large_file_url || p?.file_url || "");
+              if (ext === "gif" || ext === "mp4" || ext === "webm" || ext === "zip") return;
+              const u = p?.large_file_url || p?.file_url || "";
               const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
-              pushResult(u, "safebooru-donmai", { tags: tAll, rating: p?.rating || "g", isAnimated: ext === "gif" || /animated|gif/i.test(tAll), score: Number(p?.fav_count || 0) + 340 });
-            });
-          }
-        });
-
-        taskFactories.push(async () => {
-          const data = await safeFetchJson(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} animated`)}&page=${pg}&limit=80`);
-          if (Array.isArray(data)) {
-            data.forEach((p) => {
-              const u = p?.file_url || p?.large_file_url || "";
-              const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""} animated`;
-              pushResult(u, "safebooru-anim", { tags: tAll, rating: p?.rating || "g", isAnimated: true, score: (Number(p?.fav_count || 0) * 2) + 950 });
+              pushResult(u, "safebooru-donmai", { tags: tAll, rating: p?.rating || "g", score: Number(p?.fav_count || 0) + 340 });
             });
           }
         });
 
         if (tIdx === 0) {
-          taskFactories.push(async () => {
-            const data = await safeFetchJson(`https://danbooru.donmai.us/posts.json?tags=${encodeURIComponent(`${tag} mp4`)}&page=${pg}&limit=40`, {}, 2800);
-            if (Array.isArray(data)) {
-              data.forEach((p) => {
-                const u = p?.file_url || p?.large_file_url || "";
-                const tAll = `${p?.tag_string_character || ""} ${p?.tag_string_general || ""} ${p?.tag_string || ""}`;
-                pushResult(u, "danbooru-vid", { tags: tAll, rating: p?.rating, isAnimated: true, score: (Number(p?.fav_count || 0) * 2) + 750 });
-              });
-            }
-          });
-
-          taskFactories.push(async () => {
-            const data = await safeFetchJson(`https://www.sakugabooru.com/post.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=60`, {}, 2600);
-            if (Array.isArray(data)) {
-              data.forEach((p) => {
-                const u = p?.file_url || p?.sample_url || p?.preview_url || "";
-                pushResult(u, "sakugabooru", { tags: `${p?.tags || ""} animated`, rating: p?.rating || "g", isAnimated: true, score: Number(p?.score || 0) + 1400 });
-              });
-            }
-          });
-
           taskFactories.push(async () => {
             const data = await safeFetchJson(`https://aibooru.online/posts.json?tags=${encodeURIComponent(tag)}&page=${pg}&limit=80`, {}, 2600);
             if (Array.isArray(data)) {
@@ -36127,12 +36645,12 @@ function classifyStrictRarity(ch) {
           });
 
           taskFactories.push(async () => {
-            const data = await safeFetchJson(`https://e621.net/posts.json?tags=${encodeURIComponent(`${tag} -sound`)}&page=${pg}&limit=60`, {}, 2600);
+            const data = await safeFetchJson(`https://e621.net/posts.json?tags=${encodeURIComponent(`${tag} -animated`)}&page=${pg}&limit=60`, {}, 2600);
             const posts = Array.isArray(data?.posts) ? data.posts : [];
             posts.forEach((ep) => {
               const u = ep?.file?.url || ep?.sample?.url || "";
               const tAll = [...(ep?.tags?.character || []), ...(ep?.tags?.general || [])].join(" ");
-              pushResult(u, "e621", { tags: tAll, rating: ep?.rating || "g", isAnimated: ep?.file?.ext === "gif" || ep?.file?.ext === "webm", score: Number(ep?.fav_count || 0) + 260 });
+              pushResult(u, "e621", { tags: tAll, rating: ep?.rating || "g", score: Number(ep?.fav_count || 0) + 260 });
             });
           });
 
@@ -36182,7 +36700,7 @@ function classifyStrictRarity(ch) {
         }
       }));
 
-      results.sort((a, b) => (Number(b.isAnimated) - Number(a.isAnimated)) || (b.score - a.score));
+      results.sort((a, b) => b.score - a.score);
       if (!parentSignal?.aborted && results.length) {
         if (deepSearchMemCache.size >= 24) {
           const oldestKey = deepSearchMemCache.keys().next().value;
@@ -36234,20 +36752,47 @@ function classifyStrictRarity(ch) {
     function getOwnerPhotoAlbumStats() {
       if (!isOwner()) return { albumCount: 0, photoCount: 0, favCount: 0 };
       const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
-      const flat = buildFlatOwnerPhotosList({
-        catalogChars: Array.from(characterCatalog.values()),
-        inventoryChars: Array.isArray(state?.inventory) ? state.inventory : [],
-        epicMap,
-        ownerMap: ownerPhotoAlbumMap
+      const invArr = Array.isArray(state?.inventory) ? state.inventory : [];
+      const ownerKeys = Object.keys(ownerPhotoAlbumMap || {});
+      const epicKeys = Object.keys(epicMap || {});
+      const sig = `${characterCatalog.size}|${invArr.length}|${epicKeys.length}|${ownerKeys.length}|${ownerFavPhotos.length}`;
+      if (ownerAlbumStatsCache.sig === sig) return ownerAlbumStatsCache.stats;
+
+      const seenUrls = new Set();
+      const pushCount = (u) => {
+        const cu = cleanUrl(u);
+        if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu) || isAnimatedOrVideoUrl(cu)) return;
+        const k = cu.split("?")[0].split("#")[0].toLowerCase();
+        seenUrls.add(k);
+      };
+      const scanChar = (c) => {
+        if (!c) return;
+        pushCount(c.image);
+        pushCount(c.origImage);
+        if (Array.isArray(c.epicGallery)) c.epicGallery.forEach(pushCount);
+      };
+      characterCatalog.forEach(scanChar);
+      invArr.forEach(scanChar);
+      epicKeys.forEach((k) => {
+        const rec = epicMap[k];
+        if (!rec) return;
+        pushCount(rec.origImage);
+        if (Array.isArray(rec.gallery)) rec.gallery.forEach(pushCount);
       });
-      return { albumCount: flat.length, photoCount: flat.length, favCount: ownerFavPhotos.length };
+      ownerKeys.forEach((k) => {
+        const arr = ownerPhotoAlbumMap[k];
+        if (Array.isArray(arr)) arr.forEach(pushCount);
+      });
+      const stats = { albumCount: seenUrls.size, photoCount: seenUrls.size, favCount: ownerFavPhotos.length };
+      ownerAlbumStatsCache = { sig, stats };
+      return stats;
     }
 
     async function setPhotoAsCharacterMainPortrait(targetCid, imgUrl, fallbackChar = null) {
       if (!isOwner()) return false;
       const cid = Number(targetCid || fallbackChar?.charId || fallbackChar?.id || 0);
       const cu = cleanUrl(imgUrl);
-      if (!cid || !cu) {
+      if (!cid || !cu || isAnimatedOrVideoUrl(cu)) {
         showToast(pickLang({ ar: "⚠️ اختر الشخصية المستهدفة أولاً لتعيين الصورة الأساسية", en: "⚠️ Select target character first", fr: "⚠️ Choisissez un personnage cible", ja: "⚠️ 対象キャラを選択してください" }));
         return false;
       }
@@ -36259,12 +36804,11 @@ function classifyStrictRarity(ch) {
         getCachedImageBlob(cu, "portrait").catch(() => {});
       }
       const cName = characterCatalog.get(cid)?.name || fallbackChar?.name || `#${cid}`;
-      const isVid = isVideoMediaUrl(cu);
       showToast(pickLang({
-        ar: isVid ? `🎬 تم تعيين الفيديو كواجهة أساسية لـ ${cName}!` : `⭐ تم تعيين الصورة كصورة أساسية لـ ${cName}!`,
-        en: isVid ? `🎬 Set video as main portrait for ${cName}!` : `⭐ Set as main portrait for ${cName}!`,
-        fr: isVid ? `🎬 Vidéo principale définie pour ${cName} !` : `⭐ Image principale définie pour ${cName} !`,
-        ja: isVid ? `🎬 ${cName} のメイン動画に設定しました！` : `⭐ ${cName} のメイン画像に設定しました！`
+        ar: `⭐ تم تعيين الصورة كصورة أساسية لـ ${cName}!`,
+        en: `⭐ Set as main portrait for ${cName}!`,
+        fr: `⭐ Image principale définie pour ${cName} !`,
+        ja: `⭐ ${cName} のメイン画像に設定しました！`
       }));
       if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
       return true;
@@ -36276,7 +36820,7 @@ function classifyStrictRarity(ch) {
       const ownerActive = isOwner();
       let list = (Array.isArray(photosInput) ? photosInput : [photosInput])
         .map(cleanUrl)
-        .filter((u) => Boolean(u) && (!cid || !isRejected(cid, u)));
+        .filter((u) => Boolean(u) && !isAnimatedOrVideoUrl(u) && (!cid || !isRejected(cid, u)));
       if (!list.length) return;
 
       let idx = Math.min(Math.max(0, Number(startIdx) || 0), list.length - 1);
@@ -36305,8 +36849,7 @@ function classifyStrictRarity(ch) {
         </div>
         <div class="mlb-stage" id="mlbStage">
           ${list.length > 1 ? `<button type="button" id="mlbPrev" class="mlb-nav prev" aria-label="Prev">‹</button>` : ""}
-          <img id="mlbImg" class="mlb-img" src="" alt="" />
-          <video id="mlbVid" class="mlb-img" autoplay loop muted playsinline disableRemotePlayback style="display:none;"></video>
+          <img id="mlbImg" class="mlb-img" referrerpolicy="no-referrer" src="" alt="" />
           ${list.length > 1 ? `<button type="button" id="mlbNext" class="mlb-nav next" aria-label="Next">›</button>` : ""}
         </div>
         <div class="mlb-bottom">
@@ -36315,22 +36858,17 @@ function classifyStrictRarity(ch) {
           <button type="button" id="mlbZoomIn" class="mlb-btn gold">➕ ${pickLang({ ar: "تكبير", en: "Zoom In", fr: "Zoomer", ja: "拡大" })}</button>
           ${ownerActive ? `<button type="button" id="mlbFavBtn" class="mlb-btn">🤍 ${pickLang({ ar: "مفضلة أوفلاين", en: "Fav Offline", fr: "Favori", ja: "お気に入り" })}</button>` : ""}
           ${cid > 0 ? `<button type="button" id="mlbSaveOffline" class="mlb-btn">💾 ${pickLang({ ar: "حفظ أوفلاين", en: "Save Offline", fr: "Hors-ligne", ja: "保存" })}</button>` : ""}
-          ${canOwnerEdit ? `<button type="button" id="mlbSetMain" class="mlb-btn gold">⭐ ${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set Main Media", fr: "Définir principal", ja: "メイン設定" })}</button>` : ""}
+          ${canOwnerEdit ? `<button type="button" id="mlbSetMain" class="mlb-btn gold">⭐ ${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set Main Portrait", fr: "Définir principal", ja: "メイン設定" })}</button>` : ""}
           ${canOwnerEdit ? `<button type="button" id="mlbDeletePhoto" class="mlb-btn danger">🗑️ ${pickLang({ ar: "حذف", en: "Delete", fr: "Supprimer", ja: "削除" })}</button>` : ""}
         </div>
       `;
       document.body.appendChild(ov);
 
       const imgEl = ov.querySelector("#mlbImg");
-      const vidEl = ov.querySelector("#mlbVid");
       const stageEl = ov.querySelector("#mlbStage");
       const counterEl = ov.querySelector("#mlbCounter");
       const zoomBadge = ov.querySelector("#mlbZoomBadge");
       const favBtn = ov.querySelector("#mlbFavBtn");
-      if (vidEl) {
-        lockVideoSilent(vidEl);
-        vidEl.onvolumechange = () => lockVideoSilent(vidEl);
-      }
 
       const refreshFavBtn = () => {
         if (!favBtn) return;
@@ -36343,10 +36881,9 @@ function classifyStrictRarity(ch) {
 
       const applyZoom = (nextZ) => {
         zoom = clampLightboxZoom(nextZ);
-        const targetMedia = vidEl && vidEl.style.display !== "none" ? vidEl : imgEl;
-        if (targetMedia) {
-          targetMedia.style.transform = `scale(${zoom})`;
-          targetMedia.style.cursor = zoom > 1.05 ? "zoom-out" : "zoom-in";
+        if (imgEl) {
+          imgEl.style.transform = `scale(${zoom})`;
+          imgEl.style.cursor = zoom > 1.05 ? "zoom-out" : "zoom-in";
         }
         if (zoomBadge) zoomBadge.textContent = `${Math.round(zoom * 100)}%`;
       };
@@ -36357,25 +36894,8 @@ function classifyStrictRarity(ch) {
         applyZoom(1);
         if (counterEl) counterEl.textContent = `${idx + 1} / ${list.length}`;
         refreshFavBtn();
-        if (isVideoMediaUrl(curUrl) && vidEl) {
-          imgEl.style.display = "none";
-          vidEl.style.display = "block";
-          lockVideoSilent(vidEl);
-          vidEl.src = typeof resolveImgForOffline === "function" ? resolveImgForOffline(curUrl) : curUrl;
-          vidEl.play?.().catch?.(() => {});
-          if (typeof ensureOfflineBlobUrl === "function") {
-            ensureOfflineBlobUrl(curUrl).then((bUrl) => {
-              if (bUrl && list[idx] === curUrl && document.body.contains(ov)) {
-                lockVideoSilent(vidEl);
-                vidEl.src = bUrl;
-              }
-            }).catch(() => {});
-          }
-          return;
-        }
-        if (vidEl) { vidEl.pause?.(); vidEl.style.display = "none"; vidEl.src = ""; }
         imgEl.style.display = "block";
-        imgEl.referrerPolicy = "";
+        imgEl.referrerPolicy = "no-referrer";
         imgEl.dataset.wsrvTried = "";
         imgEl.dataset.noRefTried = "";
         imgEl.src = typeof resolveImgForOffline === "function" ? resolveImgForOffline(curUrl) : curUrl;
@@ -36400,9 +36920,7 @@ function classifyStrictRarity(ch) {
           if (curUrl && !imgEl.dataset.wsrvTried && navigator.onLine && !/wsrv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(curUrl) && !/^data:|^blob:/i.test(curUrl)) {
             imgEl.dataset.wsrvTried = "1";
             imgEl.referrerPolicy = "";
-            imgEl.src = /\.gif(\?|$)/i.test(curUrl)
-              ? `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&n=-1`
-              : `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&w=1080&output=webp`;
+            imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(curUrl)}&w=1080&output=webp`;
           }
         };
         imgEl.addEventListener("click", (ev) => {
@@ -36418,9 +36936,6 @@ function classifyStrictRarity(ch) {
       const cleanupKeyHandler = () => document.removeEventListener("keydown", onKey);
       const closeBox = () => {
         cleanupKeyHandler();
-        if (vidEl) {
-          try { vidEl.pause?.(); vidEl.removeAttribute("src"); vidEl.load?.(); } catch (_) {}
-        }
         ov.remove();
       };
       function onKey(e) {
@@ -36607,14 +37122,11 @@ function classifyStrictRarity(ch) {
 
       const renderNow = () => {
         if (!document.body.contains(listWrap)) return;
-        if (photoVideoObserver) {
-          try { photoVideoObserver.disconnect(); } catch (_) {}
-        }
         const epicMap = typeof window._monarchGetEpicArtMap === "function" ? window._monarchGetEpicArtMap() : {};
         const overrides = {};
         if (typeof window._monarchGetOwnerImageOverride === "function" && selectedTargetCid) {
           const ovU = window._monarchGetOwnerImageOverride(selectedTargetCid);
-          if (ovU) overrides[selectedTargetCid] = ovU;
+          if (ovU && !isAnimatedOrVideoUrl(ovU)) overrides[selectedTargetCid] = ovU;
         }
 
         let items = [];
@@ -36622,9 +37134,8 @@ function classifyStrictRarity(ch) {
           const qLow = cleanQ.toLowerCase();
           items = ownerFavPhotos
             .filter((f) => {
-              const animOk = photoAnimFilter !== "anim_only" || Boolean(f.isAnimated || isGifOrAnimatedUrl(f.url));
-              if (!animOk) return false;
-              const entry = { url: f.url, tags: f.tags || "", isAnimated: Boolean(f.isAnimated || isGifOrAnimatedUrl(f.url)), isVideo: isVideoMediaUrl(f.url) };
+              if (!f?.url || isAnimatedOrVideoUrl(f.url, f.tags)) return false;
+              const entry = { url: f.url, tags: f.tags || "", isAnimated: false, isVideo: false };
               if (!matchesPhotoCategoryFilter(entry, photoCategoryFilter)) return false;
               if (!qLow) return true;
               return String(f.charName || "").toLowerCase().includes(qLow)
@@ -36637,16 +37148,13 @@ function classifyStrictRarity(ch) {
               charName: f.charName || targetCharObj?.name || "Favorite",
               anime: f.anime || "",
               rarity: "SP",
-              isAnimated: Boolean(f.isAnimated || isGifOrAnimatedUrl(f.url)),
-              isVideo: isVideoMediaUrl(f.url),
+              isAnimated: false,
+              isVideo: false,
               hasSound: false,
               isMain: false,
               source: "offline-fav",
               charObj: (f.charId && characterCatalog.get(Number(f.charId))) || targetCharObj || null
             }));
-          if (photoAnimFilter === "anim_first") {
-            items.sort((a, b) => Number(b.isAnimated) - Number(a.isAnimated));
-          }
         } else {
           items = buildFlatOwnerPhotosList({
             catalogChars: Array.from(characterCatalog.values()),
@@ -36656,7 +37164,7 @@ function classifyStrictRarity(ch) {
             overrides,
             liveResults: activeSearchItems,
             query: cleanQ,
-            animFilter: photoAnimFilter,
+            animFilter: "all",
             categoryFilter: photoCategoryFilter
           });
         }
@@ -36685,7 +37193,7 @@ function classifyStrictRarity(ch) {
             </select>
             ${photoSubMode === "search" ? `
               <button type="button" id="btnDeepSearchPhotosNow" class="album-rescan-btn" ${activeSearchBusy || (!cleanQ && !targetCharObj) ? "disabled" : ""}>
-                ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: "🔥 بحث شامل (صامت)", en: "🔥 Deep Search (Silent)", fr: "🔥 Recherche (Muet)", ja: "🔥 詳細検索 (無音)" })}
+                ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: "🔥 بحث شامل (HD)", en: "🔥 Deep Search (HD)", fr: "🔥 Recherche HD", ja: "🔥 高画質検索" })}
               </button>
             ` : ""}
           </div>
@@ -36693,24 +37201,14 @@ function classifyStrictRarity(ch) {
 
         const photoCats = [
           { k: "all", lbl: pickLang({ ar: "✨ الكل", en: "✨ All", fr: "✨ Tout", ja: "✨ すべて" }) },
-          { k: "video_silent", lbl: pickLang({ ar: "🎬 فيديو صامت", en: "🎬 Silent Video", fr: "🎬 Vidéo muette", ja: "🎬 無音動画" }) },
-          { k: "anim_gif", lbl: pickLang({ ar: "⚡ متحركة GIF", en: "⚡ Animated GIF", fr: "⚡ GIF Animés", ja: "⚡ アニメGIF" }) },
-          { k: "action_aura", lbl: pickLang({ ar: "🔥 قتال وطاقة", en: "🔥 Action & Aura", fr: "🔥 Action & Aura", ja: "🔥 アクション" }) },
           { k: "portrait_hd", lbl: pickLang({ ar: "🖼️ بورتريه HD", en: "🖼️ HD Portraits", fr: "🖼️ Portraits HD", ja: "🖼️ 高画質立ち絵" }) },
+          { k: "action_aura", lbl: pickLang({ ar: "🔥 قتال وطاقة", en: "🔥 Action & Aura", fr: "🔥 Action & Aura", ja: "🔥 アクション" }) },
           { k: "wallpaper", lbl: pickLang({ ar: "🌄 خلفيات", en: "🌄 Wallpapers", fr: "🌄 Fonds", ja: "🌄 壁紙" }) }
         ];
         const categoryBarHtml = `
           <div class="photo-cat-bar">
             ${photoCats.map((c) => `<button type="button" data-pcat="${c.k}" class="photo-cat-chip${photoCategoryFilter === c.k ? " active" : ""}">${c.lbl}</button>`).join("")}
-          </div>
-        `;
-
-        const filterHtml = `
-          <div class="owner-photo-toolbar">
-            <button type="button" data-panim="anim_first" class="owner-filter-chip${photoAnimFilter === "anim_first" ? " active" : ""}">🎬 ${pickLang({ ar: "المتحركة أولاً", en: "Animated First", fr: "Animées d'abord", ja: "アニメ優先" })}</button>
-            <button type="button" data-panim="anim_only" class="owner-filter-chip${photoAnimFilter === "anim_only" ? " active" : ""}">✨ ${pickLang({ ar: "المتحركة فقط (GIF)", en: "Animated Only", fr: "Animées uniquement", ja: "GIFのみ" })}</button>
-            <button type="button" data-panim="all" class="owner-filter-chip${photoAnimFilter === "all" ? " active" : ""}">🖼️ ${pickLang({ ar: "الكل", en: "All", fr: "Tout", ja: "すべて" })}</button>
-            <span class="ltr-num" style="margin-inline-start:auto;color:#fde047;font-size:0.74rem;font-weight:900;">${items.length} 🖼️</span>
+            <span class="ltr-num" style="margin-inline-start:auto;align-self:center;color:#fde047;font-size:0.74rem;font-weight:900;white-space:nowrap;">${items.length} 🖼️</span>
           </div>
         `;
 
@@ -36723,17 +37221,12 @@ function classifyStrictRarity(ch) {
                 const isMain = Boolean(item.isMain || (activeMainClean && canonPhotoKey(item.url) === canonPhotoKey(activeMainClean)));
                 const isFav = isPhotoFavorited(item.url);
                 const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(item.charName || "Hero", item.rarity || "R") : "";
-                const tileStaticPoster = resolveStaticPosterUrl(item.thumbUrl || targetCharObj || fb, fb) || fb;
-                const mediaHtml = item.isVideo
-                  ? `<span class="monarch-vid-wrap"><img class="monarch-vid-poster" referrerpolicy="no-referrer" src="${escTxt(resolveImgForOffline(tileStaticPoster))}" data-orig-src="${escTxt(tileStaticPoster)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" /><video class="photo-tile-vid" data-silent-vid="1" poster="${escTxt(resolveImgForOffline(tileStaticPoster))}" loop muted playsinline disableRemotePlayback preload="metadata" src="${escTxt(resolveImgForOffline(item.url))}" data-orig-src="${escTxt(item.url)}" onloadedmetadata="this.muted=true;this.defaultMuted=true;this.volume=0;" onloadeddata="this.muted=true;this.volume=0;if(this.readyState>=2)this.classList.add('monarch-vid-ready');" onplaying="this.muted=true;this.volume=0;this.classList.add('monarch-vid-ready');" onerror="this.classList.remove('monarch-vid-ready');this.style.display='none';"></video></span>`
-                  : `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" />`;
                 return `
                   <div class="photo-album-tile${isMain ? " is-main" : ""}" data-flat-pidx="${idx}">
-                    ${mediaHtml}
+                    <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" onerror="if(!this.dataset.noRefTried&&this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;return;}this.onerror=null;this.src=this.dataset.fallbackSrc||this.src;" />
                     <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${idx + 1}`}</span>
-                    ${item.isAnimated ? `<span class="photo-tile-gif-badge">${item.isVideo ? "🎬" : "GIF"}</span>` : ""}
                     <button type="button" class="photo-tile-fav-btn${isFav ? " active" : ""}" data-pfav="${idx}" title="${pickLang({ ar: "حفظ في المفضلة أوفلاين", en: "Favorite offline", fr: "Favori hors-ligne", ja: "お気に入り保存" })}" aria-label="Favorite photo">${isFav ? "❤️" : "🤍"}</button>
-                    ${effCid > 0 ? `<button type="button" class="photo-tile-setmain-btn" data-psetmain="${idx}" title="${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set as main media", fr: "Définir principale", ja: "メイン設定" })}">${item.isVideo ? "🎬" : "⭐"} ${pickLang({ ar: "أساسية", en: "Main", fr: "Main", ja: "メイン" })}</button>` : ""}
+                    ${effCid > 0 ? `<button type="button" class="photo-tile-setmain-btn" data-psetmain="${idx}" title="${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set as main portrait", fr: "Définir principale", ja: "メイン設定" })}">⭐ ${pickLang({ ar: "أساسية", en: "Main", fr: "Main", ja: "メイン" })}</button>` : ""}
                     <span class="photo-album-tile-zoom">🔍</span>
                   </div>
                 `;
@@ -36742,12 +37235,12 @@ function classifyStrictRarity(ch) {
           : `<div class="muted-text" style="text-align:center;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;">
               <p style="margin:0;">${
                 photoSubMode === "favorites"
-                  ? pickLang({ ar: "لا توجد صور مفضلة بعد. اضغط 🤍 على أي صورة أو فيديو لحفظه تلقائياً بدون إنترنت!", en: "No favorite photos yet. Tap 🤍 to save any image, GIF, or video offline!", fr: "Aucun favori hors-ligne.", ja: "お気に入り画像がまだありません。" })
+                  ? pickLang({ ar: "لا توجد صور مفضلة بعد. اضغط 🤍 على أي صورة لحفظها تلقائياً بدون إنترنت!", en: "No favorite photos yet. Tap 🤍 to save any HD image offline!", fr: "Aucun favori hors-ligne.", ja: "お気に入り画像がまだありません。" })
                   : (activeSearchBusy
-                    ? pickLang({ ar: "⏳ جاري سحب الصور والفيديوهات الصامتة من جميع المواقع...", en: "⏳ Searching images, GIFs & silent videos across all sources...", fr: "⏳ Recherche approfondie...", ja: "⏳ 全ソースから検索中..." })
+                    ? pickLang({ ar: "⏳ جاري سحب الصور عالية الجودة من جميع المواقع...", en: "⏳ Searching HD character art across all sources...", fr: "⏳ Recherche HD approfondie...", ja: "⏳ 高画質画像を検索中..." })
                     : (activeSearchAttempted && (cleanQ || targetCharObj)
                       ? pickLang({ ar: "لم يتم العثور على صور لهذا البحث — جرّب كتابة الاسم بالإنجليزية أو اضغط إعادة البحث الشامل.", en: "No results found — try the English character name or tap Deep Search again.", fr: "Aucun résultat — essayez le nom anglais.", ja: "結果が見つかりません。英語名をお試しください。" })
-                      : pickLang({ ar: "اكتب اسم الشخصية في الأعلى لسحب جميع صورها ومتحركاتها بدون حدود", en: "Type a character name above to fetch unlimited images, GIFs & silent videos", fr: "Tapez le nom d'un personnage ci-dessus", ja: "キャラ名を入力して画像・GIF・動画を検索" })))
+                      : pickLang({ ar: "اكتب اسم الشخصية في الأعلى لسحب جميع صورها عالية الجودة بسرعة فائقة", en: "Type a character name above to fetch crisp HD character art fast", fr: "Tapez le nom d'un personnage ci-dessus", ja: "キャラ名を入力して高画質画像を検索" })))
               }</p>
               ${photoSubMode === "search" && !activeSearchBusy && activeSearchAttempted && (cleanQ || targetCharObj)
                 ? `<button type="button" id="btnRetryPhotoSearchEmpty" class="album-rescan-btn">🔄 ${pickLang({ ar: "إعادة البحث الشامل الآن", en: "Retry Deep Search Now", fr: "Relancer", ja: "再検索" })}</button>`
@@ -36761,34 +37254,7 @@ function classifyStrictRarity(ch) {
           ? `<button type="button" id="btnOwnerPhotosFetchNext" class="mpro-more-btn" ${activeSearchBusy ? "disabled" : ""} style="border-color:rgba(245,158,11,0.55);color:#fde047;">🔥 ${activeSearchBusy ? "⏳ ..." : pickLang({ ar: `جلب المزيد من المواقع (صفحة ${activeSearchPage + 1})`, en: `Fetch More From All Sites (Page ${activeSearchPage + 1})`, fr: `Charger plus (Page ${activeSearchPage + 1})`, ja: `さらにサイトから取得 (${activeSearchPage + 1}ページ)` })}</button>`
           : "";
 
-        listWrap.innerHTML = subTabsHtml + targetBarHtml + categoryBarHtml + filterHtml + gridHtml + loadMoreHtml + fetchNextPageHtml;
-
-        if (typeof IntersectionObserver === "function") {
-          const playingPhotoTiles = new Set();
-          photoVideoObserver = new IntersectionObserver((entries) => {
-            entries.forEach((ent) => {
-              const v = ent.target;
-              if (!v || v.tagName !== "VIDEO") return;
-              lockVideoSilent(v);
-              if (ent.isIntersecting && !document.hidden) {
-                if (playingPhotoTiles.size >= MAX_ACTIVE_GRID_VIDEOS && !playingPhotoTiles.has(v)) {
-                  const oldest = playingPhotoTiles.values().next().value;
-                  playingPhotoTiles.delete(oldest);
-                  try { oldest?.pause?.(); } catch (_) {}
-                }
-                playingPhotoTiles.add(v);
-                v.play?.().catch?.(() => {});
-              } else {
-                playingPhotoTiles.delete(v);
-                v.pause?.();
-              }
-            });
-          }, { rootMargin: "90px" });
-          listWrap.querySelectorAll("video.photo-tile-vid").forEach((v) => {
-            lockVideoSilent(v);
-            photoVideoObserver.observe(v);
-          });
-        }
+        listWrap.innerHTML = subTabsHtml + targetBarHtml + categoryBarHtml + gridHtml + loadMoreHtml + fetchNextPageHtml;
 
         listWrap.querySelector("#btnPhotoSubSearch")?.addEventListener("click", () => {
           photoSubMode = "search";
@@ -37061,7 +37527,7 @@ function classifyStrictRarity(ch) {
       sortedChars.forEach((c) => {
         const cid = Number(c.charId || c.id || 0);
         if (!cid) return;
-        const pUrls = [cleanU(c.image), cleanU(c.origImage)].filter((u) => isValidHttp(u) && !isVideoMediaUrl(u));
+        const pUrls = [cleanU(c.image), cleanU(c.origImage)].filter((u) => isValidHttp(u) && !isAnimatedOrVideoUrl(u));
         pUrls.forEach((u) => {
           if (!portraitSeen.has(u)) {
             portraitSeen.add(u);
@@ -37090,7 +37556,7 @@ function classifyStrictRarity(ch) {
             ...(Array.isArray(epicRec?.gallery) ? epicRec.gallery : []),
             ...(Array.isArray(c.epicGallery) ? c.epicGallery : []),
             ...(Array.isArray(ownerArr) ? ownerArr : [])
-          ].map(cleanU).filter((u) => isValidHttp(u) && !isVideoMediaUrl(u));
+          ].map(cleanU).filter((u) => isValidHttp(u) && !isAnimatedOrVideoUrl(u));
 
           galPool.forEach((u) => {
             if (!portraitSeen.has(u) && !albumSeen.has(u)) {
@@ -37101,7 +37567,7 @@ function classifyStrictRarity(ch) {
         }
 
         const shRec = shadowCache?.[cid] || shadowCache?.[String(cid)];
-        if (shRec?.url) {
+        if (shRec?.url && !isAnimatedOrVideoUrl(shRec.url)) {
           cachedShadowCount++;
           const su = cleanU(shRec.url);
           if (isValidHttp(su) && !shadowBlobSeen.has(su)) {
