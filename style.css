@@ -304,8 +304,8 @@ button, input, select { font-family: inherit; }
 .pop-card-info { padding: 8px; }
 
 /* المتجر والمخزون */
-.section-header { margin-bottom: 12px; }
-.section-header h2 { font-size: 1.08rem; font-weight: 900; margin-bottom: 4px; }
+.section-header { margin-bottom: 12px; overflow: visible; padding-top: 3px; }
+.section-header h2 { font-size: 1.08rem; font-weight: 900; margin-bottom: 4px; line-height: 1.48; padding-top: 2px; overflow: visible; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 720px) {
