@@ -653,7 +653,7 @@
         pointer-events: none !important;
       }
 
-      /* الحزم الخرافية وكشفها الاحترافي الخفيف */
+      /* الحزم الخرافية وكشفها السحري الاحترافي الخفيف */
       .mythic-pack-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: linear-gradient(145deg, #0f172a, #1e293b); }
       .pack-ssr { border: 2px solid #f59e0b; box-shadow: 0 0 16px rgba(245,158,11,0.32); }
       .pack-ur  { border: 2px solid #ef4444; box-shadow: 0 0 18px rgba(239,68,68,0.4); }
@@ -662,20 +662,113 @@
       .pack-ssr .mythic-badge { background: linear-gradient(90deg, #d97706, #f59e0b); }
       .pack-ur  .mythic-badge { background: linear-gradient(90deg, #dc2626, #f97316); }
       .pack-sp  .mythic-badge { background: linear-gradient(90deg, #7e22ce, #ec4899); }
-      #mythicOpenOverlay { position: fixed; inset: 0; z-index: 99999; background: rgba(2,6,23,0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; text-align: center; }
+      #mythicOpenOverlay {
+        --aura: #f59e0b; --aura-soft: rgba(245,158,11,0.34);
+        position: fixed; inset: 0; z-index: 99999; overflow: hidden;
+        background: radial-gradient(circle at 50% 45%, var(--aura-soft) 0%, rgba(7,11,24,0.96) 52%, #020617 100%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 18px; text-align: center; perspective: 900px;
+      }
       @keyframes packShake { 0%,100%{transform:rotate(0) scale(1)} 25%{transform:rotate(-7deg) scale(1.07)} 50%{transform:rotate(7deg) scale(1.12)} 75%{transform:rotate(-4deg) scale(1.07)} }
-      @keyframes epicPopIn { 0%{opacity:0;transform:scale(0.65) translateY(20px)} 70%{opacity:1;transform:scale(1.04) translateY(-3px)} 100%{opacity:1;transform:scale(1) translateY(0)} }
+      @keyframes epicPopIn {
+        0%{opacity:0;transform:scale(0.55) rotateY(-22deg) translateY(28px)}
+        68%{opacity:1;transform:scale(1.05) rotateY(4deg) translateY(-4px)}
+        100%{opacity:1;transform:scale(1) rotateY(0) translateY(0)}
+      }
+      @keyframes magicRuneSpin { from{transform:rotate(0deg) scale(1)} to{transform:rotate(360deg) scale(1)} }
+      @keyframes magicRuneSpinRev { from{transform:rotate(360deg) scale(0.95)} to{transform:rotate(0deg) scale(1.04)} }
+      @keyframes magicOrbCharge {
+        0%{transform:scale(0.94) rotate(-3deg);filter:drop-shadow(0 0 14px var(--aura))}
+        50%{transform:scale(1.12) rotate(3deg);filter:drop-shadow(0 0 36px var(--aura))}
+        100%{transform:scale(0.96) rotate(-2deg);filter:drop-shadow(0 0 16px var(--aura))}
+      }
+      @keyframes magicSparkFloat {
+        0%{opacity:0;transform:translate3d(0, 14px, 0) scale(0.4)}
+        25%{opacity:1}
+        100%{opacity:0;transform:translate3d(var(--dx, 0px), var(--dy, -110px), 0) scale(1.1)}
+      }
+      @keyframes magicShockwave {
+        0%{opacity:0.95;transform:scale(0.18)}
+        100%{opacity:0;transform:scale(2.6)}
+      }
+      @keyframes magicRaysSpin { from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)} }
+      @keyframes magicFoilSweep {
+        0%{transform:translateX(-140%) skewX(-22deg);opacity:0}
+        30%{opacity:0.65}
+        70%{opacity:0.65}
+        100%{transform:translateX(220%) skewX(-22deg);opacity:0}
+      }
       .pack-shaking { animation: packShake 0.35s infinite; font-size: 64px; }
-      .mythic-reveal-card { animation: epicPopIn 0.45s cubic-bezier(0.22,1.15,0.36,1) forwards; max-width: 315px; width: 100%; background: #0f172a; border-radius: 18px; padding: 18px; }
+      .magic-summon-stage {
+        position: relative; width: 230px; height: 230px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .magic-rune-ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px dashed var(--aura); box-shadow: 0 0 24px var(--aura-soft), inset 0 0 20px var(--aura-soft);
+        animation: magicRuneSpin 5.5s linear infinite; pointer-events: none;
+      }
+      .magic-rune-ring.inner {
+        inset: 26px; border-style: solid; border-color: rgba(255,255,255,0.55) var(--aura);
+        animation: magicRuneSpinRev 3.2s linear infinite;
+      }
+      .magic-pack-orb {
+        position: relative; z-index: 3; width: 108px; height: 136px; border-radius: 16px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        background: linear-gradient(155deg, rgba(30,41,59,0.96), rgba(15,23,42,0.98));
+        border: 2px solid var(--aura);
+        box-shadow: 0 0 34px var(--aura-soft), inset 0 0 18px var(--aura-soft);
+        animation: magicOrbCharge 0.55s ease-in-out infinite;
+      }
+      .magic-spark {
+        position: absolute; width: 7px; height: 7px; border-radius: 50%;
+        background: radial-gradient(circle, #fff 0%, var(--aura) 70%, transparent 100%);
+        box-shadow: 0 0 10px var(--aura);
+        animation: magicSparkFloat 1.25s ease-out infinite;
+        animation-delay: var(--delay, 0s);
+        pointer-events: none; z-index: 2;
+      }
+      .magic-shockwave {
+        position: fixed; left: 50%; top: 46%; width: 220px; height: 220px;
+        margin-left: -110px; margin-top: -110px; border-radius: 50%;
+        border: 4px solid #fff; box-shadow: 0 0 46px var(--aura), inset 0 0 28px var(--aura);
+        animation: magicShockwave 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        pointer-events: none; z-index: 1;
+      }
+      .magic-rays-bg {
+        position: fixed; left: 50%; top: 48%; width: 540px; height: 540px; border-radius: 50%;
+        background: repeating-conic-gradient(from 0deg, var(--aura-soft) 0deg 10deg, transparent 10deg 26deg);
+        mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 18%, transparent 70%);
+        -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 18%, transparent 70%);
+        animation: magicRaysSpin 18s linear infinite; pointer-events: none; z-index: 1;
+      }
+      .mythic-reveal-card {
+        position: relative; z-index: 3; overflow: hidden;
+        animation: epicPopIn 0.52s cubic-bezier(0.22,1.15,0.36,1) forwards;
+        max-width: 326px; width: 100%; background: linear-gradient(165deg,#0f172a 0%,#131c33 55%,#090e1c 100%);
+        border-radius: 20px; padding: 18px;
+      }
+      .magic-foil-sweep {
+        position: absolute; top: 0; bottom: 0; width: 46%; pointer-events: none; z-index: 4;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.34), transparent);
+        animation: magicFoilSweep 2.4s ease-in-out infinite;
+      }
+      .summon-magic-rare {
+        position: relative;
+        box-shadow: 0 0 36px rgba(245,158,11,0.32);
+      }
+      .summon-magic-rare[data-rare-aura="SP"] { --aura: #ec4899; --aura-soft: rgba(236,72,153,0.38); }
+      .summon-magic-rare[data-rare-aura="UR"] { --aura: #ef4444; --aura-soft: rgba(239,68,68,0.34); }
+      .summon-magic-rare[data-rare-aura="SSR"] { --aura: #f59e0b; --aura-soft: rgba(245,158,11,0.32); }
 
       /* أدوات المركز الملكي، الفرز، عدّاد الضمان، والرتب */
       .mpro-overlay { position: fixed; inset: 0; z-index: 10020; background: rgba(2,6,23,0.92); display: flex; align-items: center; justify-content: center; padding: 14px; }
       .mpro-box { width: 100%; max-width: 440px; max-height: 84vh; display: flex; flex-direction: column; background: #0f172a; border: 1px solid rgba(56,189,248,0.42); border-radius: 18px; padding: 16px; color: #f8fafc; overflow: hidden; }
       .mpro-head { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; background: #0f172a; position: relative; z-index: 3; }
       .mpro-close { background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
-      .mpro-tabs { flex-shrink: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; background: #0f172a; position: relative; z-index: 3; }
+      .mpro-tabs { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 8px; margin-bottom: 8px; background: #0f172a; position: relative; z-index: 3; }
       .mpro-scroll { min-height: 0; overflow-y: auto; flex: 1; padding-inline-end: 2px; position: relative; z-index: 1; }
-      .mpro-tab { padding: 7px 11px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 800; font-size: 0.76rem; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
+      .mpro-tab { padding: 6px 9px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 800; font-size: 0.72rem; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
       .mpro-tab.active { border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fde047; }
       .mpro-card { background: #1e293b; border: 1px solid rgba(148,163,184,0.22); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
       .mpro-bar-track { width: 100%; height: 7px; background: #020617; border-radius: 999px; overflow: hidden; margin-top: 6px; }
@@ -928,6 +1021,53 @@
         cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease;
       }
       .gems-close-btn:hover { background: rgba(51,65,85,0.95); border-color: rgba(148,163,184,0.6); }
+      .monarch-hud-fixed .monarch-hud-actions #royalFabBtn.mpro-fab.mpro-hud-btn {
+        position: relative !important; bottom: auto !important; inset-inline-end: auto !important;
+        width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important;
+        font-size: 0.92rem !important; box-shadow: none !important; z-index: 4 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        flex-shrink: 0 !important; margin: 0 !important; border-width: 1.5px !important;
+      }
+      body:has(.modal:not(.hidden)) .monarch-hud-actions #royalFabBtn.mpro-hud-btn,
+      body:has(.mpro-overlay) .monarch-hud-actions #royalFabBtn.mpro-hud-btn { display: inline-flex !important; }
+      #viewShop .section-header h2, #viewShop h2 { line-height: 1.55 !important; padding-top: 4px !important; overflow: visible !important; }
+      .pack-quick-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: 100%; margin-top: 6px; }
+      .pack-quick-btn { padding: 5px 6px; border-radius: 8px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.88); color: #fde047; font-size: 0.7rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+      .shop-fast-skip-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 12px; background: rgba(15,23,42,0.86); border: 1px solid rgba(56,189,248,0.34); margin-bottom: 10px; font-size: 0.76rem; font-weight: 800; color: #e2e8f0; grid-column: 1 / -1; }
+      #soloArenaSummaryCard { margin-top: 12px; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,41,59,0.9)); border: 1px solid rgba(245,158,11,0.35); display: flex; flex-direction: column; gap: 9px; }
+      .arena-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .arena-summary-stat { padding: 7px 6px; border-radius: 10px; background: rgba(2,6,23,0.65); border: 1px solid rgba(148,163,184,0.2); text-align: center; font-size: 0.71rem; color: #cbd5e1; }
+      .arena-summary-stat b { display: block; font-size: 0.88rem; color: #fde047; margin-top: 2px; }
+      .arena-summary-hero { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 11px; background: rgba(2,6,23,0.58); border: 1px solid rgba(56,189,248,0.28); cursor: pointer; }
+      .arena-summary-hero img { width: 44px; height: 56px; border-radius: 8px; object-fit: cover; object-position: top center; flex-shrink: 0; }
+      .codex-owner-badge { margin-top: 4px; padding: 2px 6px; border-radius: 7px; background: rgba(15,23,42,0.85); border: 1px solid rgba(245,197,66,0.3); font-size: 0.66rem; font-weight: 800; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .card-frame-tier-1 { box-shadow: inset 0 0 0 2px #cbd5e1, 0 0 12px rgba(203,213,225,0.35) !important; }
+      .card-frame-tier-2 { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 14px rgba(245,158,11,0.45) !important; }
+      .card-frame-tier-3 { box-shadow: inset 0 0 0 2px #38bdf8, 0 0 16px rgba(168,85,247,0.55) !important; }
+      .card-frame-badge { position: absolute; bottom: 26px; inset-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.62rem; font-weight: 900; background: rgba(2,6,23,0.88); border: 1px solid #38bdf8; color: #e0f2fe; z-index: 3; }
+      .board-theme-sakura { background: radial-gradient(circle at 50% 20%, rgba(244,114,182,0.2), rgba(15,23,42,0.85)) !important; border-color: rgba(244,114,182,0.45) !important; }
+      .board-theme-crimson { background: radial-gradient(circle at 50% 20%, rgba(239,68,68,0.22), rgba(15,23,42,0.9)) !important; border-color: rgba(239,68,68,0.48) !important; }
+      .board-theme-cyber { background: radial-gradient(circle at 50% 20%, rgba(34,211,238,0.2), rgba(2,6,23,0.92)) !important; border-color: rgba(34,211,238,0.48) !important; }
+      .card-back-dragon .duel-card-inner.face-down { background: linear-gradient(135deg, #450a0a, #b91c1c, #1e293b) !important; border-color: #f97316 !important; }
+      .card-back-void .duel-card-inner.face-down { background: linear-gradient(135deg, #1e1b4b, #6d28d9, #020617) !important; border-color: #a855f7 !important; }
+      .card-back-royal .duel-card-inner.face-down { background: linear-gradient(135deg, #422006, #d97706, #0f172a) !important; border-color: #fde047 !important; }
+      .avatar-frame-gold { border: 2px solid #f59e0b !important; box-shadow: 0 0 10px rgba(245,158,11,0.55) !important; }
+      .avatar-frame-crimson { border: 2px solid #ef4444 !important; box-shadow: 0 0 10px rgba(239,68,68,0.55) !important; }
+      .avatar-frame-neon { border: 2px solid #22d3ee !important; box-shadow: 0 0 10px rgba(34,211,238,0.6) !important; }
+      .chat-name-gold { color: #fde047 !important; }
+      .chat-name-cyan { color: #22d3ee !important; }
+      .chat-name-crimson { color: #fb7185 !important; }
+      .gems-tabs-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-bottom: 6px; margin-bottom: 8px; }
+      .gems-tab-btn { flex-shrink: 0; padding: 6px 9px; border-radius: 9px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 0.71rem; font-weight: 800; cursor: pointer; }
+      .gems-tab-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.22); color: #e0f2fe; }
+      .pass-track-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+      .mkt-wish-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(15,23,42,0.82); border: 1px solid rgba(245,158,11,0.28); }
+      .mkt-wish-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.45); color: #fde047; font-size: 0.68rem; font-weight: 800; cursor: pointer; }
+      .bracket-grid { display: flex; flex-direction: column; gap: 8px; }
+      .bracket-match { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; font-size: 0.75rem; }
+      .mlo-modes-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .mlo-mode-btn { padding: 7px 5px; border-radius: 9px; border: 1px solid #334155; background: rgba(15,23,42,0.78); color: #cbd5e1; font-size: 0.69rem; font-weight: 800; cursor: pointer; text-align: center; }
+      .mlo-mode-btn.active { border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fde047; }
       .global-genre-bar, .photo-cat-bar {
         display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
         padding: 4px 2px 8px; margin-bottom: 6px; scrollbar-width: none;
@@ -2888,6 +3028,15 @@ function classifyStrictRarity(ch) {
     stats: { packs: 0, duels: 0, trivia: 0, shadow: 0, pop: 0, market: 0 },
     weeklySeason: { weekKey: "", pts: 0, claimed: {} },
     inboxHistory: [],
+    cardFrames: {},
+    marketWishlist: [],
+    shopFastSkip: false,
+    adsWatched: { date: "", count: 0 },
+    royalPass: { unlocked: false, weekKey: "", paidClaimed: {} },
+    cosmetics: { boardTheme: "default", cardBack: "default", avatarFrame: "default", chatColor: "default", owned: [] },
+    vipActive: false,
+    weeklyShieldUntil: 0,
+    guildId: "",
     tutorialDone: false
   };
 
@@ -2966,6 +3115,31 @@ function classifyStrictRarity(ch) {
         state.weeklySeason.claimed = {};
       }
     }
+
+    if (!state.cardFrames || typeof state.cardFrames !== "object" || Array.isArray(state.cardFrames)) state.cardFrames = {};
+    if (!Array.isArray(state.marketWishlist)) state.marketWishlist = [];
+    if (typeof state.shopFastSkip !== "boolean") state.shopFastSkip = false;
+    if (typeof state.vipActive !== "boolean") state.vipActive = false;
+    state.weeklyShieldUntil = Math.max(0, Number(state.weeklyShieldUntil || 0));
+    if (typeof state.guildId !== "string") state.guildId = "";
+    const utcDay = new Date().toISOString().slice(0, 10);
+    if (!state.adsWatched || typeof state.adsWatched !== "object" || state.adsWatched.date !== utcDay) {
+      state.adsWatched = { date: utcDay, count: 0 };
+    } else {
+      state.adsWatched.count = Math.max(0, Number(state.adsWatched.count || 0));
+    }
+    if (!state.royalPass || typeof state.royalPass !== "object") {
+      state.royalPass = { unlocked: false, weekKey: curWeekKey, paidClaimed: {} };
+    }
+    if (state.royalPass.weekKey !== curWeekKey) {
+      state.royalPass.weekKey = curWeekKey;
+      state.royalPass.paidClaimed = {};
+    }
+    if (!state.royalPass.paidClaimed || typeof state.royalPass.paidClaimed !== "object") state.royalPass.paidClaimed = {};
+    if (!state.cosmetics || typeof state.cosmetics !== "object") {
+      state.cosmetics = { boardTheme: "default", cardBack: "default", avatarFrame: "default", chatColor: "default", owned: [] };
+    }
+    if (!Array.isArray(state.cosmetics.owned)) state.cosmetics.owned = [];
 
     state.stats = {
       packs: 0,
@@ -3133,15 +3307,112 @@ function classifyStrictRarity(ch) {
     };
   }
 
-  function calculateMarketPayout(priceGems) {
+  function calculateMarketPayout(priceGems, isVip = Boolean(typeof state !== "undefined" && state?.vipActive)) {
     const gross = Math.max(0, Math.floor(Number(priceGems || 0)));
-    const fee = Math.floor(gross * 0.05);
+    const feeRate = isVip ? 0.03 : 0.05;
+    const fee = Math.floor(gross * feeRate);
     return {
       gross,
       fee,
       net: Math.max(0, gross - fee),
-      feePercent: 5
+      feePercent: isVip ? 3 : 5
     };
+  }
+
+  const CARD_FRAME_TIER_COSTS = [1, 2, 3];
+  function getCardFrameTier(charId, cardFramesMap = {}) {
+    const raw = Number(cardFramesMap?.[String(charId)] ?? cardFramesMap?.[Number(charId)] ?? 0);
+    if (!Number.isFinite(raw) || raw <= 0) return 0;
+    return Math.min(3, Math.floor(raw));
+  }
+
+  function upgradeCardFrameTier({ rarity, copies, charId, cardFrames = {} }) {
+    const r = String(rarity || "N").toUpperCase();
+    const limited = r === "SP" || r === "UR" || r === "SSR";
+    if (limited) return { ok: false, reason: "limited_protected" };
+    const currentTier = getCardFrameTier(charId, cardFrames);
+    if (currentTier >= 3) return { ok: false, reason: "max_tier", tier: 3 };
+    const costCopies = CARD_FRAME_TIER_COSTS[currentTier];
+    const availableCopies = Math.max(0, Math.floor(Number(copies || 0)));
+    if (availableCopies - costCopies < 1) {
+      return { ok: false, reason: "insufficient_copies", needed: costCopies + 1 };
+    }
+    const nextTier = currentTier + 1;
+    return {
+      ok: true,
+      nextTier,
+      costCopies,
+      remainingCopies: availableCopies - costCopies,
+      cardFrames: { ...cardFrames, [String(charId)]: nextTier }
+    };
+  }
+
+  const OFFLINE_CACHE_MAX_BYTES = 200 * 1024 * 1024;
+  function computeOfflinePackSelection(mode = "fast", entries = [], ownedIds = []) {
+    const list = Array.isArray(entries) ? entries : [];
+    const ownedSet = new Set(Array.isArray(ownedIds) ? ownedIds.map((x) => Number(x || 0)).filter(Boolean) : []);
+    if (mode === "ultra_light") {
+      const sorted = [...list].sort((a, b) => Number(b.favorites || 0) - Number(a.favorites || 0));
+      const picked = [];
+      const seen = new Set();
+      sorted.forEach((c) => {
+        const cid = Number(c?.id || c?.charId || 0);
+        if (cid && ownedSet.has(cid) && !seen.has(cid)) { seen.add(cid); picked.push(c); }
+      });
+      sorted.forEach((c) => {
+        const cid = Number(c?.id || c?.charId || 0);
+        if (picked.length < 200 && cid && !seen.has(cid)) { seen.add(cid); picked.push(c); }
+      });
+      return { mode: "ultra_light", includeAlbums: false, maxShadows: 80, selectedChars: picked };
+    }
+    if (mode === "full") {
+      return { mode: "full", includeAlbums: true, maxShadows: 600, selectedChars: list };
+    }
+    return { mode: "fast", includeAlbums: false, maxShadows: 320, selectedChars: list };
+  }
+
+  function evictOfflineImagesToByteCap(records = [], maxBytes = OFFLINE_CACHE_MAX_BYTES) {
+    const list = Array.isArray(records) ? records : [];
+    let totalBytes = list.reduce((sum, r) => sum + Math.max(0, Number(r?.size || r?.blob?.size || 0)), 0);
+    if (totalBytes <= maxBytes) return { deletedKeys: [], remainingBytes: totalBytes };
+    const evictable = list
+      .filter((r) => r && r.url && r.kind !== "shadow" && r.kind !== "fav")
+      .sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+    const deletedKeys = [];
+    for (let i = 0; i < evictable.length && totalBytes > maxBytes; i++) {
+      totalBytes -= Math.max(0, Number(evictable[i].size || evictable[i]?.blob?.size || 0));
+      deletedKeys.push(String(evictable[i].url));
+    }
+    return { deletedKeys, remainingBytes: Math.max(0, totalBytes) };
+  }
+
+  function matchMarketWishlist(listing, wishlist = []) {
+    if (!listing || !Array.isArray(wishlist) || wishlist.length === 0) return { matches: false, matchedTerm: null };
+    const lCid = Number(listing.charId || listing.id || 0);
+    const lName = String(listing.name || "").trim().toLowerCase();
+    for (let i = 0; i < wishlist.length; i++) {
+      const w = wishlist[i];
+      if (!w) continue;
+      if (w.charId && lCid && Number(w.charId) === lCid) return { matches: true, matchedTerm: w.name || String(lCid) };
+      const q = String(w.name || "").trim().toLowerCase();
+      if (q && lName && lName.includes(q)) return { matches: true, matchedTerm: w.name || "" };
+    }
+    return { matches: false, matchedTerm: null };
+  }
+
+  function advanceKnockoutBracket(matches = []) {
+    const list = Array.isArray(matches) ? matches.map((m) => ({ ...m })) : [];
+    const byId = new Map(list.map((m) => [m.id, m]));
+    let championUid = null;
+    list.forEach((m) => {
+      if (m.winnerUid && !m.nextMatchId) championUid = m.winnerUid;
+      if (!m.winnerUid || !m.nextMatchId) return;
+      const nxt = byId.get(m.nextMatchId);
+      if (!nxt) return;
+      if (m.nextSlot === "a" && !nxt.playerA) nxt.playerA = m.winnerUid;
+      else if (m.nextSlot === "b" && !nxt.playerB) nxt.playerB = m.winnerUid;
+    });
+    return { matches: list, championUid };
   }
 
   function computeRarityAvgPrices(listings = []) {
@@ -3177,7 +3448,15 @@ function classifyStrictRarity(ch) {
       computeMatchupBreakdown,
       computeStreakReward,
       calculateMarketPayout,
-      computeRarityAvgPrices
+      computeRarityAvgPrices,
+      CARD_FRAME_TIER_COSTS,
+      getCardFrameTier,
+      upgradeCardFrameTier,
+      OFFLINE_CACHE_MAX_BYTES,
+      computeOfflinePackSelection,
+      evictOfflineImagesToByteCap,
+      matchMarketWishlist,
+      advanceKnockoutBracket
     };
   }
 
@@ -4285,27 +4564,31 @@ function classifyStrictRarity(ch) {
     try {
       const tx = idb.transaction("images", "readwrite");
       const store = tx.objectStore("images");
-      store.put({ url: clean, blob, at: Date.now(), kind: kind || "portrait" });
-      const countReq = store.count();
-      countReq.onsuccess = () => {
-        if (countReq.result > MAX_OFFLINE_IMG_CACHE) {
+      store.put({ url: clean, blob, size: Number(blob.size || 0), at: Date.now(), kind: kind || "portrait" });
+      const metaReq = store.getAll();
+      metaReq.onsuccess = () => {
+        const all = Array.isArray(metaReq.result) ? metaReq.result : [];
+        const byteCapRes = evictOfflineImagesToByteCap(all, OFFLINE_CACHE_MAX_BYTES);
+        const delSet = new Set(byteCapRes.deletedKeys || []);
+        if (all.length > MAX_OFFLINE_IMG_CACHE) {
           const protectedKeys = buildProtectedPortraitKeySet();
-          const curReq = store.openCursor();
-          let deleted = 0;
-          const excess = countReq.result - MAX_OFFLINE_IMG_CACHE;
-          curReq.onsuccess = () => {
-            const cursor = curReq.result;
-            if (cursor && deleted < excess) {
-              const rec = cursor.value;
-              if (shouldEvictVaultRecord(rec, protectedKeys)) {
-                store.delete(cursor.key);
-                cachedImgKeySet.delete(upgradeImageUrl(cursor.key));
-                deleted++;
-              }
-              cursor.continue();
+          let excess = all.length - MAX_OFFLINE_IMG_CACHE;
+          all.sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+          for (let i = 0; i < all.length && excess > 0; i++) {
+            const rec = all[i];
+            if (!delSet.has(rec.url) && shouldEvictVaultRecord(rec, protectedKeys)) {
+              delSet.add(rec.url);
+              excess--;
             }
-          };
+          }
         }
+        delSet.forEach((delUrl) => {
+          try {
+            const delTx = idb.transaction("images", "readwrite");
+            delTx.objectStore("images").delete(delUrl);
+            cachedImgKeySet.delete(upgradeImageUrl(delUrl));
+          } catch (_) {}
+        });
       };
     } catch (_) {}
   }
@@ -4579,7 +4862,8 @@ function classifyStrictRarity(ch) {
           blob = await fetchBlobCandidate(clean, 4800, false);
         }
         if (!blob && /^https?:\/\//i.test(clean) && !/wsrv\.nl|images\.weserv\.nl|static\.wikia\.nocookie\.net|cdn\.aibooru\.download/i.test(clean)) {
-          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=750&output=${kind === "shadow" ? "png" : "webp"}`;
+          const widthArg = kind === "shadow" ? 750 : 360;
+          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=${widthArg}&output=${kind === "shadow" ? "png" : "webp"}`;
           blob = await fetchBlobCandidate(proxyUrl, 5200, true);
         }
         if (blob) {
@@ -7050,6 +7334,9 @@ function classifyStrictRarity(ch) {
       rankId: rankObj.id,
       spCards: spCardsPayload,
       shieldUntil: state.shieldUntil || 0,
+      weeklyShieldUntil: Number(state.weeklyShieldUntil || 0),
+      vipActive: Boolean(state.vipActive),
+      cosmetics: state.cosmetics || {},
       lastActive: getServerTs()
     };
     if (activeAuthUid) playerPayload.authUid = activeAuthUid;
@@ -8456,9 +8743,11 @@ function classifyStrictRarity(ch) {
     if (hudNameEl) {
       const avSrc = state.avatar || state.inventory[0]?.image || "";
       const safeAv = resolveImgForOffline(avSrc);
+      const avFrame = String(state.cosmetics?.avatarFrame || "default");
+      const avCls = avFrame !== "default" ? ` avatar-frame-${avFrame}` : "";
       hudNameEl.innerHTML = avSrc
-        ? `<img class="hud-avatar-only" src="${safeAv}" data-orig-src="${upgradeImageUrl(avSrc)}" alt="" />`
-        : `<span class="hud-avatar-fallback">👤</span>`;
+        ? `<img class="hud-avatar-only${avCls}" src="${safeAv}" data-orig-src="${upgradeImageUrl(avSrc)}" alt="" />`
+        : `<span class="hud-avatar-fallback${avCls}">👤</span>`;
     }
     const anchorEl = hudNameEl || goldEl;
     let hudBar = null;
@@ -8479,7 +8768,15 @@ function classifyStrictRarity(ch) {
       const actWrap = settingsBtn?.parentElement;
       if (actWrap && actWrap !== hudBar && (!audioBtn || actWrap.contains(audioBtn)) && (!goldEl || !actWrap.contains(goldEl))) {
         actWrap.classList.add("monarch-hud-actions");
+        const royalFab = document.getElementById("royalFabBtn");
+        if (royalFab) {
+          royalFab.classList.add("mpro-hud-btn");
+          if (royalFab.parentElement !== actWrap) actWrap.insertBefore(royalFab, actWrap.firstChild);
+        }
       }
+    }
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("vip-active", Boolean(state.vipActive));
     }
 
     setTxt("startPlayerName", `${rankObj.icon} ${state.name}`);
@@ -8636,13 +8933,81 @@ function classifyStrictRarity(ch) {
     return { ok: true, rewardGems: m.rewardGems };
   }
 
-  function openGemsRechargeModal() {
+  function triggerMonarchRewardedAd(onRewarded) {
+    ensureStateIntegrity();
+    if (state.vipActive) {
+      if (typeof onRewarded === "function") onRewarded();
+      return;
+    }
+    if (typeof window !== "undefined" && window.MonarchAdsBridge && typeof window.MonarchAdsBridge.showRewardedAd === "function") {
+      try {
+        window.MonarchAdsBridge.showRewardedAd((ok) => {
+          if (ok && typeof onRewarded === "function") onRewarded();
+        });
+        return;
+      } catch (_) {}
+    }
+    document.getElementById("monarchAdSimOverlay")?.remove();
+    const adOv = document.createElement("div");
+    adOv.id = "monarchAdSimOverlay";
+    adOv.className = "mpro-overlay";
+    adOv.style.zIndex = "10220";
+    let secsLeft = 5;
+    adOv.innerHTML = `
+      <div class="mpro-box" style="max-width:350px;text-align:center;border-color:#38bdf8;">
+        <div style="font-size:2rem;margin-bottom:6px;">📺</div>
+        <h3 style="margin:0 0 6px;color:#fde047;font-size:1rem;">${pickLang({ ar: "عرض المكافأة الترويجي", en: "Sponsored Reward Ad", fr: "Annonce récompensée", ja: "リワード広告" })}</h3>
+        <p style="font-size:0.78rem;color:#cbd5e1;margin:0 0 12px;">${pickLang({ ar: "شاهد الإعلان حتى نهاية العد التنازلي لاستلام مكافأتك الفورية.", en: "Watch until the countdown ends to claim your instant reward.", fr: "Patientez jusqu'à la fin du compte à rebours.", ja: "カウント終了後に報酬を受け取れます。" })}</p>
+        <div id="adCountdownVal" class="ltr-num" style="font-size:1.5rem;font-weight:900;color:#38bdf8;margin-bottom:12px;">5s</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnCancelAdSim" class="secondary-btn" style="flex:1;">${t("btn_cancel")}</button>
+          <button type="button" id="btnClaimAdSim" class="gems-claim-btn" style="flex:1;" disabled>${pickLang({ ar: "استلام", en: "Claim", fr: "Réclamer", ja: "受取" })}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(adOv);
+    const timer = setInterval(() => {
+      secsLeft = Math.max(0, secsLeft - 1);
+      const valEl = adOv.querySelector("#adCountdownVal");
+      const clBtn = adOv.querySelector("#btnClaimAdSim");
+      if (valEl) valEl.textContent = secsLeft > 0 ? `${secsLeft}s` : "✅";
+      if (secsLeft <= 0) {
+        clearInterval(timer);
+        if (clBtn) clBtn.disabled = false;
+      }
+    }, 1000);
+    adOv.querySelector("#btnCancelAdSim").onclick = () => { clearInterval(timer); adOv.remove(); };
+    adOv.querySelector("#btnClaimAdSim").onclick = () => {
+      clearInterval(timer);
+      adOv.remove();
+      if (typeof onRewarded === "function") onRewarded();
+    };
+  }
+  if (typeof globalThis !== "undefined") globalThis.__monarchTriggerRewardedAd = triggerMonarchRewardedAd;
+
+  const COSMETIC_STORE_CATALOG = [
+    { id: "board_sakura", slot: "boardTheme", val: "sakura", cost: 80, curr: "gems", label: { ar: "🌸 ساحة الساكورا", en: "🌸 Sakura Board", fr: "🌸 Plateau Sakura", ja: "🌸 桜ボード" } },
+    { id: "board_crimson", slot: "boardTheme", val: "crimson", cost: 90, curr: "gems", label: { ar: "🔥 ساحة اللهب القرمزي", en: "🔥 Crimson Flame Board", fr: "🔥 Plateau Pourpre", ja: "🔥 紅蓮ボード" } },
+    { id: "board_cyber", slot: "boardTheme", val: "cyber", cost: 110, curr: "gems", label: { ar: "💠 ساحة السايبر الملكي", en: "💠 Cyber Royal Board", fr: "💠 Plateau Cyber", ja: "💠 サイバーボード" } },
+    { id: "back_dragon", slot: "cardBack", val: "dragon", cost: 25000, curr: "gold", label: { ar: "🐉 ظهر التنين الذهبي", en: "🐉 Dragon Card Back", fr: "🐉 Dos Dragon", ja: "🐉 ドラゴン裏面" } },
+    { id: "back_void", slot: "cardBack", val: "void", cost: 35000, curr: "gold", label: { ar: "🌌 ظهر الفراغ النجمي", en: "🌌 Astral Void Back", fr: "🌌 Dos Néant", ja: "🌌 虚空裏面" } },
+    { id: "back_royal", slot: "cardBack", val: "royal", cost: 60, curr: "gems", label: { ar: "👑 ظهر التاج الملكي", en: "👑 Royal Crest Back", fr: "👑 Dos Royal", ja: "👑 王冠裏面" } },
+    { id: "av_gold", slot: "avatarFrame", val: "gold", cost: 20000, curr: "gold", label: { ar: "🟡 إطار أفاتار ذهبي", en: "🟡 Golden Avatar Frame", fr: "🟡 Cadre Or", ja: "🟡 ゴールド枠" } },
+    { id: "av_crimson", slot: "avatarFrame", val: "crimson", cost: 50, curr: "gems", label: { ar: "🔴 إطار أفاتار قرمزي", en: "🔴 Crimson Avatar Frame", fr: "🔴 Cadre Pourpre", ja: "🔴 クリムゾン枠" } },
+    { id: "av_neon", slot: "avatarFrame", val: "neon", cost: 70, curr: "gems", label: { ar: "🩵 إطار أفاتار نيون", en: "🩵 Neon Avatar Frame", fr: "🩵 Cadre Néon", ja: "🩵 ネオン枠" } },
+    { id: "chat_gold", slot: "chatColor", val: "gold", cost: 40, curr: "gems", label: { ar: "✨ اسم ذهبي بالدردشة", en: "✨ Gold Chat Name", fr: "✨ Nom Or Chat", ja: "✨ 金色チャット名" } },
+    { id: "chat_cyan", slot: "chatColor", val: "cyan", cost: 40, curr: "gems", label: { ar: "💎 اسم سماوي بالدردشة", en: "💎 Cyan Chat Name", fr: "💎 Nom Cyan Chat", ja: "💎 水色チャット名" } },
+    { id: "chat_crimson", slot: "chatColor", val: "crimson", cost: 55, curr: "gems", label: { ar: "🌹 اسم قرمزي بالدردشة", en: "🌹 Crimson Chat Name", fr: "🌹 Nom Pourpre Chat", ja: "🌹 紅チャット名" } }
+  ];
+
+  function openGemsRechargeModal(initialTab = "free") {
     ensureStateIntegrity();
     document.getElementById("gemsRechargeModal")?.remove();
     const overlay = document.createElement("div");
     overlay.id = "gemsRechargeModal";
     overlay.className = "mpro-overlay";
     document.body.appendChild(overlay);
+    let activeTreasuryTab = initialTab || "free";
 
     const drawTreasury = () => {
       const today = getUtcDayKey();
@@ -8652,6 +9017,10 @@ function classifyStrictRarity(ch) {
       const nextDailyGain = 20 + (dailyClaimed ? streak : (tr.lastDailyDate === getUtcDayKey(Date.now() - 86400000) ? Math.min(7, streak + 1) : 1)) * 5;
       const milestones = getGemsTreasuryMilestones();
       const claimedSet = new Set(Array.isArray(tr.claimedMilestones) ? tr.claimedMilestones : []);
+      const adsToday = Number(state.adsWatched?.date === today ? state.adsWatched.count : 0);
+      const shieldLeftDays = state.weeklyShieldUntil > Date.now()
+        ? Math.max(1, Math.ceil((state.weeklyShieldUntil - Date.now()) / 86400000))
+        : 0;
 
       const title = pickLang({
         ar: "💎 الخزينة الملكية للجواهر",
@@ -8671,11 +9040,192 @@ function classifyStrictRarity(ch) {
       const exTitle = pickLang({ ar: "🏦 تحويل الذهب إلى جواهر", en: "🏦 Gold → Gems Sovereign Exchange", fr: "🏦 Échange Or → Gemmes", ja: "🏦 ゴールド→ジェム交換" });
       const msTitle = pickLang({ ar: "🏆 مكافآت الإنجاز المجانية", en: "🏆 Collector Gem Milestones", fr: "🏆 Paliers de Récompenses", ja: "🏆 実績ボーナス報酬" });
 
+      const tabDefs = [
+        { id: "free", label: pickLang({ ar: "🎁 مجاني وإعلانات", en: "🎁 Free & Ads", fr: "🎁 Gratuit & Pubs", ja: "🎁 無料・広告" }) },
+        { id: "pass", label: pickLang({ ar: "🎟️ تذكرة الموسم", en: "🎟️ Royal Pass", fr: "🎟️ Passe Royal", ja: "🎟️ パス" }) },
+        { id: "packs", label: pickLang({ ar: "💎 الحزم والدرع", en: "💎 Packs & Shield", fr: "💎 Packs & Bouclier", ja: "💎 パック" }) },
+        { id: "cosmetics", label: pickLang({ ar: "🎨 التجميل", en: "🎨 Cosmetics", fr: "🎨 Cosmétiques", ja: "🎨 外観" }) },
+        { id: "vip", label: pickLang({ ar: "👑 باقة VIP", en: "👑 VIP", fr: "👑 VIP", ja: "👑 VIP" }) }
+      ];
+
+      let tabBodyHtml = "";
+      if (activeTreasuryTab === "free") {
+        tabBodyHtml = `
+          <div class="mpro-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(34,197,94,0.42);background:linear-gradient(135deg,rgba(22,163,74,0.16),rgba(15,23,42,0.88));margin-bottom:8px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.86rem;font-weight:900;color:#4ade80;">${dailyTitle}</div>
+              <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">${dailySub}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <button type="button" id="btnClaimDailyGemsChest" class="gems-claim-btn" ${dailyClaimed ? "disabled" : ""}>${dailyBtnLbl}</button>
+              <button type="button" id="btnAdDoubleDailyChest" class="mpro-btn" style="padding:4px 8px;font-size:0.68rem;background:linear-gradient(135deg,#0284c7,#6366f1);" ${adsToday >= 5 ? "disabled" : ""}>📺 ×2 (+${nextDailyGain}💎)</button>
+            </div>
+          </div>
+          <div class="mpro-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(56,189,248,0.4);margin-bottom:8px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.84rem;font-weight:900;color:#38bdf8;">📺 ${pickLang({ ar: "شاهد إعلاناً (+15 💎)", en: "Watch Rewarded Ad (+15 💎)", fr: "Pub récompensée (+15 💎)", ja: "広告視聴 (+15 💎)" })}</div>
+              <div style="font-size:0.7rem;color:#94a3b8;margin-top:2px;">${pickLang({ ar: `المتبقي اليوم: ${Math.max(0, 5 - adsToday)}/5`, en: `Daily remaining: ${Math.max(0, 5 - adsToday)}/5`, fr: `Restant: ${Math.max(0, 5 - adsToday)}/5`, ja: `本日の残り: ${Math.max(0, 5 - adsToday)}/5` })}</div>
+            </div>
+            <button type="button" id="btnWatchRewardedGemAd" class="mpro-btn" ${adsToday >= 5 ? "disabled" : ""}>+15 💎</button>
+          </div>
+          <div class="gems-treasury-sec-title"><span>${exTitle}</span></div>
+          <div class="gems-pack-grid">
+            ${GEMS_TREASURY_PACKS.map((p) => {
+              const canAfford = Number(state.gold || 0) >= p.goldCost;
+              return `
+                <button type="button" class="gems-pack-card${p.featured ? " featured" : ""}" data-gem-pack="${p.id}" ${canAfford ? "" : "disabled"}>
+                  <span style="font-size:1.35rem;line-height:1;">${p.badge}</span>
+                  <b class="ltr-num" style="font-size:0.95rem;color:#38bdf8;">+${p.gemsGain} 💎</b>
+                  <span class="ltr-num" style="font-size:0.72rem;color:#fbbf24;font-weight:800;">${fmtCompact(p.goldCost)} 🪙</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="gems-treasury-sec-title"><span>${msTitle}</span></div>
+          <div class="gems-milestone-list">
+            ${milestones.map((m) => {
+              const done = claimedSet.has(m.id);
+              const ready = !done && m.current >= m.target;
+              return `
+                <div class="gems-milestone-row">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:0.78rem;font-weight:800;color:#f1f5f9;">${safeEscHtml(m.label)}</div>
+                    <div class="ltr-num" style="font-size:0.7rem;color:#94a3b8;">${Math.min(m.current, m.target)} / ${m.target}</div>
+                  </div>
+                  <button type="button" class="mpro-btn" data-gem-milestone="${m.id}" ${ready ? "" : "disabled"} style="padding:5px 10px;font-size:0.74rem;${done ? "opacity:0.55;" : ""}">
+                    ${done ? "✅" : `+${m.rewardGems} 💎`}
+                  </button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (activeTreasuryTab === "pass") {
+        const wsPts = Number(state.weeklySeason?.pts || 0);
+        const passUnlocked = Boolean(state.royalPass?.unlocked);
+        tabBodyHtml = `
+          <div class="mpro-card" style="border-color:rgba(245,158,11,0.5);background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(15,23,42,0.92));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <b style="color:#fde047;font-size:0.9rem;">🎟️ ${pickLang({ ar: "تذكرة الموسم الملكية (Royal Pass)", en: "Royal Season Pass", fr: "Passe Royal", ja: "ロイヤルパス" })}</b>
+                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">${pickLang({ ar: "مسار إضافي متوازٍ مع المسار المجاني: جواهر + غبار + تذاكر تحدي + إطار ولقب حصري!", en: "Parallel bonus track: Extra Gems, Dust, Challenge Tickets & Exclusive Title!", fr: "Voie bonus parallèle avec gemmes et titres!", ja: "追加ジェム・ダスト・特別称号をアンロック！" })}</div>
+              </div>
+              <button type="button" id="btnBuyRoyalPass" class="gems-claim-btn" ${passUnlocked ? "disabled" : ""}>
+                ${passUnlocked ? "✅" : "250 💎"}
+              </button>
+            </div>
+            <div style="font-size:0.72rem;color:#7dd3fc;margin-top:6px;">${pickLang({ ar: "نقاط الموسم الحالية:", en: "Season Points:", fr: "Points :", ja: "ポイント:" })} <b class="ltr-num">${wsPts}</b></div>
+          </div>
+          ${SEASON_MILESTONES.map((sm, idx) => {
+            const unlockedTier = wsPts >= sm.target;
+            const paidDone = Boolean(state.royalPass?.paidClaimed?.[sm.id]);
+            const bonusGems = (idx + 1) * 20;
+            const bonusDust = (idx + 1) * 60;
+            return `
+              <div class="pass-track-row">
+                <div class="mpro-card" style="margin:0;">
+                  <div style="font-size:0.72rem;color:#94a3b8;">🆓 ${t("season_tier_lbl")} ${idx + 1} (${sm.target})</div>
+                  <div style="font-size:0.74rem;font-weight:800;color:#e2e8f0;margin-top:2px;">+${fmtCompact(sm.gold)} 🪙 +${sm.gems} 💎</div>
+                </div>
+                <div class="mpro-card" style="margin:0;border-color:rgba(245,158,11,0.45);">
+                  <div style="font-size:0.72rem;color:#fde047;">👑 ${t("season_tier_lbl")} ${idx + 1}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:2px;">
+                    <span style="font-size:0.72rem;color:#38bdf8;font-weight:800;">+${bonusGems}💎 +${bonusDust}✨</span>
+                    <button type="button" class="mpro-btn" data-rpass-claim="${sm.id}" ${(!passUnlocked || !unlockedTier || paidDone) ? "disabled" : ""} style="padding:3px 7px;font-size:0.68rem;">${paidDone ? "✅" : t("daily_claim")}</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        `;
+      } else if (activeTreasuryTab === "packs") {
+        const iapPacks = [
+          { sku: "acl_gems_100", gems: 100, price: "$0.99", badge: "💎" },
+          { sku: "acl_gems_550", gems: 550, price: "$4.99", badge: "👑", featured: true },
+          { sku: "acl_gems_1500", gems: 1500, price: "$11.99", badge: "🔱" }
+        ];
+        tabBodyHtml = `
+          <div class="mpro-card" style="border-color:rgba(56,189,248,0.48);background:linear-gradient(135deg,rgba(14,116,144,0.22),rgba(15,23,42,0.92));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <b style="color:#7dd3fc;font-size:0.86rem;">🛡️ ${pickLang({ ar: "درع حماية أسبوعي (7 أيام)", en: "Weekly Protection Shield (7d)", fr: "Bouclier Hebdo (7j)", ja: "週間保護シールド(7日)" })}</b>
+                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">
+                  ${shieldLeftDays > 0
+                    ? pickLang({ ar: `مفعّل حالياً (${shieldLeftDays} أيام متبقية) — يحجب هجمات بطاقات التحدي`, en: `Active (${shieldLeftDays}d left) — blocks incoming challenge attacks`, fr: `Actif (${shieldLeftDays}j)`, ja: `有効（残り${shieldLeftDays}日）` })
+                    : pickLang({ ar: "يحمي بطاقاتك النادرة من هجمات بطاقات التحدي الإجبارية لمدة 7 أيام.", en: "Blocks mandatory Challenge Card attacks for 7 days.", fr: "Bloque les attaques pendant 7 jours.", ja: "7日間強制チャレンジ攻撃をブロック。" })}
+                </div>
+              </div>
+              <button type="button" id="btnBuyWeeklyShield" class="gems-claim-btn" ${Number(state.gems || 0) < 120 ? "disabled" : ""}>120 💎</button>
+            </div>
+          </div>
+          <div class="gems-treasury-sec-title"><span>🛒 ${pickLang({ ar: "حزم الجواهر (متجر التطبيق)", en: "Gem Bundles (App Store / Google Play)", fr: "Packs de Gemmes", ja: "ジェムパック" })}</span></div>
+          <div class="gems-pack-grid">
+            ${iapPacks.map((pk) => `
+              <button type="button" class="gems-pack-card${pk.featured ? " featured" : ""}" data-iap-sku="${pk.sku}" data-iap-gems="${pk.gems}">
+                <span style="font-size:1.35rem;">${pk.badge}</span>
+                <b class="ltr-num" style="font-size:0.95rem;color:#38bdf8;">+${pk.gems} 💎</b>
+                <span class="ltr-num" style="font-size:0.72rem;color:#4ade80;font-weight:800;">${pk.price}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (activeTreasuryTab === "cosmetics") {
+        const ownedCos = new Set(Array.isArray(state.cosmetics?.owned) ? state.cosmetics.owned : []);
+        tabBodyHtml = `
+          <p style="font-size:0.72rem;color:#94a3b8;margin:0 0 8px;">${pickLang({ ar: "مظاهر تجميلية 100% — لا تضيف أي قوة أو ترفع الرتبة في النزالات.", en: "100% cosmetic items — zero combat or power advantage.", fr: "100% cosmétique sans avantage en combat.", ja: "完全装飾アイテム（ステータス影響なし）" })}</p>
+          ${COSMETIC_STORE_CATALOG.map((item) => {
+            const isOwned = ownedCos.has(item.id);
+            const isEquipped = state.cosmetics?.[item.slot] === item.val;
+            const icon = item.curr === "gems" ? "💎" : "🪙";
+            return `
+              <div class="gems-milestone-row" style="margin-bottom:6px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:0.78rem;font-weight:800;color:#f1f5f9;">${pickLang(item.label)}</div>
+                  <div style="font-size:0.68rem;color:#94a3b8;">${isEquipped ? pickLang({ ar: "✨ مُفعّل الآن", en: "✨ Equipped", fr: "✨ Équipé", ja: "✨ 装備中" }) : isOwned ? pickLang({ ar: "✅ مملوك", en: "✅ Owned", fr: "✅ Acquis", ja: "✅ 所持済み" }) : `${fmtCompact(item.cost)} ${icon}`}</div>
+                </div>
+                <button type="button" class="mpro-btn" data-cosmetic-id="${item.id}" ${isEquipped ? "disabled" : ""} style="padding:5px 10px;font-size:0.72rem;">
+                  ${isEquipped ? "✅" : isOwned ? pickLang({ ar: "تفعيل", en: "Equip", fr: "Équiper", ja: "装備" }) : `${fmtCompact(item.cost)} ${icon}`}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        `;
+      } else {
+        const vipOn = Boolean(state.vipActive);
+        tabBodyHtml = `
+          <div class="mpro-card" style="border-color:rgba(245,158,11,0.55);background:linear-gradient(135deg,rgba(245,158,11,0.2),rgba(15,23,42,0.94));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <b style="color:#fde047;font-size:0.92rem;">👑 ${pickLang({ ar: "باقة VIP الملكية", en: "Royal VIP Membership", fr: "Abonnement VIP Royal", ja: "ロイヤルVIP" })}</b>
+              <button type="button" id="btnBuyVipPass" class="gems-claim-btn" ${vipOn ? "disabled" : ""}>${vipOn ? "✅" : "500 💎"}</button>
+            </div>
+            <ul style="margin:8px 0 0;padding-inline-start:18px;font-size:0.75rem;color:#e2e8f0;line-height:1.7;">
+              <li>${pickLang({ ar: "إزالة الإعلانات البينية ومكافآت الفيديو الفورية", en: "Remove interstitial ads & instant ad rewards", fr: "Suppression des publicités", ja: "広告削除＆即時リワード" })}</li>
+              <li>${pickLang({ ar: "خفض رسوم سوق اللاعبين من 5% إلى 3%", en: "Lower Player Market seller fee from 5% to 3%", fr: "Frais de marché réduits de 5% à 3%", ja: "市場手数料を5%→3%に軽減" })}</li>
+              <li>${pickLang({ ar: "رفع حد دعوة الأصدقاء من 25 إلى 50 صديقاً", en: "Raise Friend Referral invite cap from 25 to 50", fr: "Limite de parrainage augmentée à 50", ja: "友達招待上限を25→50に拡張" })}</li>
+            </ul>
+          </div>
+          <div class="mpro-card" style="border-color:rgba(148,163,184,0.25);background:rgba(2,6,23,0.7);">
+            <b style="color:#7dd3fc;font-size:0.78rem;">⚖️ ${pickLang({ ar: "تنبيه الامتثال للمتجر (Google Play / AdMob)", en: "Store & AdMob Compliance Notice", fr: "Conformité Boutique & AdMob", ja: "ストア・AdMobコンプライアンス通知" })}</b>
+            <p style="font-size:0.7rem;color:#94a3b8;line-height:1.5;margin:5px 0 0;">
+              ${pickLang({
+                ar: "تُستخدم بطاقات الشخصيات وصور المعجبين ضمن كتالوج مجتمعي غير تجاري داخل تجربة اللعب، وتُطبَّق الإعلانات والمشتريات عبر جسر الفوترة الرسمي للمتجر فقط دون أي محتوى محظور أو تحايل في الحصص.",
+                en: "Character cards serve an interactive fan collection game. Purchases and rewarded video placements route exclusively through official Google Play Billing & AdMob SDK hooks when packaged.",
+                fr: "Les achats et publicités utilisent exclusivement les passerelles officielles Google Play & AdMob.",
+                ja: "課金および広告機能は公式のGoogle Play課金・AdMobブリッジを通じて安全に提供されます。"
+              })}
+            </p>
+          </div>
+        `;
+      }
+
       overlay.innerHTML = `
-        <div class="mpro-box" style="max-width:420px;border-color:rgba(56,189,248,0.5);">
+        <div class="mpro-box" style="max-width:430px;border-color:rgba(56,189,248,0.5);">
           <div class="mpro-head">
             <h3 style="margin:0;font-size:1rem;color:#38bdf8;">${title}</h3>
             <button type="button" class="mpro-close" id="btnCloseGemsRecharge" aria-label="Close">✕</button>
+          </div>
+          <div class="gems-tabs-row">
+            ${tabDefs.map((tb) => `<button type="button" class="gems-tab-btn${activeTreasuryTab === tb.id ? " active" : ""}" data-gtab="${tb.id}">${tb.label}</button>`).join("")}
           </div>
           <div class="mpro-scroll">
             <div class="gems-treasury-hero">
@@ -8688,47 +9238,7 @@ function classifyStrictRarity(ch) {
                 <div class="ltr-num" style="font-size:1rem;font-weight:900;color:#fbbf24;">${fmtCompact(state.gold)} 🪙</div>
               </div>
             </div>
-
-            <div class="mpro-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(34,197,94,0.42);background:linear-gradient(135deg,rgba(22,163,74,0.16),rgba(15,23,42,0.88));margin-bottom:8px;">
-              <div style="min-width:0;flex:1;">
-                <div style="font-size:0.86rem;font-weight:900;color:#4ade80;">${dailyTitle}</div>
-                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">${dailySub}</div>
-              </div>
-              <button type="button" id="btnClaimDailyGemsChest" class="gems-claim-btn" ${dailyClaimed ? "disabled" : ""}>${dailyBtnLbl}</button>
-            </div>
-
-            <div class="gems-treasury-sec-title"><span>${exTitle}</span></div>
-            <div class="gems-pack-grid">
-              ${GEMS_TREASURY_PACKS.map((p) => {
-                const canAfford = Number(state.gold || 0) >= p.goldCost;
-                return `
-                  <button type="button" class="gems-pack-card${p.featured ? " featured" : ""}" data-gem-pack="${p.id}" ${canAfford ? "" : "disabled"}>
-                    <span style="font-size:1.35rem;line-height:1;">${p.badge}</span>
-                    <b class="ltr-num" style="font-size:0.95rem;color:#38bdf8;">+${p.gemsGain} 💎</b>
-                    <span class="ltr-num" style="font-size:0.72rem;color:#fbbf24;font-weight:800;">${fmtCompact(p.goldCost)} 🪙</span>
-                  </button>
-                `;
-              }).join("")}
-            </div>
-
-            <div class="gems-treasury-sec-title"><span>${msTitle}</span></div>
-            <div class="gems-milestone-list">
-              ${milestones.map((m) => {
-                const done = claimedSet.has(m.id);
-                const ready = !done && m.current >= m.target;
-                return `
-                  <div class="gems-milestone-row">
-                    <div style="min-width:0;flex:1;">
-                      <div style="font-size:0.78rem;font-weight:800;color:#f1f5f9;">${safeEscHtml(m.label)}</div>
-                      <div class="ltr-num" style="font-size:0.7rem;color:#94a3b8;">${Math.min(m.current, m.target)} / ${m.target}</div>
-                    </div>
-                    <button type="button" class="mpro-btn" data-gem-milestone="${m.id}" ${ready ? "" : "disabled"} style="padding:5px 10px;font-size:0.74rem;${done ? "opacity:0.55;" : ""}">
-                      ${done ? "✅" : `+${m.rewardGems} 💎`}
-                    </button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
+            ${tabBodyHtml}
           </div>
           <button type="button" id="btnDoneGemsRecharge" class="gems-close-btn">${t("btn_cancel")}</button>
         </div>
@@ -8739,37 +9249,136 @@ function classifyStrictRarity(ch) {
       overlay.querySelector("#btnDoneGemsRecharge").onclick = close;
       overlay.onclick = (e) => { if (e.target === overlay) close(); };
 
+      overlay.querySelectorAll("[data-gtab]").forEach((b) => {
+        b.onclick = () => { activeTreasuryTab = b.dataset.gtab; drawTreasury(); };
+      });
+
       overlay.querySelector("#btnClaimDailyGemsChest")?.addEventListener("click", () => {
         const res = claimDailyGemsChest();
-        if (res.ok) {
-          playSfx("win");
-          showToast(`💎 +${res.reward} (${res.streak}/7)`);
+        if (res.ok) { playSfx("win"); showToast(`💎 +${res.reward} (${res.streak}/7)`); drawTreasury(); }
+      });
+      overlay.querySelector("#btnAdDoubleDailyChest")?.addEventListener("click", () => {
+        triggerMonarchRewardedAd(() => {
+          state.adsWatched.count = Number(state.adsWatched.count || 0) + 1;
+          state.gems = Number(state.gems || 0) + nextDailyGain;
+          flushSaveNow(); updateHud(); playSfx("win");
+          showToast(`📺 💎 +${nextDailyGain}`);
           drawTreasury();
-        }
+        });
+      });
+      overlay.querySelector("#btnWatchRewardedGemAd")?.addEventListener("click", () => {
+        if (Number(state.adsWatched?.count || 0) >= 5) return;
+        triggerMonarchRewardedAd(() => {
+          state.adsWatched.count = Number(state.adsWatched.count || 0) + 1;
+          state.gems = Number(state.gems || 0) + 15;
+          flushSaveNow(); updateHud(); playSfx("win");
+          showToast("📺 +15 💎");
+          drawTreasury();
+        });
       });
 
       overlay.querySelectorAll("[data-gem-pack]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const res = exchangeGoldForGems(btn.dataset.gemPack);
-          if (res.ok) {
-            playSfx("summon");
-            showToast(`💎 +${res.pack.gemsGain}`);
-            drawTreasury();
+          if (res.ok) { playSfx("summon"); showToast(`💎 +${res.pack.gemsGain}`); drawTreasury(); }
+          else showToast(t("msg_no_gold"));
+        });
+      });
+      overlay.querySelectorAll("[data-gem-milestone]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const res = claimGemMilestone(btn.dataset.gemMilestone);
+          if (res.ok) { playSfx("win"); showToast(`💎 +${res.rewardGems}`); drawTreasury(); }
+        });
+      });
+
+      overlay.querySelector("#btnBuyRoyalPass")?.addEventListener("click", () => {
+        if (state.royalPass?.unlocked) return;
+        if (Number(state.gems || 0) < 250) return showToast(t("msg_no_gems"));
+        state.gems -= 250;
+        state.royalPass.unlocked = true;
+        flushSaveNow(); updateHud(); playSfx("summon");
+        showToast("🎟️ ✅");
+        drawTreasury();
+      });
+      overlay.querySelectorAll("[data-rpass-claim]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.rpassClaim;
+          const idx = SEASON_MILESTONES.findIndex((x) => x.id === id);
+          const sm = SEASON_MILESTONES[idx];
+          if (!sm || !state.royalPass?.unlocked || state.royalPass.paidClaimed?.[id]) return;
+          if ((state.weeklySeason?.pts || 0) < sm.target) return;
+          const bonusGems = (idx + 1) * 20;
+          const bonusDust = (idx + 1) * 60;
+          state.royalPass.paidClaimed[id] = true;
+          state.gems += bonusGems;
+          state.dust += bonusDust;
+          flushSaveNow(); updateHud(); renderShop(); playSfx("win");
+          showToast(`👑 +${bonusGems} 💎 | +${bonusDust} ✨`);
+          drawTreasury();
+        });
+      });
+
+      overlay.querySelector("#btnBuyWeeklyShield")?.addEventListener("click", () => {
+        if (Number(state.gems || 0) < 120) return showToast(t("msg_no_gems"));
+        state.gems -= 120;
+        state.weeklyShieldUntil = Math.max(Date.now(), Number(state.weeklyShieldUntil || 0)) + 7 * 86400000;
+        flushSaveNow(); updateHud(); syncPlayerToCloud(false); playSfx("win");
+        showToast("🛡️ +7d ✅");
+        drawTreasury();
+      });
+      overlay.querySelectorAll("[data-iap-sku]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sku = btn.dataset.iapSku;
+          const gemsGain = Number(btn.dataset.iapGems || 0);
+          if (typeof window !== "undefined" && window.MonarchBillingBridge && typeof window.MonarchBillingBridge.purchaseProduct === "function") {
+            window.MonarchBillingBridge.purchaseProduct(sku, (ok) => {
+              if (ok) {
+                state.gems = Number(state.gems || 0) + gemsGain;
+                flushSaveNow(); updateHud(); drawTreasury();
+              }
+            });
           } else {
-            showToast(t("msg_no_gold"));
+            showToast(pickLang({
+              ar: "🛒 بوابة الدفع الرسمية مرتبطة بنسخة التطبيق (Google Play Billing)",
+              en: "🛒 Store billing activates in the Android Google Play package",
+              fr: "🛒 Facturation Google Play disponible dans l'application Android",
+              ja: "🛒 Google Play課金はアプリ版で利用できます"
+            }));
           }
         });
       });
 
-      overlay.querySelectorAll("[data-gem-milestone]").forEach((btn) => {
+      overlay.querySelectorAll("[data-cosmetic-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const res = claimGemMilestone(btn.dataset.gemMilestone);
-          if (res.ok) {
-            playSfx("win");
-            showToast(`💎 +${res.rewardGems}`);
-            drawTreasury();
+          const item = COSMETIC_STORE_CATALOG.find((x) => x.id === btn.dataset.cosmeticId);
+          if (!item) return;
+          const ownedSet = new Set(state.cosmetics.owned || []);
+          if (!ownedSet.has(item.id)) {
+            if (item.curr === "gems") {
+              if (Number(state.gems || 0) < item.cost) return showToast(t("msg_no_gems"));
+              state.gems -= item.cost;
+            } else {
+              if (Number(state.gold || 0) < item.cost) return showToast(t("msg_no_gold"));
+              state.gold -= item.cost;
+            }
+            ownedSet.add(item.id);
+            state.cosmetics.owned = Array.from(ownedSet);
           }
+          state.cosmetics[item.slot] = item.val;
+          flushSaveNow(); updateHud(); syncPlayerToCloud(false); playSfx("win");
+          showToast(`🎨 ${pickLang(item.label)}`);
+          drawTreasury();
         });
+      });
+
+      overlay.querySelector("#btnBuyVipPass")?.addEventListener("click", () => {
+        if (state.vipActive) return;
+        if (Number(state.gems || 0) < 500) return showToast(t("msg_no_gems"));
+        state.gems -= 500;
+        state.vipActive = true;
+        flushSaveNow(); updateHud(); syncPlayerToCloud(false); playSfx("summon");
+        showToast("👑 VIP ✅");
+        drawTreasury();
       });
     };
 
@@ -9049,9 +9658,31 @@ function classifyStrictRarity(ch) {
     if (isOwnedCard) {
       footerActionHtml += `<button id="btnSetCardAvatar" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,197,66,0.45);">🖼️ ${t("profile_avatar")}</button>`;
     }
+    const isWishedNow = (state.marketWishlist || []).some((w) => Number(w?.charId || 0) === cid);
+    footerActionHtml += `<button id="btnToggleWishlist" type="button" class="secondary-btn full-w" style="margin-top:8px;border-color:rgba(245,158,11,0.45);">${isWishedNow ? pickLang({ ar: "⭐ مُثبّتة في قائمة السوق المطلوبة (إزالة)", en: "⭐ On Market Wishlist (Remove)", fr: "⭐ Dans la Wishlist (Retirer)", ja: "⭐ ウィッシュリスト解除" }) : pickLang({ ar: "☆ أضف لقائمة المطلوب في السوق", en: "☆ Add to Market Wishlist", fr: "☆ Ajouter à la Wishlist", ja: "☆ 市場ウィッシュリストに追加" })}</button>`;
     if (isOwnedCard && !isLimited) {
       const sellVal = (RANK_POWER[rarity] || 1) * 18;
       const dustVal = RECYCLE_DUST_VALUE[rarity] || 5;
+      const curCopies = Math.max(1, Number(cardOrChar.copies || cardOrChar.count || 1));
+      const frameTier = getCardFrameTier(cid, state.cardFrames);
+      const nextFrameCost = frameTier < 3 ? CARD_FRAME_TIER_COSTS[frameTier] : 0;
+      const frameNames = [
+        pickLang({ ar: "عادي", en: "Standard", fr: "Standard", ja: "通常" }),
+        pickLang({ ar: "فضي I", en: "Silver I", fr: "Argent I", ja: "シルバー I" }),
+        pickLang({ ar: "ذهبي II", en: "Gold II", fr: "Or II", ja: "ゴールド II" }),
+        pickLang({ ar: "هولوغرافي III", en: "Holographic III", fr: "Holographique III", ja: "ホロ III" })
+      ];
+      footerActionHtml += `
+        <div class="mpro-card" style="margin-top:8px;border-color:rgba(56,189,248,0.38);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <b style="font-size:0.8rem;color:#7dd3fc;">✨ ${pickLang({ ar: "ترقية الإطار البصري", en: "Visual Card Frame", fr: "Cadre Visuel", ja: "カード枠装飾" })} (${frameNames[frameTier]})</b>
+            <span style="font-size:0.68rem;color:#94a3b8;">${pickLang({ ar: "تجميلي فقط", en: "Cosmetic only", fr: "Cosmétique", ja: "装飾のみ" })}</span>
+          </div>
+          ${frameTier < 3
+            ? `<button id="btnUpgradeCardFrame" type="button" class="mpro-btn full-w" ${curCopies - nextFrameCost < 1 ? "disabled" : ""}>✨ ${pickLang({ ar: `دمج ${nextFrameCost} نسخة للترقية إلى ${frameNames[frameTier + 1]}`, en: `Merge ${nextFrameCost} copy for ${frameNames[frameTier + 1]}`, fr: `Fusionner ${nextFrameCost} copie → ${frameNames[frameTier + 1]}`, ja: `${nextFrameCost}枚合成 → ${frameNames[frameTier + 1]}` })}</button>`
+            : `<div style="font-size:0.74rem;color:#4ade80;font-weight:800;text-align:center;">👑 ${frameNames[3]}</div>`}
+        </div>
+      `;
       footerActionHtml += `<button id="btnRecycleCard" class="secondary-btn full-w" style="margin-top:8px;">${t("btn_recycle")} ${sellVal} 🪙 + ${dustVal} ✨</button>`;
     } else if (isOwnedCard && isLimited) {
       footerActionHtml += `<p class="status-badge" style="display:block;text-align:center;margin-top:10px;">${t("msg_protected")}</p>`;
@@ -9251,6 +9882,40 @@ function classifyStrictRarity(ch) {
       showToast(`🖼️ ${t("msg_saved")}`);
     });
 
+    document.getElementById("btnToggleWishlist")?.addEventListener("click", () => {
+      ensureStateIntegrity();
+      const idx = state.marketWishlist.findIndex((w) => Number(w?.charId || 0) === cid);
+      if (idx >= 0) {
+        state.marketWishlist.splice(idx, 1);
+        showToast(pickLang({ ar: "🗑️ تمت الإزالة من قائمة المطلوب", en: "🗑️ Removed from Market Wishlist", fr: "🗑️ Retiré de la Wishlist", ja: "🗑️ リストから削除" }));
+      } else {
+        state.marketWishlist.unshift({ charId: cid, name: catalogChar.name || "" });
+        if (state.marketWishlist.length > 20) state.marketWishlist.length = 20;
+        showToast(pickLang({ ar: "⭐ أُضيفت إلى قائمة المطلوب في السوق", en: "⭐ Added to Market Wishlist", fr: "⭐ Ajouté à la Wishlist", ja: "⭐ ウィッシュリストに追加" }));
+      }
+      flushSaveNow();
+      if (typeof window._monarchRefreshMarketUi === "function") window._monarchRefreshMarketUi();
+      openCardDossierModal(cardOrChar, isOwnedCard);
+    });
+
+    document.getElementById("btnUpgradeCardFrame")?.addEventListener("click", () => {
+      const idx = state.inventory.findIndex((x) => x.uidCard === cardOrChar.uidCard || Number(x.charId || x.id) === cid);
+      if (idx === -1) return;
+      const target = state.inventory[idx];
+      const copiesNow = Math.max(1, Number(target.copies || target.count || 1));
+      const res = upgradeCardFrameTier({ rarity, copies: copiesNow, charId: cid, cardFrames: state.cardFrames });
+      if (!res.ok) return showToast("⚠️ " + (res.reason || ""));
+      target.copies = res.remainingCopies;
+      target.count = res.remainingCopies;
+      state.cardFrames = res.cardFrames;
+      flushSaveNow();
+      updateHud();
+      renderInventory(false);
+      playSfx("summon");
+      showToast(`✨ Tier ${res.nextTier}`);
+      openCardDossierModal(target, true);
+    });
+
     document.getElementById("btnRecycleCard")?.addEventListener("click", () => {
       const idx = state.inventory.findIndex((x) => x.uidCard === cardOrChar.uidCard || Number(x.charId) === cid);
       if (idx !== -1) {
@@ -9302,7 +9967,8 @@ function classifyStrictRarity(ch) {
   ========================================================= */
   let codexFilter = "ALL";
   let codexSearch = "";
-  let codexRenderLimit = 48;
+  let codexRenderLimit = 24;
+  let codexInfiniteObs = null;
 
   function renderCodex() {
     const grid = document.getElementById("codexGrid");
@@ -9347,6 +10013,12 @@ function classifyStrictRarity(ch) {
       const max = LIMITED_CAPS[ch.rarity];
       const owners = getCleanOwnersForChar(ch.id, max);
       const freeCount = Math.max(0, max - owners.size);
+      const ownerArr = Array.from(owners.values()).filter((ow) => ow && ow.uid !== "__market__");
+      const ownerBadgeText = ownerArr.length
+        ? (ownerArr.length === 1
+          ? pickLang({ ar: `👑 يمتلكها: ${ownerArr[0].name}`, en: `👑 Owner: ${ownerArr[0].name}`, fr: `👑 Proprio: ${ownerArr[0].name}`, ja: `👑 所有: ${ownerArr[0].name}` })
+          : pickLang({ ar: `👑 يمتلكها: ${ownerArr[0].name} (+${ownerArr.length - 1})`, en: `👑 Owners: ${ownerArr[0].name} (+${ownerArr.length - 1})`, fr: `👑 Proprios: ${ownerArr[0].name} (+${ownerArr.length - 1})`, ja: `👑 所有: ${ownerArr[0].name} (+${ownerArr.length - 1})` }))
+        : pickLang({ ar: "✨ متاحة للاستدعاء", en: "✨ Available to Summon", fr: "✨ Disponible", ja: "✨ 召喚可能" });
       const fallback = makeFallbackSvg(ch.name, ch.rarity);
       const codexPoster = resolveStaticPosterUrl(ch, fallback);
       const card = document.createElement("div");
@@ -9365,6 +10037,7 @@ function classifyStrictRarity(ch) {
             <span style="color:${freeCount > 0 ? "#4ade80" : "#fb7185"};">${t("lbl_free_slots")}: ${freeCount}/${max}</span>
             <span style="color:var(--gold);display:inline-flex;align-items:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
           </div>
+          <div class="codex-owner-badge">${safeEscHtml(ownerBadgeText)}</div>
         </div>
       `;
       card.addEventListener("click", () => openCardDossierModal(ch, false));
@@ -9377,12 +10050,26 @@ function classifyStrictRarity(ch) {
     if (filtered.length > codexRenderLimit) {
       const pageWrap = document.createElement("div");
       pageWrap.className = "codex-load-more";
-      pageWrap.innerHTML = `<button id="btnCodexShowMore" class="secondary-btn full-w">${t("codex_show_more")}</button>`;
+      pageWrap.innerHTML = `<button id="btnCodexShowMore" class="secondary-btn full-w">${t("codex_show_more")}</button><div id="codexInfiniteSentinel" style="height:2px;"></div>`;
       grid.appendChild(pageWrap);
       document.getElementById("btnCodexShowMore")?.addEventListener("click", () => {
-        codexRenderLimit += 48;
+        codexRenderLimit += 24;
         renderCodex();
       });
+      if (typeof IntersectionObserver !== "undefined") {
+        if (codexInfiniteObs) { try { codexInfiniteObs.disconnect(); } catch (_) {} }
+        const sent = document.getElementById("codexInfiniteSentinel");
+        if (sent) {
+          codexInfiniteObs = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting) && filtered.length > codexRenderLimit) {
+              codexInfiniteObs.disconnect();
+              codexRenderLimit += 24;
+              renderCodex();
+            }
+          }, { rootMargin: "240px" });
+          codexInfiniteObs.observe(sent);
+        }
+      }
     }
 
     const moreWrap = document.createElement("div");
@@ -10323,6 +11010,16 @@ function classifyStrictRarity(ch) {
 
     if (qty === 1 && lastSingleOutcome) {
       const o = lastSingleOutcome;
+      if (state.shopFastSkip) {
+        playSfx(o.status === "duplicate" ? "win" : "summon");
+        const skipInfo = o.status === "duplicate"
+          ? `+${o.bonusGold} 🪙 (×${o.card.copies})`
+          : o.status === "challenge_card"
+            ? `+1 🎟️ ${o.rarity}`
+            : (o.serial ? `👑 #${o.serial}/${o.maxCopies}` : o.rarity);
+        showToast(`⚡ ${o.card.name} — ${skipInfo}`);
+        return;
+      }
       if (o.status === "challenge_card") {
         playSfx("summon");
         showSummonReveal(o.card, `${pickLang({ ar: "⚔️ تحوّلت إلى شظية تحدي", en: "⚔️ Converted to Challenge Shard", fr: "⚔️ Convertie en Éclat Défi", ja: "⚔️ 挑戦シャードに変換" })} +1 ${o.rarity}`);
@@ -10336,6 +11033,10 @@ function classifyStrictRarity(ch) {
     }
 
     playSfx("summon");
+    if (state.shopFastSkip) {
+      showToast(`⚡ ×${qty} — +${fmtCompact(bonusGoldTotal)} 🪙`);
+      return;
+    }
     showBulkResultsModal(Array.from(summaryMap.values()), chGained, bonusGoldTotal, qty);
   }
 
@@ -10438,36 +11139,79 @@ function classifyStrictRarity(ch) {
 
     const titleTxt = t(pack.id + "_t");
     const col = RARITY_COLORS[pack.rarity] || "#f59e0b";
+    const colSoft = pack.rarity === "SP"
+      ? "rgba(236,72,153,0.38)"
+      : pack.rarity === "UR"
+        ? "rgba(239,68,68,0.35)"
+        : "rgba(245,158,11,0.34)";
     const fb = makeFallbackSvg(outcome.card.name, pack.rarity);
+
+    const sparksHtml = Array.from({ length: 12 }, (_, idx) => {
+      const ang = (idx / 12) * Math.PI * 2;
+      const dist = 80 + (idx % 3) * 34;
+      const dx = Math.round(Math.cos(ang) * dist);
+      const dy = Math.round(Math.sin(ang) * dist - 24);
+      const delay = ((idx % 6) * 0.14).toFixed(2);
+      return `<span class="magic-spark" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay}s;"></span>`;
+    }).join("");
 
     document.getElementById("mythicOpenOverlay")?.remove();
     const overlay = document.createElement("div");
     overlay.id = "mythicOpenOverlay";
-    overlay.innerHTML = `<div class="pack-shaking">🎁</div><h2 style="color:#fff;margin-top:14px;font-size:1.1rem;">${titleTxt}</h2>`;
+    overlay.style.setProperty("--aura", col);
+    overlay.style.setProperty("--aura-soft", colSoft);
+    overlay.innerHTML = `
+      <div class="magic-summon-stage">
+        <div class="magic-rune-ring"></div>
+        <div class="magic-rune-ring inner"></div>
+        ${sparksHtml}
+        <div class="magic-pack-orb">
+          <div style="font-size:2.4rem;line-height:1;">${pack.rarity === "SP" ? "👑" : pack.rarity === "UR" ? "🔥" : "✨"}</div>
+          <span class="card-rarity-pill r-${pack.rarity}" style="margin:0;font-size:0.74rem;">${pack.rarity}</span>
+        </div>
+      </div>
+      <h2 style="color:#fff;margin:16px 0 4px;font-size:1.12rem;text-shadow:0 0 18px ${col};">${titleTxt}</h2>
+      <div style="font-size:0.76rem;color:#cbd5e1;opacity:0.86;">${pickLang({ ar: "✨ جارٍ استدعاء الأسطورة...", en: "✨ Summoning Mythic Legend...", fr: "✨ Invocation légendaire...", ja: "✨ 伝説を召喚中..." })}</div>
+    `;
     document.body.appendChild(overlay);
 
-    setTimeout(() => {
-      if (!document.body.contains(overlay)) return;
+    let revealed = false;
+    const renderMagicReveal = () => {
+      if (revealed || !document.body.contains(overlay)) return;
+      revealed = true;
+      playSfx("summon_legend");
       const badgeTxt = outcome.status === "challenge_card"
         ? `⚔️ +1 ${pack.rarity}`
         : `${pack.rarity} #${outcome.serial || 1}/${LIMITED_CAPS[pack.rarity] || 10}`;
       const subNote = outcome.status === "challenge_card"
         ? `<p style="color:#fca5a5;font-size:0.82rem;margin:4px 0;">${t("ch_cards_converted")} +1 ${pack.rarity}</p>`
         : "";
+      const fTier = getCardFrameTier(outcome.card.charId || outcome.card.id, state?.cardFrames);
 
       overlay.innerHTML = `
-        <div class="mythic-reveal-card" style="border:2px solid ${col};box-shadow:0 0 34px ${col}88;">
-          <span class="mythic-badge" style="background:${col};margin-bottom:10px;">${badgeTxt}</span>
-          <img class="mpro-img" referrerpolicy="no-referrer" src="${resolveImgForOffline(outcome.card.image)}" data-orig-src="${upgradeImageUrl(outcome.card.image)}" alt="${outcome.card.name}" onerror="this.onerror=null;this.src='${fb}'" style="width:100%;height:240px;object-fit:cover;border-radius:12px;margin-bottom:10px;border:1px solid ${col}66;" />
-          <h3 style="color:#fff;margin:6px 0;font-size:1.15rem;">${outcome.card.name}</h3>
-          <p style="color:#94a3b8;font-size:0.8rem;margin:2px 0;">${outcome.card.anime || ""}</p>
+        <div class="magic-rays-bg"></div>
+        <div class="magic-shockwave"></div>
+        ${sparksHtml}
+        <div class="mythic-reveal-card${fTier > 0 ? ` card-frame-tier-${fTier}` : ""}" style="border:2px solid ${col};box-shadow:0 0 42px ${colSoft}, 0 16px 38px rgba(0,0,0,0.75);">
+          <div class="magic-foil-sweep"></div>
+          <span class="mythic-badge" style="background:${col};margin-bottom:10px;box-shadow:0 0 16px ${colSoft};">✨ ${badgeTxt}</span>
+          <div style="position:relative;border-radius:14px;overflow:hidden;border:1.5px solid ${col}88;margin-bottom:10px;">
+            <img class="mpro-img" referrerpolicy="no-referrer" src="${resolveImgForOffline(outcome.card.image)}" data-orig-src="${upgradeImageUrl(outcome.card.image)}" alt="${outcome.card.name}" onerror="this.onerror=null;this.src='${fb}'" style="width:100%;height:248px;object-fit:cover;object-position:center 18%;display:block;" />
+          </div>
+          <h3 style="color:#fff;margin:6px 0;font-size:1.18rem;text-shadow:0 0 14px ${colSoft};">${safeEscHtml(outcome.card.name)}</h3>
+          <p style="color:#94a3b8;font-size:0.82rem;margin:2px 0;">${safeEscHtml(outcome.card.anime || "")}</p>
           ${subNote}
-          <p style="color:#fbbf24;font-weight:900;font-size:1rem;margin:8px 0;">+${pack.goldReward.toLocaleString()} 🪙</p>
-          <button id="btnCloseMythicOverlay" class="primary-btn" style="width:100%;margin-top:8px;">${t("btn_claim")}</button>
+          <p style="color:#fbbf24;font-weight:900;font-size:1.02rem;margin:8px 0;">+${pack.goldReward.toLocaleString()} 🪙</p>
+          <button id="btnCloseMythicOverlay" class="primary-btn" style="width:100%;margin-top:8px;box-shadow:0 6px 20px ${colSoft};">${t("btn_claim")}</button>
         </div>
       `;
       document.getElementById("btnCloseMythicOverlay")?.addEventListener("click", () => overlay.remove());
-    }, 750);
+    };
+
+    overlay.addEventListener("click", (ev) => {
+      if (!revealed && ev.target === overlay) renderMagicReveal();
+    });
+    setTimeout(renderMagicReveal, state.shopFastSkip ? 60 : 1050);
   }
 
   function renderShop() {
@@ -10475,6 +11219,18 @@ function classifyStrictRarity(ch) {
     if (!grid) return;
     ensureStateIntegrity();
     grid.innerHTML = "";
+
+    const skipBar = document.createElement("label");
+    skipBar.className = "shop-fast-skip-bar";
+    skipBar.innerHTML = `
+      <span>⚡ ${pickLang({ ar: "فتح سريع (Skip)", en: "Fast Open (Skip)", fr: "Ouverture rapide (Skip)", ja: "高速オープン (Skip)" })}</span>
+      <input type="checkbox" id="chkShopFastSkip" ${state.shopFastSkip ? "checked" : ""} />
+    `;
+    grid.appendChild(skipBar);
+    skipBar.querySelector("#chkShopFastSkip")?.addEventListener("change", (ev) => {
+      state.shopFastSkip = Boolean(ev.target.checked);
+      flushSaveNow();
+    });
 
     // 1) حزمة غبار البطاقات
     const pityBox = document.createElement("div");
@@ -10564,6 +11320,9 @@ function classifyStrictRarity(ch) {
     SHOP_PACKS.forEach((pack) => {
       const card = document.createElement("div");
       card.className = "pack-card";
+      const quickCurr = pack.gold > 0 ? "gold" : "gem";
+      const quickUnit = quickCurr === "gold" ? pack.gold : pack.gem;
+      const quickIcon = quickCurr === "gold" ? "🪙" : "💎";
       card.innerHTML = `
         <div class="pack-info">
           <h3><span class="card-rarity-pill r-${pack.rarity}" style="margin:0;">${pack.rarity}</span> ${t(pack.id)}</h3>
@@ -10572,11 +11331,21 @@ function classifyStrictRarity(ch) {
         <div class="pack-btns">
           ${pack.gold > 0 ? `<button type="button" class="buy-btn gold" data-pack="${pack.id}" data-curr="gold">${pack.gold} 🪙</button>` : ""}
           ${pack.gem > 0 ? `<button type="button" class="buy-btn gem" data-pack="${pack.id}" data-curr="gem">${pack.gem} 💎</button>` : ""}
+          <div class="pack-quick-row">
+            <button type="button" class="pack-quick-btn" data-qpack="${pack.id}" data-qcurr="${quickCurr}" data-qqty="10">×10 (${fmtCompact(quickUnit * 10)} ${quickIcon})</button>
+            <button type="button" class="pack-quick-btn" data-qpack="${pack.id}" data-qcurr="${quickCurr}" data-qqty="50">×50 (${fmtCompact(quickUnit * 50)} ${quickIcon})</button>
+          </div>
         </div>
       `;
       card.querySelectorAll(".buy-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           openBulkPackModal(pack, btn.dataset.curr);
+        });
+      });
+      card.querySelectorAll("[data-qpack]").forEach((qbtn) => {
+        qbtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          executeRegularPackPurchase(qbtn.dataset.qpack, qbtn.dataset.qcurr, Number(qbtn.dataset.qqty || 10));
         });
       });
       grid.appendChild(card);
@@ -10608,20 +11377,34 @@ function classifyStrictRarity(ch) {
 
   function showSummonReveal(card, noteText) {
     const r = String(card?.rarity || "N").toUpperCase();
+    const isRarePull = r === "SP" || r === "UR" || r === "SSR";
     const sfxType = (r === "SP" || r === "UR") ? "summon_legend" : (r === "SSR" || r === "SR" || r === "S") ? "summon_sr" : "summon_low";
     playSfx(sfxType);
     const modal = document.getElementById("summonModal");
     const stage = document.getElementById("summonCardStage");
     if (!modal || !stage) return;
+    stage.classList.remove("card-frame-tier-1", "card-frame-tier-2", "card-frame-tier-3", "summon-magic-rare");
+    const revealFrameTier = getCardFrameTier(card.charId || card.id, state?.cardFrames);
+    if (revealFrameTier > 0) stage.classList.add(`card-frame-tier-${revealFrameTier}`);
+    if (isRarePull) {
+      stage.classList.add("summon-magic-rare");
+      stage.dataset.rareAura = r;
+    } else {
+      delete stage.dataset.rareAura;
+    }
     stage.classList.toggle("foil-shimmer", r === "SP" || r === "UR");
     stage.dataset.rarity = r;
     const fallback = makeFallbackSvg(card.name, card.rarity);
-    document.getElementById("summonHeadline").textContent = `✨ ${card.rarity} — ${card.name}`;
+    document.getElementById("summonHeadline").textContent = `${isRarePull ? "🌟" : "✨"} ${card.rarity} — ${card.name}`;
     document.getElementById("summonNote").textContent = noteText;
     const serialHtml = card.serial ? `<span class="serial-tag">#${card.serial}/${card.maxCopies}</span>` : "";
+    const revealFrameBadge = revealFrameTier > 0 ? `<span class="card-frame-badge">✨${revealFrameTier}</span>` : "";
+    const foilHtml = isRarePull ? `<div class="magic-foil-sweep"></div>` : "";
     stage.innerHTML = `
+      ${foilHtml}
       ${renderPortraitMediaHtml(card.image, { alt: card.name, fallback })}
       <div class="inv-card-top"><span class="card-rarity-pill r-${card.rarity}">${card.rarity}</span>${serialHtml}</div>
+      ${revealFrameBadge}
       <div class="inv-card-foot">
         <div class="inv-card-name">${safeEscHtml(card.name)}</div>
         <div class="inv-card-anime">${safeEscHtml(card.anime || "Anime Legend")}</div>
@@ -10737,9 +11520,19 @@ function classifyStrictRarity(ch) {
     renderSoloBoard(false);
   }
 
+  function applyCosmeticBoardClasses(board) {
+    if (!board) return;
+    const bt = String(state?.cosmetics?.boardTheme || "default");
+    const cb = String(state?.cosmetics?.cardBack || "default");
+    board.classList.remove("board-theme-sakura", "board-theme-crimson", "board-theme-cyber", "card-back-dragon", "card-back-void", "card-back-royal");
+    if (bt !== "default") board.classList.add(`board-theme-${bt}`);
+    if (cb !== "default") board.classList.add(`card-back-${cb}`);
+  }
+
   function renderSoloBoard(revealAll) {
     const board = document.getElementById("soloBoard");
     if (!board) return;
+    applyCosmeticBoardClasses(board);
     board.innerHTML = "";
 
     const pEl = document.getElementById("soloPlayerPicks");
@@ -10754,14 +11547,65 @@ function classifyStrictRarity(ch) {
       const slot = document.createElement("div");
       slot.className = "duel-slot";
       const borderCls = owner === "player" ? " picked-me" : owner === "bot" ? " picked-opp" : "";
+      const fTier = getCardFrameTier(card.charId || card.id, state?.cardFrames);
+      const frameCls = fTier > 0 ? ` card-frame-tier-${fTier}` : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
       slot.innerHTML = showFace
-        ? `<div class="duel-card-inner${borderCls}" data-rarity="${safeEscHtml(card.rarity)}"><img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${safeEscHtml(card.name)}" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" /><span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span><div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
+        ? `<div class="duel-card-inner${borderCls}${frameCls}" data-rarity="${safeEscHtml(card.rarity)}"><img referrerpolicy="no-referrer" src="${resolveImgForOffline(card.image)}" data-orig-src="${upgradeImageUrl(card.image)}" alt="${safeEscHtml(card.name)}" decoding="async" onerror="this.onerror=null;this.src='${fallback}'" /><span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span>${fTier > 0 ? `<span class="card-frame-badge">★${fTier}</span>` : ""}<div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
         : `<div class="duel-card-inner face-down"></div>`;
       slot.addEventListener("click", () => handleSoloCardClick(idx));
       frag.appendChild(slot);
     });
     board.appendChild(frag);
+  }
+
+  function renderSoloArenaSummaryCard() {
+    const pane = document.getElementById("soloShufflePane");
+    if (!pane) return;
+    ensureStateIntegrity();
+    let cardEl = document.getElementById("soloArenaSummaryCard");
+    if (!cardEl) {
+      cardEl = document.createElement("div");
+      cardEl.id = "soloArenaSummaryCard";
+      pane.appendChild(cardEl);
+    }
+    const triviaSt = Number(state.streaks?.trivia || 0);
+    const popSt = Number(state.streaks?.pop || 0);
+    const duelsDone = Number(state.stats?.duels || 0);
+    const doneMissions = DAILY_MISSIONS.filter((m) => Number(state.daily?.progress?.[m.stat] || 0) >= m.target).length;
+    const allChars = typeof getCatalogArrayFast === "function" ? getCatalogArrayFast() : Array.from(characterCatalog.values());
+    let heroOfDay = null;
+    if (allChars.length) {
+      const seedStr = getUtcDayKey();
+      let h = 0;
+      for (let i = 0; i < seedStr.length; i++) h = (h * 31 + seedStr.charCodeAt(i)) >>> 0;
+      heroOfDay = allChars[h % allChars.length];
+    }
+    const fb = heroOfDay ? makeFallbackSvg(heroOfDay.name, heroOfDay.rarity || "R") : "";
+    cardEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <b style="font-size:0.82rem;color:#fde047;">⚔️ ${pickLang({ ar: "ملخص الساحة اليومي", en: "Daily Arena Summary", fr: "Résumé de l'Arène", ja: "アリーナ日次サマリー" })}</b>
+        <span style="font-size:0.7rem;color:#7dd3fc;font-weight:800;">📋 ${doneMissions}/${DAILY_MISSIONS.length} ${pickLang({ ar: "مهام", en: "Quests", fr: "Quêtes", ja: "任務" })}</span>
+      </div>
+      <div class="arena-summary-grid">
+        <div class="arena-summary-stat">${pickLang({ ar: "سلسلة الألغاز", en: "Trivia Streak", fr: "Série Quiz", ja: "クイズ連勝" })}<b>🔥 ${triviaSt}</b></div>
+        <div class="arena-summary-stat">${pickLang({ ar: "سلسلة الشعبية", en: "Pop Streak", fr: "Série Pop", ja: "人気連勝" })}<b>⭐ ${popSt}</b></div>
+        <div class="arena-summary-stat">${pickLang({ ar: "إجمالي النزالات", en: "Total Duels", fr: "Duels", ja: "対戦数" })}<b>⚔️ ${duelsDone}</b></div>
+      </div>
+      ${heroOfDay ? `
+        <div class="arena-summary-hero" id="btnHeroOfDaySummary">
+          ${renderPortraitMediaHtml(heroOfDay.image, { alt: heroOfDay.name, fallback: fb })}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.68rem;color:#38bdf8;font-weight:800;">🌟 ${pickLang({ ar: "بطل اليوم المميز", en: "Hero of the Day", fr: "Héros du jour", ja: "今日のヒーロー" })}</div>
+            <div style="font-size:0.82rem;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeEscHtml(heroOfDay.name)}</div>
+            <div style="font-size:0.68rem;color:#94a3b8;">${safeEscHtml(heroOfDay.anime || "")} • ${safeEscHtml(heroOfDay.rarity || "R")}</div>
+          </div>
+        </div>
+      ` : ""}
+    `;
+    cardEl.querySelector("#btnHeroOfDaySummary")?.addEventListener("click", () => {
+      if (heroOfDay) openCardDossierModal(heroOfDay, false);
+    });
   }
 
   function handleSoloCardClick(idx) {
@@ -10837,6 +11681,7 @@ function classifyStrictRarity(ch) {
       if (statusEl) statusEl.textContent = `${t("msg_lose")} (${pScore} - ${bScore})${bonusTxt}`;
       showToast(t("msg_lose"));
     }
+    renderSoloArenaSummaryCard();
   }
 
     /* --- مساعد تحميل الصور السريع + كاش قائمة الكتالوج بدون تجميد --- */
@@ -11291,12 +12136,28 @@ function classifyStrictRarity(ch) {
               popNextTimer = null;
               popBetState.phase = "bet";
               renderPopularityGame();
-            }, 1500);
+            }, 4500);
           }
         });
       }
       box.appendChild(card);
     });
+
+    if (popBetState.phase === "lost") {
+      const retryWrap = document.createElement("div");
+      retryWrap.className = "pop-decision-box";
+      retryWrap.style.gridColumn = "1 / -1";
+      retryWrap.innerHTML = `<button type="button" id="btnPopAdRetry" class="gems-claim-btn" style="width:100%;">📺 ${pickLang({ ar: "إعلان: أعد المحاولة مجاناً", en: "Watch Ad: Free Retry", fr: "Pub : Réessayer gratuitement", ja: "広告で無料リトライ" })}</button>`;
+      box.appendChild(retryWrap);
+      retryWrap.querySelector("#btnPopAdRetry")?.addEventListener("click", () => {
+        if (popNextTimer) { clearTimeout(popNextTimer); popNextTimer = null; }
+        triggerMonarchRewardedAd(() => {
+          popBetState.phase = "playing";
+          popBetState.pair = pickDifficultyScaledPair(popBetState.round || 1);
+          startPopRoundWithPreload();
+        });
+      });
+    }
 
     if (popBetState.phase === "decision") {
       const dec = document.createElement("div");
@@ -12055,6 +12916,7 @@ function classifyStrictRarity(ch) {
   function renderOnlineBoard(room, revealAll) {
     const board = document.getElementById("onlineBoard");
     if (!board) return;
+    applyCosmeticBoardClasses(board);
     board.innerHTML = "";
     const pickedArr = room.picked || ["", "", "", "", "", ""];
     const frag = document.createDocumentFragment();
@@ -12065,9 +12927,11 @@ function classifyStrictRarity(ch) {
       const slot = document.createElement("div");
       slot.className = "duel-slot";
       const borderCls = owner === currentRole ? " picked-me" : owner !== "" ? " picked-opp" : "";
+      const fTier = getCardFrameTier(card.charId || card.id, state?.cardFrames);
+      const frameCls = fTier > 0 ? ` card-frame-tier-${fTier}` : "";
       const fallback = makeFallbackSvg(card.name, card.rarity);
       slot.innerHTML = showFace
-        ? `<div class="duel-card-inner${borderCls}" data-rarity="${safeEscHtml(card.rarity)}">${renderPortraitMediaHtml(card.image, { alt: card.name, fallback, showMute: false })}<span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span><div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
+        ? `<div class="duel-card-inner${borderCls}${frameCls}" data-rarity="${safeEscHtml(card.rarity)}">${renderPortraitMediaHtml(card.image, { alt: card.name, fallback, showMute: false })}<span class="card-rarity-pill r-${safeEscHtml(card.rarity)}">${safeEscHtml(card.rarity)}</span>${fTier > 0 ? `<span class="card-frame-badge">★${fTier}</span>` : ""}<div class="card-bottom-label">${safeEscHtml(card.name)}</div></div>`
         : `<div class="duel-card-inner face-down"></div>`;
       slot.addEventListener("click", () => handleOnlineCardPick(room, idx));
       frag.appendChild(slot);
@@ -14432,13 +15296,263 @@ function classifyStrictRarity(ch) {
     btn.id = "royalFabBtn";
     btn.type = "button";
     btn.className = "mpro-fab";
+    btn.setAttribute("aria-label", t("hub_title"));
     btn.innerHTML = `<span>👑</span><span id="royalFabDot" class="mpro-fab-dot" style="display:none;">0</span>`;
     btn.addEventListener("click", () => {
       playSfx("click");
       openRoyalHubModal("daily");
     });
-    document.body.appendChild(btn);
+    const hudActions = document.querySelector(".monarch-hud-actions") || document.getElementById("btnSettings")?.parentElement;
+    if (hudActions) {
+      btn.classList.add("mpro-hud-btn");
+      hudActions.insertBefore(btn, hudActions.firstChild);
+    } else {
+      document.body.appendChild(btn);
+    }
     refreshRoyalFabBadge();
+  }
+
+  function renderHubGuilds(body, redraw) {
+    ensureStateIntegrity();
+    const gLbl = pickLang({ ar: "🛡️ العشائر الملكية", en: "🛡️ Royal Guilds", fr: "🛡️ Guildes Royales", ja: "🛡️ ロイヤルギルド" });
+    if (!db || !navigator.onLine) {
+      body.innerHTML = `<div class="empty-state-card">${gLbl}<br>${pickLang({ ar: "📡 اتصل بالإنترنت لإدارة العشيرة والدردشة الجماعية.", en: "📡 Connect to the internet to join or manage Guilds.", fr: "📡 Connexion Internet requise.", ja: "📡 ネット接続が必要です。" })}</div>`;
+      return;
+    }
+    body.innerHTML = `<div class="empty-state-card">⏳ ${pickLang({ ar: "جارٍ تحميل بيانات العشائر...", en: "Loading Guilds...", fr: "Chargement...", ja: "ギルド読込中..." })}</div>`;
+    const gid = String(state.guildId || "").trim();
+    const loadGuilds = async () => {
+      if (gid) {
+        const snap = await db.ref(`guilds/${gid}`).once("value").catch(() => null);
+        const g = snap?.val();
+        if (!g) {
+          state.guildId = "";
+          flushSaveNow();
+        } else {
+          const members = Object.entries(g.members || {}).map(([uid, info]) => ({ uid, ...(info || {}) }));
+          const msgs = Object.values(g.chat || {}).sort((a, b) => Number(a?.at || 0) - Number(b?.at || 0)).slice(-20);
+          const gPts = Number(g.points || 0);
+          const goalTarget = 5000;
+          const pct = Math.min(100, Math.round((gPts / goalTarget) * 100));
+          const wkKey = getCurrentIsoWeekKey();
+          const goalClaimed = Boolean(state.guildGoalClaimedWeek === wkKey);
+          body.innerHTML = `
+            <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <b style="color:#fde047;font-size:0.94rem;">🛡️ ${safeEscHtml(g.name || "Guild")} (${members.length}/20)</b>
+                <button type="button" id="btnLeaveGuild" class="danger-btn-sm">${pickLang({ ar: "مغادرة", en: "Leave", fr: "Quitter", ja: "脱退" })}</button>
+              </div>
+              <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;">${pickLang({ ar: "هدف العشيرة الأسبوعي:", en: "Weekly Guild Goal:", fr: "Objectif hebdo :", ja: "週間ギルド目標:" })} <b class="ltr-num">${gPts}/${goalTarget}</b></div>
+              <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pct}%;"></div></div>
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <button type="button" id="btnContributeGuild" class="mpro-btn" style="flex:1;">🪙 1,000 → +100 pts</button>
+                <button type="button" id="btnClaimGuildGoal" class="gems-claim-btn" ${(gPts < goalTarget || goalClaimed) ? "disabled" : ""}>${goalClaimed ? "✅" : "+120 💎"}</button>
+              </div>
+            </div>
+            <div class="mpro-card">
+              <div style="font-weight:800;font-size:0.8rem;color:#7dd3fc;margin-bottom:6px;">💬 ${pickLang({ ar: "دردشة العشيرة الخاصة", en: "Private Guild Chat", fr: "Chat de Guilde", ja: "ギルドチャット" })}</div>
+              <div style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">
+                ${msgs.length ? msgs.map((m) => `<div style="font-size:0.74rem;padding:4px 7px;border-radius:8px;background:#0f172a;"><b style="color:#fde047;">${safeEscHtml(m.name || "")}:</b> ${safeEscHtml(m.text || "")}</div>`).join("") : `<div class="muted-text" style="font-size:0.72rem;">${pickLang({ ar: "لا توجد رسائل بعد", en: "No messages yet", fr: "Aucun message", ja: "まだメッセージがありません" })}</div>`}
+              </div>
+              <div style="display:flex;gap:6px;">
+                <input id="inpGuildChatMsg" type="text" placeholder="..." style="flex:1;padding:7px 9px;border-radius:9px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.78rem;" />
+                <button type="button" id="btnSendGuildChat" class="mpro-btn">➤</button>
+              </div>
+            </div>
+            <div class="mpro-card">
+              <div style="font-weight:800;font-size:0.8rem;color:#e2e8f0;margin-bottom:5px;">👥 ${pickLang({ ar: "الأعضاء", en: "Members", fr: "Membres", ja: "メンバー" })}</div>
+              ${members.map((mb) => `<div style="font-size:0.74rem;padding:3px 0;color:#cbd5e1;">👤 ${safeEscHtml(mb.name || mb.uid)}</div>`).join("")}
+            </div>
+          `;
+          body.querySelector("#btnLeaveGuild")?.addEventListener("click", async () => {
+            await db.ref(`guilds/${gid}/members/${state.uid}`).remove().catch(() => {});
+            state.guildId = "";
+            flushSaveNow();
+            redraw();
+          });
+          body.querySelector("#btnContributeGuild")?.addEventListener("click", async () => {
+            if (Number(state.gold || 0) < 1000) return showToast(t("msg_no_gold"));
+            state.gold -= 1000;
+            flushSaveNow(); updateHud();
+            await db.ref(`guilds/${gid}/points`).transaction((cur) => Number(cur || 0) + 100);
+            showToast("✅ +100 Guild pts");
+            redraw();
+          });
+          body.querySelector("#btnClaimGuildGoal")?.addEventListener("click", () => {
+            if (gPts < goalTarget || state.guildGoalClaimedWeek === wkKey) return;
+            state.guildGoalClaimedWeek = wkKey;
+            state.gems += 120;
+            state.gold += 2000;
+            flushSaveNow(); updateHud(); playSfx("win");
+            showToast("🎁 +120 💎 | +2,000 🪙");
+            redraw();
+          });
+          body.querySelector("#btnSendGuildChat")?.addEventListener("click", async () => {
+            const inp = body.querySelector("#inpGuildChatMsg");
+            const txt = String(inp?.value || "").trim();
+            if (!txt) return;
+            await db.ref(`guilds/${gid}/chat`).push({ uid: state.uid, name: state.name || "Player", text: txt.slice(0, 200), at: getServerTs() });
+            redraw();
+          });
+          return;
+        }
+      }
+      const listSnap = await db.ref("guilds").orderByChild("points").limitToLast(40).once("value").catch(() => null);
+      const guilds = [];
+      if (listSnap && listSnap.exists()) {
+        listSnap.forEach((ch) => { const v = ch.val(); if (v && v.name) guilds.push({ id: ch.key, ...v }); });
+      }
+      guilds.sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+      body.innerHTML = `
+        <div class="mpro-card" style="border-color:rgba(56,189,248,0.45);">
+          <b style="color:#7dd3fc;font-size:0.84rem;">➕ ${pickLang({ ar: "إنشاء عشيرة جديدة (2,500 🪙)", en: "Create New Guild (2,500 🪙)", fr: "Créer une Guilde (2 500 🪙)", ja: "ギルド作成 (2,500 🪙)" })}</b>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <input id="inpNewGuildName" type="text" maxlength="28" placeholder="${pickLang({ ar: "اسم العشيرة...", en: "Guild name...", fr: "Nom de guilde...", ja: "ギルド名..." })}" style="flex:1;padding:8px 10px;border-radius:9px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.8rem;" />
+            <button type="button" id="btnCreateGuild" class="mpro-btn">${pickLang({ ar: "إنشاء", en: "Create", fr: "Créer", ja: "作成" })}</button>
+          </div>
+        </div>
+        ${guilds.length ? guilds.map((gl) => {
+          const mCount = Object.keys(gl.members || {}).length;
+          return `
+            <div class="mpro-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <b style="font-size:0.85rem;color:#fde047;">🛡️ ${safeEscHtml(gl.name)}</b>
+                <div style="font-size:0.72rem;color:#94a3b8;">👥 ${mCount}/20 • 🏆 ${fmtCompact(gl.points || 0)}</div>
+              </div>
+              <button type="button" class="mpro-btn" data-join-guild="${safeEscHtml(gl.id)}" ${mCount >= 20 ? "disabled" : ""}>${pickLang({ ar: "انضمام", en: "Join", fr: "Rejoindre", ja: "参加" })}</button>
+            </div>
+          `;
+        }).join("") : `<div class="empty-state-card">${pickLang({ ar: "لا توجد عشائر بعد — أنشئ أول عشيرة!", en: "No guilds yet — create the first one!", fr: "Aucune guilde encore !", ja: "まだギルドがありません" })}</div>`}
+      `;
+      body.querySelector("#btnCreateGuild")?.addEventListener("click", async () => {
+        const gName = String(body.querySelector("#inpNewGuildName")?.value || "").trim();
+        if (gName.length < 3) return showToast(t("msg_name_invalid"));
+        if (Number(state.gold || 0) < 2500) return showToast(t("msg_no_gold"));
+        state.gold -= 2500;
+        const newId = "g_" + Date.now();
+        await db.ref(`guilds/${newId}`).set({
+          name: gName,
+          ownerUid: state.uid,
+          points: 100,
+          createdAt: getServerTs(),
+          members: { [state.uid]: { name: state.name || "Leader", role: "leader", joinedAt: getServerTs() } }
+        });
+        state.guildId = newId;
+        flushSaveNow(); updateHud(); playSfx("win");
+        redraw();
+      });
+      body.querySelectorAll("[data-join-guild]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.joinGuild;
+          await db.ref(`guilds/${targetId}/members/${state.uid}`).set({ name: state.name || "Member", role: "member", joinedAt: getServerTs() });
+          state.guildId = targetId;
+          flushSaveNow(); playSfx("win");
+          redraw();
+        });
+      });
+    };
+    loadGuilds().catch(() => {});
+  }
+
+  function renderHubTournaments(body, redraw) {
+    ensureStateIntegrity();
+    const wk = getCurrentIsoWeekKey();
+    const tKey = `acl_tourney_${wk}`;
+    let tourney = null;
+    try { tourney = JSON.parse(localStorage.getItem(tKey) || "null"); } catch (_) {}
+    const saveTourney = (obj) => {
+      tourney = obj;
+      try { localStorage.setItem(tKey, JSON.stringify(obj)); } catch (_) {}
+      if (db && navigator.onLine) {
+        db.ref(`tournaments/${wk}`).set({ ...obj, createdAt: getServerTs() }).catch(() => {});
+      }
+    };
+    if (!tourney || !Array.isArray(tourney.matches)) {
+      body.innerHTML = `
+        <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);text-align:center;">
+          <b style="color:#fde047;font-size:0.95rem;">⚔️ ${pickLang({ ar: "بطولة الإقصاء الأسبوعية (8 لاعبين)", en: "Weekly Knockout Tournament (8P)", fr: "Tournoi Hebdo (8J)", ja: "週間トーナメント (8名)" })}</b>
+          <p style="font-size:0.75rem;color:#cbd5e1;margin:8px 0;">${pickLang({ ar: "رسوم الدخول: 5,000 🪙 • الجائزة الكبرى: +150 💎 ولقب 🏆 بطل البطولة!", en: "Entry Fee: 5,000 🪙 • Grand Prize: +150 💎 & Tournament Champion Title!", fr: "Entrée : 5 000 🪙 • Prix : +150 💎", ja: "参加費: 5,000 🪙 • 優勝賞品: +150 💎" })}</p>
+          <button type="button" id="btnJoinWeeklyTourney" class="gems-claim-btn" ${Number(state.gold || 0) < 5000 ? "disabled" : ""}>${pickLang({ ar: "دخول البطولة (-5,000 🪙)", en: "Enter Tournament (-5,000 🪙)", fr: "Participer (-5 000 🪙)", ja: "参加する (-5,000 🪙)" })}</button>
+        </div>
+      `;
+      body.querySelector("#btnJoinWeeklyTourney")?.addEventListener("click", () => {
+        if (Number(state.gold || 0) < 5000) return showToast(t("msg_no_gold"));
+        state.gold -= 5000;
+        flushSaveNow(); updateHud();
+        const bots = ["Gojo AI", "Levi AI", "Jinwoo AI", "Aizen AI", "Mikasa AI", "Killua AI", "Frieren AI"];
+        const players = [{ uid: state.uid, name: state.name || "Player" }, ...bots.map((n, i) => ({ uid: `bot_${i}`, name: n }))];
+        const initMatches = [
+          { id: "qf1", round: "QF", playerA: players[0].uid, playerB: players[1].uid, winnerUid: null, nextMatchId: "sf1", nextSlot: "a" },
+          { id: "qf2", round: "QF", playerA: players[2].uid, playerB: players[3].uid, winnerUid: null, nextMatchId: "sf1", nextSlot: "b" },
+          { id: "qf3", round: "QF", playerA: players[4].uid, playerB: players[5].uid, winnerUid: null, nextMatchId: "sf2", nextSlot: "a" },
+          { id: "qf4", round: "QF", playerA: players[6].uid, playerB: players[7].uid, winnerUid: null, nextMatchId: "sf2", nextSlot: "b" },
+          { id: "sf1", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "a" },
+          { id: "sf2", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "b" },
+          { id: "fin", round: "Final", playerA: null, playerB: null, winnerUid: null, nextMatchId: null, nextSlot: null }
+        ];
+        saveTourney({ weekKey: wk, status: "active", players, matches: initMatches, rewardClaimed: false });
+        playSfx("summon");
+        redraw();
+      });
+      return;
+    }
+
+    const nameOf = (uid) => (tourney.players || []).find((p) => p.uid === uid)?.name || "TBD";
+    const bracketRes = advanceKnockoutBracket(tourney.matches);
+    const champ = bracketRes.championUid;
+    body.innerHTML = `
+      <div class="mpro-card" style="border-color:rgba(56,189,248,0.45);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b style="color:#7dd3fc;font-size:0.86rem;">⚔️ ${wk}</b>
+          ${champ ? `<span style="color:#fde047;font-weight:900;font-size:0.78rem;">🏆 ${safeEscHtml(nameOf(champ))}</span>` : ""}
+        </div>
+        ${champ === state.uid && !tourney.rewardClaimed ? `<button type="button" id="btnClaimTourneyWin" class="gems-claim-btn" style="width:100%;margin-top:8px;">🏆 ${pickLang({ ar: "استلام جائزة البطل (+150 💎)", en: "Claim Champion Prize (+150 💎)", fr: "Réclamer (+150 💎)", ja: "優勝報酬 (+150 💎)" })}</button>` : ""}
+      </div>
+      <div class="bracket-grid">
+        ${bracketRes.matches.map((m) => {
+          const isMyMatch = !m.winnerUid && (m.playerA === state.uid || m.playerB === state.uid) && m.playerA && m.playerB;
+          const canSimAi = !m.winnerUid && m.playerA && m.playerB && m.playerA !== state.uid && m.playerB !== state.uid;
+          return `
+            <div class="bracket-match">
+              <div>
+                <span style="font-size:0.68rem;color:#38bdf8;font-weight:900;">${safeEscHtml(m.round)}</span>
+                <div style="font-weight:800;color:#f1f5f9;">${safeEscHtml(nameOf(m.playerA))} <span style="color:#94a3b8;">vs</span> ${safeEscHtml(nameOf(m.playerB))}</div>
+              </div>
+              ${m.winnerUid
+                ? `<span style="color:#4ade80;font-weight:900;font-size:0.72rem;">👑 ${safeEscHtml(nameOf(m.winnerUid))}</span>`
+                : (isMyMatch || canSimAi)
+                  ? `<button type="button" class="mpro-btn" data-play-tmatch="${m.id}" style="padding:5px 9px;font-size:0.7rem;">⚔️</button>`
+                  : `<span class="muted-text" style="font-size:0.7rem;">⏳</span>`}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    body.querySelectorAll("[data-play-tmatch]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = tourney.matches.findIndex((x) => x.id === btn.dataset.playTmatch);
+        if (idx === -1) return;
+        const m = tourney.matches[idx];
+        const winA = (m.playerA === state.uid) ? (Math.random() < 0.72) : (m.playerB === state.uid) ? (Math.random() < 0.28) : (Math.random() < 0.5);
+        m.winnerUid = winA ? m.playerA : m.playerB;
+        const next = advanceKnockoutBracket(tourney.matches);
+        tourney.matches = next.matches;
+        saveTourney(tourney);
+        playSfx(m.winnerUid === state.uid ? "win" : "click");
+        redraw();
+      });
+    });
+    body.querySelector("#btnClaimTourneyWin")?.addEventListener("click", () => {
+      if (tourney.rewardClaimed || champ !== state.uid) return;
+      tourney.rewardClaimed = true;
+      state.gems += 150;
+      if (typeof unlockTitle === "function") unlockTitle("t_arena_emperor");
+      saveTourney(tourney);
+      flushSaveNow(); updateHud(); playSfx("summon");
+      showToast("🏆 +150 💎!");
+      redraw();
+    });
   }
 
   function openRoyalHubModal(initialTab = "daily") {
@@ -14453,6 +15567,8 @@ function classifyStrictRarity(ch) {
 
     const draw = () => {
       const inboxCount = incomingChallengesCache.length;
+      const guildLbl = pickLang({ ar: "🛡️ العشائر", en: "🛡️ Guilds", fr: "🛡️ Guildes", ja: "🛡️ ギルド" });
+      const tourneyLbl = pickLang({ ar: "⚔️ البطولات", en: "⚔️ Tournaments", fr: "⚔️ Tournois", ja: "⚔️ 大会" });
       overlay.innerHTML = `
         <div class="mpro-box">
           <div class="mpro-head">
@@ -14462,6 +15578,8 @@ function classifyStrictRarity(ch) {
           <div class="mpro-tabs">
             <button type="button" class="mpro-tab${activeTab === "daily" ? " active" : ""}" data-htab="daily">${t("hub_daily")}</button>
             <button type="button" class="mpro-tab${activeTab === "season" ? " active" : ""}" data-htab="season">${t("hub_season")}</button>
+            <button type="button" class="mpro-tab${activeTab === "guilds" ? " active" : ""}" data-htab="guilds">${guildLbl}</button>
+            <button type="button" class="mpro-tab${activeTab === "tournaments" ? " active" : ""}" data-htab="tournaments">${tourneyLbl}</button>
             <button type="button" class="mpro-tab${activeTab === "albums" ? " active" : ""}" data-htab="albums">${t("hub_albums")}</button>
             <button type="button" class="mpro-tab${activeTab === "ranks" ? " active" : ""}" data-htab="ranks">${t("hub_ranks")}</button>
             <button type="button" class="mpro-tab${activeTab === "inbox" ? " active" : ""}" data-htab="inbox">${t("hub_inbox")}${inboxCount ? ` (${inboxCount})` : ""}</button>
@@ -14479,6 +15597,8 @@ function classifyStrictRarity(ch) {
       const body = overlay.querySelector("#royalHubBody");
       if (activeTab === "daily") renderHubDaily(body, draw);
       else if (activeTab === "season") renderHubSeason(body, draw);
+      else if (activeTab === "guilds") renderHubGuilds(body, draw);
+      else if (activeTab === "tournaments") renderHubTournaments(body, draw);
       else if (activeTab === "albums") renderHubAlbums(body, draw);
       else if (activeTab === "ranks") renderHubRanks(body, draw);
       else renderHubInbox(body, draw);
@@ -14586,6 +15706,7 @@ function classifyStrictRarity(ch) {
     const pts = Number(ws.pts || 0);
     const maxTarget = SEASON_MILESTONES[SEASON_MILESTONES.length - 1].target;
     const totalPct = Math.min(100, Math.round((pts / maxTarget) * 100));
+    const passOn = Boolean(state.royalPass?.unlocked);
 
     const headerHtml = `
       <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(15,23,42,0.96));">
@@ -14598,6 +15719,10 @@ function classifyStrictRarity(ch) {
           <span class="ltr-num" style="color:#4ade80;font-weight:800;">${totalPct}%</span>
         </div>
         <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${totalPct}%;"></div></div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:0.72rem;color:#fde047;">🎟️ Royal Pass: ${passOn ? "✅" : "250 💎"}</span>
+          <button type="button" id="btnSeasonOpenPassTab" class="mpro-btn" style="padding:4px 9px;font-size:0.7rem;">${passOn ? pickLang({ ar: "المسار الملكي", en: "View Track", fr: "Voir", ja: "確認" }) : pickLang({ ar: "ترقية (250 💎)", en: "Unlock (250 💎)", fr: "Activer", ja: "解放" })}</button>
+        </div>
       </div>
     `;
 
@@ -14606,6 +15731,8 @@ function classifyStrictRarity(ch) {
       const pct = Math.round((cur / sm.target) * 100);
       const claimed = Boolean(ws.claimed?.[sm.id]);
       const ready = pts >= sm.target && !claimed;
+      const bonusG = (idx + 1) * 20;
+      const paidDone = Boolean(state.royalPass?.paidClaimed?.[sm.id]);
       return `
         <div class="mpro-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -14614,6 +15741,7 @@ function classifyStrictRarity(ch) {
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
                 <span class="ltr-num">+${fmtCompact(sm.gold)}</span> 🪙 | <span class="ltr-num">+${sm.gems}</span> 💎 | <span class="ltr-num">+${sm.dust}</span> ✨${sm.chCard ? ` | <span style="color:#f472b6;font-weight:800;">+1 ${sm.chCard} ⚔️</span>` : ""}
               </div>
+              <div style="font-size:0.68rem;color:#fde047;margin-top:2px;">👑 Royal Pass: +${bonusG} 💎 ${paidDone ? "✅" : ""}</div>
             </div>
             <button type="button" class="mpro-btn" data-sclaim="${sm.id}" ${ready ? "" : "disabled"}>
               ${claimed ? t("daily_claimed") : t("daily_claim")}
@@ -14660,6 +15788,11 @@ function classifyStrictRarity(ch) {
     `;
 
     body.innerHTML = headerHtml + tiersHtml + podiumHtml + careerHtml;
+
+    body.querySelector("#btnSeasonOpenPassTab")?.addEventListener("click", () => {
+      document.getElementById("royalHubModal")?.remove();
+      openGemsRechargeModal("pass");
+    });
 
     body.querySelectorAll("[data-sclaim]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -16227,6 +17360,7 @@ function classifyStrictRarity(ch) {
     if (tabId === "viewShop") renderShop();
     if (tabId === "viewOnline") populateMyStakeCardsRow();
     if (tabId === "viewArena") {
+      renderSoloArenaSummaryCard();
       if (document.getElementById("soloPopPane")?.classList.contains("active")) renderPopularityGame();
       if (document.getElementById("soloShadowPane")?.classList.contains("active")) loadNextShadowQuestion();
     }
@@ -16314,6 +17448,7 @@ function classifyStrictRarity(ch) {
       updateBgmPlayback();
       syncPlayerToCloud();
       ensureRichCatalog();
+      renderSoloArenaSummaryCard();
       requestPhoneNotificationPermission(true);
       resumePendingOutgoingChallenge(db);
       if (typeof window._monarchMaybeOpenStartupOfflineLoader === "function") {
@@ -16393,6 +17528,19 @@ function classifyStrictRarity(ch) {
         if (selectedDuelMode === "stake_card") populateMyStakeCardsRow();
       });
     });
+    document.querySelectorAll("#goldStakeQuickRow .stake-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const inp = document.getElementById("inputGoldStake");
+        if (!inp) return;
+        const val = chip.dataset.gstakeVal != null
+          ? Number(chip.dataset.gstakeVal)
+          : chip.dataset.gstakePct != null
+            ? Math.floor(Number(state.gold || 0) * Number(chip.dataset.gstakePct) / 100)
+            : 0;
+        inp.value = String(Math.max(0, Math.min(Number(state.gold || 0), Math.floor(val))));
+        playSfx("click");
+      });
+    });
 
     document.getElementById("btnCreateRoom")?.addEventListener("click", createOnlineRoom);
     document.getElementById("btnJoinRoom")?.addEventListener("click", () => joinOnlineRoom());
@@ -16424,7 +17572,7 @@ function classifyStrictRarity(ch) {
       });
     });
     document.getElementById("btnLoadMoreInv")?.addEventListener("click", () => {
-      invRenderLimit += 30;
+      invRenderLimit += 24;
       renderInventory(false);
     });
 
@@ -20834,12 +21982,16 @@ function classifyStrictRarity(ch) {
           return;
         }
 
-        // 3) التحقق من عدم تجاوز الحد الأقصى لدعوات صاحب الكود
-        const ownerRewardsSnap = await database.ref(`referrals/rewards/${owner.uid}`).once("value");
+        // 3) التحقق من عدم تجاوز الحد الأقصى لدعوات صاحب الكود (50 للعضوية الملكية VIP أو 25 افتراضياً)
+        const [ownerRewardsSnap, ownerVipSnap] = await Promise.all([
+          database.ref(`referrals/rewards/${owner.uid}`).once("value"),
+          database.ref(`players/${owner.uid}/vipActive`).get().catch(() => null)
+        ]);
+        const ownerMaxInvites = (ownerVipSnap && ownerVipSnap.exists() && ownerVipSnap.val()) ? 50 : MAX_INVITES;
         const existingCount = ownerRewardsSnap.exists()
           ? Object.keys(ownerRewardsSnap.val() || {}).length
           : 0;
-        if (existingCount >= MAX_INVITES) {
+        if (existingCount >= ownerMaxInvites) {
           showToast(rtx("errMax"));
           return;
         }
@@ -20932,7 +22084,7 @@ function classifyStrictRarity(ch) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <div style="font-weight:900;font-size:0.88rem;color:#38bdf8;">${rtx("title")}</div>
           <span style="font-size:0.72rem;font-weight:800;color:#fbbf24;background:rgba(245,158,11,0.16);padding:2px 8px;border-radius:999px;white-space:nowrap;">
-            ${rtx("countLbl")}: ${Number(state.inviteCount || 0)}/${MAX_INVITES}
+            ${rtx("countLbl")}: ${Number(state.inviteCount || 0)}/${state?.vipActive ? 50 : MAX_INVITES}
           </span>
         </div>
         <div style="font-size:0.75rem;color:#cbd5e1;margin-bottom:9px;line-height:1.45;">${rtx("sub")}</div>
@@ -23065,6 +24217,18 @@ function classifyStrictRarity(ch) {
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
 
+      try {
+        const shieldSnap = await database.ref(`players/${target.uid}/weeklyShieldUntil`).get().catch(() => null);
+        if (shieldSnap && shieldSnap.exists() && Number(shieldSnap.val() || 0) > chNow()) {
+          return showToast(pickLang({
+            ar: "🛡️ هذا اللاعب محمي بدرع أسبوعي نشط حالياً!",
+            en: "🛡️ This player is protected by an active 7-day shield!",
+            fr: "🛡️ Ce joueur est protégé par un bouclier hebdo !",
+            ja: "🛡️ このプレイヤーは週間保護シールド有効中です！"
+          }));
+        }
+      } catch (_) {}
+
       if (characterCatalog.size < 6) await ensureRichCatalog();
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const boardCards = pickSixUniqueRarityCards().map((c) => ({ id: c.id, name: c.name, image: c.image, rarity: c.rarity }));
@@ -23603,6 +24767,8 @@ function classifyStrictRarity(ch) {
     let marketFilter = "ALL";
     let marketSort = "newest";
     let marketSearch = "";
+    let marketRenderLimit = 24;
+    let mktIo = null;
     let marketListenersBound = false;
     let marketUiDirty = false;
 
@@ -23825,8 +24991,8 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 اشتريت ${n} بنجاح!`,
         cancelledToast: "↩️ تم سحب البطاقة وإرجاعها لمخزونك",
         dossierSellBtn: "💎 بيع بالجواهر / عرض في سوق اللاعبين",
-        payoutToast: (buyer, cardName, g) => `💰 اشترى ${buyer} بطاقتك ${cardName} مقابل +${g} 💎 (بعد رسوم 5%)!`,
-        feePreview: (net, fee) => `الصافي بعد رسوم السوق 5%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(رسوم ${fee} 💎)</span>`,
+        payoutToast: (buyer, cardName, g, feePct = 5) => `💰 اشترى ${buyer} بطاقتك ${cardName} مقابل +${g} 💎 (بعد رسوم ${feePct}%)!`,
+        feePreview: (net, fee, feePct = 5) => `الصافي بعد رسوم السوق ${feePct}%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(رسوم ${fee} 💎)</span>`,
         avgGuide: (r, avg, cnt) => `📊 متوسط أسعار ${r} في السوق الآن: <b style="color:#fde047;">${avg} 💎</b> (${cnt} عرض)`,
         noAvgGuide: (r) => `📊 لا توجد عروض ${r} نشطة حالياً للمقارنة.`,
         tradesTab: "🤝 مقايضات",
@@ -23882,8 +25048,8 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 Bought ${n}!`,
         cancelledToast: "↩️ Listing cancelled & card returned",
         dossierSellBtn: "💎 Sell for Gems / Player Market",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} bought your ${cardName} for +${g} 💎 (after 5% fee)!`,
-        feePreview: (net, fee) => `Net after 5% fee: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(fee ${fee} 💎)</span>`,
+        payoutToast: (buyer, cardName, g, feePct = 5) => `💰 ${buyer} bought your ${cardName} for +${g} 💎 (after ${feePct}% fee)!`,
+        feePreview: (net, fee, feePct = 5) => `Net after ${feePct}% fee: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(fee ${fee} 💎)</span>`,
         avgGuide: (r, avg, cnt) => `📊 Live ${r} Market Avg: <b style="color:#fde047;">${avg} 💎</b> (${cnt} active)`,
         noAvgGuide: (r) => `📊 No active ${r} listings to compare right now.`,
         tradesTab: "🤝 Trades",
@@ -23939,8 +25105,8 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 Vous avez acheté ${n} !`,
         cancelledToast: "↩️ Offre annulée et carte restituée",
         dossierSellBtn: "💎 Vendre en Gemmes / Marché",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} a acheté votre ${cardName} pour +${g} 💎 (frais 5% déduits) !`,
-        feePreview: (net, fee) => `Net après frais 5%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(frais ${fee} 💎)</span>`,
+        payoutToast: (buyer, cardName, g, feePct = 5) => `💰 ${buyer} a acheté votre ${cardName} pour +${g} 💎 (frais ${feePct}% déduits) !`,
+        feePreview: (net, fee, feePct = 5) => `Net après frais ${feePct}%: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(frais ${fee} 💎)</span>`,
         avgGuide: (r, avg, cnt) => `📊 Moyenne ${r} en direct : <b style="color:#fde047;">${avg} 💎</b> (${cnt} offres)`,
         noAvgGuide: (r) => `📊 Aucune offre ${r} active à comparer.`,
         tradesTab: "🤝 Échanges",
@@ -23992,8 +25158,8 @@ function classifyStrictRarity(ch) {
         boughtToast: (n) => `🎉 ${n} を購入しました！`,
         cancelledToast: "↩️ 出品を取り消し、カードを返却しました",
         dossierSellBtn: "💎 ジェム売却 / プレイヤー市場に出品",
-        payoutToast: (buyer, cardName, g) => `💰 ${buyer} があなたの ${cardName} を +${g} 💎 (手数料5%後) で購入しました！`,
-        feePreview: (net, fee) => `手数料5%後の受取: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(手数料 ${fee} 💎)</span>`,
+        payoutToast: (buyer, cardName, g, feePct = 5) => `💰 ${buyer} があなたの ${cardName} を +${g} 💎 (手数料${feePct}%後) で購入しました！`,
+        feePreview: (net, fee, feePct = 5) => `手数料${feePct}%後の受取: <b style="color:#4ade80;">+${net} 💎</b> <span style="color:#94a3b8;">(手数料 ${fee} 💎)</span>`,
         avgGuide: (r, avg, cnt) => `📊 ${r} 市場平均価格: <b style="color:#fde047;">${avg} 💎</b> (${cnt}件)`,
         noAvgGuide: (r) => `📊 比較できる ${r} の出品はまだありません。`,
         tradesTab: "🤝 トレード",
@@ -24114,7 +25280,7 @@ function classifyStrictRarity(ch) {
               </button>
             </div>
             <div id="mktFeePreview" style="font-size:0.72rem;color:#cbd5e1;margin-bottom:8px;text-align:center;">
-              ${ml("feePreview", initPayout.net.toLocaleString(), initPayout.fee.toLocaleString())}
+              ${ml("feePreview", initPayout.net.toLocaleString(), initPayout.fee.toLocaleString(), initPayout.feePercent)}
             </div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
               ${[50, 250, 1000, 3000].map((v) => `<button type="button" data-mp="${v}" style="padding:5px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.72rem;font-weight:800;cursor:pointer;">${v} 💎</button>`).join("")}
@@ -24148,7 +25314,7 @@ function classifyStrictRarity(ch) {
       const updateFeePreviewUi = () => {
         if (!feePreviewEl || !priceInputEl) return;
         const p = calculateMarketPayout(priceInputEl.value || 0);
-        feePreviewEl.innerHTML = ml("feePreview", p.net.toLocaleString(), p.fee.toLocaleString());
+        feePreviewEl.innerHTML = ml("feePreview", p.net.toLocaleString(), p.fee.toLocaleString(), p.feePercent);
       };
       priceInputEl?.addEventListener("input", updateFeePreviewUi);
       overlay.querySelector("#btnCloseSellGems").onclick = () => overlay.remove();
@@ -24363,7 +25529,8 @@ function classifyStrictRarity(ch) {
         <input id="inpMktSearch" type="search"
           style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;margin-bottom:8px;" />
         <div id="mktFiltersRow" class="mpro-tabs" style="margin-bottom:6px;"></div>
-        <div id="mktSortRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+        <div id="mktSortRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+        <div id="mktWishlistBar" class="mkt-wish-bar"></div>
         <div id="mktListContainer" class="mpro-scroll" style="max-height:58vh;"></div>
       `;
 
@@ -24371,7 +25538,47 @@ function classifyStrictRarity(ch) {
       searchEl.value = marketSearch;
       searchEl.addEventListener("input", (e) => {
         marketSearch = e.target.value;
+        marketRenderLimit = 24;
         renderMarketListingsGrid();
+      });
+    }
+
+    function renderMarketWishlistBar() {
+      const bar = document.getElementById("mktWishlistBar");
+      if (!bar) return;
+      ensureStateIntegrity();
+      const wish = Array.isArray(state.marketWishlist) ? state.marketWishlist : [];
+      if (!wish.length) {
+        bar.innerHTML = `<span style="font-size:0.7rem;color:#94a3b8;">⭐ ${pickLang({ ar: "قائمة الأمنيات فارغة — أضف بطاقات من ملفها الشخصي لتظهر أولاً مع إشعار فوري", en: "Wishlist empty — add cards from their Dossier to prioritize & get alerts", fr: "Liste de souhaits vide — ajoutez des cartes depuis leur fiche", ja: "ウィッシュリスト空 — 詳細画面から追加できます" })}</span>`;
+        return;
+      }
+      bar.innerHTML = `
+        <span style="font-size:0.7rem;color:#fde047;font-weight:800;">⭐ ${pickLang({ ar: "الأمنيات:", en: "Wishlist:", fr: "Souhaits:", ja: "ほしい物:" })}</span>
+        ${wish.map((w, idx) => `
+          <span class="mkt-wish-chip">
+            <button type="button" data-wish-q="${safeEscHtml(w.name || "")}" style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;">${safeEscHtml(w.name || ("#" + w.charId))}</button>
+            <button type="button" data-wish-del="${idx}" aria-label="Remove" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:900;padding:0 2px;">✕</button>
+          </span>
+        `).join("")}
+      `;
+      bar.querySelectorAll("[data-wish-q]").forEach((btn) => {
+        btn.onclick = () => {
+          marketSearch = btn.dataset.wishQ || "";
+          const inp = document.getElementById("inpMktSearch");
+          if (inp) inp.value = marketSearch;
+          marketRenderLimit = 24;
+          renderMarketListingsGrid();
+        };
+      });
+      bar.querySelectorAll("[data-wish-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.wishDel);
+          if (Number.isInteger(i) && state.marketWishlist[i]) {
+            state.marketWishlist.splice(i, 1);
+            flushSaveNow();
+            renderMarketListingsGrid();
+          }
+        };
       });
     }
 
@@ -24670,6 +25877,7 @@ function classifyStrictRarity(ch) {
       filtersEl.querySelectorAll("[data-mf]").forEach((b) => {
         b.onclick = () => {
           marketFilter = b.dataset.mf;
+          marketRenderLimit = 24;
           renderMarketFiltersRow();
           renderMarketListingsGrid();
         };
@@ -24681,6 +25889,7 @@ function classifyStrictRarity(ch) {
       const countBadge = document.getElementById("mktActiveCount");
       const activeItems = (marketListings || []).filter((l) => l && l.status === "active");
       if (countBadge) countBadge.textContent = ml("activeBadge", activeItems.length);
+      renderMarketWishlistBar();
       if (!container) return;
 
       const sortRowEl = document.getElementById("mktSortRow");
@@ -24701,6 +25910,7 @@ function classifyStrictRarity(ch) {
           sortRowEl.querySelectorAll("[data-msort]").forEach((sb) => {
             sb.onclick = () => {
               marketSort = sb.dataset.msort;
+              marketRenderLimit = 24;
               renderMarketListingsGrid();
             };
           });
@@ -24879,6 +26089,7 @@ function classifyStrictRarity(ch) {
       }
 
       const q = marketSearch.trim().toLowerCase();
+      const wishListArr = Array.isArray(state?.marketWishlist) ? state.marketWishlist : [];
       const filtered = activeItems
         .filter((l) => {
           if (marketFilter === "MINE") return l.sellerUid === state.uid;
@@ -24887,6 +26098,9 @@ function classifyStrictRarity(ch) {
           return true;
         })
         .sort((a, b) => {
+          const wa = matchMarketWishlist(a, wishListArr).matches ? 1 : 0;
+          const wb = matchMarketWishlist(b, wishListArr).matches ? 1 : 0;
+          if (wb !== wa) return wb - wa;
           if (marketSort === "cheap") return Number(a.priceGems || 0) - Number(b.priceGems || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
           if (marketSort === "expensive") return Number(b.priceGems || 0) - Number(a.priceGems || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
           if (marketSort === "rarity") return (RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0) || Number(a.priceGems || 0) - Number(b.priceGems || 0);
@@ -24905,10 +26119,16 @@ function classifyStrictRarity(ch) {
       const ownedCharIdSet = new Set(
         (state.inventory || []).map((c) => Number(c?.charId || c?.id || 0)).filter(Boolean)
       );
+      const slicedMkt = filtered.slice(0, marketRenderLimit);
+      const wishLabel = pickLang({ ar: "⭐ مطلوب", en: "⭐ Wishlist", fr: "⭐ Souhait", ja: "⭐ ほしい" });
 
-      container.innerHTML = filtered.map((l) => {
+      container.innerHTML = slicedMkt.map((l) => {
         const isMine = l.sellerUid === state.uid;
         const isOwned = ownedCharIdSet.has(Number(l.charId || l.id || 0));
+        const isWish = matchMarketWishlist(l, wishListArr).matches;
+        const wishBadge = isWish
+          ? `<span style="font-size:0.62rem;padding:1px 6px;border-radius:6px;background:rgba(250,204,21,0.22);color:#fde047;border:1px solid rgba(250,204,21,0.45);font-weight:900;flex-shrink:0;">${wishLabel}</span>`
+          : "";
         const ownBadge = !isMine
           ? (isOwned
             ? `<span style="font-size:0.62rem;padding:1px 6px;border-radius:6px;background:rgba(148,163,184,0.18);color:#cbd5e1;flex-shrink:0;">${t("mkt_owned_pill")}</span>`
@@ -24916,13 +26136,13 @@ function classifyStrictRarity(ch) {
           : "";
         const fb = makeFallbackSvg(l.name, l.rarity);
         return `
-          <div class="mpro-card" style="display:flex;align-items:center;gap:10px;">
+          <div class="mpro-card" style="display:flex;align-items:center;gap:10px;${isWish ? "border-color:rgba(250,204,21,0.68);box-shadow:0 0 12px rgba(250,204,21,0.16);" : ""}">
             <img referrerpolicy="no-referrer" src="${resolveImgForOffline(l.image)}" data-orig-src="${upgradeImageUrl(l.image)}" alt="" onerror="this.onerror=null;this.src='${fb}'" style="width:48px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 <span class="card-rarity-pill r-${safeEscHtml(l.rarity)}" style="margin:0;font-size:0.65rem;">${safeEscHtml(l.rarity)}</span>
                 <b style="font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${safeEscHtml(l.name)}</b>
-                ${ownBadge}
+                ${wishBadge}${ownBadge}
               </div>
               <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px;">
                 👤 ${safeEscHtml(l.sellerName)}${l.serial ? ` • #${Number(l.serial)}/${Number(l.maxCopies || 1)}` : ""}
@@ -24939,7 +26159,20 @@ function classifyStrictRarity(ch) {
             }
           </div>
         `;
-      }).join("");
+      }).join("") + (filtered.length > marketRenderLimit ? `<div id="mktInfiniteSentinel" style="height:18px;width:100%;"></div>` : "");
+
+      if (mktIo) { mktIo.disconnect(); mktIo = null; }
+      const mktSent = document.getElementById("mktInfiniteSentinel");
+      if (mktSent && typeof IntersectionObserver === "function") {
+        mktIo = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            if (mktIo) { mktIo.disconnect(); mktIo = null; }
+            marketRenderLimit += 24;
+            renderMarketListingsGrid();
+          }
+        }, { root: container, rootMargin: "140px" });
+        mktIo.observe(mktSent);
+      }
 
       container.querySelectorAll("[data-mkt-trade]").forEach((b) => {
         b.onclick = () => {
@@ -25012,11 +26245,14 @@ function classifyStrictRarity(ch) {
                 ? window._monarchResolveCanonicalCharId(rawCid)
                 : rawCid) || rawCid;
               const safeSlot = item.rarity === "SP" ? 1 : Number(item.serial || 1);
-              const payout = calculateMarketPayout(cost);
+              const sellerVipSnap = await database.ref(`players/${item.sellerUid}/vipActive`).get().catch(() => null);
+              const sellerIsVip = Boolean(sellerVipSnap && sellerVipSnap.exists() && sellerVipSnap.val());
+              const payout = calculateMarketPayout(cost, sellerIsVip);
               await database.ref(`playerMarket/payouts/${item.sellerUid}/${item.id}`).set({
                 gems: payout.net,
                 grossGems: payout.gross,
                 feeGems: payout.fee,
+                feePercent: payout.feePercent,
                 buyerName: state.name || "Player",
                 buyerUid: state.uid,
                 sellerUid: item.sellerUid,
@@ -25587,6 +26823,24 @@ function classifyStrictRarity(ch) {
             }
           });
           if (seenChanged) localStorage.setItem(seenMktKey, JSON.stringify(Array.from(seenSet).slice(-80)));
+
+          const wishArr = Array.isArray(state?.marketWishlist) ? state.marketWishlist : [];
+          if (wishArr.length) {
+            const seenWKey = "monarch_notified_wish_v1";
+            const seenWArr = JSON.parse(localStorage.getItem(seenWKey) || "[]");
+            const seenWSet = new Set(Array.isArray(seenWArr) ? seenWArr.slice(-80) : []);
+            let wChanged = false;
+            marketListings.forEach((l) => {
+              if (!l || !l.id || l.sellerUid === state.uid || seenWSet.has(l.id)) return;
+              const mRes = matchMarketWishlist(l, wishArr);
+              if (mRes.matches) {
+                seenWSet.add(l.id);
+                wChanged = true;
+                showToast(`⭐ ${pickLang({ ar: "بطاقة من أمنياتك في السوق:", en: "Wishlist card on Market:", fr: "Souhait dispo :", ja: "ほしい物リスト出品:" })} ${l.name} (${l.priceGems} 💎)`);
+              }
+            });
+            if (wChanged) localStorage.setItem(seenWKey, JSON.stringify(Array.from(seenWSet).slice(-80)));
+          }
         } catch (_) {}
         const isMarketVisible = Boolean(
           document.getElementById("viewShop")?.classList.contains("active")
@@ -25649,7 +26903,7 @@ function classifyStrictRarity(ch) {
               if (document.getElementById("viewCodex")?.classList.contains("active")) renderCodex();
               if (typeof syncPlayerToCloud === "function") syncPlayerToCloud(true);
               if (typeof playSfx === "function") playSfx("win");
-              const saleMsg = ml("payoutToast", pay.buyerName, pay.cardName, g);
+              const saleMsg = ml("payoutToast", pay.buyerName, pay.cardName, g, pay.feePercent || (state?.vipActive ? 3 : 5));
               showToast(saleMsg);
               if (typeof window._monarchDispatchPhoneNotif === "function") {
                 window._monarchDispatchPhoneNotif(
@@ -25956,10 +27210,12 @@ function classifyStrictRarity(ch) {
 
     // ترقية renderInventory لدعم البيع المتعدد لـ SSR و UR معاً
     renderInventory = function (resetLimit = false) {
-      if (resetLimit) invRenderLimit = 30;
+      if (resetLimit) invRenderLimit = 24;
       const grid = document.getElementById("invGrid");
       const loadMoreBox = document.getElementById("invLoadMoreBox");
       if (!grid) return;
+      if (window._monarchInvIo) { window._monarchInvIo.disconnect(); window._monarchInvIo = null; }
+      document.getElementById("invInfiniteSentinel")?.remove();
 
       ensureInvToolsUi();
       updateFavChipCount();
@@ -26038,10 +27294,12 @@ function classifyStrictRarity(ch) {
         const selBadgeHtml = bulkModeV2
           ? `<span class="inv-sel-badge">${isLocked ? (fav ? "⭐" : "🔒") : isSelected ? "✓" : ""}</span>`
           : "";
+        const fTier = getCardFrameTier(card.charId || card.id, state?.cardFrames);
+        const frameBadgeHtml = fTier > 0 ? `<span class="card-frame-badge">✨${fTier}</span>` : "";
 
         const div = document.createElement("div");
         const isFoilInv = card.rarity === "SP" || card.rarity === "UR";
-        div.className = "inv-card" + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
+        div.className = "inv-card" + (fTier > 0 ? ` card-frame-tier-${fTier}` : "") + (isFoilInv ? " foil-shimmer" : "") + (isSelected ? " bulk-selected" : "") + (isLocked ? " bulk-locked" : "");
         div.dataset.rarity = String(card.rarity || "N");
         div.innerHTML = `
           ${renderPortraitMediaHtml(card.image, { alt: card.name, fallback: fb, loading: "lazy" })}
@@ -26051,6 +27309,7 @@ function classifyStrictRarity(ch) {
           </div>
           ${selBadgeHtml}
           <button type="button" class="inv-fav-btn${fav ? " is-fav" : ""}" aria-label="Favorite">${fav ? "⭐" : "☆"}</button>
+          ${frameBadgeHtml}
           ${copyHtml}
           <div class="inv-card-foot">
             <div class="inv-card-name">${safeEscHtml(card.name)}</div>
@@ -26083,6 +27342,22 @@ function classifyStrictRarity(ch) {
       });
 
       grid.appendChild(frag);
+      if (filtered.length > invRenderLimit) {
+        const sent = document.createElement("div");
+        sent.id = "invInfiniteSentinel";
+        sent.style.cssText = "grid-column:1/-1;height:18px;width:100%;";
+        grid.appendChild(sent);
+        if (typeof IntersectionObserver === "function") {
+          window._monarchInvIo = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              if (window._monarchInvIo) { window._monarchInvIo.disconnect(); window._monarchInvIo = null; }
+              invRenderLimit += 24;
+              renderInventory(false);
+            }
+          }, { rootMargin: "180px" });
+          window._monarchInvIo.observe(sent);
+        }
+      }
       if (typeof hydrateDomImagesFromIdb === "function") hydrateDomImagesFromIdb(grid).catch(() => {});
       loadMoreBox?.classList.toggle("hidden", filtered.length <= invRenderLimit);
     };
@@ -26642,6 +27917,15 @@ function classifyStrictRarity(ch) {
       if (copy.authEmail) copy.authEmail = String(copy.authEmail).trim();
       if (copy.streaks && typeof copy.streaks === "object") copy.streaks = { ...copy.streaks };
       if (copy.weeklyExchange && typeof copy.weeklyExchange === "object") copy.weeklyExchange = { ...copy.weeklyExchange };
+      if (copy.cardFrames && typeof copy.cardFrames === "object") copy.cardFrames = { ...copy.cardFrames };
+      if (Array.isArray(copy.marketWishlist)) copy.marketWishlist = toSafeArray(copy.marketWishlist);
+      copy.shopFastSkip = Boolean(copy.shopFastSkip);
+      if (copy.adsWatched && typeof copy.adsWatched === "object") copy.adsWatched = { ...copy.adsWatched };
+      if (copy.royalPass && typeof copy.royalPass === "object") copy.royalPass = { ...copy.royalPass };
+      if (copy.cosmetics && typeof copy.cosmetics === "object") copy.cosmetics = { ...copy.cosmetics };
+      copy.vipActive = Boolean(copy.vipActive);
+      copy.weeklyShieldUntil = Math.max(0, Number(copy.weeklyShieldUntil || 0));
+      if (copy.guildId) copy.guildId = String(copy.guildId);
       if (Number(copy.chCardsResetVer || 0) < 20261226) {
         copy.challengeCards = { SP: 0, UR: 0, SSR: 0 };
         copy.chCardsResetVer = 20261226;
@@ -26666,7 +27950,7 @@ function classifyStrictRarity(ch) {
         allRaresPresent: "ℹ️ جميع بطاقاتك النادرة المسجلة في السيرفر موجودة بالفعل في مخزونك.",
         secProtectedTitle: "🛡️ الحساب محمي ومؤمّن سحابياً",
         secSaveBtn: "☁️ حفظ آمن",
-        secPullBtn: "📥 استرجاع من السحابة",
+        secPullBtn: "📥 استرجاع سحابي",
         secRaresBtn: "👑 استرجاع نوادري",
         secLogoutBtn: "🚪 خروج نظيف",
         secSaving: "⏳ جارٍ الحفظ الآمن...",
@@ -26708,7 +27992,7 @@ function classifyStrictRarity(ch) {
         allRaresPresent: "ℹ️ All your server-registered rare cards are already in your inventory.",
         secProtectedTitle: "🛡️ Account Protected & Cloud Secured",
         secSaveBtn: "☁️ Safe Save",
-        secPullBtn: "📥 Restore from Cloud",
+        secPullBtn: "📥 Cloud Restore",
         secRaresBtn: "👑 Recover My Rares",
         secLogoutBtn: "🚪 Clean Sign Out",
         secSaving: "⏳ Saving safely...",
@@ -26750,7 +28034,7 @@ function classifyStrictRarity(ch) {
         allRaresPresent: "ℹ️ Toutes vos cartes rares du serveur sont déjà dans votre inventaire.",
         secProtectedTitle: "🛡️ Compte protégé et sécurisé dans le Cloud",
         secSaveBtn: "☁️ Sauvegarde sûre",
-        secPullBtn: "📥 Restaurer du Cloud",
+        secPullBtn: "📥 Restauration",
         secRaresBtn: "👑 Récupérer mes rares",
         secLogoutBtn: "🚪 Déconnexion propre",
         secSaving: "⏳ Sauvegarde sécurisée...",
@@ -26792,7 +28076,7 @@ function classifyStrictRarity(ch) {
         allRaresPresent: "ℹ️ サーバーに登録済みのレアカードはすべて所持しています。",
         secProtectedTitle: "🛡️ アカウント保護・クラウド安全保存済み",
         secSaveBtn: "☁️ 安全保存",
-        secPullBtn: "📥 クラウドから復元",
+        secPullBtn: "📥 クラウド復元",
         secRaresBtn: "👑 レアカード復元",
         secLogoutBtn: "🚪 安全にログアウト",
         secSaving: "⏳ 安全に保存中...",
@@ -27635,7 +28919,7 @@ function classifyStrictRarity(ch) {
       const user = isRealCloudEmailAccount(fbUser)
         ? fbUser
         : (isRealCloudEmailAccount(persistedUser) ? persistedUser : null);
-      const btnStyle = "flex:1;padding:9px 8px;border-radius:8px;font-weight:800;font-size:0.78rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);";
+      const btnStyle = "flex:1;padding:9px 8px;border-radius:8px;font-weight:800;font-size:0.78rem;color:#fff;cursor:pointer;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.22);white-space:nowrap;";
 
       if (user) {
         const displayEmail = String(user.email || state?.authEmail || "").trim();
@@ -33175,6 +34459,7 @@ function classifyStrictRarity(ch) {
         id: `m_${now}_${Math.random().toString(36).slice(2, 7)}`,
         senderUid: myUid,
         senderName: String(state?.name || "Player"),
+        senderNameColor: state?.cosmetics?.chatColor || "",
         text: txt,
         replyTo: replySnap,
         reactions: {},
@@ -33254,6 +34539,12 @@ function classifyStrictRarity(ch) {
           ? `<div class="chat-msg-reactions">${Object.entries(reactCounts).map(([em, cnt]) => `<span class="chat-reaction-badge">${escHtml(em)}${cnt > 1 ? ` ${cnt}` : ""}</span>`).join("")}</div>`
           : "";
         const deletedLabel = pickLang({ ar: "🚫 تم حذف هذه الرسالة", en: "🚫 This message was deleted", fr: "🚫 Ce message a été supprimé", ja: "🚫 このメッセージは削除されました" });
+        const nameClrCls = mine
+          ? (state?.cosmetics?.chatColor || m.senderNameColor || "")
+          : (m.senderNameColor || "");
+        const senderColorTag = nameClrCls
+          ? `<div class="chat-name-${escHtml(nameClrCls)}" style="font-size:0.68rem;font-weight:900;margin-bottom:2px;">${escHtml(mine ? (state?.name || t("chat_you")) : (m.senderName || "Player"))}</div>`
+          : "";
         const bodyHtml = m.deletedForAll
           ? `<div style="font-style:italic;color:#94a3b8;font-size:0.8rem;">${deletedLabel}</div>`
           : `<div>${escHtml(m.text)}</div>`;
@@ -33261,6 +34552,7 @@ function classifyStrictRarity(ch) {
           <div class="chat-msg-row ${mine ? "mine" : "theirs"}" data-chat-msg-id="${escHtml(m.id || "")}" style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"};">
             <div class="chat-msg-bubble" style="max-width:82%;padding:8px 11px;border-radius:${mine ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};font-size:0.84rem;line-height:1.42;word-break:break-word;background:${mine ? "linear-gradient(135deg,#075985,#1d4ed8)" : "#1e293b"};color:#f8fafc;border:1px solid ${mine ? "rgba(56,189,248,0.4)" : "#334155"};box-shadow:0 2px 6px rgba(0,0,0,0.22);">
               ${!m.deletedForAll ? `<span class="chat-msg-tools"><button type="button" class="chat-msg-qreply-btn" data-chat-qreply="${escHtml(m.id || "")}" aria-label="Reply">↩️</button><button type="button" class="chat-msg-more-btn" data-chat-menu="${escHtml(m.id || "")}" aria-label="Message options">▾</button></span>` : ""}
+              ${senderColorTag}
               ${replyHtml}
               ${bodyHtml}
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:0.65rem;color:${mine ? "rgba(224,242,254,0.86)" : "#94a3b8"};margin-top:3px;" class="ltr-num">
@@ -37594,11 +38886,27 @@ function classifyStrictRarity(ch) {
     }
 
     const OFFLINE_SKIP_ALBUMS_KEY = "monarch_offline_skip_albums_v1";
+    const OFFLINE_MODE_KEY = "monarch_offline_mode_v1";
+    function getOfflinePackMode() {
+      try {
+        const m = localStorage.getItem(OFFLINE_MODE_KEY);
+        if (m === "ultra_light" || m === "fast" || m === "full") return m;
+        if (localStorage.getItem(OFFLINE_SKIP_ALBUMS_KEY) === "1") return "fast";
+        return "fast";
+      } catch (_) { return "fast"; }
+    }
+    function setOfflinePackMode(mode) {
+      const m = (mode === "ultra_light" || mode === "full") ? mode : "fast";
+      try {
+        localStorage.setItem(OFFLINE_MODE_KEY, m);
+        localStorage.setItem(OFFLINE_SKIP_ALBUMS_KEY, m === "full" ? "0" : "1");
+      } catch (_) {}
+    }
     function isFastPackSkipAlbumsEnabled() {
-      try { return localStorage.getItem(OFFLINE_SKIP_ALBUMS_KEY) === "1"; } catch (_) { return false; }
+      return getOfflinePackMode() !== "full";
     }
     function setFastPackSkipAlbumsEnabled(val) {
-      try { localStorage.setItem(OFFLINE_SKIP_ALBUMS_KEY, val ? "1" : "0"); } catch (_) {}
+      setOfflinePackMode(val ? "fast" : "full");
     }
 
     function planOfflinePreloadQueue({
@@ -37613,12 +38921,14 @@ function classifyStrictRarity(ch) {
       attemptedInfoMap = {},
       now = Date.now(),
       ignoreCooldowns = false,
-      skipAlbums = false,
+      skipAlbums = null,
+      offlineMode = null,
       lang = "ar",
       maxShadowWarmup = null,
       maxTransWarmup = 220
     } = {}) {
       const SHADOW_RETRY_COOLDOWN_MS = 1000 * 60 * 60 * 6;
+      const resolvedMode = offlineMode || (skipAlbums === false ? "full" : getOfflinePackMode());
       const charById = new Map();
       const addExistingChar = (c) => {
         if (!c) return;
@@ -37630,8 +38940,12 @@ function classifyStrictRarity(ch) {
       (Array.isArray(inventoryChars) ? inventoryChars : []).forEach(addExistingChar);
       (Array.isArray(catalogChars) ? catalogChars : []).forEach(addExistingChar);
 
+      const ownedIdArr = (Array.isArray(inventoryChars) ? inventoryChars : []).map((x) => Number(x?.charId || x?.id || 0)).filter(Boolean);
+      const packSel = computeOfflinePackSelection(resolvedMode, Array.from(charById.values()), ownedIdArr);
+      const effectiveSkipAlbums = skipAlbums != null ? Boolean(skipAlbums) : !packSel.includeAlbums;
+
       const effectiveMaxShadowWarmup = (maxShadowWarmup == null)
-        ? Math.max(320, Math.min(600, charById.size || 320))
+        ? Math.min(packSel.maxShadows || 320, Math.max(40, charById.size || packSel.maxShadows || 320))
         : Math.max(0, Number(maxShadowWarmup) || 0);
 
       const portraitUrls = [];
@@ -37680,8 +38994,8 @@ function classifyStrictRarity(ch) {
 
       const isValidHttp = (u) => Boolean(u && /^https?:\/\//i.test(u) && !/^data:image\/svg/i.test(u) && !/\/default\.jpg|questionmark/i.test(u));
 
-      const ownedIdSet = new Set((Array.isArray(inventoryChars) ? inventoryChars : []).map((x) => Number(x?.charId || x?.id || 0)).filter(Boolean));
-      const sortedChars = Array.from(charById.values()).sort((a, b) => {
+      const ownedIdSet = new Set(ownedIdArr);
+      const sortedChars = [...packSel.selectedChars].sort((a, b) => {
         const aOwn = ownedIdSet.has(Number(a.charId || a.id || 0)) ? 1 : 0;
         const bOwn = ownedIdSet.has(Number(b.charId || b.id || 0)) ? 1 : 0;
         if (aOwn !== bOwn) return bOwn - aOwn;
@@ -37715,7 +39029,7 @@ function classifyStrictRarity(ch) {
           if (!hasTransKey) translationItems.push(c);
         }
 
-        if (!skipAlbums) {
+        if (!effectiveSkipAlbums) {
           const epicRec = epicMap?.[cid] || epicMap?.[String(cid)];
           const ownerArr = ownerPhotoMap?.[cid] || ownerPhotoMap?.[String(cid)];
           const galPool = [
@@ -37780,7 +39094,7 @@ function classifyStrictRarity(ch) {
       const corePendingCount = portraitUrls.length + totalShadowSteps;
       const mediaPendingCount = portraitUrls.length + photoAlbumUrls.length + totalShadowSteps;
       const totalPending = portraitUrls.length + totalInfoSteps + photoAlbumUrls.length + totalShadowSteps;
-      const stageOrder = skipAlbums ? ["shadow", "portraits", "info"] : ["shadow", "portraits", "info", "albums"];
+      const stageOrder = effectiveSkipAlbums ? ["shadow", "portraits", "info"] : ["shadow", "portraits", "info", "albums"];
 
       return {
         existingCharCount: charById.size,
@@ -37798,7 +39112,8 @@ function classifyStrictRarity(ch) {
         corePendingCount,
         mediaPendingCount,
         totalPending,
-        skipAlbums: Boolean(skipAlbums),
+        skipAlbums: effectiveSkipAlbums,
+        offlineMode: resolvedMode,
         stageOrder
       };
     }
@@ -38035,7 +39350,7 @@ function classifyStrictRarity(ch) {
                 const tm = setTimeout(() => res(false), 3000);
                 try {
                   const tx = idb.transaction("images", "readwrite");
-                  tx.objectStore("images").put({ url, blob, at: Date.now(), kind: kind || "portrait" });
+                  tx.objectStore("images").put({ url, blob, size: Number(blob.size || 0), at: Date.now(), kind: kind || "portrait" });
                   tx.oncomplete = () => { clearTimeout(tm); res(true); };
                   tx.onerror = () => { clearTimeout(tm); res(false); };
                 } catch (_) { clearTimeout(tm); res(false); }
@@ -38074,11 +39389,16 @@ function classifyStrictRarity(ch) {
                   let saved = false;
                   const isVid = /\\.(mp4|webm|m4v)(\\?|$)/i.test(clean);
                   const isWikiaOrBooru = /static\\.wikia\\.nocookie\\.net|cdn\\.aibooru\\.download/i.test(clean);
-                  let blob = await tryFetch(clean, !isWikiaOrBooru);
+                  let blob = null;
+                  if (!isVid && imgKind !== "shadow" && /^https?:\\/\\//i.test(clean) && !/wsrv\\.nl|images\\.weserv\\.nl|static\\.wikia\\.nocookie\\.net|cdn\\.aibooru\\.download/i.test(clean)) {
+                    blob = await tryFetch("https://wsrv.nl/?url=" + encodeURIComponent(clean) + "&w=360&output=webp", true);
+                  }
+                  if (!blob) blob = await tryFetch(clean, !isWikiaOrBooru);
                   if (!blob && !isWikiaOrBooru) blob = await tryFetch(clean, false);
                   if (!blob && !isVid && /^https?:\\/\\//i.test(clean) && !/wsrv\\.nl|images\\.weserv\\.nl|static\\.wikia\\.nocookie\\.net|cdn\\.aibooru\\.download/i.test(clean)) {
                     const outFmt = imgKind === "shadow" ? "png" : "webp";
-                    blob = await tryFetch("https://wsrv.nl/?url=" + encodeURIComponent(clean) + "&w=750&output=" + outFmt, true);
+                    const wParam = imgKind === "shadow" ? "750" : "360";
+                    blob = await tryFetch("https://wsrv.nl/?url=" + encodeURIComponent(clean) + "&w=" + wParam + "&output=" + outFmt, true);
                   }
                   if (blob && idb) {
                     saved = await putImg(idb, clean, blob, imgKind);
@@ -38144,18 +39464,43 @@ function classifyStrictRarity(ch) {
       const txtEl = ov.querySelector("#mloStorageText");
       const fillEl = ov.querySelector("#mloStorageFill");
       if (!txtEl || !fillEl) return;
+      const capMb = Math.round(OFFLINE_CACHE_MAX_BYTES / (1024 * 1024));
       try {
+        if (typeof openOfflineDb === "function") {
+          const idb = await openOfflineDb();
+          if (idb) {
+            const idbBytes = await new Promise((res) => {
+              let sum = 0;
+              try {
+                const tx = idb.transaction("images", "readonly");
+                const req = tx.objectStore("images").getAll();
+                req.onsuccess = () => {
+                  const arr = Array.isArray(req.result) ? req.result : [];
+                  for (let i = 0; i < arr.length; i++) {
+                    sum += Math.max(0, Number(arr[i]?.size || arr[i]?.blob?.size || 0));
+                  }
+                  res(sum);
+                };
+                req.onerror = () => res(0);
+              } catch (_) { res(0); }
+            });
+            const usedMb = Math.round((idbBytes / (1024 * 1024)) * 10) / 10;
+            const pct = Math.min(100, Math.max(2, Math.round((usedMb / Math.max(1, capMb)) * 100)));
+            fillEl.style.width = `${pct}%`;
+            txtEl.textContent = `${usedMb} MB / ${capMb} MB`;
+            return;
+          }
+        }
         if (navigator.storage?.estimate) {
           const est = await navigator.storage.estimate();
           const usedMb = Math.round((Number(est.usage || 0) / (1024 * 1024)) * 10) / 10;
-          const quotaMb = Math.max(1, Math.round(Number(est.quota || 0) / (1024 * 1024)));
-          const pct = Math.min(100, Math.max(2, Math.round((usedMb / quotaMb) * 100)));
+          const pct = Math.min(100, Math.max(2, Math.round((usedMb / Math.max(1, capMb)) * 100)));
           fillEl.style.width = `${pct}%`;
-          txtEl.textContent = `${usedMb} MB / ${quotaMb} MB`;
+          txtEl.textContent = `${usedMb} MB / ${capMb} MB`;
           return;
         }
       } catch (_) {}
-      txtEl.textContent = "—";
+      txtEl.textContent = `0 MB / ${capMb} MB`;
     }
 
     async function purgeAlbumCacheOnly() {
@@ -38622,13 +39967,14 @@ function classifyStrictRarity(ch) {
                 <div class="mlo-task-cnt ltr-num" style="color:#cbd5e1;margin-top:3px;">0/0</div>
               </div>
             </div>
-            <label class="mlo-fast-toggle">
-              <span>⚡ ${pickLang({ ar: "الحزمة السريعة (تخطي ألبومات الصور الضخمة)", en: "Fast Pack (skip bulky Photo Albums)", fr: "Pack Rapide (ignorer albums photos)", ja: "高速パック（アルバム画像をスキップ）" })}</span>
-              <input type="checkbox" id="mloFastPackToggle" ${isFastPackSkipAlbumsEnabled() ? "checked" : ""} />
-            </label>
+            <div class="mlo-modes-row" id="mloModesRow">
+              <button type="button" class="mlo-mode-btn${getOfflinePackMode() === "ultra_light" ? " active" : ""}" data-mlo-mode="ultra_light">🪶 ${pickLang({ ar: "خفيفة جداً (200)", en: "Ultra Light (200)", fr: "Ultra Léger (200)", ja: "超軽量 (200)" })}</button>
+              <button type="button" class="mlo-mode-btn${getOfflinePackMode() === "fast" ? " active" : ""}" data-mlo-mode="fast">⚡ ${pickLang({ ar: "سريعة (بدون ألبومات)", en: "Fast (No Albums)", fr: "Rapide (Sans Albums)", ja: "高速 (アルバム除外)" })}</button>
+              <button type="button" class="mlo-mode-btn${getOfflinePackMode() === "full" ? " active" : ""}" data-mlo-mode="full">👑 ${pickLang({ ar: "شاملة (الكل)", en: "Full (All)", fr: "Complet (Tout)", ja: "完全版 (全て)" })}</button>
+            </div>
             <div style="padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.2);">
               <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#cbd5e1;">
-                <span>💾 ${pickLang({ ar: "مساحة التخزين المستخدمة", en: "Device Storage", fr: "Stockage", ja: "ストレージ使用量" })}</span>
+                <span>💾 ${pickLang({ ar: "مساحة التخزين المستخدمة (حد 200 MB)", en: "Cache Usage (200 MB cap)", fr: "Stockage (Max 200 Mo)", ja: "キャッシュ容量 (上限200MB)" })}</span>
                 <span id="mloStorageText" class="ltr-num">—</span>
               </div>
               <div class="mlo-storage-bar"><div id="mloStorageFill" class="mlo-storage-fill"></div></div>
@@ -38663,11 +40009,15 @@ function classifyStrictRarity(ch) {
         };
         ov.querySelector("#mloBtnClose").onclick = minimizeLoader;
         ov.querySelector("#mloBtnBgPlay").onclick = minimizeLoader;
-        ov.querySelector("#mloFastPackToggle")?.addEventListener("change", (ev) => {
-          setFastPackSkipAlbumsEnabled(Boolean(ev.target.checked));
-          if (syncState.running || syncState.done) {
-            runOfflinePreloadWorker(true, false, false);
-          }
+        ov.querySelectorAll("[data-mlo-mode]").forEach((mbtn) => {
+          mbtn.addEventListener("click", () => {
+            const nextM = mbtn.dataset.mloMode || "fast";
+            setOfflinePackMode(nextM);
+            ov.querySelectorAll("[data-mlo-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mloMode === nextM));
+            if (syncState.running || syncState.done) {
+              runOfflinePreloadWorker(true, false, false);
+            }
+          });
         });
         ov.querySelector("#mloBtnPurgeAlbums")?.addEventListener("click", () => {
           purgeAlbumCacheOnly();
