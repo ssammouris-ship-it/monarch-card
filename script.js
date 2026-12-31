@@ -2894,6 +2894,14 @@ function classifyStrictRarity(ch) {
   let characterCatalog = new Map();
   const canonKeyToPrimaryId = new Map();
   const normNameToPrimaryId = new Map();
+  const franchiseRootBuckets = new Map();
+  const franchiseNativeMap = new Map();
+  const canonNameTokensCache = new Map();
+  const franchiseRootCache = new Map();
+  const cleanWordTokensCache = new Map();
+  const bioSigCache = new Map();
+  const bioSigWeakCache = typeof WeakMap === "function" ? new WeakMap() : null;
+  let anilistRateLimitUntil = 0;
   let limitedRegistry = {};
   let transCache = {};
   let codexPageCursor = 3;
@@ -3277,11 +3285,16 @@ function classifyStrictRarity(ch) {
   function extractBioLoreSignature(bioEn, name = "", anime = "") {
     const raw = String(bioEn || "").trim();
     if (!raw || raw.length < 40) return { isRich: false, tokens: new Set() };
+    const cacheKey = `${raw.length <= 240 ? raw : raw.slice(0, 240)}|${String(name || "").slice(0, 48)}|${String(anime || "").slice(0, 48)}`;
+    if (bioSigCache.has(cacheKey)) return bioSigCache.get(cacheKey);
     if (
       /^.{1,60}\s+is a (?:main |supporting )?character from\s+.{1,65}\.?$/i.test(raw) ||
       (!/[,;:]/.test(raw) && raw.split(/\s+/).length <= 10 && /^.{1,40}\s+from\s+.{1,45}\.?$/i.test(raw))
     ) {
-      return { isRich: false, tokens: new Set() };
+      const emptyRes = { isRich: false, tokens: new Set() };
+      if (bioSigCache.size > 4000) bioSigCache.clear();
+      bioSigCache.set(cacheKey, emptyRes);
+      return emptyRes;
     }
     const exclude = new Set();
     const addExcl = (txt) => {
@@ -3299,12 +3312,28 @@ function classifyStrictRarity(ch) {
       .split(/\s+/)
       .filter((w) => w.length >= 4 && !BIO_STOPWORDS.has(w) && !exclude.has(w) && !/^\d+$/.test(w));
     const tokens = new Set(words);
-    return { isRich: tokens.size >= 5, tokens };
+    const res = { isRich: tokens.size >= 5, tokens };
+    if (bioSigCache.size > 4000) bioSigCache.clear();
+    bioSigCache.set(cacheKey, res);
+    return res;
+  }
+  function getCharBioSigCached(ch) {
+    if (!ch || typeof ch !== "object") return { isRich: false, tokens: new Set() };
+    const rawBio = String(ch.bioEn || "");
+    if (!rawBio || rawBio.length < 40) return { isRich: false, tokens: new Set() };
+    if (bioSigWeakCache) {
+      const cached = bioSigWeakCache.get(ch);
+      if (cached && cached.bio === rawBio) return cached.sig;
+      const sig = extractBioLoreSignature(rawBio, ch.name, ch.anime);
+      bioSigWeakCache.set(ch, { bio: rawBio, sig });
+      return sig;
+    }
+    return extractBioLoreSignature(rawBio, ch.name, ch.anime);
   }
   function compareCharacterBios(charA, charB) {
     if (!charA || !charB) return { relation: "neutral", match: false, conflict: false, overlap: 0, ratio: 0 };
-    const sigA = extractBioLoreSignature(charA.bioEn, charA.name, charA.anime);
-    const sigB = extractBioLoreSignature(charB.bioEn, charB.name, charB.anime);
+    const sigA = getCharBioSigCached(charA);
+    const sigB = getCharBioSigCached(charB);
     if (!sigA.isRich || !sigB.isRich) return { relation: "neutral", match: false, conflict: false, overlap: 0, ratio: 0 };
     let overlap = 0;
     let distinctiveOverlap = 0;
@@ -3324,8 +3353,11 @@ function classifyStrictRarity(ch) {
     }
     return { relation: "neutral", match: false, conflict: false, overlap, ratio };
   }
-  function areCharNamesNearSimilar(nameA, nameB) {
-    const cleanWordTokens = (nm) => stripHonorificsFromName(nm)
+  function getCleanNameWordTokens(nm) {
+    const raw = typeof nm === "object" && nm ? String(nm.name || "") : String(nm || "");
+    if (!raw) return [];
+    if (cleanWordTokensCache.has(raw)) return cleanWordTokensCache.get(raw);
+    const toks = stripHonorificsFromName(raw)
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
@@ -3333,16 +3365,44 @@ function classifyStrictRarity(ch) {
       .replace(/[^a-z0-9\s]+/g, " ")
       .split(/\s+/)
       .filter((w) => w.length >= 2 && !/^(lord|lady|sir|king|queen|prince|princess|master|captain|general|emperor|saint|dr)$/.test(w));
-    const tA = cleanWordTokens(nameA);
-    const tB = cleanWordTokens(nameB);
+    if (cleanWordTokensCache.size > 6000) cleanWordTokensCache.clear();
+    cleanWordTokensCache.set(raw, toks);
+    return toks;
+  }
+  function getNamePrefixBucketsForChar(name) {
+    const prefixes = [];
+    const seen = new Set();
+    const toks = getCleanNameWordTokens(name);
+    for (let i = 0; i < toks.length; i++) {
+      const p3 = toks[i].slice(0, 3);
+      if (p3.length >= 2 && !seen.has(p3)) {
+        seen.add(p3);
+        prefixes.push(p3);
+      }
+    }
+    const canon = canonCharNameTokens(typeof name === "object" && name ? (name.name || "") : name);
+    if (canon && canon.length >= 3) {
+      const cp = canon.slice(0, 3);
+      if (!seen.has(cp)) {
+        seen.add(cp);
+        prefixes.push(cp);
+      }
+    }
+    return prefixes;
+  }
+  function areCharNamesNearSimilar(nameA, nameB) {
+    const sA = typeof nameA === "object" && nameA ? String(nameA.name || "") : String(nameA || "");
+    const sB = typeof nameB === "object" && nameB ? String(nameB.name || "") : String(nameB || "");
+    const tA = getCleanNameWordTokens(sA);
+    const tB = getCleanNameWordTokens(sB);
     if (!tA.length || !tB.length) return false;
     const setB = new Set(tB);
     const shared = tA.filter((w) => setB.has(w));
     if (shared.length > 0 && shared.length === Math.min(tA.length, tB.length) && shared.join("").length >= 4) {
       return true;
     }
-    const jA = canonCharNameTokens(nameA).replace(/\s+/g, "");
-    const jB = canonCharNameTokens(nameB).replace(/\s+/g, "");
+    const jA = canonCharNameTokens(sA).replace(/\s+/g, "");
+    const jB = canonCharNameTokens(sB).replace(/\s+/g, "");
     if (!jA || !jB) return false;
     if (jA === jB) return true;
     if (Math.min(jA.length, jB.length) >= 4 && (jA.includes(jB) || jB.includes(jA))) return true;
@@ -3357,7 +3417,10 @@ function classifyStrictRarity(ch) {
     return false;
   }
   function canonCharNameTokens(name) {
-    const baseName = stripHonorificsFromName(name);
+    const keyStr = String(name || "");
+    if (!keyStr) return "";
+    if (canonNameTokensCache.has(keyStr)) return canonNameTokensCache.get(keyStr);
+    const baseName = stripHonorificsFromName(keyStr);
     const clean = String(baseName || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -3388,20 +3451,25 @@ function classifyStrictRarity(ch) {
       .replace(/vegeta\s+iv/g, "vegeta")
       .replace(/\s+/g, " ")
       .trim();
-    if (!clean) return "";
-    const parts = clean.split(" ").filter(Boolean);
-    const hasVariantMarker = parts.some((p) => VARIANT_NAME_MARKER_RE.test(p));
-    if (!hasVariantMarker && parts.length >= 2 && parts.length <= 4) {
-      if (parts.length === 2) return [...parts].sort().join("");
-      if (parts.length === 3) {
-        const c1 = parts.join("");
-        const c2 = parts[1] + parts[2] + parts[0];
-        return c1 < c2 ? c1 : c2;
+    let result = clean;
+    if (clean) {
+      const parts = clean.split(" ").filter(Boolean);
+      const hasVariantMarker = parts.some((p) => VARIANT_NAME_MARKER_RE.test(p));
+      if (!hasVariantMarker && parts.length >= 2 && parts.length <= 4) {
+        if (parts.length === 2) result = [...parts].sort().join("");
+        else if (parts.length === 3) {
+          const c1 = parts.join("");
+          const c2 = parts[1] + parts[2] + parts[0];
+          result = c1 < c2 ? c1 : c2;
+        } else {
+          const collapsed = [...parts].sort().join("");
+          if (collapsed.length >= 6) result = collapsed;
+        }
       }
-      const collapsed = [...parts].sort().join("");
-      if (collapsed.length >= 6) return collapsed;
     }
-    return clean;
+    if (canonNameTokensCache.size > 8000) canonNameTokensCache.clear();
+    canonNameTokensCache.set(keyStr, result);
+    return result;
   }
   function getCanonCharCandidateNameKeys(ch) {
     const out = new Set();
@@ -3433,39 +3501,46 @@ function classifyStrictRarity(ch) {
   function canonCharFranchiseRoot(anime) {
     const raw = String(anime || "").trim().toLowerCase();
     if (!raw || raw === "anime legend") return "";
-    if (/dragon\s*ball|\bsdbh\b|xenoverse/i.test(raw)) return "dragon ball";
-    if (/tower of god|kami no to|sin(e)?ui tap/i.test(raw)) return "tower of god";
-    if (/solo leveling|ore dake level up|na honjaman level up/i.test(raw)) return "solo leveling";
-    if (/omniscient reader|jeonjijeok dokja/i.test(raw)) return "omniscient reader's viewpoint";
-    if (/beginning after the end/i.test(raw)) return "the beginning after the end";
-    if (/blossoming blade|mount hua|hwasan/i.test(raw)) return "return of the blossoming blade";
-    if (/tales of demons? and gods?|yaoshenji|yao shen ji/i.test(raw)) return "tales of demons and gods";
-    if (/immortal king|xian wang/i.test(raw)) return "the daily life of the immortal king";
-    if (/one piece/i.test(raw)) return "one piece";
-    if (/naruto|boruto/i.test(raw)) return "naruto";
-    if (/bleach/i.test(raw)) return "bleach";
-    if (/jujutsu kaisen/i.test(raw)) return "jujutsu kaisen";
-    if (/kimetsu|demon slayer/i.test(raw)) return "demon slayer";
-    if (/chainsaw man/i.test(raw)) return "chainsaw man";
-    if (/one[- ]?punch/i.test(raw)) return "one-punch man";
-    if (/hunter x hunter/i.test(raw)) return "hunter x hunter";
-    if (/black clover/i.test(raw)) return "black clover";
-    if (/demonic emperor|magic emperor|devil butler|mo huang/i.test(raw)) return "demonic emperor";
-    if (/(trash|lout) of (the )?count'?s family/i.test(raw)) return "trash of the count's family";
-    if (/greatest estate developer|world'?s best engineer|yeokdaegeup/i.test(raw)) return "the greatest estate developer";
-    if (/teenage mercenary|mercenary enrollment/i.test(raw)) return "teenage mercenary";
-    if (/iron[- ]blooded sword ?hound|baskerville bloodhound/i.test(raw)) return "revenge of the iron-blooded sword hound";
-    if (/swordmaster'?s youngest son/i.test(raw)) return "swordmaster's youngest son";
-    if (/player who can'?t level up/i.test(raw)) return "player who can't level up";
-    if (/second life ranker|ranker who lives/i.test(raw)) return "second life ranker";
-    if (/max[- ]level newbie/i.test(raw)) return "i'm the max-level newbie";
-    if (/star[- ]embracing swordmaster|stellar swordmaster/i.test(raw)) return "star-embracing swordmaster";
-    if (/myst,?\s*might,?\s*mayhem|mist,?\s*might,?\s*mayhem/i.test(raw)) return "myst, might, mayhem";
-    let norm = "";
-    try {
-      if (typeof normalizeAlbumSeries === "function") norm = String(normalizeAlbumSeries(anime) || "").toLowerCase();
-    } catch (_) {}
-    return norm || raw;
+    if (franchiseRootCache.has(raw)) return franchiseRootCache.get(raw);
+    let out = "";
+    if (/dragon\s*ball|\bsdbh\b|xenoverse/i.test(raw)) out = "dragon ball";
+    else if (/tower of god|kami no to|sin(e)?ui tap/i.test(raw)) out = "tower of god";
+    else if (/solo leveling|ore dake level up|na honjaman level up/i.test(raw)) out = "solo leveling";
+    else if (/omniscient reader|jeonjijeok dokja/i.test(raw)) out = "omniscient reader's viewpoint";
+    else if (/beginning after the end/i.test(raw)) out = "the beginning after the end";
+    else if (/blossoming blade|mount hua|hwasan/i.test(raw)) out = "return of the blossoming blade";
+    else if (/tales of demons? and gods?|yaoshenji|yao shen ji/i.test(raw)) out = "tales of demons and gods";
+    else if (/immortal king|xian wang/i.test(raw)) out = "the daily life of the immortal king";
+    else if (/one piece/i.test(raw)) out = "one piece";
+    else if (/naruto|boruto/i.test(raw)) out = "naruto";
+    else if (/bleach/i.test(raw)) out = "bleach";
+    else if (/jujutsu kaisen/i.test(raw)) out = "jujutsu kaisen";
+    else if (/kimetsu|demon slayer/i.test(raw)) out = "demon slayer";
+    else if (/chainsaw man/i.test(raw)) out = "chainsaw man";
+    else if (/one[- ]?punch/i.test(raw)) out = "one-punch man";
+    else if (/hunter x hunter/i.test(raw)) out = "hunter x hunter";
+    else if (/black clover/i.test(raw)) out = "black clover";
+    else if (/demonic emperor|magic emperor|devil butler|mo huang/i.test(raw)) out = "demonic emperor";
+    else if (/(trash|lout) of (the )?count'?s family/i.test(raw)) out = "trash of the count's family";
+    else if (/greatest estate developer|world'?s best engineer|yeokdaegeup/i.test(raw)) out = "the greatest estate developer";
+    else if (/teenage mercenary|mercenary enrollment/i.test(raw)) out = "teenage mercenary";
+    else if (/iron[- ]blooded sword ?hound|baskerville bloodhound/i.test(raw)) out = "revenge of the iron-blooded sword hound";
+    else if (/swordmaster'?s youngest son/i.test(raw)) out = "swordmaster's youngest son";
+    else if (/player who can'?t level up/i.test(raw)) out = "player who can't level up";
+    else if (/second life ranker|ranker who lives/i.test(raw)) out = "second life ranker";
+    else if (/max[- ]level newbie/i.test(raw)) out = "i'm the max-level newbie";
+    else if (/star[- ]embracing swordmaster|stellar swordmaster/i.test(raw)) out = "star-embracing swordmaster";
+    else if (/myst,?\s*might,?\s*mayhem|mist,?\s*might,?\s*mayhem/i.test(raw)) out = "myst, might, mayhem";
+    else {
+      let norm = "";
+      try {
+        if (typeof normalizeAlbumSeries === "function") norm = String(normalizeAlbumSeries(anime) || "").toLowerCase();
+      } catch (_) {}
+      out = norm || raw;
+    }
+    if (franchiseRootCache.size > 2500) franchiseRootCache.clear();
+    franchiseRootCache.set(raw, out);
+    return out;
   }
   function getCanonCharIdentityKey(ch) {
     if (!ch) return "";
@@ -3489,10 +3564,35 @@ function classifyStrictRarity(ch) {
     if (ck && !canonKeyToPrimaryId.has(ck)) canonKeyToPrimaryId.set(ck, cid);
     const nk = normCatalogNameKey(ch.name || "");
     if (nk && !normNameToPrimaryId.has(nk)) normNameToPrimaryId.set(nk, cid);
+    const root = canonCharFranchiseRoot(ch.anime || "");
+    if (root) {
+      const nat = String(ch.nativeName || "").trim();
+      if (nat.length >= 2) {
+        const fnKey = `${root}::${nat}`;
+        if (!franchiseNativeMap.has(fnKey)) franchiseNativeMap.set(fnKey, cid);
+      }
+      let pfxMap = franchiseRootBuckets.get(root);
+      if (!pfxMap) {
+        pfxMap = new Map();
+        franchiseRootBuckets.set(root, pfxMap);
+      }
+      const prefixes = getNamePrefixBucketsForChar(ch.name || "");
+      for (let i = 0; i < prefixes.length; i++) {
+        const pfx = prefixes[i];
+        let setIds = pfxMap.get(pfx);
+        if (!setIds) {
+          setIds = new Set();
+          pfxMap.set(pfx, setIds);
+        }
+        setIds.add(cid);
+      }
+    }
   }
   function rebuildCharFastLookups() {
     canonKeyToPrimaryId.clear();
     normNameToPrimaryId.clear();
+    franchiseRootBuckets.clear();
+    franchiseNativeMap.clear();
     characterCatalog.forEach((ch) => indexCharFastLookups(ch));
   }
   function resolveCanonicalCharId(cid) {
@@ -3678,7 +3778,7 @@ function classifyStrictRarity(ch) {
 
     const groups = new Map();
     const aliasKeyToGroup = new Map();
-    const byFranchiseBuckets = new Map();
+    const byFranchisePfxBuckets = new Map();
     characterCatalog.forEach((ch, mapKey) => {
       if (!ch) return;
       const numId = Number(ch.id || mapKey || 0);
@@ -3706,16 +3806,28 @@ function classifyStrictRarity(ch) {
         const nk = `${root}::nat::${nativeKey}`;
         if (aliasKeyToGroup.has(nk)) targetGroupKey = aliasKeyToGroup.get(nk);
       }
-      // التحقق عبر قصة الشخصية (bioEn) لدمج الشخصيات المتشابهة في الاسم داخل نفس العمل
-      if (!targetGroupKey && root !== "any") {
-        const franList = byFranchiseBuckets.get(root) || [];
-        for (let fi = 0; fi < franList.length; fi++) {
-          const candEntry = franList[fi];
-          if (!areCharNamesNearSimilar(ch.name, candEntry.ch.name)) continue;
-          const bioCmp = compareCharacterBios(ch, candEntry.ch);
-          if (bioCmp.relation === "match") {
-            targetGroupKey = candEntry.gk;
-            break;
+      const pfxTokens = root !== "any" ? getNamePrefixBucketsForChar(ch.name || "") : [];
+      // التحقق المفهرس عبر البادئات وقصة الشخصية (bioEn) لدمج المتشابهين داخل نفس العمل بسرعة O(1)
+      if (!targetGroupKey && root !== "any" && pfxTokens.length) {
+        const franPfxMap = byFranchisePfxBuckets.get(root);
+        if (franPfxMap) {
+          const seenEntries = new Set();
+          let checks = 0;
+          for (let pi = 0; pi < pfxTokens.length && !targetGroupKey; pi++) {
+            const pList = franPfxMap.get(pfxTokens[pi]);
+            if (!pList) continue;
+            for (let fi = 0; fi < pList.length; fi++) {
+              const candEntry = pList[fi];
+              if (seenEntries.has(candEntry)) continue;
+              seenEntries.add(candEntry);
+              if (++checks > 24) break;
+              if (!areCharNamesNearSimilar(ch.name, candEntry.ch.name)) continue;
+              const bioCmp = compareCharacterBios(ch, candEntry.ch);
+              if (bioCmp.relation === "match") {
+                targetGroupKey = candEntry.gk;
+                break;
+              }
+            }
           }
         }
       }
@@ -3729,9 +3841,22 @@ function classifyStrictRarity(ch) {
       }
       if (!groups.has(targetGroupKey)) groups.set(targetGroupKey, []);
       groups.get(targetGroupKey).push(ch);
-      if (root !== "any") {
-        if (!byFranchiseBuckets.has(root)) byFranchiseBuckets.set(root, []);
-        byFranchiseBuckets.get(root).push({ gk: targetGroupKey, ch });
+      if (root !== "any" && pfxTokens.length) {
+        let franPfxMap = byFranchisePfxBuckets.get(root);
+        if (!franPfxMap) {
+          franPfxMap = new Map();
+          byFranchisePfxBuckets.set(root, franPfxMap);
+        }
+        const entryObj = { gk: targetGroupKey, ch };
+        for (let pi = 0; pi < pfxTokens.length; pi++) {
+          const pfx = pfxTokens[pi];
+          let arr = franPfxMap.get(pfx);
+          if (!arr) {
+            arr = [];
+            franPfxMap.set(pfx, arr);
+          }
+          arr.push(entryObj);
+        }
       }
     });
 
@@ -4760,11 +4885,12 @@ function classifyStrictRarity(ch) {
         const prevBatchSuppress = suppressAlbumBatchRefresh;
         suppressAlbumBatchRefresh = true;
         try {
-          catItems.forEach((c) => {
-            if (!c || !c.id) return;
+          for (let ci = 0; ci < catItems.length; ci++) {
+            const c = catItems[ci];
+            if (!c || !c.id) continue;
             if (isBlockedFranchiseChar(c)) {
               staleVaultIds.push(c.id);
-              return;
+              continue;
             }
             const prev = characterCatalog.get(Number(c.id));
             if (!prev) {
@@ -4785,7 +4911,10 @@ function classifyStrictRarity(ch) {
                 }
               }
             }
-          });
+            if (ci > 0 && ci % 160 === 0) {
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
         } finally {
           suppressAlbumBatchRefresh = prevBatchSuppress;
         }
@@ -4858,13 +4987,6 @@ function classifyStrictRarity(ch) {
             hydrateDiscoveredAlbumCharsFromServer(false),
             new Promise((r) => setTimeout(r, 2200))
           ]).catch(() => {});
-        }
-        if (newCatalog >= 0 && typeof window._monarchEnsureAllGameAlbumsComplete === "function" && isHttpOnline()) {
-          setTimeout(() => {
-            if (typeof window._monarchEnsureAllGameAlbumsComplete === "function") {
-              window._monarchEnsureAllGameAlbumsComplete({ includeFamousQueue: false });
-            }
-          }, 1200);
         }
         await hydrateDomImagesFromIdb(document).catch(() => {});
         startOfflineDomImageObserver();
@@ -5059,7 +5181,7 @@ function classifyStrictRarity(ch) {
      6. جلب الشخصيات القتالية من AniList + سقف ذكي + إيقاف الجلب أثناء اللعب
   ========================================================= */
   const ANILIST_ENDPOINT = "https://graphql.anilist.co";
-  const MAX_CATALOG_SIZE = 18000;
+  const MAX_CATALOG_SIZE = 7500;
   const CURSOR_KEY = "monarch_anilist_cursor_v2";
   let suppressAutoEpicQueue = false;
 
@@ -5086,19 +5208,24 @@ function classifyStrictRarity(ch) {
     };
     const all = Array.from(characterCatalog.values());
     all.sort((a, b) => {
-      const aPinned = (ownedSet.has(Number(a.id)) || isSeriesPinned(a.anime)) ? 1 : 0;
-      const bPinned = (ownedSet.has(Number(b.id)) || isSeriesPinned(b.anime)) ? 1 : 0;
-      if (aPinned !== bPinned) return bPinned - aPinned;
+      const aOwned = ownedSet.has(Number(a.id)) ? 1 : 0;
+      const bOwned = ownedSet.has(Number(b.id)) ? 1 : 0;
+      if (aOwned !== bOwned) return bOwned - aOwned;
       const aLim = LIMITED_CAPS[a.rarity] ? 1 : 0;
       const bLim = LIMITED_CAPS[b.rarity] ? 1 : 0;
       if (aLim !== bLim) return bLim - aLim;
+      const aPinned = isSeriesPinned(a.anime) ? 1 : 0;
+      const bPinned = isSeriesPinned(b.anime) ? 1 : 0;
+      if (aPinned !== bPinned) return bPinned - aPinned;
       return Number(b.favorites || 0) - Number(a.favorites || 0);
     });
-    const pinnedCount = all.filter((x) => ownedSet.has(Number(x.id)) || isSeriesPinned(x.anime)).length;
-    const kept = all.slice(0, Math.max(MAX_CATALOG_SIZE, pinnedCount));
+    const ownedCount = all.filter((x) => ownedSet.has(Number(x.id))).length;
+    const kept = all.slice(0, Math.max(MAX_CATALOG_SIZE, Math.min(all.length, ownedCount + 1200)));
     characterCatalog.clear();
     canonKeyToPrimaryId.clear();
     normNameToPrimaryId.clear();
+    franchiseRootBuckets.clear();
+    franchiseNativeMap.clear();
     for (let i = 0; i < kept.length; i++) {
       characterCatalog.set(kept[i].id, kept[i]);
       indexCharFastLookups(kept[i]);
@@ -5180,15 +5307,10 @@ function classifyStrictRarity(ch) {
       pendingNewSeriesFullFetchSet.clear();
       return 0;
     }
-    const batch = Array.from(pendingNewSeriesFullFetchSet).slice(0, 12);
+    const batch = Array.from(pendingNewSeriesFullFetchSet).slice(0, 3);
     batch.forEach((s) => pendingNewSeriesFullFetchSet.delete(s));
-    if (pendingNewSeriesFullFetchSet.size > 0) {
-      newSeriesFullFetchTimer = setTimeout(() => {
-        flushPendingNewSeriesFullFetch().catch(() => {});
-      }, 650);
-    }
     if (typeof window !== "undefined" && typeof window._monarchEnsureAllGameAlbumsComplete === "function") {
-      await window._monarchEnsureAllGameAlbumsComplete({ prioritySeriesList: batch, includeFamousQueue: false });
+      await window._monarchEnsureAllGameAlbumsComplete({ prioritySeriesList: batch, includeFamousQueue: false, maxBatch: batch.length, autoContinue: false });
       return batch.length;
     }
     if (typeof fetchFullAlbumSeriesFromServer === "function") {
@@ -5207,11 +5329,12 @@ function classifyStrictRarity(ch) {
     if (!norm || norm === "Anime Legend" || !isHttpOnline() || typeof fetch !== "function") return;
     if (typeof deepFetchedAlbumSeriesSet !== "undefined" && deepFetchedAlbumSeriesSet.has(norm)) return;
     if (typeof albumSeriesInflights !== "undefined" && albumSeriesInflights.has(norm)) return;
+    if (pendingNewSeriesFullFetchSet.size >= 6) return;
     pendingNewSeriesFullFetchSet.add(norm);
     if (newSeriesFullFetchTimer) return;
     newSeriesFullFetchTimer = setTimeout(() => {
       flushPendingNewSeriesFullFetch().catch(() => {});
-    }, 240);
+    }, 650);
   }
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchFlushNewSeriesFullFetch = flushPendingNewSeriesFullFetch;
@@ -5252,18 +5375,41 @@ function classifyStrictRarity(ch) {
           }
         }
       }
-      if (!matchedId && root && extractBioLoreSignature(raw.bioEn, raw.name, raw.anime).isRich) {
-        const rawNormSeries = typeof normalizeAlbumSeries === "function" ? normalizeAlbumSeries(raw.anime || "") : "";
-        characterCatalog.forEach((exChar) => {
-          if (matchedId || !exChar) return;
-          if (canonCharFranchiseRoot(exChar.anime || "") !== root) return;
-          if (!areCharNamesNearSimilar(raw.name, exChar.name)) return;
-          if (compareCharacterBios(raw, exChar).relation === "match") {
-            matchedId = Number(exChar.id);
-          } else if (rawNormSeries && exChar.nativeName && raw.nativeName && exChar.nativeName === raw.nativeName && String(exChar.nativeName).length >= 2) {
-            matchedId = Number(exChar.id);
+      if (!matchedId && root) {
+        const natStr = String(raw.nativeName || "").trim();
+        if (natStr.length >= 2) {
+          const natId = Number(franchiseNativeMap.get(`${root}::${natStr}`) || 0);
+          if (natId && characterCatalog.has(natId)) {
+            const exChar = characterCatalog.get(natId);
+            if (exChar && (areCharNamesNearSimilar(raw.name, exChar.name) || compareCharacterBios(raw, exChar).relation !== "conflict")) {
+              matchedId = natId;
+            }
           }
-        });
+        }
+      }
+      if (!matchedId && root && extractBioLoreSignature(raw.bioEn, raw.name, raw.anime).isRich) {
+        const pfxMap = franchiseRootBuckets.get(root);
+        if (pfxMap) {
+          const pfxTokens = getNamePrefixBucketsForChar(raw.name || "");
+          const seenCandIds = new Set();
+          let checked = 0;
+          for (let pi = 0; pi < pfxTokens.length && !matchedId; pi++) {
+            const idSet = pfxMap.get(pfxTokens[pi]);
+            if (!idSet) continue;
+            for (const candCid of idSet) {
+              if (seenCandIds.has(candCid)) continue;
+              seenCandIds.add(candCid);
+              if (++checked > 24) break;
+              const exChar = characterCatalog.get(candCid);
+              if (!exChar) continue;
+              if (!areCharNamesNearSimilar(raw.name, exChar.name)) continue;
+              if (compareCharacterBios(raw, exChar).relation === "match") {
+                matchedId = Number(exChar.id);
+                break;
+              }
+            }
+          }
+        }
       }
       if (matchedId && characterCatalog.has(matchedId)) {
         DUPLICATE_CHAR_REMAP.set(rawId, matchedId);
@@ -5328,9 +5474,6 @@ function classifyStrictRarity(ch) {
     }
     if (shouldSave) saveCharCache();
     if (!suppressAlbumBatchRefresh) scheduleAlbumsAutoRefresh();
-    if (!suppressAlbumBatchRefresh && !raw.allowAlbumImport && wasNew && obj.anime && obj.anime !== "Anime Legend") {
-      queueNewSeriesFullCastFetch(obj.anime);
-    }
     if (wasNew && !skipAutoEpic && !suppressAutoEpicQueue && typeof window._monarchQueueNewCharEpic === "function") {
       window._monarchQueueNewCharEpic(obj);
     }
@@ -12951,12 +13094,16 @@ function classifyStrictRarity(ch) {
         const prevSuppress = suppressAlbumBatchRefresh;
         suppressAlbumBatchRefresh = true;
         try {
-          Object.keys(val).forEach((sKey) => {
+          const sKeys = Object.keys(val);
+          let processedInChunk = 0;
+          for (let ski = 0; ski < sKeys.length; ski++) {
+            const sKey = sKeys[ski];
             const bucket = val[sKey];
-            if (!bucket || typeof bucket !== "object") return;
+            if (!bucket || typeof bucket !== "object") continue;
             const entries = Object.values(bucket).filter((x) => x && x.id && x.image);
             let bucketSeriesNorm = "";
-            entries.forEach((rawChar) => {
+            for (let ei = 0; ei < entries.length; ei++) {
+              const rawChar = entries[ei];
               const sName = rawChar.anime || decodeURIComponent(String(sKey || ""));
               if (!bucketSeriesNorm && sName) bucketSeriesNorm = normalizeAlbumSeries(sName) || String(sName).trim();
               const reg = registerCharacter({
@@ -12976,7 +13123,11 @@ function classifyStrictRarity(ch) {
                 added++;
                 imported.push(reg);
               }
-            });
+              processedInChunk++;
+              if (processedInChunk % 160 === 0) {
+                await new Promise((r) => setTimeout(r, 0));
+              }
+            }
             if (bucketSeriesNorm) {
               if (!fetchedAlbumSeriesSet.has(bucketSeriesNorm)) {
                 fetchedAlbumSeriesSet.add(bucketSeriesNorm);
@@ -12987,7 +13138,7 @@ function classifyStrictRarity(ch) {
                 hydratedFlagsChanged = true;
               }
             }
-          });
+          }
         } finally {
           suppressAlbumBatchRefresh = prevSuppress;
         }
@@ -12999,7 +13150,7 @@ function classifyStrictRarity(ch) {
           if (typeof dedupeCharacterCatalog === "function") dedupeCharacterCatalog();
           if (typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
           saveCatalogItemsToVault(imported);
-          saveCharCache(true);
+          saveCharCache(false);
           if (typeof window !== "undefined" && typeof window._monarchRefreshAlbumsUi === "function") {
             window._monarchRefreshAlbumsUi();
           }
@@ -13700,6 +13851,7 @@ function classifyStrictRarity(ch) {
         let completedDeepFetch = false;
 
         const postAniList = async (query, variables, timeoutMs = 5500) => {
+          if (Date.now() < anilistRateLimitUntil) return null;
           for (let attempt = 0; attempt < 2; attempt++) {
             const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
             const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
@@ -13711,9 +13863,9 @@ function classifyStrictRarity(ch) {
                 signal: ctrl?.signal
               });
               if (timer) clearTimeout(timer);
-              if (res.status === 429 && attempt === 0) {
-                await new Promise((r) => setTimeout(r, 500));
-                continue;
+              if (res.status === 429) {
+                anilistRateLimitUntil = Date.now() + 30000;
+                return null;
               }
               if (!res.ok) return null;
               return await res.json();
@@ -14089,7 +14241,7 @@ function classifyStrictRarity(ch) {
           if (!ev) continue;
           const sameTok = Array.from(candNames).some((tok) => ev._candNames?.has(tok));
           const sameNat = nativeTok.length >= 2 && ev.nativeName && nativeTok === String(ev.nativeName).trim();
-          const nearSim = sameTok || sameNat || nearNmFn(ch, ev.rawChar);
+          const nearSim = sameTok || sameNat || nearNmFn(ch.name, ev.name);
           if (!sameTok && !sameNat && !nearSim) continue;
           const bCheck = bioCmp(ev.rawChar, ch);
           if (bCheck.conflict) continue;
@@ -15336,17 +15488,24 @@ function classifyStrictRarity(ch) {
       </div>
       <div id="hubAlbumsListWrap"></div>
     `;
-    const triggerVisibleAlbumSync = (delayMs = 180) => {
-      if (!isHttpOnline() || hubAlbumCategory === "photos") return;
+    const triggerVisibleAlbumSync = (delayMs = 260) => {
+      if (!isHttpOnline() || hubAlbumCategory === "photos" || (typeof Date !== "undefined" && Date.now() < anilistRateLimitUntil)) return;
       if (typeof window._monarchEnsureAllGameAlbumsComplete !== "function") return;
-      const topVisible = activeFilteredAlbums.slice(0, Math.max(8, hubAlbumLimit)).map((al) => al.anime);
+      const topVisible = activeFilteredAlbums
+        .slice(0, Math.max(6, hubAlbumLimit))
+        .filter((al) => al && (!deepFetchedAlbumSeriesSet.has(normalizeAlbumSeries(al.anime) || al.anime) || Number(al.total || 0) === 0))
+        .slice(0, 3)
+        .map((al) => al.anime);
+      if (!topVisible.length) return;
       const priorityCategory = hubAlbumCategory === "manhwa" ? "manhwa" : (hubAlbumCategory === "favorites" ? "favorites" : "anime");
       setTimeout(() => {
         if (typeof window._monarchEnsureAllGameAlbumsComplete === "function") {
           window._monarchEnsureAllGameAlbumsComplete({
             priorityCategory,
             prioritySeriesList: topVisible,
-            includeFamousQueue: hubAlbumCategory === "manhwa"
+            includeFamousQueue: false,
+            maxBatch: 3,
+            autoContinue: false
           });
         }
       }, delayMs);
@@ -16357,11 +16516,6 @@ function classifyStrictRarity(ch) {
       ensureRichCatalog();
       if (typeof hydrateDiscoveredAlbumCharsFromServer === "function") {
         hydrateDiscoveredAlbumCharsFromServer(false).catch(() => {});
-      }
-      if (typeof window._monarchEnsureAllGameAlbumsComplete === "function") {
-        setTimeout(() => {
-          window._monarchEnsureAllGameAlbumsComplete({ includeFamousQueue: false });
-        }, 900);
       }
       bindIncomingChallengesListener(db);
       if (typeof bindDuelSettlementsListener === "function") bindDuelSettlementsListener(db);
@@ -22055,19 +22209,21 @@ function classifyStrictRarity(ch) {
               });
             } catch (_) {}
           })());
-          tasks.push((async () => {
-            try {
-              const r = await fetch(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${cleanTag} transparent_background rating:general`)}&limit=10`);
-              if (!r.ok) return;
-              const posts = await r.json();
-              if (!Array.isArray(posts)) return;
-              posts.forEach((p) => {
-                if (p && !p.is_deleted && p.file_ext === "png" && (!filterBooruFn || filterBooruFn(p, charObj))) {
-                  pushCand(p.large_file_url || p.file_url);
-                }
-              });
-            } catch (_) {}
-          })());
+          if (typeof window !== "undefined" && (window.Capacitor || window.AndroidBridge)) {
+            tasks.push((async () => {
+              try {
+                const r = await fetch(`https://safebooru.donmai.us/posts.json?tags=${encodeURIComponent(`${cleanTag} transparent_background rating:general`)}&limit=10`);
+                if (!r.ok) return;
+                const posts = await r.json();
+                if (!Array.isArray(posts)) return;
+                posts.forEach((p) => {
+                  if (p && !p.is_deleted && p.file_ext === "png" && (!filterBooruFn || filterBooruFn(p, charObj))) {
+                    pushCand(p.large_file_url || p.file_url);
+                  }
+                });
+              } catch (_) {}
+            })());
+          }
         }
       }
 
@@ -22271,10 +22427,11 @@ function classifyStrictRarity(ch) {
       globalThis.__monarchGetShadowCacheCount = () => Object.keys(shadowFiguresCache).length;
     }
 
-    // تمهيد مؤجل وخفيف لمجسمات لغز الظل في الخلفية لعدم إبطاء الدردشة أو غرف الأونلاين على النت الضعيف
+    // تمهيد مجسمات لغز الظل فقط عند فتح طور الظل لتخفيف استهلاك المتصفح والاتصال أثناء اللعب العادي
     setTimeout(() => {
       if (typeof navigator === "undefined" || !navigator.onLine || document.hidden || isWeakConnection() || isNetworkPriorityBusy()) return;
-      replenishShadowBuffer(240);
+      if (!document.getElementById("soloShadowPane")?.classList.contains("active")) return;
+      replenishShadowBuffer(80);
     }, 16000);
 
     async function pickCharWithVerifiedImage(minFav = 0, excludeIds = new Set()) {
@@ -29082,6 +29239,7 @@ function classifyStrictRarity(ch) {
 
       window._monarchEnsureAllGameAlbumsComplete = async (opts = {}) => {
         if (allAlbumsSyncBusy || !isHttpOnline() || typeof fetchFullAlbumSeriesFromServer !== "function") return 0;
+        if (typeof anilistRateLimitUntil === "number" && Date.now() < anilistRateLimitUntil && !opts.force) return 0;
         if (allAlbumsSyncTimer) {
           clearTimeout(allAlbumsSyncTimer);
           allAlbumsSyncTimer = null;
@@ -29089,7 +29247,7 @@ function classifyStrictRarity(ch) {
         allAlbumsSyncBusy = true;
         let doneCount = 0;
         let hasMorePending = false;
-        const includeFamousQueue = opts.includeFamousQueue !== false;
+        const includeFamousQueue = opts.includeFamousQueue === true;
         const priorityCategory = String(opts.priorityCategory || "").toLowerCase();
         try {
           const orderedQueue = [];
@@ -29113,27 +29271,29 @@ function classifyStrictRarity(ch) {
             });
           }
 
-          const allGameAlbums = typeof buildAnimeAlbumsList === "function" ? buildAnimeAlbumsList() : [];
-          const sparseMatchesCat = [];
-          const sparseOtherCat = [];
-          allGameAlbums.forEach((al) => {
-            if (!al || !al.anime) return;
-            const normT = normalizeAlbumSeries(al.anime) || al.anime;
-            const totalChars = Number(al.total || 0);
-            const needsDeep = !deepFetchedAlbumSeriesSet.has(normT) || totalChars === 0;
-            if (!needsDeep) return;
-            const entry = { title: normT, total: totalChars };
-            const isMatch = !priorityCategory
-              || (priorityCategory === "favorites" ? isAlbumFavorited(al.anime)
-                : (priorityCategory === "manhwa" ? al.category === "manhwa" : al.category !== "manhwa"));
-            if (isMatch) sparseMatchesCat.push(entry);
-            else sparseOtherCat.push(entry);
-          });
+          if (!Array.isArray(opts.prioritySeriesList) || opts.prioritySeriesList.length === 0 || opts.autoContinue === true) {
+            const allGameAlbums = typeof buildAnimeAlbumsList === "function" ? buildAnimeAlbumsList() : [];
+            const sparseMatchesCat = [];
+            const sparseOtherCat = [];
+            allGameAlbums.forEach((al) => {
+              if (!al || !al.anime) return;
+              const normT = normalizeAlbumSeries(al.anime) || al.anime;
+              const totalChars = Number(al.total || 0);
+              const needsDeep = !deepFetchedAlbumSeriesSet.has(normT) || totalChars === 0;
+              if (!needsDeep) return;
+              const entry = { title: normT, total: totalChars };
+              const isMatch = !priorityCategory
+                || (priorityCategory === "favorites" ? isAlbumFavorited(al.anime)
+                  : (priorityCategory === "manhwa" ? al.category === "manhwa" : al.category !== "manhwa"));
+              if (isMatch) sparseMatchesCat.push(entry);
+              else sparseOtherCat.push(entry);
+            });
 
-          sparseMatchesCat.sort((a, b) => a.total - b.total);
-          sparseOtherCat.sort((a, b) => a.total - b.total);
-          sparseMatchesCat.forEach((x) => enqueueTitle(x.title, false));
-          sparseOtherCat.forEach((x) => enqueueTitle(x.title, false));
+            sparseMatchesCat.sort((a, b) => a.total - b.total);
+            sparseOtherCat.sort((a, b) => a.total - b.total);
+            sparseMatchesCat.forEach((x) => enqueueTitle(x.title, false));
+            sparseOtherCat.forEach((x) => enqueueTitle(x.title, false));
+          }
 
           if (includeFamousQueue) {
             FAMOUS_MANHWA_SEED_QUEUE.forEach((t) => enqueueTitle(t, true));
@@ -29144,7 +29304,7 @@ function classifyStrictRarity(ch) {
             return 0;
           }
 
-          const batchSize = opts.maxBatch ? Math.max(1, Number(opts.maxBatch)) : (includeFamousQueue ? 8 : 12);
+          const batchSize = opts.maxBatch ? Math.max(1, Number(opts.maxBatch)) : 3;
           const batch = orderedQueue.slice(0, batchSize);
           hasMorePending = orderedQueue.length > batch.length;
           window._monarchAlbumSyncState = {
@@ -29156,14 +29316,15 @@ function classifyStrictRarity(ch) {
           if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
 
           let cursor = 0;
-          const concurrency = (typeof isWeakConnection === "function" && isWeakConnection()) ? 1 : 2;
+          const concurrency = 1;
           const runWorker = async () => {
             while (cursor < batch.length) {
+              if (typeof anilistRateLimitUntil === "number" && Date.now() < anilistRateLimitUntil) break;
               const idx = cursor++;
               const title = batch[idx];
               if (!title) continue;
               if (typeof isNetworkPriorityBusy === "function" && isNetworkPriorityBusy()) {
-                await new Promise((r) => setTimeout(r, 280));
+                await new Promise((r) => setTimeout(r, 320));
               }
               window._monarchAlbumSyncState = {
                 running: true,
@@ -29182,7 +29343,7 @@ function classifyStrictRarity(ch) {
               if (added > 0 && typeof window._monarchRefreshAlbumsUi === "function") {
                 window._monarchRefreshAlbumsUi();
               }
-              await new Promise((r) => setTimeout(r, 80));
+              await new Promise((r) => setTimeout(r, 220));
             }
           };
 
@@ -29192,7 +29353,7 @@ function classifyStrictRarity(ch) {
           allAlbumsSyncBusy = false;
           window._monarchAlbumSyncState = { running: false, done: doneCount, total: doneCount, current: "" };
           if (typeof window._monarchRefreshAlbumsUi === "function") window._monarchRefreshAlbumsUi();
-          if (hasMorePending && opts.autoContinue !== false && isHttpOnline()) {
+          if (hasMorePending && opts.autoContinue === true && isHttpOnline() && !(typeof anilistRateLimitUntil === "number" && Date.now() < anilistRateLimitUntil)) {
             const hub = typeof document !== "undefined" ? document.getElementById("royalHubModal") : null;
             const albumsOpen = Boolean(hub && hub.querySelector(".mpro-tab.active")?.dataset?.htab === "albums");
             allAlbumsSyncTimer = setTimeout(() => {
@@ -29200,10 +29361,11 @@ function classifyStrictRarity(ch) {
               if (typeof window._monarchEnsureAllGameAlbumsComplete === "function") {
                 window._monarchEnsureAllGameAlbumsComplete({
                   priorityCategory,
-                  includeFamousQueue
+                  includeFamousQueue,
+                  autoContinue: true
                 });
               }
-            }, albumsOpen ? 350 : 1500);
+            }, albumsOpen ? 900 : 2500);
           }
         }
       };
@@ -29214,7 +29376,9 @@ function classifyStrictRarity(ch) {
 
       window._monarchEnsureFamousManhwaSeeded = () => window._monarchEnsureAllGameAlbumsComplete({
         priorityCategory: "manhwa",
-        includeFamousQueue: true
+        includeFamousQueue: true,
+        maxBatch: 3,
+        autoContinue: false
       });
 
       function repairCatalogAndInventoryV11() {
@@ -32102,6 +32266,8 @@ function classifyStrictRarity(ch) {
       const ret = origCatalogClearFn();
       if (typeof canonKeyToPrimaryId !== "undefined") canonKeyToPrimaryId.clear();
       if (typeof normNameToPrimaryId !== "undefined") normNameToPrimaryId.clear();
+      if (typeof franchiseRootBuckets !== "undefined") franchiseRootBuckets.clear();
+      if (typeof franchiseNativeMap !== "undefined") franchiseNativeMap.clear();
       if (!suppressAlbumBatchRefresh && typeof invalidateAlbumsCache === "function") invalidateAlbumsCache();
       return ret;
     };
