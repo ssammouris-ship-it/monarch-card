@@ -188,10 +188,13 @@
             <div id="safeGoldStakeBox" class="stake-picker-panel" style="margin-bottom:10px; box-sizing:border-box;">
               <label class="field-label" for="inputGoldStake">🪙 رهان الذهب (اختياري - اكتب 0 للعب بدون رهان):</label>
               <input id="inputGoldStake" type="number" min="0" step="50" value="0" style="width:100%; box-sizing:border-box; margin-top:6px; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-weight:bold; text-align:center;" />
-              <div style="display:flex; gap:6px; margin-top:6px;">
-                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=0">0</button>
-                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=200">200</button>
-                <button type="button" class="secondary-btn" style="flex:1; padding:8px 0;" onclick="document.getElementById('inputGoldStake').value=1000">1000</button>
+              <div id="goldStakeQuickRow" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:7px;">
+                <button type="button" class="secondary-btn" data-gstake-val="1000" style="padding:7px 0;min-height:34px;font-size:0.78rem;">1K 🪙</button>
+                <button type="button" class="secondary-btn" data-gstake-val="10000" style="padding:7px 0;min-height:34px;font-size:0.78rem;">10K 🪙</button>
+                <button type="button" class="secondary-btn" data-gstake-val="50000" style="padding:7px 0;min-height:34px;font-size:0.78rem;">50K 🪙</button>
+                <button type="button" class="secondary-btn" data-gstake-pct="10" style="padding:7px 0;min-height:34px;font-size:0.78rem;">10%</button>
+                <button type="button" class="secondary-btn" data-gstake-pct="25" style="padding:7px 0;min-height:34px;font-size:0.78rem;">25%</button>
+                <button type="button" class="secondary-btn" data-gstake-pct="50" style="padding:7px 0;min-height:34px;font-size:0.78rem;">50%</button>
               </div>
             </div>
 
