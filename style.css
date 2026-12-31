@@ -101,32 +101,40 @@ button, input, select { font-family: inherit; }
 .app-shell { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
 .top-hud {
   position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
-  gap: 8px; padding: 9px 14px; background: rgba(8, 11, 22, 0.96);
+  gap: 8px; padding: 9px 12px; background: rgba(8, 11, 22, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 .hud-profile {
   display: flex; align-items: center; gap: 6px; background: var(--bg-card);
-  border: 1px solid rgba(245, 197, 66, 0.28); color: #fff; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid rgba(245, 197, 66, 0.28); color: #fff; padding: 5px 11px 5px 6px; border-radius: 999px;
   font-size: 0.8rem; font-weight: 800; cursor: pointer; font-variant-numeric: tabular-nums;
+  overflow: visible; max-width: none; flex-shrink: 0;
 }
 .net-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
 .net-dot.offline { background: #ef4444; }
-.hud-name { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.hud-trophy { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-name { max-width: 76px; overflow: visible; font-weight: 700; }
+.hud-trophy { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: visible; padding-inline-end: 2px; }
 .hud-currencies { display: flex; align-items: center; gap: 6px; }
 .curr-pill {
   display: flex; align-items: center; gap: 4px; background: var(--bg-card);
   border: 1px solid var(--border-soft); padding: 5px 9px; border-radius: 999px;
   font-size: 0.78rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 .curr-pill.gold { border-color: rgba(245,197,66,0.35); color: var(--gold); }
 .curr-pill.gem { border-color: rgba(56,189,248,0.35); color: var(--gem); }
 .curr-pill.ticket { border-color: rgba(244,63,94,0.35); color: #fb7185; }
-.hud-actions { display: flex; gap: 6px; }
+@keyframes currPulseFlash {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.1); filter: brightness(1.35); box-shadow: 0 0 14px rgba(245,197,66,0.55); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.curr-flash { animation: currPulseFlash 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+.hud-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-btn {
   background: var(--bg-card); border: 1px solid var(--border-soft); color: #fff;
-  width: 38px; height: 38px; border-radius: 11px; cursor: pointer; font-size: 0.96rem;
+  width: 36px; height: 36px; border-radius: 11px; cursor: pointer; font-size: 0.96rem;
   display: inline-flex; align-items: center; justify-content: center;
   transition: transform 0.14s ease, border-color 0.15s ease;
 }
