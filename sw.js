@@ -1,4 +1,4 @@
-const CACHE_NAME = "anime-card-legends-v2026-10";
+const CACHE_NAME = "anime-card-legends-v2026-11";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
