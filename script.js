@@ -801,10 +801,11 @@
       body:has(.mpro-overlay) .mpro-fab,
       body:has(#mythicOpenOverlay) .mpro-fab { display: none !important; }
       .mpro-fab-dot { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.65rem; font-weight: 900; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 6; box-shadow: 0 0 0 1.5px #070912; }
-      .album-ms-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-      .album-ms-chip { padding: 2px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 800; border: 1px solid #334155; background: rgba(15,23,42,0.85); color: #94a3b8; cursor: pointer; }
-      .album-ms-chip.done { border-color: rgba(34,197,94,0.6); background: rgba(20,83,45,0.45); color: #86efac; cursor: default; }
-      .album-ms-chip.ready { border-color: #f59e0b; background: rgba(245,158,11,0.28); color: #fde047; animation: currPulseFlash 1.2s ease infinite; }
+      .album-ms-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+      .album-ms-chip { padding: 4px 6px; border-radius: 7px; font-size: 0.66rem; font-weight: 800; border: 1px solid #334155; background: rgba(15,23,42,0.85); color: #94a3b8; cursor: pointer; direction: ltr; unicode-bidi: isolate; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .album-ms-chip.done, .album-ms-chip.claimed { border-color: rgba(34,197,94,0.6); background: rgba(20,83,45,0.45); color: #86efac; cursor: default; }
+      .album-ms-chip.ready, .album-ms-chip.claimable { border-color: #f59e0b; background: rgba(245,158,11,0.28); color: #fde047; animation: currPulseFlash 1.2s ease infinite; }
+      .album-verify-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.42); color: #7dd3fc; font-size: 0.66rem; font-weight: 800; margin-inline-start: 4px; }
       .album-sort-bar, .album-modal-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; align-items: center; }
       .album-sort-chip { padding: 4px 9px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 0.7rem; font-weight: 800; cursor: pointer; }
       .album-sort-chip.active { border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fde047; }
@@ -1079,18 +1080,45 @@
       .card-frame-tier-2 { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 14px rgba(245,158,11,0.45) !important; }
       .card-frame-tier-3 { box-shadow: inset 0 0 0 2px #38bdf8, 0 0 16px rgba(168,85,247,0.55) !important; }
       .card-frame-badge { position: absolute; bottom: 26px; inset-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.62rem; font-weight: 900; background: rgba(2,6,23,0.88); border: 1px solid #38bdf8; color: #e0f2fe; z-index: 3; }
-      .board-theme-sakura { background: radial-gradient(circle at 50% 20%, rgba(244,114,182,0.2), rgba(15,23,42,0.85)) !important; border-color: rgba(244,114,182,0.45) !important; }
-      .board-theme-crimson { background: radial-gradient(circle at 50% 20%, rgba(239,68,68,0.22), rgba(15,23,42,0.9)) !important; border-color: rgba(239,68,68,0.48) !important; }
-      .board-theme-cyber { background: radial-gradient(circle at 50% 20%, rgba(34,211,238,0.2), rgba(2,6,23,0.92)) !important; border-color: rgba(34,211,238,0.48) !important; }
-      .card-back-dragon .duel-card-inner.face-down { background: linear-gradient(135deg, #450a0a, #b91c1c, #1e293b) !important; border-color: #f97316 !important; }
-      .card-back-void .duel-card-inner.face-down { background: linear-gradient(135deg, #1e1b4b, #6d28d9, #020617) !important; border-color: #a855f7 !important; }
-      .card-back-royal .duel-card-inner.face-down { background: linear-gradient(135deg, #422006, #d97706, #0f172a) !important; border-color: #fde047 !important; }
+      .board-theme-sakura { background: linear-gradient(180deg, rgba(15,23,42,0.52), rgba(2,6,23,0.72)), url("./assets/sakura_arena.webp") center / cover no-repeat !important; border-color: rgba(244,114,182,0.55) !important; }
+      .board-theme-crimson { background: radial-gradient(circle at 50% 20%, rgba(239,68,68,0.26), rgba(15,23,42,0.92)) !important; border-color: rgba(239,68,68,0.48) !important; }
+      .board-theme-cyber { background: radial-gradient(circle at 50% 20%, rgba(34,211,238,0.22), rgba(2,6,23,0.92)) !important; border-color: rgba(34,211,238,0.48) !important; }
+      .board-theme-dragon { background: linear-gradient(180deg, rgba(2,6,23,0.52), rgba(15,23,42,0.74)), url("./assets/dragon_back.webp") center / cover no-repeat !important; border-color: rgba(245,158,11,0.58) !important; }
+      .board-theme-void { background: linear-gradient(180deg, rgba(2,6,23,0.5), rgba(15,23,42,0.72)), url("./assets/void_back.webp") center / cover no-repeat !important; border-color: rgba(168,85,247,0.58) !important; }
+      .board-theme-royal { background: linear-gradient(180deg, rgba(2,6,23,0.5), rgba(15,23,42,0.72)), url("./assets/royal_back.webp") center / cover no-repeat !important; border-color: rgba(250,204,21,0.58) !important; }
+      .card-back-dragon .duel-card-inner.face-down { background: url("./assets/dragon_back.webp") center / cover no-repeat !important; border-color: #f97316 !important; }
+      .card-back-void .duel-card-inner.face-down { background: url("./assets/void_back.webp") center / cover no-repeat !important; border-color: #a855f7 !important; }
+      .card-back-royal .duel-card-inner.face-down { background: url("./assets/royal_back.webp") center / cover no-repeat !important; border-color: #fde047 !important; }
+      .card-back-dragon .duel-card-inner.face-down::after,
+      .card-back-void .duel-card-inner.face-down::after,
+      .card-back-royal .duel-card-inner.face-down::after { content: "" !important; display: none !important; }
       .avatar-frame-gold { border: 2px solid #f59e0b !important; box-shadow: 0 0 10px rgba(245,158,11,0.55) !important; }
       .avatar-frame-crimson { border: 2px solid #ef4444 !important; box-shadow: 0 0 10px rgba(239,68,68,0.55) !important; }
       .avatar-frame-neon { border: 2px solid #22d3ee !important; box-shadow: 0 0 10px rgba(34,211,238,0.6) !important; }
       .chat-name-gold { color: #fde047 !important; }
       .chat-name-cyan { color: #22d3ee !important; }
       .chat-name-crimson { color: #fb7185 !important; }
+      .cos-subtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
+      .cos-subtab { padding: 7px 4px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 0.69rem; font-weight: 800; cursor: pointer; text-align: center; }
+      .cos-subtab.active { border-color: #f59e0b; background: rgba(245,158,11,0.2); color: #fde047; }
+      .cos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .cos-card { background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.24); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+      .cos-card.equipped { border-color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.22); }
+      .cos-preview-box { width: 100%; height: 92px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.28); overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; background: #020617; }
+      .cos-preview-cardback { width: 54px; height: 76px; border-radius: 8px; border: 1.5px solid rgba(251,191,36,0.65); background-size: cover; background-position: center; box-shadow: 0 4px 12px rgba(0,0,0,0.65); }
+      .cos-preview-board { width: 100%; height: 100%; background-size: cover; background-position: center; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; }
+      .cos-preview-mini-slot { border-radius: 5px; background: rgba(2,6,23,0.65); border: 1px solid rgba(255,255,255,0.22); }
+      .tourney-lobby-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+      .tourney-seat-pill { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px; background: rgba(15,23,42,0.86); border: 1px solid rgba(148,163,184,0.24); font-size: 0.72rem; font-weight: 800; color: #cbd5e1; overflow: hidden; }
+      .tourney-seat-pill.filled { border-color: rgba(56,189,248,0.5); color: #f8fafc; }
+      .tourney-seat-pill.me { border-color: #f59e0b; background: rgba(245,158,11,0.16); color: #fde047; }
+      .tourney-timer-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.45); color: #7dd3fc; font-size: 0.74rem; font-weight: 900; direction: ltr; unicode-bidi: isolate; }
+      .tourney-stage-prizes { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+      .tourney-stage-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(15,23,42,0.82); border: 1px solid rgba(148,163,184,0.22); font-size: 0.73rem; }
+      .online-friends-card, .friend-req-card, .privacy-toggle-box, .friend-gate-box { background: rgba(15,23,42,0.86); border: 1px solid rgba(56,189,248,0.3); border-radius: 13px; padding: 10px; margin-bottom: 10px; }
+      .online-friend-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 6px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+      .online-friend-row:last-child { border-bottom: none; }
+      .profile-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
       .gems-tabs-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-bottom: 6px; margin-bottom: 8px; }
       .gems-tab-btn { flex-shrink: 0; padding: 6px 9px; border-radius: 9px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 0.71rem; font-weight: 800; cursor: pointer; }
       .gems-tab-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.22); color: #e0f2fe; }
@@ -3185,6 +3213,23 @@ function classifyStrictRarity(ch) {
     }
     if (!Array.isArray(state.cosmetics.owned)) state.cosmetics.owned = [];
 
+    if (!state.friends || typeof state.friends !== "object" || Array.isArray(state.friends)) state.friends = {};
+    if (!state.friendRequests || typeof state.friendRequests !== "object") {
+      state.friendRequests = { incoming: {}, outgoing: {} };
+    }
+    if (!state.friendRequests.incoming || typeof state.friendRequests.incoming !== "object") state.friendRequests.incoming = {};
+    if (!state.friendRequests.outgoing || typeof state.friendRequests.outgoing !== "object") state.friendRequests.outgoing = {};
+    if (!state.blockedUsers || typeof state.blockedUsers !== "object" || Array.isArray(state.blockedUsers)) state.blockedUsers = {};
+    if (!state.mutedUsers || typeof state.mutedUsers !== "object" || Array.isArray(state.mutedUsers)) state.mutedUsers = {};
+    if (!state.privacy || typeof state.privacy !== "object") state.privacy = { friendsOnlyChat: true };
+    if (typeof state.privacy.friendsOnlyChat !== "boolean") state.privacy.friendsOnlyChat = true;
+    if (!state.friendGiftsSent || typeof state.friendGiftsSent !== "object" || state.friendGiftsSent.date !== utcDay) {
+      state.friendGiftsSent = { date: utcDay, uids: {} };
+    } else if (!state.friendGiftsSent.uids || typeof state.friendGiftsSent.uids !== "object") {
+      state.friendGiftsSent.uids = {};
+    }
+    if (!state.tourneyStageClaims || typeof state.tourneyStageClaims !== "object") state.tourneyStageClaims = {};
+
     state.stats = {
       packs: 0,
       duels: 0,
@@ -3228,6 +3273,64 @@ function classifyStrictRarity(ch) {
       state.daily.progress = { packs: 0, duels: 0, trivia: 0, shadow: 0 };
       state.daily.claimed = {};
     }
+
+    if (state.rarePullHistory.length === 0 && state.inventory.length > 0) {
+      backfillRarePullHistoryFromInventory(false);
+    }
+  }
+
+  function redactEmail(raw) {
+    const str = String(raw || "").trim();
+    if (!str) return "";
+    return str.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, (m) => {
+      const atIdx = m.indexOf("@");
+      const local = m.slice(0, atIdx);
+      return local.length >= 2 ? `${local.slice(0, 2)}***` : "Player";
+    });
+  }
+
+  function safePlayerDisplayName(rawName, fallback = "Player") {
+    const clean = redactEmail(String(rawName || "").trim());
+    return clean && clean !== "***" ? clean : fallback;
+  }
+
+  function backfillRarePullHistoryFromInventory(shouldPersist = true) {
+    if (!Array.isArray(state.rarePullHistory)) state.rarePullHistory = [];
+    if (state.rarePullHistory.length > 0) return state.rarePullHistory;
+    if (!Array.isArray(state.inventory) || !state.inventory.length) return [];
+    const tierOrder = { SP: 3, UR: 2, SSR: 1 };
+    const rares = [];
+    state.inventory.forEach((c, idx) => {
+      if (!c || !tierOrder[c.rarity]) return;
+      rares.push({
+        cid: Number(c.charId || c.id || 0),
+        name: String(c.name || "Hero"),
+        anime: String(c.anime || ""),
+        image: String(c.image || ""),
+        rarity: c.rarity,
+        serial: Number(c.serial || 1),
+        ts: Number(c.acquiredAt || 0),
+        _idx: idx
+      });
+    });
+    if (!rares.length) return [];
+    rares.sort((a, b) => (b.ts - a.ts) || ((tierOrder[b.rarity] || 0) - (tierOrder[a.rarity] || 0)) || (b._idx - a._idx));
+    const fallbackNow = Date.now();
+    state.rarePullHistory = rares.slice(0, 20).map((it, i) => ({
+      name: it.name,
+      anime: it.anime,
+      image: it.image,
+      rarity: it.rarity,
+      serial: it.serial,
+      ts: it.ts > 0 ? it.ts : (fallbackNow - i * 60000)
+    }));
+    if (shouldPersist && typeof saveState === "function") saveState();
+    return state.rarePullHistory;
+  }
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchBackfillRareHistory = backfillRarePullHistoryFromInventory;
+    globalThis.__monarchRedactEmail = redactEmail;
   }
 
   function getCurrentIsoWeekKey(ts = Date.now()) {
@@ -3461,6 +3564,13 @@ function classifyStrictRarity(ch) {
     return { matches: false, matchedTerm: null };
   }
 
+  const TOURNEY_STAGE_REWARDS = {
+    qf_win: { gems: 20, gold: 2500, title: "", labelAr: "فوز ربع النهائي", labelEn: "Quarterfinal Win" },
+    sf_win: { gems: 45, gold: 5000, title: "", labelAr: "فوز نصف النهائي", labelEn: "Semifinal Win" },
+    finalist_loss: { gems: 75, gold: 5000, title: "", labelAr: "وصيف البطولة", labelEn: "Runner-Up" },
+    champion: { gems: 150, gold: 10000, title: "🏆 بطل البطولة", labelAr: "بطل البطولة", labelEn: "Champion" }
+  };
+
   function advanceKnockoutBracket(matches = []) {
     const list = Array.isArray(matches) ? matches.map((m) => ({ ...m })) : [];
     const byId = new Map(list.map((m) => [m.id, m]));
@@ -3474,6 +3584,71 @@ function classifyStrictRarity(ch) {
       else if (m.nextSlot === "b" && !nxt.playerB) nxt.playerB = m.winnerUid;
     });
     return { matches: list, championUid };
+  }
+
+  function fillTournamentLobbyWithBots(tourney) {
+    const base = tourney && typeof tourney === "object" ? { ...tourney } : {};
+    const maxPlayers = Math.max(8, Number(base.maxPlayers || 8));
+    const players = Array.isArray(base.players) ? base.players.map((p) => ({ ...p })) : [];
+    const existingUids = new Set(players.map((p) => String(p?.uid || "")));
+    const botRoster = ["Gojo AI", "Levi AI", "Jinwoo AI", "Aizen AI", "Mikasa AI", "Killua AI", "Frieren AI", "Itachi AI"];
+    let botIdx = 0;
+    while (players.length < maxPlayers && botIdx < botRoster.length * 2) {
+      const uid = `bot_${botIdx}`;
+      if (!existingUids.has(uid)) {
+        existingUids.add(uid);
+        players.push({ uid, name: botRoster[botIdx % botRoster.length], isBot: true });
+      }
+      botIdx++;
+    }
+    const initMatches = [
+      { id: "qf1", round: "QF", playerA: players[0]?.uid || null, playerB: players[1]?.uid || null, winnerUid: null, nextMatchId: "sf1", nextSlot: "a" },
+      { id: "qf2", round: "QF", playerA: players[2]?.uid || null, playerB: players[3]?.uid || null, winnerUid: null, nextMatchId: "sf1", nextSlot: "b" },
+      { id: "qf3", round: "QF", playerA: players[4]?.uid || null, playerB: players[5]?.uid || null, winnerUid: null, nextMatchId: "sf2", nextSlot: "a" },
+      { id: "qf4", round: "QF", playerA: players[6]?.uid || null, playerB: players[7]?.uid || null, winnerUid: null, nextMatchId: "sf2", nextSlot: "b" },
+      { id: "sf1", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "a" },
+      { id: "sf2", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "b" },
+      { id: "fin", round: "Final", playerA: null, playerB: null, winnerUid: null, nextMatchId: null, nextSlot: null }
+    ];
+    return {
+      ...base,
+      maxPlayers,
+      status: "active",
+      players,
+      matches: initMatches
+    };
+  }
+
+  function computeTournamentLobbyStatus(tourney, nowTs = Date.now()) {
+    if (!tourney || typeof tourney !== "object") {
+      return { phase: "none", seatCount: 0, maxPlayers: 8, remainingMs: 0, shouldBackfillBots: false };
+    }
+    const maxPlayers = Math.max(8, Number(tourney.maxPlayers || 8));
+    const players = Array.isArray(tourney.players) ? tourney.players : [];
+    const seatCount = players.length;
+    if (tourney.status === "active" || (Array.isArray(tourney.matches) && tourney.matches.length > 0 && seatCount >= maxPlayers)) {
+      return { phase: "active", seatCount, maxPlayers, remainingMs: 0, shouldBackfillBots: false };
+    }
+    const lobbyEndsAt = Number(tourney.lobbyEndsAt || 0);
+    const remainingMs = Math.max(0, lobbyEndsAt - Number(nowTs || Date.now()));
+    const shouldBackfillBots = seatCount >= maxPlayers || (lobbyEndsAt > 0 && remainingMs <= 0);
+    return { phase: "lobby", seatCount, maxPlayers, remainingMs, shouldBackfillBots };
+  }
+
+  function computeTournamentStageEligibility(tourney, myUid) {
+    const uid = String(myUid || "").trim();
+    const matches = Array.isArray(tourney?.matches) ? tourney.matches : [];
+    const wonQf = matches.some((m) => m.round === "QF" && m.winnerUid === uid);
+    const wonSf = matches.some((m) => m.round === "SF" && m.winnerUid === uid);
+    const fin = matches.find((m) => m.round === "Final");
+    const wonFinal = Boolean(fin && fin.winnerUid === uid);
+    const lostFinal = Boolean(fin && fin.winnerUid && fin.winnerUid !== uid && (fin.playerA === uid || fin.playerB === uid));
+    return {
+      qf_win: wonQf,
+      sf_win: wonSf,
+      finalist_loss: lostFinal,
+      champion: wonFinal
+    };
   }
 
   function computeRarityAvgPrices(listings = []) {
@@ -3502,6 +3677,13 @@ function classifyStrictRarity(ch) {
   }
 
   if (typeof globalThis !== "undefined") {
+    globalThis.__monarchTournamentApi = {
+      TOURNEY_STAGE_REWARDS,
+      advanceKnockoutBracket,
+      fillTournamentLobbyWithBots,
+      computeTournamentLobbyStatus,
+      computeTournamentStageEligibility
+    };
     globalThis.__monarchGameplayUpgradeApi = {
       getCurrentIsoWeekKey,
       chooseSmartBotCardIndex,
@@ -4386,9 +4568,22 @@ function classifyStrictRarity(ch) {
     return true;
   }
 
+  const NON_ANIME_DOMAIN_RE = /(?:^|[./])(wikipedia\.org|wikimedia\.org|wikidata\.org|imdb\.com|media-amazon\.com|gettyimages\.|shutterstock\.|alamy\.|istockphoto\.|unsplash\.com|pexels\.com|depositphotos\.|dreamstime\.|123rf\.com|flickr\.com)(?:\/|$)/i;
+  const NON_ANIME_TAG_RE = /(?:^|[\s,_])(cosplay|cosplayer|live_action|live-action|voice_actor|seiyuu|real_life|photograph|photo_\(medium\)|3d_custom|irl|selfie|headshot_photo)(?:$|[\s,_])/i;
+
+  function isNonAnimeRealPhotoUrlOrMeta(url, meta = null) {
+    const u = String(url || "").trim();
+    const src = typeof meta === "string" ? meta : `${meta?.source || ""} ${meta?.tags || ""} ${meta?.charName || ""} ${meta?.anime || ""}`;
+    if (u && NON_ANIME_DOMAIN_RE.test(u)) return true;
+    if (u && /(?:cosplay|live[_-]?action|seiyuu|voice[_-]?actor|wikidata)/i.test(u)) return true;
+    if (src && (/wikipedia/i.test(src) || NON_ANIME_TAG_RE.test(src))) return true;
+    return false;
+  }
+
   if (typeof globalThis !== "undefined") {
     globalThis.__monarchIsVideoMediaUrl = isVideoMediaUrl;
     globalThis.__monarchIsAnimatedMediaUrl = isAnimatedOrVideoUrl;
+    globalThis.__monarchIsNonAnimeRealPhoto = isNonAnimeRealPhotoUrlOrMeta;
     globalThis.__monarchGrantChallengeCardSafely = grantChallengeCardSafely;
     globalThis.__monarchRouteLimitedOverflowToShard = routeLimitedOverflowToChallengeShard;
   }
@@ -5819,6 +6014,9 @@ function classifyStrictRarity(ch) {
     }
     if (shouldSave) saveCharCache();
     if (!suppressAlbumBatchRefresh) scheduleAlbumsAutoRefresh();
+    if (wasNew && !raw.allowAlbumImport && !suppressAlbumBatchRefresh && obj.anime && obj.anime !== "Anime Legend") {
+      queueNewSeriesFullCastFetch(obj.anime);
+    }
     if (wasNew && !skipAutoEpic && !suppressAutoEpicQueue && typeof window._monarchQueueNewCharEpic === "function") {
       window._monarchQueueNewCharEpic(obj);
     }
@@ -7407,9 +7605,10 @@ function classifyStrictRarity(ch) {
       state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || ""
     ).trim();
 
+    const safeName = safePlayerDisplayName(state.name, "Player");
     const playerPayload = {
       uid: state.uid,
-      name: state.name,
+      name: safeName,
       trophies: Number(state.trophies || 0),
       spCount,
       rareCount,
@@ -8154,20 +8353,25 @@ function classifyStrictRarity(ch) {
   function notifyIncomingChallenges(pendingList) {
     if (!Array.isArray(pendingList) || !pendingList.length) return;
     let newlyArrived = 0;
+    let anyUnmuted = false;
     pendingList.forEach((ch) => {
       if (!ch || !ch.id || notifiedChallengeIds.has(ch.id)) return;
+      if (state.blockedUsers && ch.fromUid && state.blockedUsers[String(ch.fromUid)]) return;
+      const isMutedSender = Boolean(state.mutedUsers && ch.fromUid && state.mutedUsers[String(ch.fromUid)]);
       notifiedChallengeIds.add(ch.id);
       newlyArrived++;
+      const cleanFrom = safePlayerDisplayName(ch.fromName, "Player");
       const title = t("notif_ch_title");
-      const body = `${ch.fromName || "Player"} ${t("notif_ch_body")} ${ch.charName || ""} (${ch.rarity || ""} #${ch.slot || 1})`;
-      pushInboxLog(`⚔️ ${ch.fromName || "Player"} → ${ch.charName || ""}`);
-      if (state.phoneNotifEnabled !== false) {
+      const body = `${cleanFrom} ${t("notif_ch_body")} ${ch.charName || ""} (${ch.rarity || ""} #${ch.slot || 1})`;
+      pushInboxLog(`⚔️ ${cleanFrom} → ${ch.charName || ""}`);
+      if (state.phoneNotifEnabled !== false && !isMutedSender) {
+        anyUnmuted = true;
         dispatchSystemPhoneNotification(title, body, ch);
       }
     });
     if (newlyArrived > 0) {
       persistNotifiedIds();
-      if (state.phoneNotifEnabled !== false) {
+      if (state.phoneNotifEnabled !== false && anyUnmuted) {
         if (typeof playSfx === "function") playSfx("summon");
         vibrate([140, 60, 140]);
       }
@@ -8231,7 +8435,12 @@ function classifyStrictRarity(ch) {
   window._monarchRefreshOnlineNavDot = refreshOnlineNavDot;
 
   function processIncomingChallengesList(rawObj) {
-    const list = Object.values(rawObj || {}).filter((c) => c && c.status === "pending");
+    const blocked = state.blockedUsers || {};
+    const list = Object.values(rawObj || {}).filter((c) => {
+      if (!c || c.status !== "pending") return false;
+      if (c.fromUid && blocked[String(c.fromUid)]) return false;
+      return true;
+    });
     incomingChallengesCache = list;
     const badge = document.getElementById("incomingBadge");
     if (badge) {
@@ -8760,6 +8969,7 @@ function classifyStrictRarity(ch) {
     bindIncomingChallengesListener(db, forceRebind);
     bindDuelSettlementsListener(db, forceRebind);
     if (typeof window._monarchBindChatInbox === "function") window._monarchBindChatInbox(forceRebind);
+    if (typeof window._monarchBindSocialListeners === "function") window._monarchBindSocialListeners(db, forceRebind);
     if (typeof window._monarchBindOwnerRevocations === "function") window._monarchBindOwnerRevocations(db, forceRebind);
     if (typeof window._monarchSyncFcmSetup === "function") window._monarchSyncFcmSetup(false);
 
@@ -8776,7 +8986,8 @@ function classifyStrictRarity(ch) {
           if (v && v.name && !v._isSystemNode && !String(child.key || "").startsWith("__")) {
             const pUid = String(v.uid || child.key || "").trim();
             if (typeof globalThis !== "undefined" && globalThis.__monarchRemovedDuplicateUids instanceof Set && globalThis.__monarchRemovedDuplicateUids.has(pUid)) return;
-            const row = { ...v, uid: pUid };
+            const row = { ...v, uid: pUid, name: safePlayerDisplayName(v.name, "Player") };
+            delete row.email;
             players.push(row);
             if (typeof globalThis !== "undefined" && globalThis.__monarchAllPlayersByUid instanceof Map && pUid) {
               globalThis.__monarchAllPlayersByUid.set(pUid, row);
@@ -8909,23 +9120,22 @@ function classifyStrictRarity(ch) {
         : `<span class="hud-avatar-fallback${avCls}">👤</span>`;
     }
     const anchorEl = hudNameEl || goldEl;
-    let hudBar = null;
-    if (anchorEl && settingsBtn) {
+    let hudBar = anchorEl?.closest("header, .top-hud, .hud-bar, .hud-row");
+    if (!hudBar && anchorEl && settingsBtn) {
       let cur = anchorEl.parentElement;
       while (cur && cur !== document.body && cur.id !== "appShell") {
         if (cur.contains(settingsBtn)) { hudBar = cur; break; }
         cur = cur.parentElement;
       }
     }
-    if (!hudBar) hudBar = anchorEl?.closest("header, .top-hud, .hud-bar, .hud-row");
     if (hudBar && hudBar.id !== "appShell") {
       hudBar.classList.add("monarch-hud-fixed");
       const statsWrap = goldEl?.closest(".hud-stats, .hud-currencies, .hud-resources, .hud-right, .hud-left");
       if (statsWrap && statsWrap !== hudBar && !statsWrap.contains(settingsBtn)) {
         statsWrap.classList.add("monarch-hud-stats");
       }
-      const actWrap = settingsBtn?.parentElement;
-      if (actWrap && actWrap !== hudBar && (!audioBtn || actWrap.contains(audioBtn)) && (!goldEl || !actWrap.contains(goldEl))) {
+      const actWrap = hudBar.querySelector(".hud-actions, .monarch-hud-actions") || settingsBtn?.parentElement;
+      if (actWrap && actWrap !== hudBar && (!goldEl || !actWrap.contains(goldEl))) {
         actWrap.classList.add("monarch-hud-actions");
         const royalFab = document.getElementById("royalFabBtn");
         if (royalFab) {
@@ -9177,12 +9387,15 @@ function classifyStrictRarity(ch) {
   if (typeof window !== "undefined") window._monarchMaybeShowInterstitial = maybeShowMonarchInterstitial;
 
   const COSMETIC_STORE_CATALOG = [
-    { id: "board_sakura", slot: "boardTheme", val: "sakura", cost: 80, curr: "gems", label: { ar: "🌸 ساحة الساكورا", en: "🌸 Sakura Board", fr: "🌸 Plateau Sakura", ja: "🌸 桜ボード" } },
-    { id: "board_crimson", slot: "boardTheme", val: "crimson", cost: 90, curr: "gems", label: { ar: "🔥 ساحة اللهب القرمزي", en: "🔥 Crimson Flame Board", fr: "🔥 Plateau Pourpre", ja: "🔥 紅蓮ボード" } },
-    { id: "board_cyber", slot: "boardTheme", val: "cyber", cost: 110, curr: "gems", label: { ar: "💠 ساحة السايبر الملكي", en: "💠 Cyber Royal Board", fr: "💠 Plateau Cyber", ja: "💠 サイバーボード" } },
-    { id: "back_dragon", slot: "cardBack", val: "dragon", cost: 25000, curr: "gold", label: { ar: "🐉 ظهر التنين الذهبي", en: "🐉 Dragon Card Back", fr: "🐉 Dos Dragon", ja: "🐉 ドラゴン裏面" } },
-    { id: "back_void", slot: "cardBack", val: "void", cost: 35000, curr: "gold", label: { ar: "🌌 ظهر الفراغ النجمي", en: "🌌 Astral Void Back", fr: "🌌 Dos Néant", ja: "🌌 虚空裏面" } },
-    { id: "back_royal", slot: "cardBack", val: "royal", cost: 60, curr: "gems", label: { ar: "👑 ظهر التاج الملكي", en: "👑 Royal Crest Back", fr: "👑 Dos Royal", ja: "👑 王冠裏面" } },
+    { id: "board_sakura", slot: "boardTheme", val: "sakura", cost: 80, curr: "gems", previewImg: "./assets/sakura_arena.webp", label: { ar: "🌸 ساحة الساكورا", en: "🌸 Sakura Arena", fr: "🌸 Arène Sakura", ja: "🌸 桜アリーナ" } },
+    { id: "board_dragon", slot: "boardTheme", val: "dragon", cost: 100, curr: "gems", previewImg: "./assets/dragon_back.webp", label: { ar: "🐉 ساحة التنين الذهبي", en: "🐉 Golden Dragon Arena", fr: "🐉 Arène Dragon", ja: "🐉 黄金龍アリーナ" } },
+    { id: "board_void", slot: "boardTheme", val: "void", cost: 110, curr: "gems", previewImg: "./assets/void_back.webp", label: { ar: "🌌 ساحة الفراغ النجمي", en: "🌌 Astral Void Arena", fr: "🌌 Arène Néant", ja: "🌌 星辰虚空アリーナ" } },
+    { id: "board_royal", slot: "boardTheme", val: "royal", cost: 120, curr: "gems", previewImg: "./assets/royal_back.webp", label: { ar: "👑 ساحة التاج الملكي", en: "👑 Royal Crest Arena", fr: "👑 Arène Royale", ja: "👑 王冠アリーナ" } },
+    { id: "board_crimson", slot: "boardTheme", val: "crimson", cost: 90, curr: "gems", previewGrad: "radial-gradient(circle at 50% 35%, rgba(239,68,68,0.48), #0f172a)", label: { ar: "🔥 ساحة اللهب القرمزي", en: "🔥 Crimson Flame Board", fr: "🔥 Plateau Pourpre", ja: "🔥 紅蓮ボード" } },
+    { id: "board_cyber", slot: "boardTheme", val: "cyber", cost: 95, curr: "gems", previewGrad: "radial-gradient(circle at 50% 35%, rgba(34,211,238,0.42), #020617)", label: { ar: "💠 ساحة السايبر الملكي", en: "💠 Cyber Royal Board", fr: "💠 Plateau Cyber", ja: "💠 サイバーボード" } },
+    { id: "back_dragon", slot: "cardBack", val: "dragon", cost: 25000, curr: "gold", previewImg: "./assets/dragon_back.webp", label: { ar: "🐉 ظهر التنين الذهبي", en: "🐉 Dragon Card Back", fr: "🐉 Dos Dragon", ja: "🐉 ドラゴン裏面" } },
+    { id: "back_void", slot: "cardBack", val: "void", cost: 35000, curr: "gold", previewImg: "./assets/void_back.webp", label: { ar: "🌌 ظهر الفراغ النجمي", en: "🌌 Astral Void Back", fr: "🌌 Dos Néant", ja: "🌌 虚空裏面" } },
+    { id: "back_royal", slot: "cardBack", val: "royal", cost: 60, curr: "gems", previewImg: "./assets/royal_back.webp", label: { ar: "👑 ظهر التاج الملكي", en: "👑 Royal Crest Back", fr: "👑 Dos Royal", ja: "👑 王冠裏面" } },
     { id: "av_gold", slot: "avatarFrame", val: "gold", cost: 20000, curr: "gold", label: { ar: "🟡 إطار أفاتار ذهبي", en: "🟡 Golden Avatar Frame", fr: "🟡 Cadre Or", ja: "🟡 ゴールド枠" } },
     { id: "av_crimson", slot: "avatarFrame", val: "crimson", cost: 50, curr: "gems", label: { ar: "🔴 إطار أفاتار قرمزي", en: "🔴 Crimson Avatar Frame", fr: "🔴 Cadre Pourpre", ja: "🔴 クリムゾン枠" } },
     { id: "av_neon", slot: "avatarFrame", val: "neon", cost: 70, curr: "gems", label: { ar: "🩵 إطار أفاتار نيون", en: "🩵 Neon Avatar Frame", fr: "🩵 Cadre Néon", ja: "🩵 ネオン枠" } },
@@ -9190,6 +9403,29 @@ function classifyStrictRarity(ch) {
     { id: "chat_cyan", slot: "chatColor", val: "cyan", cost: 40, curr: "gems", label: { ar: "💎 اسم سماوي بالدردشة", en: "💎 Cyan Chat Name", fr: "💎 Nom Cyan Chat", ja: "💎 水色チャット名" } },
     { id: "chat_crimson", slot: "chatColor", val: "crimson", cost: 55, curr: "gems", label: { ar: "🌹 اسم قرمزي بالدردشة", en: "🌹 Crimson Chat Name", fr: "🌹 Nom Pourpre Chat", ja: "🌹 紅チャット名" } }
   ];
+
+  function renderCosmeticPreviewHtml(item) {
+    if (!item) return "";
+    if (item.slot === "boardTheme") {
+      const bgStyle = item.previewImg
+        ? `background-image:linear-gradient(180deg,rgba(2,6,23,0.35),rgba(2,6,23,0.6)),url('${item.previewImg}');`
+        : `background:${item.previewGrad || "radial-gradient(circle,#1e293b,#020617)"};`;
+      return `<div class="cos-preview-box"><div class="cos-preview-board" style="${bgStyle}">${"<span class='cos-preview-mini-slot'></span>".repeat(6)}</div></div>`;
+    }
+    if (item.slot === "cardBack") {
+      const bg = item.previewImg ? `background-image:url('${item.previewImg}');` : "background:linear-gradient(135deg,#1e293b,#0f172a);";
+      return `<div class="cos-preview-box"><div class="cos-preview-cardback" style="${bg}"></div></div>`;
+    }
+    if (item.slot === "avatarFrame") {
+      const avUrl = state?.avatar || state?.inventory?.[0]?.image || "";
+      const avTag = avUrl
+        ? `<img src="${resolveImgForOffline(avUrl)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:top center;" class="avatar-frame-${item.val}" />`
+        : `<div class="hud-avatar-fallback avatar-frame-${item.val}" style="width:52px;height:52px;font-size:1.35rem;">👑</div>`;
+      return `<div class="cos-preview-box" style="background:radial-gradient(circle at 50% 45%, rgba(56,189,248,0.16), #020617);">${avTag}</div>`;
+    }
+    const pName = safeEscHtml(safePlayerDisplayName(state?.name, "Player"));
+    return `<div class="cos-preview-box" style="background:radial-gradient(circle at 50% 45%, rgba(15,23,42,0.9), #020617);padding:0 8px;"><span class="chat-name-${item.val}" style="font-weight:900;font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pName}</span></div>`;
+  }
 
   function openGemsRechargeModal(initialTab = "free") {
     ensureStateIntegrity();
@@ -9199,6 +9435,7 @@ function classifyStrictRarity(ch) {
     overlay.className = "mpro-overlay";
     document.body.appendChild(overlay);
     let activeTreasuryTab = initialTab || "free";
+    let activeCosmeticSlot = "boardTheme";
 
     const drawTreasury = () => {
       const today = getUtcDayKey();
@@ -9362,24 +9599,42 @@ function classifyStrictRarity(ch) {
         `;
       } else if (activeTreasuryTab === "cosmetics") {
         const ownedCos = new Set(Array.isArray(state.cosmetics?.owned) ? state.cosmetics.owned : []);
+        const cosSubTabs = [
+          { id: "boardTheme", lbl: pickLang({ ar: "🏟️ الساحة", en: "🏟️ Arena", fr: "🏟️ Arène", ja: "🏟️ アリーナ" }) },
+          { id: "cardBack", lbl: pickLang({ ar: "🎴 الظهر", en: "🎴 Card Back", fr: "🎴 Dos", ja: "🎴 裏面" }) },
+          { id: "avatarFrame", lbl: pickLang({ ar: "🖼️ الإطار", en: "🖼️ Frame", fr: "🖼️ Cadre", ja: "🖼️ 枠" }) },
+          { id: "chatColor", lbl: pickLang({ ar: "🎨 الاسم", en: "🎨 Name", fr: "🎨 Nom", ja: "🎨 名前色" }) }
+        ];
+        const filteredItems = COSMETIC_STORE_CATALOG.filter((it) => it.slot === activeCosmeticSlot);
+        const isDefaultEq = !state.cosmetics?.[activeCosmeticSlot] || state.cosmetics[activeCosmeticSlot] === "default";
         tabBodyHtml = `
-          <p style="font-size:0.72rem;color:#94a3b8;margin:0 0 8px;">${pickLang({ ar: "مظاهر تجميلية 100% — لا تضيف أي قوة أو ترفع الرتبة في النزالات.", en: "100% cosmetic items — zero combat or power advantage.", fr: "100% cosmétique sans avantage en combat.", ja: "完全装飾アイテム（ステータス影響なし）" })}</p>
-          ${COSMETIC_STORE_CATALOG.map((item) => {
-            const isOwned = ownedCos.has(item.id);
-            const isEquipped = state.cosmetics?.[item.slot] === item.val;
-            const icon = item.curr === "gems" ? "💎" : "🪙";
-            return `
-              <div class="gems-milestone-row" style="margin-bottom:6px;">
-                <div style="min-width:0;flex:1;">
-                  <div style="font-size:0.78rem;font-weight:800;color:#f1f5f9;">${pickLang(item.label)}</div>
-                  <div style="font-size:0.68rem;color:#94a3b8;">${isEquipped ? pickLang({ ar: "✨ مُفعّل الآن", en: "✨ Equipped", fr: "✨ Équipé", ja: "✨ 装備中" }) : isOwned ? pickLang({ ar: "✅ مملوك", en: "✅ Owned", fr: "✅ Acquis", ja: "✅ 所持済み" }) : `${fmtCompact(item.cost)} ${icon}`}</div>
+          <p style="font-size:0.72rem;color:#94a3b8;margin:0 0 8px;">${pickLang({ ar: "مظاهر تجميلية عالية الدقة — معاينة مباشرة قبل الشراء ولا تضيف أي قوة قتالية.", en: "HD visual cosmetics — live preview before purchase, zero combat advantage.", fr: "Cosmétiques HD avec aperçu en direct.", ja: "高画質装飾アイテム（プレビュー付き・ステータス影響なし）" })}</p>
+          <div class="cos-subtabs">
+            ${cosSubTabs.map((st) => `<button type="button" class="cos-subtab${activeCosmeticSlot === st.id ? " active" : ""}" data-cos-slot="${st.id}">${st.lbl}</button>`).join("")}
+          </div>
+          <div class="cos-grid">
+            <div class="cos-card${isDefaultEq ? " equipped" : ""}">
+              ${renderCosmeticPreviewHtml({ slot: activeCosmeticSlot, val: "default" })}
+              <div style="font-size:0.76rem;font-weight:800;color:#f1f5f9;">${pickLang({ ar: "✨ المظهر الافتراضي", en: "✨ Default Style", fr: "✨ Style par défaut", ja: "✨ デフォルト" })}</div>
+              <button type="button" class="mpro-btn" data-cos-reset="${activeCosmeticSlot}" ${isDefaultEq ? "disabled" : ""} style="width:100%;padding:6px;font-size:0.72rem;">
+                ${isDefaultEq ? pickLang({ ar: "✅ مُفعّل", en: "✅ Equipped", fr: "✅ Équipé", ja: "✅ 装備中" }) : pickLang({ ar: "تفعيل المجاني", en: "Use Default", fr: "Utiliser", ja: "使用" })}
+              </button>
+            </div>
+            ${filteredItems.map((item) => {
+              const isOwned = ownedCos.has(item.id);
+              const isEquipped = state.cosmetics?.[item.slot] === item.val;
+              const icon = item.curr === "gems" ? "💎" : "🪙";
+              return `
+                <div class="cos-card${isEquipped ? " equipped" : ""}">
+                  ${renderCosmeticPreviewHtml(item)}
+                  <div style="font-size:0.75rem;font-weight:800;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${safeEscHtml(pickLang(item.label))}">${pickLang(item.label)}</div>
+                  <button type="button" class="mpro-btn" data-cosmetic-id="${item.id}" ${isEquipped ? "disabled" : ""} style="width:100%;padding:6px;font-size:0.72rem;">
+                    ${isEquipped ? pickLang({ ar: "✅ مُفعّل", en: "✅ Equipped", fr: "✅ Équipé", ja: "✅ 装備中" }) : isOwned ? pickLang({ ar: "تفعيل", en: "Equip", fr: "Équiper", ja: "装備" }) : `<span class="ltr-num">${fmtCompact(item.cost)} ${icon}</span>`}
+                  </button>
                 </div>
-                <button type="button" class="mpro-btn" data-cosmetic-id="${item.id}" ${isEquipped ? "disabled" : ""} style="padding:5px 10px;font-size:0.72rem;">
-                  ${isEquipped ? "✅" : isOwned ? pickLang({ ar: "تفعيل", en: "Equip", fr: "Équiper", ja: "装備" }) : `${fmtCompact(item.cost)} ${icon}`}
-                </button>
-              </div>
-            `;
-          }).join("")}
+              `;
+            }).join("")}
+          </div>
         `;
       } else {
         const vipOn = Boolean(state.vipActive);
@@ -9536,6 +9791,22 @@ function classifyStrictRarity(ch) {
               ja: "🛒 Google Play課金はアプリ版で利用できます"
             }));
           }
+        });
+      });
+
+      overlay.querySelectorAll("[data-cos-slot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCosmeticSlot = btn.dataset.cosSlot || "boardTheme";
+          drawTreasury();
+        });
+      });
+      overlay.querySelectorAll("[data-cos-reset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slot = btn.dataset.cosReset;
+          if (!slot) return;
+          state.cosmetics[slot] = "default";
+          flushSaveNow(); updateHud(); syncPlayerToCloud(false); playSfx("click");
+          drawTreasury();
         });
       });
 
@@ -10579,6 +10850,7 @@ function classifyStrictRarity(ch) {
       id: c.id, name: c.name, image: c.image, rarity: c.rarity
     }));
 
+    const cleanMyName = safePlayerDisplayName(state.name, "Player");
     await db.ref(`duels/${roomCode}`).set({
       code: roomCode,
       duelType: "stake_card",
@@ -10588,7 +10860,7 @@ function classifyStrictRarity(ch) {
       turn: "p1",
       cards: boardCards,
       picked: ["", "", "", "", "", ""],
-      p1: { uid: state.uid, name: state.name, consent: true, stakeCard: myMatchingCard },
+      p1: { uid: state.uid, name: cleanMyName, consent: true, stakeCard: myMatchingCard },
       p2: null,
       createdAt: Date.now()
     });
@@ -10598,7 +10870,7 @@ function classifyStrictRarity(ch) {
       id: challengeId,
       kind: "direct_stake",
       fromUid: state.uid,
-      fromName: state.name,
+      fromName: cleanMyName,
       charId,
       charName: ch.name,
       rarity: ch.rarity,
@@ -10610,22 +10882,91 @@ function classifyStrictRarity(ch) {
 
     sendRemotePushNotification({
       targetUid,
-      title: `⚔️ ${state.name || "Player"}`,
+      title: `⚔️ ${cleanMyName}`,
       body: `${ch.name} (${ch.rarity}) • #${roomCode}`,
       kind: "challenge",
       data: { roomCode, challengeId }
     });
 
-    pushInboxLog(`⚔️ ${ch.name} → ${targetName} (${roomCode})`);
+    pushInboxLog(`⚔️ ${ch.name} → ${safePlayerDisplayName(targetName, "Player")} (${roomCode})`);
     startOutgoingChallengeWatcher({
       database: db,
       roomCode,
       targetUid,
-      targetName,
+      targetName: safePlayerDisplayName(targetName, "Player"),
       challengeId,
       kind: "direct_stake"
     });
-    showToast(targetIsOnline ? `${t("ch_wait_accept")} ${targetName} (#${roomCode})` : t("ch_offline_queued"));
+    showToast(targetIsOnline ? `${t("ch_wait_accept")} ${safePlayerDisplayName(targetName, "Player")} (#${roomCode})` : t("ch_offline_queued"));
+  }
+
+  async function sendFriendlyDuelChallenge(targetUid, targetName) {
+    if (!db || !navigator.onLine) return showToast(t("msg_offline"));
+    const cleanTargetUid = String(targetUid || "").trim();
+    if (!cleanTargetUid || cleanTargetUid === String(state.uid || "")) return false;
+    if (state.blockedUsers && state.blockedUsers[cleanTargetUid]) {
+      return showToast(pickLang({ ar: "🚫 هذا اللاعب محظور", en: "🚫 Player is blocked", fr: "🚫 Joueur bloqué", ja: "🚫 ブロック中" }));
+    }
+    requestPhoneNotificationPermission(true);
+    if (characterCatalog.size < 6) await ensureRichCatalog();
+    const cleanMyName = safePlayerDisplayName(state.name, "Player");
+    const cleanTargetName = safePlayerDisplayName(targetName, "Player");
+    const roomCode = String(Math.floor(1000 + Math.random() * 9000));
+    const boardCards = pickSixUniqueRarityCards().map((c) => ({
+      id: c.id, name: c.name, image: c.image, rarity: c.rarity
+    }));
+    const friendlyTitle = pickLang({ ar: "مبارزة ودّية", en: "Friendly Duel", fr: "Duel Amical", ja: "フレンドリー対戦" });
+
+    await db.ref(`duels/${roomCode}`).set({
+      code: roomCode,
+      duelType: "safe",
+      goldStake: 0,
+      gemsStake: 0,
+      status: "waiting",
+      turn: "p1",
+      cards: boardCards,
+      picked: ["", "", "", "", "", ""],
+      p1: { uid: state.uid, name: cleanMyName, consent: true, stakeCard: null },
+      p2: null,
+      createdAt: Date.now()
+    });
+
+    const challengeId = "chf_" + Date.now();
+    await db.ref(`challenges/${cleanTargetUid}/${challengeId}`).set({
+      id: challengeId,
+      kind: "friendly_duel",
+      fromUid: state.uid,
+      fromName: cleanMyName,
+      charName: friendlyTitle,
+      rarity: "SSR",
+      slot: 1,
+      roomCode,
+      status: "pending",
+      createdAt: Date.now()
+    });
+
+    sendRemotePushNotification({
+      targetUid: cleanTargetUid,
+      title: `⚔️ ${cleanMyName}`,
+      body: `${friendlyTitle} • #${roomCode}`,
+      kind: "challenge",
+      data: { roomCode, challengeId }
+    });
+
+    pushInboxLog(`⚔️ ${friendlyTitle} → ${cleanTargetName} (#${roomCode})`);
+    startOutgoingChallengeWatcher({
+      database: db,
+      roomCode,
+      targetUid: cleanTargetUid,
+      targetName: cleanTargetName,
+      challengeId,
+      kind: "friendly_duel"
+    });
+    showToast(`${t("ch_wait_accept")} ${cleanTargetName} (#${roomCode})`);
+    return true;
+  }
+  if (typeof window !== "undefined") {
+    window._monarchSendFriendlyChallenge = sendFriendlyDuelChallenge;
   }
 
   function renderIncomingChallenges(list) {
@@ -10898,10 +11239,20 @@ function classifyStrictRarity(ch) {
         maxCopies: 1
       }));
 
+      const cleanName = safePlayerDisplayName(playerData.name, "Player");
+      const targetUid = String(playerData.uid || "").trim();
+      const isMe = !targetUid || targetUid === String(state.uid || "");
+      const socialApi = typeof globalThis !== "undefined" ? globalThis.__monarchSocialApi : null;
+      const isFriend = Boolean(!isMe && state.friends && state.friends[targetUid]);
+      const isReqOut = Boolean(!isMe && state.friendRequests?.outgoing && state.friendRequests.outgoing[targetUid]);
+      const isReqIn = Boolean(!isMe && state.friendRequests?.incoming && state.friendRequests.incoming[targetUid]);
+      const isBlocked = Boolean(!isMe && state.blockedUsers && state.blockedUsers[targetUid]);
+      const isMuted = Boolean(!isMe && state.mutedUsers && state.mutedUsers[targetUid]);
+
       overlay.innerHTML = `
         <div class="mpro-box" style="max-width:420px;">
           <div class="mpro-head">
-            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">${playerData.uid === state.uid ? "★ " : ""}${escHtml(playerData.name || "Player")}</h3>
+            <h3 style="margin:0;font-size:1rem;color:#fbbf24;">${isMe ? "★ " : ""}${escHtml(cleanName)}</h3>
             <button type="button" class="mpro-close" id="btnCloseLbModal">✕</button>
           </div>
           <div class="mpro-scroll">
@@ -10918,6 +11269,26 @@ function classifyStrictRarity(ch) {
                 <div style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;">🏷️ ${escHtml(locTitle) || t("profile_no_title")}</div>
               </div>
             </div>
+
+            ${!isMe ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                ${isBlocked
+                  ? `<button type="button" id="btnLbBlockToggle" class="mpro-btn" style="flex:1;padding:6px 10px;font-size:0.74rem;border-color:rgba(34,197,94,0.5);color:#4ade80;">🔓 ${pickLang({ ar: "إلغاء الحظر", en: "Unblock", fr: "Débloquer", ja: "解除" })}</button>`
+                  : `
+                    ${isFriend
+                      ? `<button type="button" id="btnLbFriendAction" class="mpro-btn" style="flex:1;padding:6px 10px;font-size:0.74rem;border-color:rgba(34,197,94,0.55);color:#4ade80;">🤝 ${pickLang({ ar: "صديق (إزالة)", en: "Friend (Remove)", fr: "Ami", ja: "フレンド" })}</button>
+                         <button type="button" id="btnLbFriendlyDuel" class="mpro-btn" style="padding:6px 10px;font-size:0.74rem;border-color:rgba(245,158,11,0.55);color:#fde047;">⚔️ ${pickLang({ ar: "تحدٍ", en: "Duel", fr: "Défier", ja: "対戦" })}</button>`
+                      : isReqIn
+                        ? `<button type="button" id="btnLbFriendAction" class="gems-claim-btn" style="flex:1;padding:6px 10px;font-size:0.74rem;">✅ ${pickLang({ ar: "قبول طلب الصداقة", en: "Accept Friend", fr: "Accepter", ja: "承認" })}</button>`
+                        : isReqOut
+                          ? `<button type="button" id="btnLbFriendAction" class="mpro-btn" disabled style="flex:1;padding:6px 10px;font-size:0.74rem;opacity:0.7;">⏳ ${pickLang({ ar: "طلب مرسل", en: "Request Sent", fr: "Envoyée", ja: "申請済み" })}</button>`
+                          : `<button type="button" id="btnLbFriendAction" class="mpro-btn" style="flex:1;padding:6px 10px;font-size:0.74rem;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">➕ ${pickLang({ ar: "إضافة صديق", en: "Add Friend", fr: "Ajouter", ja: "フレンド追加" })}</button>`
+                    }
+                    <button type="button" id="btnLbMuteToggle" class="mpro-btn" style="padding:6px 9px;font-size:0.74rem;">${isMuted ? "🔔" : "🔕"}</button>
+                    <button type="button" id="btnLbBlockToggle" class="danger-btn-sm" style="padding:6px 9px;font-size:0.74rem;">🚫</button>
+                  `}
+              </div>
+            ` : ""}
 
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
               <div class="mpro-card" style="margin:0;text-align:center;">
@@ -10977,7 +11348,7 @@ function classifyStrictRarity(ch) {
           btn.textContent = "⏳ ...";
           const res = await window._monarchOwnerConfiscateRare({
             targetUid: playerData.uid,
-            targetName: playerData.name || "Player",
+            targetName: cleanName,
             charId: Number(btn.dataset.cid),
             rawCid: Number(btn.dataset.rawcid || btn.dataset.cid),
             slot: Number(btn.dataset.slot || 1),
@@ -11008,13 +11379,55 @@ function classifyStrictRarity(ch) {
         });
       });
 
+      overlay.querySelector("#btnLbFriendAction")?.addEventListener("click", async () => {
+        if (!socialApi) return;
+        if (isFriend) {
+          await socialApi.removeFriend(targetUid);
+          showToast(pickLang({ ar: "تمت إزالة الصديق", en: "Friend removed", fr: "Ami retiré", ja: "フレンド削除" }));
+        } else if (isReqIn) {
+          await socialApi.acceptFriendRequest(targetUid, { uid: targetUid, name: cleanName, avatar: avSrc });
+          showToast(pickLang({ ar: "🤝 أصبحتما أصدقاء الآن!", en: "🤝 You are now friends!", fr: "🤝 Vous êtes maintenant amis !", ja: "🤝 フレンドになりました！" }));
+        } else if (!isReqOut) {
+          await socialApi.sendFriendRequest({ uid: targetUid, name: cleanName, avatar: avSrc });
+          showToast(pickLang({ ar: "📨 تم إرسال طلب الصداقة!", en: "📨 Friend request sent!", fr: "📨 Demande envoyée !", ja: "📨 フレンド申請を送信！" }));
+        }
+        draw();
+      });
+
+      overlay.querySelector("#btnLbFriendlyDuel")?.addEventListener("click", () => {
+        window._monarchRefreshLbProfile = null;
+        overlay.remove();
+        sendFriendlyDuelChallenge(targetUid, cleanName);
+      });
+
+      overlay.querySelector("#btnLbMuteToggle")?.addEventListener("click", () => {
+        if (!socialApi) return;
+        const mutedNow = socialApi.toggleMuteUser(targetUid, cleanName);
+        showToast(mutedNow
+          ? pickLang({ ar: "🔕 تم كتم إشعارات اللاعب", en: "🔕 Player muted", fr: "🔕 Joueur mis en sourdine", ja: "🔕 ミュートしました" })
+          : pickLang({ ar: "🔔 تم إلغاء الكتم", en: "🔔 Player unmuted", fr: "🔔 Rétabli", ja: "🔔 ミュート解除" }));
+        draw();
+      });
+
+      overlay.querySelector("#btnLbBlockToggle")?.addEventListener("click", async () => {
+        if (!socialApi) return;
+        if (isBlocked) {
+          await socialApi.unblockUser(targetUid);
+          showToast(pickLang({ ar: "🔓 تم إلغاء حظر اللاعب", en: "🔓 Unblocked", fr: "🔓 Débloqué", ja: "🔓 ブロック解除" }));
+        } else {
+          await socialApi.blockUser(targetUid, cleanName);
+          showToast(pickLang({ ar: "🚫 تم حظر اللاعب", en: "🚫 Player blocked", fr: "🚫 Bloqué", ja: "🚫 ブロックしました" }));
+        }
+        draw();
+      });
+
       overlay.querySelector("#btnLbOpenChat")?.addEventListener("click", () => {
         window._monarchRefreshLbProfile = null;
         overlay.remove();
         if (typeof window._monarchOpenChatWithPeer === "function") {
           window._monarchOpenChatWithPeer({
             uid: playerData.uid,
-            name: playerData.name || "Player",
+            name: cleanName,
             avatar: avSrc
           });
         }
@@ -11145,11 +11558,12 @@ function classifyStrictRarity(ch) {
               : leaderboardSortMode === "cards"
               ? `🎴 <span class="ltr-num">${p.totalCards || 0}</span>`
               : `🏆 <span class="ltr-num">${fmtCompact(p.trophies || 0)}</span>`;
+          const cleanLbName = safePlayerDisplayName(p.name, "Player");
           return `
             <div class="codex-item lb-player-row" data-lb-idx="${idx}" title="${t("lb_tap_hint")}">
               <b class="ltr-num" style="font-size:1rem;color:var(--gold);width:32px;text-align:center;">#${idx + 1}</b>
               <div class="codex-meta">
-                <h4><span class="lb-online-dot ${online ? "on" : "off"}"></span>${av}${rk} ${p.uid === state.uid ? "★ " + safeEscHtml(p.name) : safeEscHtml(p.name)}</h4>
+                <h4><span class="lb-online-dot ${online ? "on" : "off"}"></span>${av}${rk} ${p.uid === state.uid ? "★ " + safeEscHtml(cleanLbName) : safeEscHtml(cleanLbName)}</h4>
                 <p class="muted-text">${locTitle ? `🏷️ ${safeEscHtml(locTitle)} • ` : ""}👑 <span class="ltr-num">${p.rareCount || 0}</span></p>
               </div>
               <span class="status-badge">${badgeVal}</span>
@@ -11729,6 +12143,9 @@ function classifyStrictRarity(ch) {
   function openRarePullHistoryModal() {
     document.getElementById("rareHistoryModal")?.remove();
     ensureStateIntegrity();
+    if (!Array.isArray(state.rarePullHistory) || state.rarePullHistory.length === 0) {
+      backfillRarePullHistoryFromInventory(true);
+    }
     const list = Array.isArray(state.rarePullHistory) ? state.rarePullHistory.slice(0, 20) : [];
     const pop = document.createElement("div");
     pop.id = "rareHistoryModal";
@@ -12117,7 +12534,7 @@ function classifyStrictRarity(ch) {
     if (!board) return;
     const bt = String(state?.cosmetics?.boardTheme || "default");
     const cb = String(state?.cosmetics?.cardBack || "default");
-    board.classList.remove("board-theme-sakura", "board-theme-crimson", "board-theme-cyber", "card-back-dragon", "card-back-void", "card-back-royal", "arena-shake");
+    board.classList.remove("board-theme-sakura", "board-theme-crimson", "board-theme-cyber", "board-theme-dragon", "board-theme-void", "board-theme-royal", "card-back-dragon", "card-back-void", "card-back-royal", "arena-shake");
     if (bt !== "default") board.classList.add(`board-theme-${bt}`);
     if (cb !== "default") board.classList.add(`card-back-${cb}`);
     board.dataset.duelMode = duelMode || "safe";
@@ -14385,8 +14802,11 @@ function classifyStrictRarity(ch) {
   ];
   function computeAlbumMilestoneInfo(al) {
     const safeTotal = Math.max(0, Number(al?.total || 0));
+    const loadedCount = Math.max(0, Number(al?.loadedCount ?? (Array.isArray(al?.chars) ? al.chars.length : safeTotal)));
+    const verifiedTotal = Math.max(0, Number(al?.verifiedTotal || 0));
     const owned = Math.max(0, Number(al?.owned || 0));
-    const isVerified = Boolean(al?.isVerified);
+    const hasFullCast = verifiedTotal > 0 ? loadedCount >= verifiedTotal : true;
+    const isVerified = Boolean(al?.isVerified) && hasFullCast && safeTotal > 0;
     let pct = safeTotal > 0 ? Math.floor((owned / safeTotal) * 100) : 0;
     pct = isVerified ? Math.min(100, pct) : Math.min(99, pct);
     const totalGems = Math.min(350, Math.max(40, safeTotal * 7));
@@ -14398,7 +14818,9 @@ function classifyStrictRarity(ch) {
     const tiers = ALBUM_MILESTONE_TIERS.map((tier) => {
       const gems = Math.max(5, Math.round(totalGems * tier.share));
       const claimed = legacyDone || Boolean(msMap[String(tier.ms)]);
-      const eligible = tier.ms === 100 ? (isVerified && safeTotal > 0 && owned >= safeTotal) : (safeTotal > 0 && pct >= tier.ms);
+      const eligible = tier.ms === 100
+        ? (isVerified && hasFullCast && safeTotal > 0 && owned >= safeTotal)
+        : (safeTotal > 0 && pct >= tier.ms);
       const ready = eligible && !claimed;
       if (ready && !nextClaimable) nextClaimable = { ms: tier.ms, gems };
       return { ms: tier.ms, gems, claimed, ready };
@@ -15904,7 +16326,7 @@ function classifyStrictRarity(ch) {
       const forcedCat = addedCategoryOverrides.get(cmp);
       const verifiedTotal = getVerifiedAlbumTotal(cmp, series);
       const isDeepDone = typeof deepFetchedAlbumSeriesSet !== "undefined" && deepFetchedAlbumSeriesSet.has(series);
-      const isVerified = verifiedTotal > 0 || isDeepDone;
+      const isVerified = verifiedTotal > 0 ? (chars.length >= verifiedTotal) : (isDeepDone && chars.length >= 6);
       const unifiedTotal = verifiedTotal > 0 ? Math.max(verifiedTotal, chars.length) : chars.length;
       list.push({
         anime: series,
@@ -16126,7 +16548,7 @@ function classifyStrictRarity(ch) {
             <div class="mpro-card">
               <div style="font-weight:800;font-size:0.8rem;color:#7dd3fc;margin-bottom:6px;">💬 ${pickLang({ ar: "دردشة العشيرة الخاصة", en: "Private Guild Chat", fr: "Chat de Guilde", ja: "ギルドチャット" })}</div>
               <div style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">
-                ${msgs.length ? msgs.map((m) => `<div style="font-size:0.74rem;padding:4px 7px;border-radius:8px;background:#0f172a;"><b style="color:#fde047;">${safeEscHtml(m.name || "")}:</b> ${safeEscHtml(m.text || "")}</div>`).join("") : `<div class="muted-text" style="font-size:0.72rem;">${pickLang({ ar: "لا توجد رسائل بعد", en: "No messages yet", fr: "Aucun message", ja: "まだメッセージがありません" })}</div>`}
+                ${msgs.length ? msgs.map((m) => `<div style="font-size:0.74rem;padding:4px 7px;border-radius:8px;background:#0f172a;"><b style="color:#fde047;">${safeEscHtml(safePlayerDisplayName(m.name, "Member"))}:</b> ${safeEscHtml(m.text || "")}</div>`).join("") : `<div class="muted-text" style="font-size:0.72rem;">${pickLang({ ar: "لا توجد رسائل بعد", en: "No messages yet", fr: "Aucun message", ja: "まだメッセージがありません" })}</div>`}
               </div>
               <div style="display:flex;gap:6px;">
                 <input id="inpGuildChatMsg" type="text" placeholder="..." style="flex:1;padding:7px 9px;border-radius:9px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.78rem;" />
@@ -16135,7 +16557,7 @@ function classifyStrictRarity(ch) {
             </div>
             <div class="mpro-card">
               <div style="font-weight:800;font-size:0.8rem;color:#e2e8f0;margin-bottom:5px;">👥 ${pickLang({ ar: "الأعضاء", en: "Members", fr: "Membres", ja: "メンバー" })}</div>
-              ${members.map((mb) => `<div style="font-size:0.74rem;padding:3px 0;color:#cbd5e1;">👤 ${safeEscHtml(mb.name || mb.uid)}</div>`).join("")}
+              ${members.map((mb) => `<div style="font-size:0.74rem;padding:3px 0;color:#cbd5e1;">👤 ${safeEscHtml(safePlayerDisplayName(mb.name, "Member"))}</div>`).join("")}
             </div>
           `;
           body.querySelector("#btnLeaveGuild")?.addEventListener("click", async () => {
@@ -16182,7 +16604,7 @@ function classifyStrictRarity(ch) {
             const inp = body.querySelector("#inpGuildChatMsg");
             const txt = String(inp?.value || "").trim();
             if (!txt) return;
-            await db.ref(`guilds/${gid}/chat`).push({ uid: state.uid, name: state.name || "Player", text: txt.slice(0, 200), at: getServerTs() });
+            await db.ref(`guilds/${gid}/chat`).push({ uid: state.uid, name: safePlayerDisplayName(state.name, "Player"), text: txt.slice(0, 200), at: getServerTs() });
             redraw();
           });
           return;
@@ -16240,34 +16662,76 @@ function classifyStrictRarity(ch) {
     loadGuilds().catch(() => {});
   }
 
+  let _activeTourneyRoomRef = null;
+  let _activeTourneyRoomCb = null;
+  let _activeTourneyTimer = null;
+  function cleanupTournamentListeners() {
+    if (_activeTourneyRoomRef && _activeTourneyRoomCb && typeof _activeTourneyRoomRef.off === "function") {
+      try { _activeTourneyRoomRef.off("value", _activeTourneyRoomCb); } catch (_) {}
+    }
+    _activeTourneyRoomRef = null;
+    _activeTourneyRoomCb = null;
+    if (_activeTourneyTimer) {
+      clearInterval(_activeTourneyTimer);
+      _activeTourneyTimer = null;
+    }
+  }
+
   if (typeof window !== "undefined") {
     window._monarchCompleteTournamentMatch = async (ctx, playerWon, pScore, bScore) => {
       if (!ctx || !ctx.weekKey || !ctx.matchId) return;
       const tKey = `acl_tourney_${ctx.weekKey}`;
       let tourney = null;
       try { tourney = JSON.parse(localStorage.getItem(tKey) || "null"); } catch (_) {}
-      if (!tourney || !Array.isArray(tourney.matches)) return;
-      const target = tourney.matches.find((m) => m.id === ctx.matchId);
-      if (target && !target.winnerUid) {
-        target.winnerUid = playerWon ? state.uid : ctx.oppUid;
-      }
-      // محاكاة سريعة لمباريات الذكاء الاصطناعي المتبقية في نفس الدور لتجهيز الخصم التالي
-      tourney.matches.forEach((m) => {
-        if (!m.winnerUid && m.playerA && m.playerB && m.playerA !== state.uid && m.playerB !== state.uid) {
-          m.winnerUid = Math.random() < 0.5 ? m.playerA : m.playerB;
+      const roomId = String(ctx.roomId || tourney?.roomId || "");
+      const applyUpdate = (curTourney) => {
+        if (!curTourney || !Array.isArray(curTourney.matches)) return curTourney;
+        const cloned = {
+          ...curTourney,
+          matches: curTourney.matches.map((m) => ({ ...m }))
+        };
+        const target = cloned.matches.find((m) => m.id === ctx.matchId);
+        if (target && !target.winnerUid) {
+          target.winnerUid = playerWon ? state.uid : ctx.oppUid;
         }
-      });
-      const next = advanceKnockoutBracket(tourney.matches);
-      tourney.matches = next.matches;
-      try { localStorage.setItem(tKey, JSON.stringify(tourney)); } catch (_) {}
-      if (db && navigator.onLine) {
-        db.ref(`tournaments/${ctx.weekKey}`).set({ ...tourney, updatedAt: getServerTs() }).catch(() => {});
+        cloned.matches.forEach((m) => {
+          if (!m.winnerUid && m.playerA && m.playerB && String(m.playerA).startsWith("bot_") && String(m.playerB).startsWith("bot_")) {
+            m.winnerUid = Math.random() < 0.5 ? m.playerA : m.playerB;
+          }
+        });
+        const next = advanceKnockoutBracket(cloned.matches);
+        cloned.matches = next.matches;
+        cloned.updatedAt = Date.now();
+        return cloned;
+      };
+
+      let updatedObj = tourney ? applyUpdate(tourney) : null;
+      if (db && navigator.onLine && roomId) {
+        try {
+          const resTx = await db.ref(`tournaments/rooms/${roomId}`).transaction((cur) => {
+            const base = cur || tourney;
+            if (!base) return cur;
+            return applyUpdate(base);
+          });
+          if (resTx?.snapshot?.val()) updatedObj = resTx.snapshot.val();
+        } catch (_) {
+          if (updatedObj) {
+            db.ref(`tournaments/rooms/${roomId}`).update({ matches: updatedObj.matches, updatedAt: getServerTs() }).catch(() => {});
+          }
+        }
       }
+      if (updatedObj) {
+        try { localStorage.setItem(tKey, JSON.stringify(updatedObj)); } catch (_) {}
+        if (db && navigator.onLine) {
+          db.ref(`tournaments/${ctx.weekKey}`).update({ matches: updatedObj.matches, updatedAt: getServerTs() }).catch(() => {});
+        }
+      }
+      const nextBracket = updatedObj?.matches ? advanceKnockoutBracket(updatedObj.matches) : { championUid: null };
       if (playerWon) {
-        if (next.championUid === state.uid) {
+        if (nextBracket.championUid === state.uid) {
           showToast(pickLang({ ar: `🏆 توجت بطلاً للبطولة (${pScore}-${bScore})! افتح المركز الملكي لاستلام الجائزة`, en: `🏆 Tournament Champion (${pScore}-${bScore})! Claim prize in Royal Hub`, fr: `🏆 Champion du Tournoi (${pScore}-${bScore}) !`, ja: `🏆 トーナメント優勝 (${pScore}-${bScore})！` }));
         } else {
-          showToast(pickLang({ ar: `⚔️ فزت في الدور (${pScore}-${bScore}) وتأهلت للدور التالي!`, en: `⚔️ Won round (${pScore}-${bScore}) & advanced!`, fr: `⚔️ Manche gagnée (${pScore}-${bScore}) !`, ja: `⚔️ ラウンド勝利 (${pScore}-${bScore})！` }));
+          showToast(pickLang({ ar: `⚔️ فزت في الدور (${pScore}-${bScore}) وتأهلت للدور التالي! يمكنك استلام مكافأة المرحلة الآن`, en: `⚔️ Won round (${pScore}-${bScore}) & advanced! Stage reward unlocked`, fr: `⚔️ Manche gagnée (${pScore}-${bScore}) !`, ja: `⚔️ ラウンド勝利 (${pScore}-${bScore})！` }));
         }
       } else {
         showToast(pickLang({ ar: `💔 خَسِرت مباراة البطولة (${pScore}-${bScore})`, en: `💔 Eliminated (${pScore}-${bScore})`, fr: `💔 Éliminé (${pScore}-${bScore})`, ja: `💔 敗退 (${pScore}-${bScore})` }));
@@ -16277,129 +16741,347 @@ function classifyStrictRarity(ch) {
 
   function renderHubTournaments(body, redraw) {
     ensureStateIntegrity();
+    cleanupTournamentListeners();
     const wk = getCurrentIsoWeekKey();
     const tKey = `acl_tourney_${wk}`;
     let tourney = null;
     try { tourney = JSON.parse(localStorage.getItem(tKey) || "null"); } catch (_) {}
-    const saveTourney = (obj) => {
-      tourney = obj;
-      try { localStorage.setItem(tKey, JSON.stringify(obj)); } catch (_) {}
-      if (db && navigator.onLine) {
-        db.ref(`tournaments/${wk}`).set({ ...obj, createdAt: getServerTs() }).catch(() => {});
-      }
-    };
-    if (!tourney || !Array.isArray(tourney.matches)) {
-      body.innerHTML = `
-        <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);text-align:center;">
-          <b style="color:#fde047;font-size:0.95rem;">⚔️ ${pickLang({ ar: "بطولة الإقصاء الأسبوعية (8 لاعبين)", en: "Weekly Knockout Tournament (8P)", fr: "Tournoi Hebdo (8J)", ja: "週間トーナメント (8名)" })}</b>
-          <p style="font-size:0.75rem;color:#cbd5e1;margin:8px 0;">${pickLang({ ar: "خُض نزالات حقيقية بـ 6 بطاقات في الساحة (ربع النهائي عادي • نصف النهائي صعب • النهائي أسطوري)!", en: "Play real 6-card Arena duels (QF Normal • SF Hard • Final Legendary)!", fr: "Jouez de vrais duels d'arène à 6 cartes !", ja: "アリーナで6枚カード対戦を勝ち抜こう！" })}</p>
-          <p style="font-size:0.73rem;color:#fde047;margin:4px 0 10px;">${pickLang({ ar: "الرسوم: 5,000 🪙 • الجائزة الكبرى: +150 💎 ولقب 🏆 بطل البطولة", en: "Fee: 5,000 🪙 • Prize: +150 💎 & 🏆 Champion Title", fr: "Frais : 5 000 🪙 • Prix : +150 💎", ja: "参加費: 5,000 🪙 • 優勝: +150 💎" })}</p>
-          <button type="button" id="btnJoinWeeklyTourney" class="gems-claim-btn" ${Number(state.gold || 0) < 5000 ? "disabled" : ""}>${pickLang({ ar: "دخول البطولة (-5,000 🪙)", en: "Enter Tournament (-5,000 🪙)", fr: "Participer (-5 000 🪙)", ja: "参加する (-5,000 🪙)" })}</button>
-        </div>
-      `;
-      body.querySelector("#btnJoinWeeklyTourney")?.addEventListener("click", () => {
-        if (Number(state.gold || 0) < 5000) return showToast(t("msg_no_gold"));
-        state.gold -= 5000;
-        flushSaveNow(); updateHud();
-        const bots = ["Gojo AI", "Levi AI", "Jinwoo AI", "Aizen AI", "Mikasa AI", "Killua AI", "Frieren AI"];
-        const players = [{ uid: state.uid, name: state.name || "Player" }, ...bots.map((n, i) => ({ uid: `bot_${i}`, name: n }))];
-        const initMatches = [
-          { id: "qf1", round: "QF", playerA: players[0].uid, playerB: players[1].uid, winnerUid: null, nextMatchId: "sf1", nextSlot: "a" },
-          { id: "qf2", round: "QF", playerA: players[2].uid, playerB: players[3].uid, winnerUid: null, nextMatchId: "sf1", nextSlot: "b" },
-          { id: "qf3", round: "QF", playerA: players[4].uid, playerB: players[5].uid, winnerUid: null, nextMatchId: "sf2", nextSlot: "a" },
-          { id: "qf4", round: "QF", playerA: players[6].uid, playerB: players[7].uid, winnerUid: null, nextMatchId: "sf2", nextSlot: "b" },
-          { id: "sf1", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "a" },
-          { id: "sf2", round: "SF", playerA: null, playerB: null, winnerUid: null, nextMatchId: "fin", nextSlot: "b" },
-          { id: "fin", round: "Final", playerA: null, playerB: null, winnerUid: null, nextMatchId: null, nextSlot: null }
-        ];
-        saveTourney({ weekKey: wk, status: "active", players, matches: initMatches, rewardClaimed: false });
-        playSfx("summon");
-        redraw();
-      });
-      return;
+    if (!state.tourneyStageClaims[wk] || typeof state.tourneyStageClaims[wk] !== "object") {
+      state.tourneyStageClaims[wk] = {};
     }
 
-    const nameOf = (uid) => (tourney.players || []).find((p) => p.uid === uid)?.name || "TBD";
-    const bracketRes = advanceKnockoutBracket(tourney.matches);
-    const champ = bracketRes.championUid;
-    body.innerHTML = `
-      <div class="mpro-card" style="border-color:rgba(56,189,248,0.45);">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <b style="color:#7dd3fc;font-size:0.86rem;">⚔️ ${wk}</b>
-          ${champ ? `<span style="color:#fde047;font-weight:900;font-size:0.78rem;">🏆 ${safeEscHtml(nameOf(champ))}</span>` : ""}
-        </div>
-        ${champ === state.uid && !tourney.rewardClaimed ? `<button type="button" id="btnClaimTourneyWin" class="gems-claim-btn" style="width:100%;margin-top:8px;">🏆 ${pickLang({ ar: "استلام جائزة البطل (+150 💎)", en: "Claim Champion Prize (+150 💎)", fr: "Réclamer (+150 💎)", ja: "優勝報酬 (+150 💎)" })}</button>` : ""}
-      </div>
-      <div class="bracket-grid">
-        ${bracketRes.matches.map((m) => {
-          const isMyMatch = !m.winnerUid && (m.playerA === state.uid || m.playerB === state.uid) && m.playerA && m.playerB;
-          const canSimAi = !m.winnerUid && m.playerA && m.playerB && m.playerA !== state.uid && m.playerB !== state.uid;
-          return `
-            <div class="bracket-match" style="${isMyMatch ? "border:1px solid rgba(245,158,11,0.65);background:rgba(245,158,11,0.09);" : ""}">
-              <div>
-                <span style="font-size:0.68rem;color:#38bdf8;font-weight:900;">${safeEscHtml(m.round)}</span>
-                <div style="font-weight:800;color:#f1f5f9;">${safeEscHtml(nameOf(m.playerA))} <span style="color:#94a3b8;">vs</span> ${safeEscHtml(nameOf(m.playerB))}</div>
+    const persistLocal = (obj) => {
+      tourney = obj;
+      try { localStorage.setItem(tKey, JSON.stringify(obj)); } catch (_) {}
+    };
+
+    const saveTourneyRemote = async (obj) => {
+      persistLocal(obj);
+      if (db && navigator.onLine && obj?.roomId) {
+        db.ref(`tournaments/rooms/${obj.roomId}`).set({ ...obj, updatedAt: getServerTs() }).catch(() => {});
+        db.ref(`tournaments/${wk}`).set({ activeRoomId: obj.roomId, status: obj.status, updatedAt: getServerTs() }).catch(() => {});
+      }
+    };
+
+    const renderScreen = () => {
+      if (!document.body.contains(body)) {
+        cleanupTournamentListeners();
+        return;
+      }
+
+      const joinedLocally = Boolean(tourney && Array.isArray(tourney.players) && tourney.players.some((p) => String(p?.uid) === String(state.uid)));
+      if (!tourney || !joinedLocally) {
+        body.innerHTML = `
+          <div class="mpro-card" style="border-color:rgba(245,158,11,0.45);text-align:center;">
+            <b style="color:#fde047;font-size:0.95rem;">⚔️ ${pickLang({ ar: "بطولة الإقصاء الأسبوعية الجماعية (8 لاعبين)", en: "Multiplayer Knockout Tournament (8P)", fr: "Tournoi Multijoueur (8J)", ja: "週間マルチトーナメント (8名)" })}</b>
+            <p style="font-size:0.75rem;color:#cbd5e1;margin:8px 0;">${pickLang({ ar: "انضم لغرفة لاعبين حقيقية (حتى 8 لاعبين)، وعند انتهاء مهلة الانتظار تُستكمل المقاعد الشاغرة بالذكاء الاصطناعي. لكل مرحلة جائزة!", en: "Join a live 8-player bracket room! Remaining empty seats fill with AI after wait timer. Every stage unlocks prizes!", fr: "Rejoignez un tournoi à 8 joueurs ! Des prix à chaque étape !", ja: "リアルタイム8人トーナメント！各ステージで報酬あり！" })}</p>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 10px;text-align:start;font-size:0.7rem;">
+              <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(56,189,248,0.28);">🥉 <b style="color:#7dd3fc;">${pickLang({ ar: "ربع النهائي", en: "Quarterfinal", fr: "Quarts", ja: "準々決勝" })}</b><br/><span class="ltr-num" style="color:#fde047;">+20 💎 +2,500 🪙</span></div>
+              <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(168,85,247,0.32);">🥈 <b style="color:#d8b4fe;">${pickLang({ ar: "نصف النهائي", en: "Semifinal", fr: "Demis", ja: "準決勝" })}</b><br/><span class="ltr-num" style="color:#fde047;">+45 💎 +5,000 🪙</span></div>
+              <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(251,146,60,0.35);">🏅 <b style="color:#fdba74;">${pickLang({ ar: "الوصيف", en: "Runner-Up", fr: "Finaliste", ja: "準優勝" })}</b><br/><span class="ltr-num" style="color:#fde047;">+75 💎 +5,000 🪙</span></div>
+              <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(245,158,11,0.5);">🏆 <b style="color:#fde047;">${pickLang({ ar: "البطل", en: "Champion", fr: "Champion", ja: "優勝" })}</b><br/><span class="ltr-num" style="color:#fde047;">+150 💎 +10k 🪙</span></div>
+            </div>
+            <p style="font-size:0.73rem;color:#fde047;margin:4px 0 10px;">${pickLang({ ar: "الرسوم: 5,000 🪙", en: "Entry Fee: 5,000 🪙", fr: "Frais : 5 000 🪙", ja: "参加費: 5,000 🪙" })}</p>
+            <button type="button" id="btnJoinWeeklyTourney" class="gems-claim-btn" ${Number(state.gold || 0) < 5000 ? "disabled" : ""}>${pickLang({ ar: "دخول غرفة البطولة (-5,000 🪙)", en: "Join Tournament Lobby (-5,000 🪙)", fr: "Rejoindre (-5 000 🪙)", ja: "参加する (-5,000 🪙)" })}</button>
+          </div>
+        `;
+        body.querySelector("#btnJoinWeeklyTourney")?.addEventListener("click", async () => {
+          if (Number(state.gold || 0) < 5000) return showToast(t("msg_no_gold"));
+          state.gold -= 5000;
+          flushSaveNow(); updateHud();
+          const myEntry = {
+            uid: state.uid,
+            name: safePlayerDisplayName(state.name, "Player"),
+            avatar: state.avatar || "",
+            isBot: false,
+            joinedAt: Date.now()
+          };
+
+          if (db && navigator.onLine) {
+            try {
+              const wkSnap = await db.ref(`tournaments/${wk}`).get().catch(() => null);
+              let roomId = wkSnap?.exists() && wkSnap.val()?.activeRoomId ? String(wkSnap.val().activeRoomId) : "";
+              let joinedRoom = null;
+              if (roomId) {
+                const txRes = await db.ref(`tournaments/rooms/${roomId}`).transaction((cur) => {
+                  if (!cur || cur.status !== "lobby") return;
+                  const ps = Array.isArray(cur.players) ? [...cur.players] : [];
+                  if (ps.some((p) => String(p?.uid) === String(state.uid))) return cur;
+                  if (ps.length >= 8) return;
+                  ps.push(myEntry);
+                  const nextRoom = { ...cur, players: ps, updatedAt: Date.now() };
+                  return ps.length >= 8 ? fillTournamentLobbyWithBots(nextRoom) : nextRoom;
+                });
+                if (txRes?.committed && txRes.snapshot?.val()) joinedRoom = txRes.snapshot.val();
+              }
+              if (!joinedRoom) {
+                roomId = `t_${wk}_${Date.now().toString(36)}`;
+                const freshLobby = {
+                  roomId,
+                  weekKey: wk,
+                  maxPlayers: 8,
+                  status: "lobby",
+                  lobbyWaitMs: 45000,
+                  lobbyEndsAt: Date.now() + 45000,
+                  createdBy: state.uid,
+                  createdAt: Date.now(),
+                  players: [myEntry],
+                  matches: []
+                };
+                await saveTourneyRemote(freshLobby);
+                joinedRoom = freshLobby;
+              } else {
+                persistLocal(joinedRoom);
+              }
+            } catch (_) {
+              const offlineFull = fillTournamentLobbyWithBots({
+                roomId: `t_${wk}_local`,
+                weekKey: wk,
+                maxPlayers: 8,
+                lobbyEndsAt: Date.now(),
+                players: [myEntry]
+              });
+              persistLocal(offlineFull);
+            }
+          } else {
+            const offlineFull = fillTournamentLobbyWithBots({
+              roomId: `t_${wk}_local`,
+              weekKey: wk,
+              maxPlayers: 8,
+              lobbyEndsAt: Date.now(),
+              players: [myEntry]
+            });
+            persistLocal(offlineFull);
+          }
+          playSfx("summon");
+          renderHubTournaments(body, redraw);
+        });
+        return;
+      }
+
+      const lobbyState = computeTournamentLobbyStatus(tourney, Date.now());
+      if (lobbyState.phase === "lobby") {
+        const players = Array.isArray(tourney.players) ? tourney.players : [];
+        const secsLeft = Math.ceil(lobbyState.remainingMs / 1000);
+        const mm = String(Math.floor(secsLeft / 60)).padStart(2, "0");
+        const ss = String(secsLeft % 60).padStart(2, "0");
+        const seatsHtml = Array.from({ length: 8 }, (_, idx) => {
+          const p = players[idx];
+          if (p) {
+            return `
+              <div class="tourney-seat filled">
+                <span style="color:#4ade80;font-weight:900;">#${idx + 1} ${safeEscHtml(safePlayerDisplayName(p.name, "Player"))}</span>
+                <span style="font-size:0.65rem;color:#7dd3fc;">${p.uid === state.uid ? "★ أنت" : "🟢"}</span>
               </div>
-              ${m.winnerUid
-                ? `<span style="color:#4ade80;font-weight:900;font-size:0.72rem;">👑 ${safeEscHtml(nameOf(m.winnerUid))}</span>`
-                : isMyMatch
-                  ? `<button type="button" class="gems-claim-btn" data-play-real-tmatch="${m.id}" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">⚔️ ${pickLang({ ar: "خض النزال الآن", en: "Play Duel Now", fr: "Jouer", ja: "対戦" })}</button>`
-                  : canSimAi
-                    ? `<button type="button" class="mpro-btn" data-play-tmatch="${m.id}" style="padding:5px 9px;font-size:0.7rem;">🤖</button>`
-                    : `<span class="muted-text" style="font-size:0.7rem;">⏳</span>`}
+            `;
+          }
+          return `
+            <div class="tourney-seat">
+              <span style="color:#64748b;">#${idx + 1} ${pickLang({ ar: "مقعد شاغر", en: "Open Seat", fr: "Libre", ja: "空き枠" })}</span>
+              <span style="font-size:0.65rem;color:#94a3b8;">⏳</span>
             </div>
           `;
-        }).join("")}
-      </div>
-    `;
+        }).join("");
 
-    body.querySelectorAll("[data-play-real-tmatch]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const m = tourney.matches.find((x) => x.id === btn.dataset.playRealTmatch);
-        if (!m || m.winnerUid) return;
-        const oppUid = m.playerA === state.uid ? m.playerB : m.playerA;
-        activeTournamentMatchContext = {
-          weekKey: wk,
-          matchId: m.id,
-          round: m.round,
-          oppUid,
-          oppName: nameOf(oppUid)
+        body.innerHTML = `
+          <div class="mpro-card" style="border-color:rgba(56,189,248,0.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <b style="color:#7dd3fc;font-size:0.86rem;">🏟️ ${pickLang({ ar: "صالة انتظار البطولة", en: "Tournament Lobby", fr: "Salle d'attente", ja: "大会ロビー" })} (<span class="ltr-num">${players.length}/8</span>)</b>
+              <span class="tourney-timer-pill" id="tourneyWaitTimerBadge">⏳ <span class="ltr-num">${mm}:${ss}</span></span>
+            </div>
+            <p style="font-size:0.72rem;color:#cbd5e1;margin:0 0 8px;">${pickLang({ ar: "ينضم اللاعبون الحقيقيون تباعاً؛ وعند انتهاء العداد تبدأ البطولة تلقائياً باستكمال باقي المقاعد بذكاء اصطناعي.", en: "Real players fill open seats! When countdown finishes, empty seats auto-fill with AI and bracket starts.", fr: "En attente de joueurs réels...", ja: "プレイヤー待機中..." })}</p>
+            <div class="tourney-lobby-grid">${seatsHtml}</div>
+            <button type="button" id="btnStartTourneyBotsNow" class="mpro-btn" style="width:100%;margin-top:10px;border-color:rgba(245,158,11,0.5);color:#fde047;">⚡ ${pickLang({ ar: "ملء المقاعد الباقية بـ AI وبدء الآن", en: "Fill Empty Seats with AI & Start Now", fr: "Remplir avec IA & Démarrer", ja: "AIを補充して今すぐ開始" })}</button>
+          </div>
+        `;
+        const triggerActivateWithBots = async () => {
+          const filled = fillTournamentLobbyWithBots(tourney);
+          if (db && navigator.onLine && tourney.roomId) {
+            try {
+              const tx = await db.ref(`tournaments/rooms/${tourney.roomId}`).transaction((cur) => {
+                const src = cur || tourney;
+                if (src.status === "active" && Array.isArray(src.matches) && src.matches.length) return src;
+                return fillTournamentLobbyWithBots(src);
+              });
+              if (tx?.snapshot?.val()) {
+                persistLocal(tx.snapshot.val());
+                db.ref(`tournaments/${wk}`).update({ activeRoomId: tourney.roomId, status: "active", updatedAt: getServerTs() }).catch(() => {});
+              } else {
+                await saveTourneyRemote(filled);
+              }
+            } catch (_) {
+              persistLocal(filled);
+            }
+          } else {
+            persistLocal(filled);
+          }
+          renderScreen();
         };
-        document.getElementById("royalHubModal")?.remove();
-        soloDiff = m.round === "Final" ? "legendary" : (m.round === "SF" ? "hard" : "normal");
-        document.querySelectorAll("#viewArena .diff-btn").forEach((dbtn) => {
-          dbtn.classList.toggle("active", dbtn.dataset.diff === soloDiff);
-        });
-        switchMainTab("viewArena");
-        switchArenaSubTab("shuffle");
-        startSoloShuffleDuel();
-      });
-    });
+        body.querySelector("#btnStartTourneyBotsNow")?.addEventListener("click", triggerActivateWithBots);
+        if (lobbyState.shouldBackfillBots) {
+          triggerActivateWithBots();
+        }
+        return;
+      }
 
-    body.querySelectorAll("[data-play-tmatch]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = tourney.matches.findIndex((x) => x.id === btn.dataset.playTmatch);
-        if (idx === -1) return;
-        const m = tourney.matches[idx];
-        m.winnerUid = Math.random() < 0.5 ? m.playerA : m.playerB;
-        const next = advanceKnockoutBracket(tourney.matches);
-        tourney.matches = next.matches;
-        saveTourney(tourney);
-        playSfx("click");
-        redraw();
+      const nameOf = (uid) => {
+        const p = (tourney.players || []).find((x) => x.uid === uid);
+        return p ? safePlayerDisplayName(p.name, "Player") : "TBD";
+      };
+      const bracketRes = advanceKnockoutBracket(tourney.matches || []);
+      const champ = bracketRes.championUid;
+      const elig = computeTournamentStageEligibility({ ...tourney, matches: bracketRes.matches }, state.uid);
+      const claims = state.tourneyStageClaims[wk] || {};
+
+      const stagesHtml = [
+        { k: "qf_win", rw: TOURNEY_STAGE_REWARDS.qf_win },
+        { k: "sf_win", rw: TOURNEY_STAGE_REWARDS.sf_win },
+        { k: "finalist_loss", rw: TOURNEY_STAGE_REWARDS.finalist_loss },
+        { k: "champion", rw: TOURNEY_STAGE_REWARDS.champion }
+      ].map(({ k, rw }) => {
+        const unlocked = Boolean(elig[k]);
+        const claimed = Boolean(claims[k]);
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid ${claimed ? "rgba(34,197,94,0.45)" : unlocked ? "rgba(245,158,11,0.6)" : "rgba(148,163,184,0.16)"};">
+            <div style="min-width:0;">
+              <div style="font-size:0.74rem;font-weight:800;color:#f8fafc;">${pickLang({ ar: rw.labelAr, en: rw.labelEn, fr: rw.labelEn, ja: rw.labelEn })}</div>
+              <div style="font-size:0.68rem;color:#fde047;" class="ltr-num">+${rw.gems} 💎 +${fmtCompact(rw.gold)} 🪙</div>
+            </div>
+            <button type="button" class="${claimed ? "mpro-btn" : "gems-claim-btn"}" data-claim-tstage="${k}" ${!unlocked || claimed ? "disabled" : ""} style="padding:4px 9px;font-size:0.7rem;">
+              ${claimed ? "✅" : unlocked ? pickLang({ ar: "استلام", en: "Claim", fr: "Réclamer", ja: "受取" }) : "🔒"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      body.innerHTML = `
+        <div class="mpro-card" style="border-color:rgba(56,189,248,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b style="color:#7dd3fc;font-size:0.86rem;">⚔️ ${wk} • <span class="ltr-num">${(tourney.players || []).filter((p) => !p.isBot && !String(p.uid || "").startsWith("bot_")).length}</span> 👤</b>
+            ${champ ? `<span style="color:#fde047;font-weight:900;font-size:0.78rem;">🏆 ${safeEscHtml(nameOf(champ))}</span>` : ""}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+            ${stagesHtml}
+          </div>
+        </div>
+        <div class="bracket-grid">
+          ${bracketRes.matches.map((m) => {
+            const isMyMatch = !m.winnerUid && (m.playerA === state.uid || m.playerB === state.uid) && m.playerA && m.playerB;
+            const oppUid = m.playerA === state.uid ? m.playerB : m.playerA;
+            const isOppBot = !oppUid || String(oppUid).startsWith("bot_");
+            const canSimAi = !m.winnerUid && m.playerA && m.playerB && m.playerA !== state.uid && m.playerB !== state.uid;
+            return `
+              <div class="bracket-match" style="${isMyMatch ? "border:1px solid rgba(245,158,11,0.65);background:rgba(245,158,11,0.09);" : ""}">
+                <div>
+                  <span style="font-size:0.68rem;color:#38bdf8;font-weight:900;">${safeEscHtml(m.round)}</span>
+                  <div style="font-weight:800;color:#f1f5f9;">${safeEscHtml(nameOf(m.playerA))} <span style="color:#94a3b8;">vs</span> ${safeEscHtml(nameOf(m.playerB))}</div>
+                </div>
+                ${m.winnerUid
+                  ? `<span style="color:#4ade80;font-weight:900;font-size:0.72rem;">👑 ${safeEscHtml(nameOf(m.winnerUid))}</span>`
+                  : isMyMatch
+                    ? `<button type="button" class="gems-claim-btn" data-play-real-tmatch="${m.id}" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">⚔️ ${isOppBot ? pickLang({ ar: "خض النزال الآن", en: "Play Duel Now", fr: "Jouer", ja: "対戦" }) : pickLang({ ar: "نزال البطولة", en: "Play Match", fr: "Jouer", ja: "対戦" })}</button>`
+                    : canSimAi
+                      ? `<button type="button" class="mpro-btn" data-play-tmatch="${m.id}" style="padding:5px 9px;font-size:0.7rem;">🤖</button>`
+                      : `<span class="muted-text" style="font-size:0.7rem;">⏳</span>`}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      body.querySelectorAll("[data-claim-tstage]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sk = String(btn.dataset.claimTstage || "");
+          const rw = TOURNEY_STAGE_REWARDS[sk];
+          if (!rw || !elig[sk] || state.tourneyStageClaims[wk][sk]) return;
+          state.tourneyStageClaims[wk][sk] = true;
+          state.gems += rw.gems;
+          state.gold += rw.gold;
+          if (rw.title && !state.unlockedTitles.includes(rw.title)) state.unlockedTitles.push(rw.title);
+          if (sk === "champion" && typeof unlockTitle === "function") unlockTitle("t_arena_emperor");
+          flushSaveNow(); updateHud(); playSfx("summon");
+          showToast(`🏆 +${rw.gems} 💎 | +${fmtCompact(rw.gold)} 🪙${rw.title ? " | " + rw.title : ""}`);
+          renderScreen();
+        });
       });
-    });
-    body.querySelector("#btnClaimTourneyWin")?.addEventListener("click", () => {
-      if (tourney.rewardClaimed || champ !== state.uid) return;
-      tourney.rewardClaimed = true;
-      state.gems += 150;
-      if (!state.unlockedTitles.includes("🏆 بطل البطولة")) state.unlockedTitles.push("🏆 بطل البطولة");
-      if (typeof unlockTitle === "function") unlockTitle("t_arena_emperor");
-      saveTourney(tourney);
-      flushSaveNow(); updateHud(); playSfx("summon");
-      showToast("🏆 +150 💎 | 🏆 بطل البطولة!");
-      redraw();
-    });
+
+      body.querySelectorAll("[data-play-real-tmatch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = (tourney.matches || []).find((x) => x.id === btn.dataset.playRealTmatch);
+          if (!m || m.winnerUid) return;
+          const oppUid = m.playerA === state.uid ? m.playerB : m.playerA;
+          activeTournamentMatchContext = {
+            weekKey: wk,
+            roomId: tourney.roomId || "",
+            matchId: m.id,
+            round: m.round,
+            oppUid,
+            oppName: nameOf(oppUid)
+          };
+          cleanupTournamentListeners();
+          document.getElementById("royalHubModal")?.remove();
+          soloDiff = m.round === "Final" ? "legendary" : (m.round === "SF" ? "hard" : "normal");
+          document.querySelectorAll("#viewArena .diff-btn").forEach((dbtn) => {
+            dbtn.classList.toggle("active", dbtn.dataset.diff === soloDiff);
+          });
+          switchMainTab("viewArena");
+          switchArenaSubTab("shuffle");
+          startSoloShuffleDuel();
+        });
+      });
+
+      body.querySelectorAll("[data-play-tmatch]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = (tourney.matches || []).findIndex((x) => x.id === btn.dataset.playTmatch);
+          if (idx === -1) return;
+          const m = tourney.matches[idx];
+          m.winnerUid = Math.random() < 0.5 ? m.playerA : m.playerB;
+          const next = advanceKnockoutBracket(tourney.matches);
+          tourney.matches = next.matches;
+          await saveTourneyRemote(tourney);
+          playSfx("click");
+          renderScreen();
+        });
+      });
+    };
+
+    renderScreen();
+
+    if (db && navigator.onLine && tourney?.roomId) {
+      _activeTourneyRoomRef = db.ref(`tournaments/rooms/${tourney.roomId}`);
+      _activeTourneyRoomCb = (snap) => {
+        if (!document.body.contains(body)) {
+          cleanupTournamentListeners();
+          return;
+        }
+        if (snap && snap.exists()) {
+          const remote = snap.val();
+          if (remote && typeof remote === "object") {
+            persistLocal(remote);
+            renderScreen();
+          }
+        }
+      };
+      _activeTourneyRoomRef.on("value", _activeTourneyRoomCb);
+    }
+
+    _activeTourneyTimer = setInterval(() => {
+      if (!document.body.contains(body)) {
+        cleanupTournamentListeners();
+        return;
+      }
+      if (tourney && tourney.status === "lobby") {
+        const st = computeTournamentLobbyStatus(tourney, Date.now());
+        const badge = body.querySelector("#tourneyWaitTimerBadge");
+        if (badge) {
+          const secsLeft = Math.ceil(st.remainingMs / 1000);
+          const mm = String(Math.floor(secsLeft / 60)).padStart(2, "0");
+          const ss = String(secsLeft % 60).padStart(2, "0");
+          badge.innerHTML = `⏳ <span class="ltr-num">${mm}:${ss}</span>`;
+        }
+        if (st.shouldBackfillBots) renderScreen();
+      }
+    }, 1000);
   }
 
   function openRoyalHubModal(initialTab = "daily") {
@@ -16435,10 +17117,18 @@ function classifyStrictRarity(ch) {
         </div>
       `;
 
-      overlay.querySelector("#btnCloseRoyalHub").onclick = () => overlay.remove();
-      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      const closeModal = () => {
+        cleanupTournamentListeners();
+        overlay.remove();
+      };
+      overlay.querySelector("#btnCloseRoyalHub").onclick = closeModal;
+      overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
       overlay.querySelectorAll("[data-htab]").forEach((b) => {
-        b.onclick = () => { activeTab = b.dataset.htab; draw(); };
+        b.onclick = () => {
+          cleanupTournamentListeners();
+          activeTab = b.dataset.htab;
+          draw();
+        };
       });
 
       const body = overlay.querySelector("#royalHubBody");
@@ -16931,14 +17621,15 @@ function classifyStrictRarity(ch) {
     const { safeTotal, owned, isVerified, pct, totalGems, tiers, nextClaimable, allClaimed } = info;
     const isFav = isAlbumFavorited(al.anime);
     const fb = makeFallbackSvg(al.anime, "SR");
+    const verifyingText = pickLang({ ar: "جاري التحقق...", en: "Verifying...", fr: "Vérification...", ja: "確認中..." });
     const syncingHint = !isVerified
-      ? ` <span title="${pickLang({ ar: "جاري التحقق من العدد الكلي للشخصيات", en: "Verifying total series cast...", fr: "Vérification en cours...", ja: "総人数を確認中..." })}" style="color:#38bdf8;">⏳ ...</span>`
+      ? ` <span class="album-verify-pill" title="${pickLang({ ar: "جاري التحقق من العدد الكلي للشخصيات", en: "Verifying total series cast...", fr: "Vérification en cours...", ja: "総人数を確認中..." })}">⏳ ${verifyingText}</span>`
       : "";
     const showOwnerRemove = ownerAllowed && ownerAlbumsEditMode;
     const btnDisabled = !nextClaimable;
     const btnLabel = allClaimed
       ? t("daily_claimed")
-      : (nextClaimable ? `${t("daily_claim")} ${nextClaimable.ms}%` : `${pct}%`);
+      : (nextClaimable ? `${t("daily_claim")} <span class="ltr-num">${nextClaimable.ms}%</span>` : `<span class="ltr-num">${pct}%</span>`);
     return `
       <div class="mpro-card" style="display:flex;align-items:center;gap:10px;cursor:pointer;">
         <img class="mpro-img" decoding="async" referrerpolicy="no-referrer" src="${al.cover}" data-orig-src="${al.coverRaw || al.cover}" data-fallback-src="${fb}" alt="" style="width:58px;height:76px;object-fit:cover;object-position:top center;border-radius:10px;flex-shrink:0;border:1.5px solid rgba(251,191,36,0.35);" />
@@ -16947,7 +17638,7 @@ function classifyStrictRarity(ch) {
           <div style="font-size:0.73rem;color:#94a3b8;margin-top:2px;"><span class="ltr-num">${owned}/${isVerified ? safeTotal : `~${safeTotal}`} (${pct}%)</span>${syncingHint} • 💎 <span class="ltr-num">+${totalGems}</span></div>
           <div class="mpro-bar-track"><div class="mpro-bar-fill" style="width:${pct}%;"></div></div>
           <div class="album-ms-row">
-            ${tiers.map((tr) => `<button type="button" class="album-ms-chip${tr.claimed ? " done" : (tr.ready ? " ready" : "")}" data-alclaim-ms="${encodeURIComponent(al.anime)}:${tr.ms}" data-algems="${tr.gems}" ${tr.ready ? "" : "disabled"}>${tr.claimed ? `✓${tr.ms}%` : `${tr.ms}% · +${tr.gems}💎`}</button>`).join("")}
+            ${tiers.map((tr) => `<button type="button" dir="ltr" class="album-ms-chip${tr.claimed ? " done claimed" : (tr.ready ? " ready claimable" : "")}" data-alclaim-ms="${encodeURIComponent(al.anime)}:${tr.ms}" data-algems="${tr.gems}" ${tr.ready ? "" : "disabled"}>${tr.claimed ? `✓ ${tr.ms}%` : `${tr.ms}% · +${tr.gems}💎`}</button>`).join("")}
           </div>
           ${showOwnerRemove ? `
             <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
@@ -16963,6 +17654,9 @@ function classifyStrictRarity(ch) {
         </div>
       </div>
     `;
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.__monarchAlbumApi = { computeAlbumMilestoneInfo, buildAlbumCardHtml, buildAnimeAlbumsList, ensureAlbumsIndexBuilt };
   }
 
   function buildGlobalSeriesRowHtml(item, inGame) {
@@ -18157,6 +18851,22 @@ function classifyStrictRarity(ch) {
             </div>
 
             <div class="mpro-card">
+              <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:6px;">⚙️ ${pickLang({ ar: "التحكم السريع والخصوصية", en: "Quick Controls & Privacy", fr: "Contrôles Rapides & Confidentialité", ja: "クイック設定・プライバシー" })}</div>
+              <div class="profile-quick-actions">
+                <button type="button" id="btnProfileAudioToggle" class="mpro-btn" style="background:rgba(30,41,59,0.92);border:1px solid #475569;color:#f8fafc;">
+                  ${state.bgmEnabled ? "🔊" : "🔇"} ${pickLang({ ar: "الموسيقى", en: "Audio", fr: "Audio", ja: "音楽" })}
+                </button>
+                <button type="button" id="btnProfileOpenSettings" class="mpro-btn" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);">
+                  ⚙️ ${pickLang({ ar: "الإعدادات والمزامنة", en: "Settings & Sync", fr: "Paramètres", ja: "設定・同期" })}
+                </button>
+              </div>
+              <label class="mlo-fast-toggle" style="margin-top:8px;">
+                <span>🔒 ${pickLang({ ar: "دردشة الأصدقاء فقط (قفل الرسائل للغرباء)", en: "Friends-Only Chat (Gate Strangers)", fr: "Chat Amis Uniquement", ja: "フレンド限定チャット" })}</span>
+                <input type="checkbox" id="chkProfileFriendsOnlyChat" ${state.privacy?.friendsOnlyChat !== false ? "checked" : ""} />
+              </label>
+            </div>
+
+            <div class="mpro-card">
               <div style="font-weight:800;font-size:0.84rem;color:#fbbf24;margin-bottom:8px;">${t("profile_avatar_lbl")} (<span class="ltr-num">${avatars.length}</span>)</div>
               ${
                 avatars.length
@@ -18174,6 +18884,32 @@ function classifyStrictRarity(ch) {
           </div>
         </div>
       `;
+
+      overlay.querySelector("#btnProfileAudioToggle")?.addEventListener("click", () => {
+        state.bgmEnabled = !state.bgmEnabled;
+        const chk = document.getElementById("chkBgm");
+        if (chk) chk.checked = state.bgmEnabled;
+        flushSaveNow();
+        updateBgmPlayback();
+        draw();
+      });
+
+      overlay.querySelector("#btnProfileOpenSettings")?.addEventListener("click", () => {
+        overlay.remove();
+        updateHud();
+        cleanSettingsModalSections();
+        document.getElementById("settingsModal")?.classList.remove("hidden");
+      });
+
+      overlay.querySelector("#chkProfileFriendsOnlyChat")?.addEventListener("change", (ev) => {
+        if (!state.privacy || typeof state.privacy !== "object") state.privacy = {};
+        state.privacy.friendsOnlyChat = Boolean(ev.target.checked);
+        flushSaveNow();
+        if (typeof window._monarchRefreshChatUi === "function") window._monarchRefreshChatUi();
+        showToast(state.privacy.friendsOnlyChat
+          ? pickLang({ ar: "🔒 تم تفعيل دردشة الأصدقاء فقط", en: "🔒 Friends-only chat enabled", fr: "🔒 Chat amis activé", ja: "🔒 フレンド限定チャット有効" })
+          : pickLang({ ar: "🔓 تم السماح برسائل الجميع", en: "🔓 Open messages enabled", fr: "🔓 Messages ouverts", ja: "🔓 全員チャット有効" }));
+      });
 
       overlay.querySelector("#btnMoreProfAvatars")?.addEventListener("click", () => {
         avRenderLimit += 45;
@@ -18783,7 +19519,8 @@ function classifyStrictRarity(ch) {
           uid: myUid,
           authUid: myAuthUid || "",
           name: clean,
-          email: OWNER_EMAIL_ALLOWLIST.has(myEmail) ? myEmail : "",
+          email: "",
+          isOwner: OWNER_EMAIL_ALLOWLIST.has(myEmail) || Boolean(cur?.isOwner),
           updatedAt: Date.now()
         };
       });
@@ -21120,9 +21857,10 @@ function classifyStrictRarity(ch) {
 
       const fbCurUser = authInst?.currentUser || null;
       const activeAuthUid = String(state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || "").trim();
+      const safeName = safePlayerDisplayName(state.name, "Player");
       const pPayload = {
         uid: state.uid,
-        name: state.name,
+        name: safeName,
         trophies: Number(state.trophies || 0),
         spCount,
         rareCount,
@@ -21152,7 +21890,7 @@ function classifyStrictRarity(ch) {
 
         if (remoteOwner && remoteOwner.uid === state.uid) {
           database.ref(`limitedCards/${card.charId}/owners/${slot}`).update({
-            name: state.name,
+            name: safeName,
             lastActiveAt: srvTs()
           }).catch(() => {});
         }
@@ -23648,9 +24386,10 @@ function classifyStrictRarity(ch) {
 
       const fbCurUser = authInst?.currentUser || null;
       const activeAuthUid = String(state.authUid || (fbCurUser && !fbCurUser.isAnonymous ? fbCurUser.uid : "") || "").trim();
+      const safeName = safePlayerDisplayName(state.name, "Player");
       const playerPayload = {
         uid: state.uid,
-        name: state.name,
+        name: safeName,
         trophies: Number(state.trophies || 0),
         spCount,
         rareCount,
@@ -23682,7 +24421,7 @@ function classifyStrictRarity(ch) {
           const remoteOwner = limitedRegistry[cid]?.owners?.[slot];
           if (remoteOwner && remoteOwner.uid === state.uid) {
             database.ref(`limitedCards/${cid}/owners/${slot}`).update({
-              name: state.name,
+              name: safeName,
               lastActiveAt: srvTs()
             }).catch(() => {});
           }
@@ -31949,9 +32688,11 @@ function classifyStrictRarity(ch) {
       }
     }
 
+    // isNonAnimeRealPhotoUrlOrMeta is defined in the shared outer closure so all modules can enforce it.
+
     function sanitizeEpicGalleryList(list, cid = 0) {
       return dedupeImageUrls((Array.isArray(list) ? list : [])
-        .filter((u) => u && !isAnimatedOrVideoUrl(u) && !/^data:image\/svg/i.test(String(u)) && !/\/default\.jpg|questionmark/i.test(String(u)))
+        .filter((u) => u && !isAnimatedOrVideoUrl(u) && !isNonAnimeRealPhotoUrlOrMeta(u) && !/^data:image\/svg/i.test(String(u)) && !/\/default\.jpg|questionmark/i.test(String(u)))
       ).filter((u) => !cid || !isRejectedCharImg(cid, u)).slice(0, MAX_EPIC_GALLERY);
     }
 
@@ -33730,10 +34471,9 @@ function classifyStrictRarity(ch) {
             fetchVerifiedKitsuPortraits(charObj, variants, fallbackCur),
             fetchSafebooruOrgPortraits(charObj, variants, searchRound),
             fetchDanbooruEpicPortraits(charObj, variants, searchRound),
-            fetchAniListAltPortraits(charObj, variants),
-            searchRound === 0 ? fetchVerifiedWikipediaPortraits(charObj, variants) : Promise.resolve([])
+            fetchAniListAltPortraits(charObj, variants)
           ];
-          const [canonRes, dbRes, fandomRes, malRes, kitsuRes, sbOrgRes, sbRes, aniAltRes, wikiRes] = await Promise.allSettled(primaryTasks);
+          const [canonRes, dbRes, fandomRes, malRes, kitsuRes, sbOrgRes, sbRes, aniAltRes] = await Promise.allSettled(primaryTasks);
 
           const canonical = canonRes.status === "fulfilled" ? canonRes.value?.get(cid) : null;
           if (canonical?.bioEn && (!charObj.bioEn || canonical.bioEn.length > String(charObj.bioEn).length)) {
@@ -33751,7 +34491,7 @@ function classifyStrictRarity(ch) {
           const curImg = origAnchor || fallbackCur;
 
           const rawCandidates = [];
-          [dbRes, fandomRes, malRes, kitsuRes, sbOrgRes, sbRes, aniAltRes, wikiRes].forEach((r) => {
+          [dbRes, fandomRes, malRes, kitsuRes, sbOrgRes, sbRes, aniAltRes].forEach((r) => {
             if (r.status === "fulfilled" && Array.isArray(r.value)) r.value.forEach((u) => rawCandidates.push(u));
           });
 
@@ -33760,7 +34500,7 @@ function classifyStrictRarity(ch) {
             ...rawCandidates,
             ...(Array.isArray(existingGallery) ? existingGallery : []),
             ...(Array.isArray(cached?.gallery) ? cached.gallery : [])
-          ]).filter((u) => !/^data:image\/svg/i.test(u) && !isRejectedCharImg(cid, u) && (!origKey || canonicalImgKey(u) !== origKey));
+          ]).filter((u) => !/^data:image\/svg/i.test(u) && !isNonAnimeRealPhotoUrlOrMeta(u) && !isRejectedCharImg(cid, u) && (!origKey || canonicalImgKey(u) !== origKey));
 
           const freshScored = [];
           if (mergedPool.length) {
@@ -34639,6 +35379,385 @@ function classifyStrictRarity(ch) {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+    const socialRefs = [];
+    let socialBoundUid = "";
+
+    function getSocialOnlinePeerInfo(uid) {
+      const cleanUid = String(uid || "").trim();
+      const cacheHit = (Array.isArray(leaderboardPlayersCache) ? leaderboardPlayersCache : []).find((p) => String(p?.uid || "") === cleanUid)
+        || (typeof globalThis !== "undefined" && globalThis.__monarchAllPlayersByUid instanceof Map ? globalThis.__monarchAllPlayersByUid.get(cleanUid) : null);
+      const online = cacheHit && typeof isLeaderboardPlayerOnline === "function" ? isLeaderboardPlayerOnline(cacheHit) : false;
+      return {
+        online,
+        lastActive: Number(cacheHit?.lastActive || 0),
+        trophies: Number(cacheHit?.trophies || 0),
+        avatar: String(cacheHit?.avatar || ""),
+        name: cacheHit?.name ? safePlayerDisplayName(cacheHit.name, "Player") : ""
+      };
+    }
+
+    function getSortedOnlineFriends() {
+      ensureStateIntegrity();
+      const friendsMap = state.friends && typeof state.friends === "object" ? state.friends : {};
+      const blocked = state.blockedUsers && typeof state.blockedUsers === "object" ? state.blockedUsers : {};
+      return Object.entries(friendsMap)
+        .filter(([fUid, fVal]) => fUid && fVal && !blocked[String(fUid)])
+        .map(([fUid, fVal]) => {
+          const live = getSocialOnlinePeerInfo(fUid);
+          return {
+            uid: String(fUid),
+            name: live.name || safePlayerDisplayName(fVal?.name, "Player"),
+            avatar: live.avatar || String(fVal?.avatar || ""),
+            trophies: live.trophies,
+            online: live.online,
+            lastActive: live.lastActive,
+            addedAt: Number(fVal?.addedAt || 0)
+          };
+        })
+        .sort((a, b) => (Number(b.online) - Number(a.online)) || (b.lastActive - a.lastActive) || (b.trophies - a.trophies));
+    }
+
+    function canMessagePeerDirectly(peerUid) {
+      ensureStateIntegrity();
+      const pid = String(peerUid || "").trim();
+      if (!pid) return { allowed: false, reason: "invalid" };
+      if (state.blockedUsers && state.blockedUsers[pid]) return { allowed: false, reason: "blocked" };
+      if (state.privacy?.friendsOnlyChat !== false) {
+        if (!state.friends || !state.friends[pid]) return { allowed: false, reason: "not_friend" };
+      }
+      return { allowed: true, reason: "ok" };
+    }
+
+    async function sendFriendRequest(peer) {
+      ensureStateIntegrity();
+      const pid = String(peer?.uid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid || pid === myUid) return false;
+      if (state.blockedUsers?.[pid] || state.friends?.[pid]) return false;
+      const myName = safePlayerDisplayName(state?.name, "Player");
+      const peerName = safePlayerDisplayName(peer?.name, "Player");
+      const now = Date.now();
+      state.friendRequests.outgoing[pid] = {
+        uid: pid,
+        name: peerName,
+        avatar: String(peer?.avatar || ""),
+        createdAt: now
+      };
+      flushSaveNow();
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await Promise.allSettled([
+          database.ref(`friendRequests/${pid}/incoming/${myUid}`).set({
+            uid: myUid,
+            name: myName,
+            avatar: String(state?.avatar || ""),
+            status: "pending",
+            createdAt: now
+          }),
+          database.ref(`friendRequests/${myUid}/outgoing/${pid}`).set(state.friendRequests.outgoing[pid])
+        ]);
+        sendRemotePushNotification({
+          targetUid: pid,
+          title: `🤝 ${myName}`,
+          body: pickLang({ ar: "أرسل لك طلب صداقة جديد", en: "Sent you a friend request", fr: "Demande d'ami reçue", ja: "フレンド申請が届きました" }),
+          kind: "chat",
+          data: { peerUid: myUid, peerName: myName }
+        });
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    async function acceptFriendRequest(fromUid, meta = {}) {
+      ensureStateIntegrity();
+      const pid = String(fromUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid) return false;
+      const req = state.friendRequests.incoming[pid] || meta || {};
+      const peerName = safePlayerDisplayName(req.name || meta.name, "Player");
+      const peerAvatar = String(req.avatar || meta.avatar || "");
+      const myName = safePlayerDisplayName(state?.name, "Player");
+      const now = Date.now();
+
+      delete state.friendRequests.incoming[pid];
+      delete state.friendRequests.outgoing[pid];
+      state.friends[pid] = { uid: pid, name: peerName, avatar: peerAvatar, addedAt: now };
+      flushSaveNow();
+
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await Promise.allSettled([
+          database.ref(`friends/${myUid}/${pid}`).set({ uid: pid, name: peerName, avatar: peerAvatar, addedAt: now }),
+          database.ref(`friends/${pid}/${myUid}`).set({ uid: myUid, name: myName, avatar: String(state?.avatar || ""), addedAt: now }),
+          database.ref(`friendRequests/${myUid}/incoming/${pid}`).remove(),
+          database.ref(`friendRequests/${pid}/outgoing/${myUid}`).remove(),
+          database.ref(`friendRequests/${pid}/incoming/${myUid}`).remove(),
+          database.ref(`friendRequests/${myUid}/outgoing/${pid}`).remove()
+        ]);
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    async function declineFriendRequest(fromUid) {
+      ensureStateIntegrity();
+      const pid = String(fromUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid) return false;
+      delete state.friendRequests.incoming[pid];
+      flushSaveNow();
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await Promise.allSettled([
+          database.ref(`friendRequests/${myUid}/incoming/${pid}`).remove(),
+          database.ref(`friendRequests/${pid}/outgoing/${myUid}`).remove()
+        ]);
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    async function removeFriend(peerUid) {
+      ensureStateIntegrity();
+      const pid = String(peerUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid) return false;
+      delete state.friends[pid];
+      flushSaveNow();
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await Promise.allSettled([
+          database.ref(`friends/${myUid}/${pid}`).remove(),
+          database.ref(`friends/${pid}/${myUid}`).remove()
+        ]);
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    async function sendDailyFriendGift(friendUid, friendName) {
+      ensureStateIntegrity();
+      const pid = String(friendUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid || state.blockedUsers?.[pid]) return { ok: false, reason: "invalid" };
+      const todayKey = typeof getTodayKey === "function" ? getTodayKey() : new Date().toISOString().slice(0, 10);
+      if (state.friendGiftsSent[pid] === todayKey) {
+        showToast(pickLang({ ar: "✅ أرسلت هدية مجانية لهذا الصديق اليوم بالفعل!", en: "✅ Daily free gift already sent today!", fr: "✅ Cadeau déjà envoyé aujourd'hui !", ja: "✅ 今日は送信済みです！" }));
+        return { ok: false, reason: "limit_today" };
+      }
+      state.friendGiftsSent[pid] = todayKey;
+      flushSaveNow();
+      const myName = safePlayerDisplayName(state?.name, "Player");
+      const cleanPeerName = safePlayerDisplayName(friendName, "Player");
+      const giftId = `fg_${todayKey.replace(/-/g, "")}_${myUid}`;
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await database.ref(`friendGifts/${pid}/${giftId}`).set({
+          id: giftId,
+          fromUid: myUid,
+          fromName: myName,
+          gold: 150,
+          dust: 5,
+          date: todayKey,
+          createdAt: Date.now()
+        }).catch(() => {});
+      }
+      playSfx("win");
+      showToast(pickLang({
+        ar: `🎁 أرسلت هدية مجانية (+150 🪙 +5 ✨) إلى ${cleanPeerName}!`,
+        en: `🎁 Sent free gift (+150 🪙 +5 ✨) to ${cleanPeerName}!`,
+        fr: `🎁 Cadeau gratuit envoyé à ${cleanPeerName} !`,
+        ja: `🎁 ${cleanPeerName}に無料ギフトを送信！`
+      }));
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return { ok: true };
+    }
+
+    async function blockUser(peerUid, peerName = "") {
+      ensureStateIntegrity();
+      const pid = String(peerUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid || pid === myUid) return false;
+      state.blockedUsers[pid] = { uid: pid, name: safePlayerDisplayName(peerName, "Player"), blockedAt: Date.now() };
+      delete state.friends[pid];
+      delete state.friendRequests.incoming[pid];
+      delete state.friendRequests.outgoing[pid];
+      delete savedChats[pid];
+      if (activeChatPeer?.uid === pid) {
+        detachActiveRoom();
+        activeChatPeer = null;
+      }
+      persistSavedChats();
+      flushSaveNow();
+      refreshChatTabBadge();
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await Promise.allSettled([
+          database.ref(`blockedUsers/${myUid}/${pid}`).set(state.blockedUsers[pid]),
+          database.ref(`friends/${myUid}/${pid}`).remove(),
+          database.ref(`friends/${pid}/${myUid}`).remove(),
+          database.ref(`friendRequests/${myUid}/incoming/${pid}`).remove(),
+          database.ref(`friendRequests/${myUid}/outgoing/${pid}`).remove()
+        ]);
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    async function unblockUser(peerUid) {
+      ensureStateIntegrity();
+      const pid = String(peerUid || "").trim();
+      const myUid = String(state?.uid || "").trim();
+      if (!pid || !myUid) return false;
+      delete state.blockedUsers[pid];
+      flushSaveNow();
+      const database = getRtDb();
+      if (database && navigator.onLine) {
+        await database.ref(`blockedUsers/${myUid}/${pid}`).remove().catch(() => {});
+      }
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return true;
+    }
+
+    function toggleMuteUser(peerUid, peerName = "") {
+      ensureStateIntegrity();
+      const pid = String(peerUid || "").trim();
+      if (!pid) return false;
+      if (state.mutedUsers[pid]) {
+        delete state.mutedUsers[pid];
+      } else {
+        state.mutedUsers[pid] = { uid: pid, name: safePlayerDisplayName(peerName, "Player"), mutedAt: Date.now() };
+      }
+      flushSaveNow();
+      if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      return Boolean(state.mutedUsers[pid]);
+    }
+
+    function bindSocialListeners(database = null, forceRebind = false) {
+      const rt = database || getRtDb();
+      const myUid = String(state?.uid || "").trim();
+      if (!rt || !myUid) return;
+      if (!forceRebind && socialBoundUid === myUid && socialRefs.length) return;
+      socialRefs.forEach(({ ref, cb }) => {
+        try { ref.off("value", cb); } catch (_) {}
+      });
+      socialRefs.length = 0;
+      socialBoundUid = myUid;
+
+      const watch = (path, handler) => {
+        const ref = rt.ref(path);
+        const cb = (snap) => {
+          try { handler(snap?.val?.() || {}); } catch (_) {}
+        };
+        ref.on("value", cb);
+        socialRefs.push({ ref, cb });
+      };
+
+      watch(`friends/${myUid}`, (val) => {
+        ensureStateIntegrity();
+        const nextFriends = {};
+        Object.entries(val || {}).forEach(([k, v]) => {
+          if (v && k && !state.blockedUsers?.[k]) {
+            nextFriends[k] = { uid: k, name: safePlayerDisplayName(v.name, "Player"), avatar: String(v.avatar || ""), addedAt: Number(v.addedAt || 0) };
+          }
+        });
+        state.friends = nextFriends;
+        saveState();
+        if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+        if (typeof window._monarchRefreshLbProfile === "function") window._monarchRefreshLbProfile();
+      });
+
+      watch(`friendRequests/${myUid}/incoming`, (val) => {
+        ensureStateIntegrity();
+        const nextIn = {};
+        Object.entries(val || {}).forEach(([k, v]) => {
+          if (v && k && !state.blockedUsers?.[k] && !state.friends?.[k]) {
+            nextIn[k] = { uid: k, name: safePlayerDisplayName(v.name, "Player"), avatar: String(v.avatar || ""), createdAt: Number(v.createdAt || 0) };
+          }
+        });
+        state.friendRequests.incoming = nextIn;
+        saveState();
+        refreshChatTabBadge();
+        if (document.getElementById("onlineChatPane")?.classList.contains("active")) renderChatPane();
+      });
+
+      watch(`friendRequests/${myUid}/outgoing`, (val) => {
+        ensureStateIntegrity();
+        const nextOut = {};
+        Object.entries(val || {}).forEach(([k, v]) => {
+          if (v && k && !state.friends?.[k]) {
+            nextOut[k] = { uid: k, name: safePlayerDisplayName(v.name, "Player"), avatar: String(v.avatar || ""), createdAt: Number(v.createdAt || 0) };
+          }
+        });
+        state.friendRequests.outgoing = nextOut;
+        saveState();
+      });
+
+      watch(`blockedUsers/${myUid}`, (val) => {
+        ensureStateIntegrity();
+        const nextBlk = {};
+        Object.entries(val || {}).forEach(([k, v]) => {
+          if (v && k) nextBlk[k] = { uid: k, name: safePlayerDisplayName(v.name, "Player"), blockedAt: Number(v.blockedAt || 0) };
+        });
+        state.blockedUsers = nextBlk;
+        saveState();
+      });
+
+      watch(`friendGifts/${myUid}`, (val) => {
+        ensureStateIntegrity();
+        const entries = Object.entries(val || {});
+        if (!entries.length) return;
+        let gotAny = false;
+        entries.forEach(([gk, g]) => {
+          if (!g || typeof g !== "object") return;
+          const fromUid = String(g.fromUid || "");
+          if (fromUid && state.blockedUsers?.[fromUid]) {
+            rt.ref(`friendGifts/${myUid}/${gk}`).remove().catch(() => {});
+            return;
+          }
+          const gId = String(g.id || gk);
+          if (state.claimedGifts[gId]) {
+            rt.ref(`friendGifts/${myUid}/${gk}`).remove().catch(() => {});
+            return;
+          }
+          const addGold = Math.min(300, Math.max(0, Number(g.gold || 150)));
+          const addDust = Math.min(20, Math.max(0, Number(g.dust || 5)));
+          state.claimedGifts[gId] = Date.now();
+          state.gold += addGold;
+          state.dust += addDust;
+          const fromName = safePlayerDisplayName(g.fromName, "Friend");
+          const msg = `🎁 ${fromName}: +${addGold} 🪙 +${addDust} ✨`;
+          state.inboxHistory.unshift({ id: `fg_${gId}`, text: msg, at: Number(g.createdAt || Date.now()) });
+          if (state.inboxHistory.length > 30) state.inboxHistory.length = 30;
+          if (!state.mutedUsers?.[fromUid]) showToast(msg);
+          gotAny = true;
+          rt.ref(`friendGifts/${myUid}/${gk}`).remove().catch(() => {});
+        });
+        if (gotAny) {
+          flushSaveNow(); updateHud(); playSfx("win"); refreshRoyalFabBadge();
+        }
+      });
+    }
+
+    if (typeof window !== "undefined") {
+      window._monarchBindSocialListeners = bindSocialListeners;
+    }
+    if (typeof globalThis !== "undefined") {
+      globalThis.__monarchSocialApi = {
+        getSortedOnlineFriends,
+        canMessagePeerDirectly,
+        sendFriendRequest,
+        acceptFriendRequest,
+        declineFriendRequest,
+        removeFriend,
+        sendDailyFriendGift,
+        blockUser,
+        unblockUser,
+        toggleMuteUser,
+        bindSocialListeners
+      };
+    }
+
     function loadSavedChats() {
       try {
         const parsed = JSON.parse(localStorage.getItem(CHAT_STORE_KEY) || "{}");
@@ -34879,14 +35998,17 @@ function classifyStrictRarity(ch) {
         return [];
       }
 
+      const blocked = state?.blockedUsers || {};
       const byUid = new Map();
       const pushCandidate = (p) => {
         if (!p || !p.uid || String(p.uid) === String(state?.uid)) return;
-        const nm = String(p.name || "").trim();
+        const pUid = String(p.uid);
+        if (blocked[pUid]) return;
+        const nm = safePlayerDisplayName(p.name, "");
         if (!nm || !nm.toLowerCase().includes(cleanQ)) return;
-        if (!byUid.has(String(p.uid))) {
-          byUid.set(String(p.uid), {
-            uid: String(p.uid),
+        if (!byUid.has(pUid)) {
+          byUid.set(pUid, {
+            uid: pUid,
             name: nm,
             avatar: p.avatar || "",
             trophies: Number(p.trophies || 0),
@@ -34897,7 +36019,7 @@ function classifyStrictRarity(ch) {
 
       (Array.isArray(leaderboardPlayersCache) ? leaderboardPlayersCache : []).forEach(pushCandidate);
       Object.values(savedChats || {}).forEach((th) => {
-        if (th?.peerUid && th?.peerName) {
+        if (th?.peerUid && th?.peerName && !blocked[String(th.peerUid)]) {
           pushCandidate({ uid: th.peerUid, name: th.peerName, avatar: th.peerAvatar || "" });
         }
       });
@@ -35033,10 +36155,12 @@ function classifyStrictRarity(ch) {
 
         Object.entries(val).forEach(([peerUid, info]) => {
           if (!info || !peerUid) return;
+          if (state?.blockedUsers && state.blockedUsers[String(peerUid)]) return;
+          const isMutedPeer = Boolean(state?.mutedUsers && state.mutedUsers[String(peerUid)]);
           const peerReadAt = Number(info.peerReadAt || 0);
           const peerObj = {
             uid: peerUid,
-            name: String(info.peerName || savedChats[peerUid]?.peerName || "Player"),
+            name: safePlayerDisplayName(info.peerName || savedChats[peerUid]?.peerName, "Player"),
             avatar: String(info.peerAvatar || savedChats[peerUid]?.peerAvatar || ""),
             peerReadAt
           };
@@ -35057,7 +36181,7 @@ function classifyStrictRarity(ch) {
             cur = saveChatThread(peerObj, {
               id: msgKey,
               senderUid: lastSenderUid || peerUid,
-              senderName: isFromPeer ? peerObj.name : String(state?.name || "You"),
+              senderName: isFromPeer ? peerObj.name : safePlayerDisplayName(state?.name, "You"),
               text: incomingText,
               ts: Number(info.updatedAt || Date.now()),
               readAt: (!isFromPeer && peerReadAt >= Number(info.updatedAt || 0)) ? peerReadAt : 0,
@@ -35106,7 +36230,7 @@ function classifyStrictRarity(ch) {
                   .map(([k, mv]) => ({
                     id: mv?.id || k,
                     senderUid: String(mv?.senderUid || ""),
-                    senderName: String(mv?.senderName || ""),
+                    senderName: safePlayerDisplayName(mv?.senderName, "Player"),
                     text: mv?.deletedForAll ? "" : String(mv?.text || ""),
                     deletedForAll: Boolean(mv?.deletedForAll),
                     replyTo: mv?.replyTo || null,
@@ -35143,7 +36267,7 @@ function classifyStrictRarity(ch) {
             const nextUnread = Number(info.unread || 0);
             cur.unread = Math.max(0, nextUnread);
             const isRecent = !info.updatedAt || (Date.now() - Number(info.updatedAt)) < (1000 * 60 * 60 * 24);
-            if (isFromPeer && nextUnread > 0 && msgKey && !notifiedChatMsgIds.has(msgKey) && isRecent) {
+            if (isFromPeer && !isMutedPeer && nextUnread > 0 && msgKey && !notifiedChatMsgIds.has(msgKey) && isRecent) {
               notifiedChatMsgIds.add(msgKey);
               newlyNotified = true;
               pendingNotifs.push({ peerObj, text: incomingText, msgId: msgKey });
@@ -35453,6 +36577,16 @@ function classifyStrictRarity(ch) {
 
     async function sendChatMessage(rawText) {
       if (!activeChatPeer || !activeChatPeer.uid) return false;
+      const gate = canMessagePeerDirectly(activeChatPeer.uid);
+      if (!gate.allowed) {
+        if (typeof showToast === "function") {
+          showToast(gate.reason === "blocked"
+            ? pickLang({ ar: "🚫 هذا اللاعب محظور", en: "🚫 Player blocked", fr: "🚫 Joueur bloqué", ja: "🚫 ブロック中" })
+            : pickLang({ ar: "🤝 أرسل طلب صداقة وقبوله أولاً للدردشة المباشرة!", en: "🤝 Friend request must be accepted to chat!", fr: "🤝 Acceptez l'amitié pour discuter !", ja: "🤝 チャットするにはフレンド承認が必要です" }));
+        }
+        renderChatPane();
+        return false;
+      }
       const txt = String(rawText || "").trim().slice(0, 400);
       if (!txt) return false;
       markNetworkPriority(6000);
@@ -35787,19 +36921,34 @@ function classifyStrictRarity(ch) {
     function renderChatPane() {
       const pane = document.getElementById("onlineChatPane");
       if (!pane) return;
+      ensureStateIntegrity();
       refreshChatTabBadge();
 
       if (activeChatPeer) {
-        const thread = savedChats[activeChatPeer.uid] || { peerUid: activeChatPeer.uid, peerName: activeChatPeer.peerName || activeChatPeer.name, peerReadAt: 0, messages: [] };
+        const peerUid = String(activeChatPeer.uid || "");
+        if (state.blockedUsers && state.blockedUsers[peerUid]) {
+          detachActiveRoom();
+          activeChatPeer = null;
+          pane.dataset.chatPeerUid = "";
+          renderChatPane();
+          return;
+        }
+        const thread = savedChats[peerUid] || { peerUid, peerName: activeChatPeer.peerName || activeChatPeer.name, peerReadAt: 0, messages: [] };
         const msgs = Array.isArray(thread.messages) ? thread.messages : [];
         const peerAv = activeChatPeer.avatar || thread.peerAvatar || "";
-        const cachedPeer = (leaderboardPlayersCache || []).find((p) => p.uid === activeChatPeer.uid);
+        const cachedPeer = (leaderboardPlayersCache || []).find((p) => p.uid === peerUid);
         const isOn = cachedPeer && typeof isLeaderboardPlayerOnline === "function" ? isLeaderboardPlayerOnline(cachedPeer) : false;
+        const gate = canMessagePeerDirectly(peerUid);
+        const isFriend = Boolean(state.friends && state.friends[peerUid]);
+        const isReqOut = Boolean(state.friendRequests?.outgoing && state.friendRequests.outgoing[peerUid]);
+        const isReqIn = Boolean(state.friendRequests?.incoming && state.friendRequests.incoming[peerUid]);
+        const isMuted = Boolean(state.mutedUsers && state.mutedUsers[peerUid]);
+        const cleanPeerDisplay = safePlayerDisplayName(activeChatPeer.name || thread.peerName, "Player");
 
         // الحفاظ على حقل الكتابة ولوحة المفاتيح مفتوحة دون مسح النص أثناء وصول الرسائل وتحديث حالة المشاهدة
         const existingList = pane.querySelector("#chatMessagesList");
         const existingInput = pane.querySelector("#chatMsgInput");
-        if (pane.dataset.chatPeerUid === String(activeChatPeer.uid) && existingList && existingInput) {
+        if (pane.dataset.chatPeerUid === peerUid && pane.dataset.chatAllowed === String(gate.allowed) && existingList && existingInput) {
           const distFromBottom = existingList.scrollHeight - existingList.scrollTop - existingList.clientHeight;
           const wasNearBottom = forceScrollBottomOnce || distFromBottom < 95;
           forceScrollBottomOnce = false;
@@ -35830,9 +36979,10 @@ function classifyStrictRarity(ch) {
           return;
         }
 
-        pane.dataset.chatPeerUid = String(activeChatPeer.uid);
+        pane.dataset.chatPeerUid = peerUid;
+        pane.dataset.chatAllowed = String(gate.allowed);
         pane.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 10px;border-bottom:1px solid #334155;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 10px;border-bottom:1px solid #334155;margin-bottom:10px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:9px;min-width:0;">
               <button type="button" id="btnChatBack" class="mpro-btn" style="padding:6px 10px;font-size:0.75rem;">${t("chat_back")}</button>
               <div style="position:relative;flex-shrink:0;">
@@ -35842,28 +36992,46 @@ function classifyStrictRarity(ch) {
                 <span style="position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:${isOn ? "#22c55e" : "#64748b"};border:2px solid #0f172a;"></span>
               </div>
               <div style="min-width:0;">
-                <div style="font-weight:900;font-size:0.92rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(activeChatPeer.name)}</div>
+                <div style="font-weight:900;font-size:0.92rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(cleanPeerDisplay)}</div>
                 <div id="chatPeerStatusText" style="font-size:0.7rem;color:${isOn ? "#4ade80" : "#94a3b8"};">${isOn ? t("lb_online") : t("lb_offline")}</div>
               </div>
             </div>
-            <button type="button" id="btnChatClearThread" class="mpro-btn" style="padding:5px 9px;font-size:0.72rem;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#fca5a5;">${t("chat_clear_btn")}</button>
+            <div style="display:flex;align-items:center;gap:5px;">
+              ${isFriend
+                ? `<button type="button" id="btnChatDuelFriend" class="mpro-btn" title="Challenge" style="padding:5px 8px;font-size:0.72rem;border-color:rgba(245,158,11,0.5);color:#fde047;">⚔️</button>`
+                : ""}
+              <button type="button" id="btnChatToggleMute" class="mpro-btn" title="Mute" style="padding:5px 8px;font-size:0.72rem;">${isMuted ? "🔔" : "🔕"}</button>
+              <button type="button" id="btnChatBlockPeer" class="mpro-btn" title="Block" style="padding:5px 8px;font-size:0.72rem;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#fca5a5;">🚫</button>
+              <button type="button" id="btnChatClearThread" class="mpro-btn" style="padding:5px 9px;font-size:0.72rem;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#fca5a5;">${t("chat_clear_btn")}</button>
+            </div>
           </div>
 
           ${!navigator.onLine ? `<div style="font-size:0.74rem;color:#fbbf24;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:6px 10px;margin-bottom:8px;">${t("chat_offline_note")}</div>` : ""}
 
           <div style="position:relative;margin-bottom:8px;">
-            <div id="chatMessagesList" style="height:285px;overflow-y:auto;padding:10px;background:#090d16;border:1px solid #1e293b;border-radius:12px;display:flex;flex-direction:column;gap:7px;">
+            <div id="chatMessagesList" style="height:260px;overflow-y:auto;padding:10px;background:#090d16;border:1px solid #1e293b;border-radius:12px;display:flex;flex-direction:column;gap:7px;">
               ${renderChatMessagesHtml(msgs, thread)}
             </div>
             <button type="button" id="btnChatScrollBottom" class="chat-scroll-fab hidden" aria-label="Scroll to latest">⬇</button>
           </div>
 
-          <div id="chatReplyBarSlot">${renderChatReplyBarHtml()}</div>
-
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input type="text" id="chatMsgInput" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="${t("chat_type_ph")}" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.85rem;" />
-            <button type="button" id="btnChatSendMsg" class="mpro-btn" style="padding:9px 14px;">${t("chat_send")}</button>
-          </div>
+          ${gate.allowed ? `
+            <div id="chatReplyBarSlot">${renderChatReplyBarHtml()}</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" id="chatMsgInput" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="${t("chat_type_ph")}" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:0.85rem;" />
+              <button type="button" id="btnChatSendMsg" class="mpro-btn" style="padding:9px 14px;">${t("chat_send")}</button>
+            </div>
+          ` : `
+            <div class="friend-gate-box">
+              <div style="font-weight:900;color:#7dd3fc;font-size:0.82rem;">🔒 ${pickLang({ ar: "الدردشة متاحة للأصدقاء فقط", en: "Friends-Only Chat Gate", fr: "Chat réservé aux amis", ja: "フレンド限定チャット" })}</div>
+              <div style="font-size:0.73rem;color:#cbd5e1;margin:4px 0 8px;">${pickLang({ ar: "أرسل طلب صداقة وانتظر القبول لبدء إرسال الرسائل المباشرة.", en: "Send a friend request and wait for acceptance to start messaging.", fr: "Envoyez une demande d'ami pour discuter.", ja: "フレンド申請が承認されるとチャットできます。" })}</div>
+              ${isReqIn
+                ? `<button type="button" id="btnGateAcceptFriend" class="gems-claim-btn" style="font-size:0.76rem;">✅ ${pickLang({ ar: "قبول طلب الصداقة والدردشة الآن", en: "Accept Request & Chat", fr: "Accepter", ja: "承認してチャット" })}</button>`
+                : isReqOut
+                  ? `<button type="button" class="mpro-btn" disabled style="font-size:0.76rem;opacity:0.75;">⏳ ${pickLang({ ar: "بانتظار قبول طلب الصداقة...", en: "Waiting for friend acceptance...", fr: "En attente...", ja: "承認待ち..." })}</button>`
+                  : `<button type="button" id="btnGateSendFriend" class="gems-claim-btn" style="font-size:0.76rem;">➕ ${pickLang({ ar: "إرسال طلب صداقة للبدء", en: "Send Friend Request", fr: "Ajouter en ami", ja: "フレンド申請を送る" })}</button>`}
+            </div>
+          `}
         `;
 
         const box = pane.querySelector("#chatMessagesList");
@@ -35894,9 +37062,33 @@ function classifyStrictRarity(ch) {
           pane.dataset.chatPeerUid = "";
           renderChatPane();
         });
-        pane.querySelector("#btnChatClearThread")?.addEventListener("click", () => {
-          deleteSavedChat(activeChatPeer.uid);
+        pane.querySelector("#btnChatDuelFriend")?.addEventListener("click", () => {
+          if (typeof window._monarchSendFriendlyChallenge === "function") {
+            window._monarchSendFriendlyChallenge(peerUid, cleanPeerDisplay);
+          }
         });
+        pane.querySelector("#btnChatToggleMute")?.addEventListener("click", () => {
+          const mutedNow = toggleMuteUser(peerUid, cleanPeerDisplay);
+          showToast(mutedNow
+            ? pickLang({ ar: "🔕 تم كتم إشعارات الدردشة", en: "🔕 Chat notifications muted", fr: "🔕 Muet", ja: "🔕 ミュート" })
+            : pickLang({ ar: "🔔 تم إلغاء كتم الدردشة", en: "🔔 Unmuted", fr: "🔔 Rétabli", ja: "🔔 解除" }));
+        });
+        pane.querySelector("#btnChatBlockPeer")?.addEventListener("click", async () => {
+          await blockUser(peerUid, cleanPeerDisplay);
+          showToast(pickLang({ ar: "🚫 تم حظر اللاعب وإخفاؤه", en: "🚫 Player blocked", fr: "🚫 Joueur bloqué", ja: "🚫 ブロックしました" }));
+        });
+        pane.querySelector("#btnChatClearThread")?.addEventListener("click", () => {
+          deleteSavedChat(peerUid);
+        });
+        pane.querySelector("#btnGateSendFriend")?.addEventListener("click", async () => {
+          await sendFriendRequest({ uid: peerUid, name: cleanPeerDisplay, avatar: peerAv });
+          showToast(pickLang({ ar: "📨 تم إرسال طلب الصداقة!", en: "📨 Friend request sent!", fr: "📨 Demande envoyée !", ja: "📨 申請送信！" }));
+        });
+        pane.querySelector("#btnGateAcceptFriend")?.addEventListener("click", async () => {
+          await acceptFriendRequest(peerUid, { uid: peerUid, name: cleanPeerDisplay, avatar: peerAv });
+          showToast(pickLang({ ar: "🤝 أصبحتما أصدقاء الآن!", en: "🤝 Friends now!", fr: "🤝 Amis !", ja: "🤝 フレンド成立！" }));
+        });
+
         const submitMsg = () => {
           const inp = pane.querySelector("#chatMsgInput");
           if (!inp) return;
@@ -35918,17 +37110,25 @@ function classifyStrictRarity(ch) {
       }
 
       pane.dataset.chatPeerUid = "";
+      pane.dataset.chatAllowed = "";
+
+      const blocked = state.blockedUsers || {};
+      const todayKey = typeof getTodayKey === "function" ? getTodayKey() : new Date().toISOString().slice(0, 10);
+      const incomingReqs = Object.values(state.friendRequests?.incoming || {}).filter((r) => r && r.uid && !blocked[String(r.uid)] && !state.friends?.[String(r.uid)]);
+      const onlineFriends = getSortedOnlineFriends();
 
       const onlineMap = new Map();
       (Array.isArray(leaderboardPlayersCache) ? leaderboardPlayersCache : []).forEach((p) => {
         if (p && p.uid) onlineMap.set(String(p.uid), typeof isLeaderboardPlayerOnline === "function" ? isLeaderboardPlayerOnline(p) : false);
       });
 
-      const threads = Object.values(savedChats || {}).sort((a, b) => {
-        const uDiff = (Number(b.unread || 0) > 0 ? 1 : 0) - (Number(a.unread || 0) > 0 ? 1 : 0);
-        if (uDiff !== 0) return uDiff;
-        return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
-      });
+      const threads = Object.values(savedChats || {})
+        .filter((th) => th?.peerUid && !blocked[String(th.peerUid)])
+        .sort((a, b) => {
+          const uDiff = (Number(b.unread || 0) > 0 ? 1 : 0) - (Number(a.unread || 0) > 0 ? 1 : 0);
+          if (uDiff !== 0) return uDiff;
+          return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
+        });
 
       pane.innerHTML = `
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
@@ -35939,33 +37139,90 @@ function classifyStrictRarity(ch) {
         ${
           searchDone
             ? `<div style="margin-bottom:12px;">
-                <div style="font-weight:800;font-size:0.8rem;color:#38bdf8;margin-bottom:6px;">${t("chat_search_results")} (${searchResults.length})</div>
+                <div style="font-weight:800;font-size:0.8rem;color:#38bdf8;margin-bottom:6px;">${t("chat_search_results")} (<span class="ltr-num">${searchResults.length}</span>)</div>
                 ${
                   searchResults.length
-                    ? searchResults.map((p, idx) => `
-                        <div class="mpro-card" data-chat-pick-res="${idx}" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:6px;">
-                          <div style="position:relative;flex-shrink:0;">
-                            ${p.avatar
-                              ? `<img referrerpolicy="no-referrer" src="${resolveImgForOffline(p.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top center;border:1.5px solid #38bdf8;display:block;" />`
-                              : `<div class="hud-avatar-fallback" style="width:40px;height:40px;font-size:1.1rem;">👤</div>`}
-                            <span style="position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:${p.online ? "#22c55e" : "#64748b"};border:2px solid #0f172a;"></span>
+                    ? searchResults.map((p, idx) => {
+                        const isF = Boolean(state.friends?.[p.uid]);
+                        const isOut = Boolean(state.friendRequests?.outgoing?.[p.uid]);
+                        return `
+                          <div class="mpro-card" data-chat-pick-res="${idx}" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:6px;">
+                            <div style="position:relative;flex-shrink:0;">
+                              ${p.avatar
+                                ? `<img referrerpolicy="no-referrer" src="${resolveImgForOffline(p.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top center;border:1.5px solid #38bdf8;display:block;" />`
+                                : `<div class="hud-avatar-fallback" style="width:40px;height:40px;font-size:1.1rem;">👤</div>`}
+                              <span style="position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:${p.online ? "#22c55e" : "#64748b"};border:2px solid #0f172a;"></span>
+                            </div>
+                            <div style="flex:1;min-width:0;">
+                              <div style="font-weight:800;font-size:0.86rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(safePlayerDisplayName(p.name, "Player"))}</div>
+                              <div style="font-size:0.72rem;color:${p.online ? "#4ade80" : "#94a3b8"};">${p.online ? t("lb_online") : t("lb_offline")} • 🏆 <span class="ltr-num">${fmtCompact(p.trophies || 0)}</span></div>
+                            </div>
+                            ${!isF
+                              ? `<button type="button" class="mpro-btn" data-chat-add-friend="${idx}" ${isOut ? "disabled" : ""} style="padding:5px 8px;font-size:0.72rem;border-color:rgba(56,189,248,0.5);color:#7dd3fc;">${isOut ? "⏳" : "➕"}</button>`
+                              : ""}
+                            <button type="button" class="mpro-btn" style="padding:5px 10px;font-size:0.74rem;">${t("chat_btn")}</button>
                           </div>
-                          <div style="flex:1;min-width:0;">
-                            <div style="font-weight:800;font-size:0.86rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(p.name)}</div>
-                            <div style="font-size:0.72rem;color:${p.online ? "#4ade80" : "#94a3b8"};">${p.online ? t("lb_online") : t("lb_offline")} • 🏆 <span class="ltr-num">${fmtCompact(p.trophies || 0)}</span></div>
-                          </div>
-                          <button type="button" class="mpro-btn" style="padding:5px 10px;font-size:0.74rem;">${t("chat_btn")}</button>
-                        </div>
-                      `).join("")
+                        `;
+                      }).join("")
                     : `<p class="muted-text" style="margin:6px 0;font-size:0.78rem;">${t("chat_no_results")}</p>`
                 }
               </div>`
             : ""
         }
 
+        ${incomingReqs.length ? `
+          <div style="margin-bottom:12px;">
+            <div style="font-weight:900;font-size:0.82rem;color:#f472b6;margin-bottom:6px;">📨 ${pickLang({ ar: "طلبات الصداقة الواردة", en: "Incoming Friend Requests", fr: "Demandes d'amis", ja: "フレンド申請" })} (<span class="ltr-num">${incomingReqs.length}</span>)</div>
+            ${incomingReqs.map((r) => `
+              <div class="mpro-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;border-color:rgba(244,114,182,0.45);">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  ${r.avatar ? `<img referrerpolicy="no-referrer" src="${resolveImgForOffline(r.avatar)}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;" />` : `<div class="hud-avatar-fallback" style="width:34px;height:34px;font-size:0.9rem;">👤</div>`}
+                  <b style="font-size:0.82rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(safePlayerDisplayName(r.name, "Player"))}</b>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <button type="button" class="gems-claim-btn" data-req-accept="${escHtml(r.uid)}" style="padding:4px 9px;font-size:0.72rem;">✅</button>
+                  <button type="button" class="danger-btn-sm" data-req-decline="${escHtml(r.uid)}" style="padding:4px 9px;font-size:0.72rem;">✕</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:0 2px;">
+            <span style="font-weight:900;font-size:0.84rem;color:#4ade80;">🟢 ${pickLang({ ar: "أصدقائي المتصلون", en: "Online Friends", fr: "Amis en ligne", ja: "オンラインフレンド" })} (<span class="ltr-num">${onlineFriends.filter((f) => f.online).length}/${onlineFriends.length}</span>)</span>
+          </div>
+          ${onlineFriends.length ? `
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${onlineFriends.map((fr) => {
+                const giftDone = state.friendGiftsSent?.[fr.uid] === todayKey;
+                return `
+                  <div class="friend-online-row">
+                    <div style="position:relative;flex-shrink:0;">
+                      ${fr.avatar
+                        ? `<img referrerpolicy="no-referrer" src="${resolveImgForOffline(fr.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top center;border:1.5px solid ${fr.online ? "#22c55e" : "#64748b"};" />`
+                        : `<div class="hud-avatar-fallback" style="width:36px;height:36px;font-size:0.95rem;">👤</div>`}
+                      <span style="position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;background:${fr.online ? "#22c55e" : "#64748b"};border:2px solid #0f172a;"></span>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-weight:800;font-size:0.83rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(fr.name)}</div>
+                      <div style="font-size:0.68rem;color:${fr.online ? "#4ade80" : "#94a3b8"};">${fr.online ? t("lb_online") : t("lb_offline")}</div>
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="mpro-btn" data-fr-duel="${escHtml(fr.uid)}" title="${pickLang({ ar: "تحدٍ مباشر", en: "Duel", fr: "Défier", ja: "対戦" })}" style="padding:5px 8px;font-size:0.72rem;border-color:rgba(245,158,11,0.55);color:#fde047;">⚔️</button>
+                      <button type="button" class="mpro-btn" data-fr-chat="${escHtml(fr.uid)}" title="${t("chat_btn")}" style="padding:5px 8px;font-size:0.72rem;">💬</button>
+                      <button type="button" class="mpro-btn" data-fr-gift="${escHtml(fr.uid)}" ${giftDone ? "disabled" : ""} title="${pickLang({ ar: "هدية مجانية (+150 🪙 +5 ✨)", en: "Free Gift (+150 🪙 +5 ✨)", fr: "Cadeau", ja: "ギフト" })}" style="padding:5px 8px;font-size:0.72rem;border-color:rgba(56,189,248,0.5);color:#7dd3fc;">${giftDone ? "✅" : "🎁"}</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `<p class="muted-text" style="font-size:0.74rem;margin:4px 2px;">${pickLang({ ar: "لا يوجد أصدقاء مضافون بعد — ابحث عن لاعب لإضافته.", en: "No friends yet — search for players to add them.", fr: "Aucun ami pour l'instant.", ja: "フレンドはまだいません。" })}</p>`}
+        </div>
+
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px;">
           <span style="font-weight:900;font-size:0.84rem;color:#fbbf24;">${t("chat_saved_title")} (<span class="ltr-num">${threads.length}</span>)</span>
-          ${totalUnreadCount() > 0 ? `<span style="font-size:0.72rem;font-weight:800;color:#38bdf8;">${totalUnreadCount()}</span>` : ""}
+          ${totalUnreadCount() > 0 ? `<span style="font-size:0.72rem;font-weight:800;color:#38bdf8;" class="ltr-num">${totalUnreadCount()}</span>` : ""}
         </div>
         <div id="chatThreadListWrap" style="display:flex;flex-direction:column;gap:7px;">
           ${
@@ -35983,6 +37240,7 @@ function classifyStrictRarity(ch) {
                     : t("chat_no_msgs");
                   const isUnread = Number(th.unread || 0) > 0;
                   const isOnline = Boolean(onlineMap.get(String(th.peerUid)));
+                  const isMuted = Boolean(state.mutedUsers?.[String(th.peerUid)]);
                   return `
                     <div class="mpro-card" data-chat-open-uid="${escHtml(th.peerUid)}" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0;padding:10px;border:1px solid ${isUnread ? "rgba(56,189,248,0.55)" : "rgba(148,163,184,0.22)"};background:${isUnread ? "rgba(14,116,144,0.14)" : ""};">
                       <div style="position:relative;flex-shrink:0;">
@@ -35993,7 +37251,7 @@ function classifyStrictRarity(ch) {
                       </div>
                       <div style="flex:1;min-width:0;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                          <span style="font-weight:${isUnread ? "900" : "800"};font-size:0.88rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(th.peerName || "Player")}</span>
+                          <span style="font-weight:${isUnread ? "900" : "800"};font-size:0.88rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(safePlayerDisplayName(th.peerName, "Player"))}${isMuted ? " 🔕" : ""}</span>
                           <span style="font-size:0.68rem;color:${isUnread ? "#38bdf8" : "#94a3b8"};font-weight:${isUnread ? "800" : "500"};" class="ltr-num">${fmtChatTime(th.updatedAt)}</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:4px;margin-top:3px;">
@@ -36025,10 +37283,55 @@ function classifyStrictRarity(ch) {
         }
       });
 
+      pane.querySelectorAll("[data-chat-add-friend]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const p = searchResults[Number(btn.dataset.chatAddFriend)];
+          if (p) {
+            await sendFriendRequest(p);
+            showToast(pickLang({ ar: "📨 تم إرسال طلب الصداقة!", en: "📨 Friend request sent!", fr: "📨 Demande envoyée !", ja: "📨 申請送信！" }));
+          }
+        });
+      });
+
       pane.querySelectorAll("[data-chat-pick-res]").forEach((row) => {
-        row.addEventListener("click", () => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-chat-add-friend]")) return;
           const p = searchResults[Number(row.dataset.chatPickRes)];
           if (p) openPeerConversation(p);
+        });
+      });
+
+      pane.querySelectorAll("[data-req-accept]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await acceptFriendRequest(btn.dataset.reqAccept);
+          showToast(pickLang({ ar: "🤝 تمت الموافقة على طلب الصداقة!", en: "🤝 Friend request accepted!", fr: "🤝 Amis !", ja: "🤝 承認しました！" }));
+        });
+      });
+      pane.querySelectorAll("[data-req-decline]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await declineFriendRequest(btn.dataset.reqDecline);
+        });
+      });
+
+      pane.querySelectorAll("[data-fr-duel]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fr = onlineFriends.find((x) => x.uid === btn.dataset.frDuel);
+          if (fr && typeof window._monarchSendFriendlyChallenge === "function") {
+            window._monarchSendFriendlyChallenge(fr.uid, fr.name);
+          }
+        });
+      });
+      pane.querySelectorAll("[data-fr-chat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fr = onlineFriends.find((x) => x.uid === btn.dataset.frChat);
+          if (fr) openPeerConversation(fr);
+        });
+      });
+      pane.querySelectorAll("[data-fr-gift]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fr = onlineFriends.find((x) => x.uid === btn.dataset.frGift);
+          if (fr) sendDailyFriendGift(fr.uid, fr.name);
         });
       });
 
@@ -38461,8 +39764,9 @@ function classifyStrictRarity(ch) {
         ops.push(database.ref("players/__player_names_v1/mourad").set({
           uid: myUid,
           authUid: myAuthUid,
-          name: state.name || "MOURAD",
-          email: myEmail,
+          name: safePlayerDisplayName(state.name, "MOURAD"),
+          email: "",
+          isOwner: true,
           updatedAt: now
         }).catch(() => {}));
 
@@ -38947,7 +40251,7 @@ function classifyStrictRarity(ch) {
         const pSeen = new Set();
         rawPool.forEach((u) => {
           const cu = cleanUrl(u);
-          if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu) || isAnimatedOrVideoUrl(cu)) return;
+          if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu) || /\/default\.jpg|questionmark/i.test(cu) || isAnimatedOrVideoUrl(cu) || isNonAnimeRealPhotoUrlOrMeta(cu)) return;
           if (rejectCheck(cid, cu)) return;
           const k = cu.split("?")[0].toLowerCase();
           if (pSeen.has(k)) return;
@@ -39033,7 +40337,7 @@ function classifyStrictRarity(ch) {
         const cu = cleanUrl(item?.url || "");
         if (!cu || !/^https?:\/\//i.test(cu) || /^data:image\/svg/i.test(cu)) return;
         const tagsStr = String(item?.tags || "");
-        if (isAnimatedOrVideoUrl(cu, tagsStr) || item?.isVideo || item?.isAnimated) return;
+        if (isAnimatedOrVideoUrl(cu, tagsStr) || isNonAnimeRealPhotoUrlOrMeta(cu, { tags: tagsStr, source: item?.source }) || item?.isVideo || item?.isAnimated) return;
         const k = cu.split("?")[0].split("#")[0].toLowerCase();
         if (seenUrl.has(k)) return;
         const candidate = {
@@ -39200,6 +40504,7 @@ function classifyStrictRarity(ch) {
         if (!u || !/^https?:\/\//i.test(u) || /^data:image\/svg/i.test(u) || /\/default\.jpg|questionmark|site-logo|placeholder/i.test(u)) return;
         const tagsStr = String(meta.tags || "");
         if (isAnimatedOrVideoUrl(u, tagsStr)) return;
+        if (isNonAnimeRealPhotoUrlOrMeta(u, { source, tags: tagsStr, charName: meta.charName, anime: meta.anime })) return;
         const k = canonPhotoKey(u);
         if (seenUrls.has(k)) return;
         if (!checkSafeMedia(tagsStr, u, meta.rating || "g", targetCharObj)) return;
@@ -39326,16 +40631,7 @@ function classifyStrictRarity(ch) {
           }
         });
 
-        taskFactories.push(async () => {
-          const wj = await safeFetchJson(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(seedName)}&gsrlimit=6&prop=pageimages&piprop=original|thumbnail&pithumbsize=750&format=json&origin=*`, {}, 3000);
-          Object.values(wj?.query?.pages || {}).forEach((p, idx) => {
-            const u = p?.original?.source || p?.thumbnail?.source || "";
-            if (u && !/\.svg($|\?)/i.test(u)) {
-              pushResult(u, "wikipedia", { charName: p?.title || charNameLabel, score: 210 - idx * 8 });
-            }
-          });
-        });
-
+        // تم استبعاد ويكيبيديا لضمان صور أنمي ومانهوا أصلية ومنع الصور الواقعية
         taskFactories.push(async () => {
           const sj = await safeFetchJson(`https://shikimori.one/api/characters?search=${encodeURIComponent(seedName)}`, {}, 3200);
           if (Array.isArray(sj)) {
@@ -39816,6 +41112,35 @@ function classifyStrictRarity(ch) {
       renderCurrentSlide();
     }
 
+    const ownerBrokenPhotoUrls = new Set();
+
+    function handleOwnerPhotoTileError(imgEl) {
+      if (!imgEl) return;
+      const tile = typeof imgEl.closest === "function" ? imgEl.closest(".photo-album-tile") : null;
+      const origUrl = (typeof imgEl.getAttribute === "function" ? imgEl.getAttribute("data-orig-src") : "")
+        || imgEl.dataset?.origSrc
+        || (typeof tile?.getAttribute === "function" ? tile.getAttribute("data-photo-url") : "")
+        || imgEl.src
+        || "";
+      if (origUrl && !imgEl.dataset?.retryOrig && !/^data:|^blob:/i.test(origUrl)) {
+        if (imgEl.dataset) imgEl.dataset.retryOrig = "1";
+        imgEl.referrerPolicy = "no-referrer";
+        imgEl.src = origUrl;
+        return;
+      }
+      const ck = canonPhotoKey(origUrl);
+      if (ck) ownerBrokenPhotoUrls.add(ck);
+      const cid = Number((typeof tile?.getAttribute === "function" ? tile.getAttribute("data-photo-cid") : tile?.dataset?.photoCid) || 0);
+      if (typeof pruneDeadEpicUrl === "function") pruneDeadEpicUrl(cid, origUrl);
+      if (tile && typeof tile.remove === "function") tile.remove();
+      const cntEl = document.getElementById("ownerPhotosVisibleCount");
+      const grid = document.getElementById("ownerFlatPhotosGrid");
+      if (cntEl && grid) {
+        const rem = grid.querySelectorAll(".photo-album-tile").length;
+        cntEl.textContent = `${rem} 🖼️`;
+      }
+    }
+
     function openCharPhotoAlbumModal(charObj) {
       if (!isOwner() || !charObj) return;
       const cid = Number(charObj.charId || charObj.id || 0);
@@ -39986,6 +41311,12 @@ function classifyStrictRarity(ch) {
           </div>
         `;
 
+        const isBrokenPhoto = (u) => {
+          const ck = canonPhotoKey(u || "");
+          return Boolean(ck && ownerBrokenPhotoUrls.has(ck));
+        };
+        items = items.filter((it) => it?.url && !isBrokenPhoto(it.url) && !isNonAnimeRealPhotoUrlOrMeta(it.url, it));
+
         const photoCats = [
           { k: "all", lbl: pickLang({ ar: "✨ الكل", en: "✨ All", fr: "✨ Tout", ja: "✨ すべて" }) },
           { k: "portrait_hd", lbl: pickLang({ ar: "🖼️ بورتريه HD", en: "🖼️ HD Portraits", fr: "🖼️ Portraits HD", ja: "🖼️ 高画質立ち絵" }) },
@@ -39995,7 +41326,7 @@ function classifyStrictRarity(ch) {
         const categoryBarHtml = `
           <div class="photo-cat-bar">
             ${photoCats.map((c) => `<button type="button" data-pcat="${c.k}" class="photo-cat-chip${photoCategoryFilter === c.k ? " active" : ""}">${c.lbl}</button>`).join("")}
-            <span class="ltr-num" style="margin-inline-start:auto;align-self:center;color:#fde047;font-size:0.74rem;font-weight:900;white-space:nowrap;">${items.length} 🖼️</span>
+            <span id="ownerPhotosVisibleCount" class="ltr-num" style="margin-inline-start:auto;align-self:center;color:#fde047;font-size:0.74rem;font-weight:900;white-space:nowrap;">${items.length} 🖼️</span>
           </div>
         `;
 
@@ -40007,10 +41338,9 @@ function classifyStrictRarity(ch) {
                 const effCid = selectedTargetCid || item.cid || 0;
                 const isMain = Boolean(item.isMain || (activeMainClean && canonPhotoKey(item.url) === canonPhotoKey(activeMainClean)));
                 const isFav = isPhotoFavorited(item.url);
-                const fb = typeof makeFallbackSvg === "function" ? makeFallbackSvg(item.charName || "Hero", item.rarity || "R") : "";
                 return `
-                  <div class="photo-album-tile${isMain ? " is-main" : ""}" data-flat-pidx="${idx}">
-                    <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" data-fallback-src="${fb}" alt="${escTxt(item.charName || "Photo")}" onerror="if(!this.dataset.noRefTried&&this.dataset.origSrc){this.dataset.noRefTried='1';this.referrerPolicy='no-referrer';this.src=this.dataset.origSrc;return;}this.onerror=null;this.src=this.dataset.fallbackSrc||this.src;" />
+                  <div class="photo-album-tile${isMain ? " is-main" : ""}" data-flat-pidx="${idx}" data-photo-cid="${effCid}" data-photo-url="${escTxt(item.url)}">
+                    <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${resolveImgForOffline(item.url)}" data-orig-src="${escTxt(item.url)}" alt="${escTxt(item.charName || "Photo")}" onerror="if(typeof globalThis.__monarchHandleOwnerPhotoError==='function'){globalThis.__monarchHandleOwnerPhotoError(this);}else{var t=this.closest('.photo-album-tile');if(t)t.remove();}" />
                     <span class="photo-album-tile-badge">${isMain ? "⭐" : `#${idx + 1}`}</span>
                     <button type="button" class="photo-tile-fav-btn${isFav ? " active" : ""}" data-pfav="${idx}" title="${pickLang({ ar: "حفظ في المفضلة أوفلاين", en: "Favorite offline", fr: "Favori hors-ligne", ja: "お気に入り保存" })}" aria-label="Favorite photo">${isFav ? "❤️" : "🤍"}</button>
                     ${effCid > 0 ? `<button type="button" class="photo-tile-setmain-btn" data-psetmain="${idx}" title="${pickLang({ ar: "تعيين كواجهة أساسية", en: "Set as main portrait", fr: "Définir principale", ja: "メイン設定" })}">⭐ ${pickLang({ ar: "أساسية", en: "Main", fr: "Main", ja: "メイン" })}</button>` : ""}
@@ -40153,6 +41483,8 @@ function classifyStrictRarity(ch) {
 
     if (typeof globalThis !== "undefined") {
       globalThis.__monarchClampLightboxZoom = clampLightboxZoom;
+      globalThis.__monarchOwnerBrokenPhotos = ownerBrokenPhotoUrls;
+      globalThis.__monarchHandleOwnerPhotoError = handleOwnerPhotoTileError;
       globalThis.__monarchBuildOwnerPhotoAlbums = buildOwnerPhotoAlbums;
       globalThis.__monarchBuildFlatOwnerPhotos = buildFlatOwnerPhotosList;
       globalThis.__monarchMatchesPhotoCategoryFilter = matchesPhotoCategoryFilter;

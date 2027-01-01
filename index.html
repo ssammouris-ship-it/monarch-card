@@ -57,19 +57,15 @@
       <button id="btnProfileHud" class="hud-profile" aria-label="Profile">
         <span id="netDot" class="net-dot online"></span>
         <span id="hudPlayerName" class="hud-name">البطل</span>
-        <span class="hud-trophy">🏆 <b id="hudTrophies">0</b></span>
       </button>
 
       <div class="hud-currencies">
-        <div class="curr-pill gold"><span>🪙</span><span id="goldCount">0</span></div>
-        <div class="curr-pill gem"><span>💎</span><span id="gemCount">0</span><button type="button" id="btnHudGemsPlus" class="hud-gem-plus-btn" aria-label="Gems Recharge">+</button></div>
-        <div class="curr-pill ticket" role="button" tabindex="0" aria-label="Challenge Cards"><span>🎟️</span><span id="ticketCount">0</span></div>
+        <div class="curr-pill gold"><span>🪙</span><span id="goldCount" dir="ltr">0</span></div>
+        <div class="curr-pill gem"><span>💎</span><span id="gemCount" dir="ltr">0</span><button type="button" id="btnHudGemsPlus" class="hud-gem-plus-btn" aria-label="Gems Recharge">+</button></div>
+        <div class="curr-pill ticket" role="button" tabindex="0" aria-label="Challenge Cards"><span>🎟️</span><span id="ticketCount" dir="ltr">0</span></div>
       </div>
 
-      <div class="hud-actions">
-        <button id="btnAudioToggle" class="icon-btn" aria-label="Audio">🔊</button>
-        <button id="btnSettings" class="icon-btn" aria-label="Settings">⚙️</button>
-      </div>
+      <div class="hud-actions"></div>
     </header>
 
     <main class="main-stage">
@@ -93,9 +89,9 @@
               <button class="diff-btn" data-diff="legendary" data-i18n="diff_legend">أسطوري (+4 💎)</button>
             </div>
             <div class="score-strip">
-              <span><span data-i18n="lbl_you">أنت</span>: <b id="soloPlayerPicks">0/3</b></span>
+              <span><span data-i18n="lbl_you">أنت</span>: <b id="soloPlayerPicks" dir="ltr">0/3</b></span>
               <span id="soloRoundHint" data-i18n="shuffle_hint">احفظ مواقع البطاقات!</span>
-              <span><span data-i18n="lbl_opp">الخصم</span>: <b id="soloBotPicks">0/3</b></span>
+              <span><span data-i18n="lbl_opp">الخصم</span>: <b id="soloBotPicks" dir="ltr">0/3</b></span>
             </div>
             <div id="soloBoard" class="cards-board-6"></div>
             <button id="btnStartSoloShuffle" class="primary-btn full-w" data-i18n="btn_start_duel">⚡ ابدأ النزال</button>
@@ -106,7 +102,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <h2 data-i18n="trivia_title">ألغاز الشخصيات والقصص</h2>
-              <span class="status-badge"><span data-i18n="lbl_streak">السلسلة</span>: <b id="triviaStreak">0</b> 🔥</span>
+              <span class="status-badge"><span data-i18n="lbl_streak">السلسلة</span>: <b id="triviaStreak" dir="ltr">0</b> 🔥</span>
             </div>
             <div class="difficulty-row">
               <button class="trivia-mode-btn active" data-tmode="image" data-i18n="tmode_img">🖼️ صورة</button>
@@ -130,7 +126,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <h2 data-i18n="pop_title">أي شخصية أكثر شعبية؟</h2>
-              <span class="status-badge">+120 🪙 / +1 💎</span>
+              <span class="status-badge" dir="ltr">+120 🪙 / +1 💎</span>
             </div>
             <div id="popDuelContainer" class="pop-duel-grid"></div>
           </div>
@@ -141,7 +137,7 @@
       <section id="viewOnline" class="tab-view">
         <div class="sub-nav">
           <button class="sub-tab active" data-online="lobby" data-i18n="online_tab_arena">⚔️ ساحة 1 ضد 1</button>
-          <button class="sub-tab" data-online="challenges"><span data-i18n="online_tab_challenges">📩 التحديات</span> <span id="incomingBadge" class="mini-badge hidden">0</span></button>
+          <button class="sub-tab" data-online="challenges"><span data-i18n="online_tab_challenges">📩 التحديات</span> <span id="incomingBadge" class="mini-badge hidden" dir="ltr">0</span></button>
           <button class="sub-tab" data-online="leaders" data-i18n="online_tab_leaders">🏆 المتصدرون</button>
         </div>
 
@@ -224,7 +220,7 @@
           <div id="activeDuelBox" class="panel-card hidden">
             <div class="panel-head">
               <div class="row-gap">
-                <span class="status-badge"><span data-i18n="lbl_room_code">الكود</span>: <b id="activeRoomCode" style="font-size:1.05rem;color:#f5c542;">----</b></span>
+                <span class="status-badge"><span data-i18n="lbl_room_code">الكود</span>: <b id="activeRoomCode" dir="ltr" style="font-size:1.05rem;color:#f5c542;">----</b></span>
                 <span id="activeDuelModeTag" class="status-badge">🛡️</span>
               </div>
               <button id="btnLeaveRoom" class="danger-btn-sm" data-i18n="btn_leave">خروج</button>
@@ -283,7 +279,7 @@
       <!-- 4. بطاقاتي -->
       <section id="viewCards" class="tab-view">
         <div class="section-header row-between">
-          <h2>🎴 <span data-i18n="inv_title">بطاقاتي</span> (<span id="invTotalCount">0</span>)</h2>
+          <h2>🎴 <span data-i18n="inv_title">بطاقاتي</span> (<span id="invTotalCount" dir="ltr">0</span>)</h2>
           <span class="status-badge" data-i18n="inv_unlimited">∞ مخزون مفتوح</span>
         </div>
 
@@ -314,7 +310,7 @@
             <h2 data-i18n="codex_title">👑 سجل النوادر المكتشفة</h2>
             <p class="muted-text" data-i18n="codex_sub">اضغط على أي بطاقة لقراءة ملفها الكامل أو تحدي مالكها</p>
           </div>
-          <span class="status-badge codex-mystery-badge"><b id="codexDiscoveredCount">0</b> / ???</span>
+          <span class="status-badge codex-mystery-badge" dir="ltr"><b id="codexDiscoveredCount">0</b> / ???</span>
         </div>
 
         <div class="filter-bar">
@@ -412,7 +408,7 @@
         <div class="info-box" style="margin-top:14px;">
           <p>🆔 <span data-i18n="set_uid">معرّف الحساب</span>: <code id="settingsUid">---</code></p>
           <p>🛡️ <span data-i18n="set_shield">درع الحماية</span>: <b id="settingsShield">---</b></p>
-          <p>🌐 <span data-i18n="set_pool">الشخصيات المحمّلة</span>: <b id="settingsCatalogCount">0</b></p>
+          <p>🌐 <span data-i18n="set_pool">الشخصيات المحمّلة</span>: <b id="settingsCatalogCount" dir="ltr">0</b></p>
         </div>
       </div>
     </div>

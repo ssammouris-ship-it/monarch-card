@@ -30,6 +30,7 @@ body {
 button, input, select { font-family: inherit; }
 
 .hidden { display: none !important; }
+.ltr-num { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; }
 
 /* الإشعارات والرسائل العلوية الخفيفة */
 .toast-banner {
@@ -97,25 +98,24 @@ button, input, select { font-family: inherit; }
 }
 .lang-chip.active { border-color: var(--gold); color: var(--gold); background: rgba(245,197,66,0.14); }
 
-/* الهيكل والشريط العلوي */
+/* الهيكل والشريط العلوي النظيف */
 .app-shell { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
 .top-hud {
   position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
-  gap: 8px; padding: 9px 12px; background: rgba(8, 11, 22, 0.96);
+  gap: 10px; padding: 9px 12px; background: rgba(8, 11, 22, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 .hud-profile {
-  display: flex; align-items: center; gap: 6px; background: var(--bg-card);
-  border: 1px solid rgba(245, 197, 66, 0.28); color: #fff; padding: 5px 11px 5px 6px; border-radius: 999px;
+  display: flex; align-items: center; gap: 7px; background: var(--bg-card);
+  border: 1px solid rgba(245, 197, 66, 0.32); color: #fff; padding: 6px 12px 6px 8px; border-radius: 999px;
   font-size: 0.8rem; font-weight: 800; cursor: pointer; font-variant-numeric: tabular-nums;
-  overflow: visible; max-width: none; flex-shrink: 0;
+  overflow: visible; max-width: 138px; flex-shrink: 0; min-height: 36px;
 }
 .net-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
 .net-dot.offline { background: #ef4444; }
-.hud-name { max-width: 76px; overflow: visible; font-weight: 700; }
-.hud-trophy { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: visible; padding-inline-end: 2px; }
-.hud-currencies { display: flex; align-items: center; gap: 6px; }
+.hud-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.hud-currencies { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: nowrap; margin-inline-start: auto; }
 .curr-pill {
   display: flex; align-items: center; gap: 4px; background: var(--bg-card);
   border: 1px solid var(--border-soft); padding: 5px 9px; border-radius: 999px;
@@ -124,14 +124,17 @@ button, input, select { font-family: inherit; }
 }
 .curr-pill.gold { border-color: rgba(245,197,66,0.35); color: var(--gold); }
 .curr-pill.gem { border-color: rgba(56,189,248,0.35); color: var(--gem); }
-.curr-pill.ticket { border-color: rgba(244,63,94,0.35); color: #fb7185; }
+.curr-pill.ticket { border-color: rgba(244,63,94,0.35); color: #fb7185; cursor: pointer; }
 @keyframes currPulseFlash {
   0% { transform: scale(1); filter: brightness(1); }
   35% { transform: scale(1.1); filter: brightness(1.35); box-shadow: 0 0 14px rgba(245,197,66,0.55); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 .curr-flash { animation: currPulseFlash 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
-.hud-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.hud-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  padding-inline-start: 10px; padding-inline-end: 6px; position: relative;
+}
 .icon-btn {
   background: var(--bg-card); border: 1px solid var(--border-soft); color: #fff;
   width: 36px; height: 36px; border-radius: 11px; cursor: pointer; font-size: 0.96rem;
@@ -223,7 +226,7 @@ button, input, select { font-family: inherit; }
 .stake-mini-card img { width: 100%; height: 82px; object-fit: cover; object-position: center 18%; display: block; }
 .stake-mini-card span { display: block; font-size: 0.66rem; padding: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* لوحة 6 بطاقات */
+/* لوحة 6 بطاقات + سمات الساحة وظهور البطاقات الفنية */
 .difficulty-row { display: flex; gap: 7px; margin-bottom: 12px; }
 .diff-btn, .trivia-mode-btn {
   flex: 1; min-height: 40px; background: var(--bg-card-2); border: 1px solid var(--border-soft);
@@ -237,7 +240,31 @@ button, input, select { font-family: inherit; }
   font-variant-numeric: tabular-nums; border: 1px solid rgba(255,255,255,0.06);
 }
 
-.cards-board-6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cards-board-6 {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+  padding: 8px; border-radius: 16px; transition: background 0.25s ease, border-color 0.25s ease;
+}
+.board-theme-sakura {
+  background: linear-gradient(180deg, rgba(15,12,26,0.45), rgba(15,12,26,0.68)), url('./assets/sakura_arena.webp') center/cover no-repeat !important;
+  border: 1px solid rgba(244,114,182,0.52);
+  box-shadow: inset 0 0 28px rgba(244,114,182,0.22);
+}
+.board-theme-dragon {
+  background: linear-gradient(180deg, rgba(18,8,8,0.52), rgba(12,6,6,0.72)), url('./assets/dragon_back.webp') center/cover no-repeat !important;
+  border: 1px solid rgba(245,158,11,0.55);
+  box-shadow: inset 0 0 28px rgba(245,158,11,0.24);
+}
+.board-theme-void {
+  background: linear-gradient(180deg, rgba(10,7,24,0.48), rgba(6,5,18,0.72)), url('./assets/void_back.webp') center/cover no-repeat !important;
+  border: 1px solid rgba(168,85,247,0.55);
+  box-shadow: inset 0 0 28px rgba(168,85,247,0.25);
+}
+.board-theme-royal {
+  background: linear-gradient(180deg, rgba(18,14,6,0.45), rgba(12,10,6,0.68)), url('./assets/royal_back.webp') center/cover no-repeat !important;
+  border: 1px solid rgba(251,191,36,0.62);
+  box-shadow: inset 0 0 28px rgba(251,191,36,0.24);
+}
+
 .duel-slot { aspect-ratio: 3 / 4.2; perspective: 800px; cursor: pointer; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .duel-slot:active { transform: scale(0.96); }
 .duel-slot.shuffling { animation: pulseShuffle 0.35s ease-in-out infinite alternate; }
@@ -253,6 +280,28 @@ button, input, select { font-family: inherit; }
   border-color: rgba(245,197,66,0.42); align-items: center; justify-content: center;
 }
 .duel-card-inner.face-down::after { content: "⚔️"; font-size: 1.85rem; opacity: 0.78; }
+.card-back-dragon .duel-card-inner.face-down {
+  background: url('./assets/dragon_back.webp') center/cover no-repeat !important;
+  border-color: #f59e0b !important;
+  box-shadow: 0 6px 18px rgba(245,158,11,0.32) !important;
+}
+.card-back-void .duel-card-inner.face-down {
+  background: url('./assets/void_back.webp') center/cover no-repeat !important;
+  border-color: #a855f7 !important;
+  box-shadow: 0 6px 18px rgba(168,85,247,0.34) !important;
+}
+.card-back-royal .duel-card-inner.face-down {
+  background: url('./assets/royal_back.webp') center/cover no-repeat !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 6px 18px rgba(251,191,36,0.34) !important;
+}
+.card-back-dragon .duel-card-inner.face-down::after,
+.card-back-void .duel-card-inner.face-down::after,
+.card-back-royal .duel-card-inner.face-down::after {
+  content: "" !important;
+  display: none !important;
+}
+
 .duel-card-inner img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; position: absolute; inset: 0; }
 .card-rarity-pill {
   position: relative; z-index: 2; align-self: flex-start; margin: 5px;
@@ -478,3 +527,241 @@ button, input, select { font-family: inherit; }
 .row-gap .dark-input { margin-bottom: 0; }
 .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 0.88rem; }
 .info-box { background: var(--bg-card-2); padding: 11px; border-radius: 12px; font-size: 0.78rem; line-height: 1.7; color: var(--text-muted); }
+
+/* تنسيق شارات مراحل الألبوم (شبكة 2×2 متوازية) */
+.album-ms-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.album-ms-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148,163,184,0.28);
+  background: rgba(15,23,42,0.88);
+  color: #cbd5e1;
+  font-size: 0.71rem;
+  font-weight: 800;
+  cursor: pointer;
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+.album-ms-chip.claimed { background: rgba(16,185,129,0.2); border-color: #10b981; color: #6ee7b7; }
+.album-ms-chip.claimable { background: linear-gradient(135deg,#f59e0b,#eab308); border-color: #fde047; color: #0b0f1c; }
+.album-verify-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(56,189,248,0.16);
+  border: 1px solid rgba(56,189,248,0.45);
+  color: #7dd3fc;
+}
+
+/* تبويب التجميل المطور مع المعاينات الحية */
+.cos-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+@media (min-width: 520px) {
+  .cos-subtabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.cos-subtab {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(148,163,184,0.24);
+  background: rgba(15,23,42,0.85);
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.cos-subtab.active {
+  background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(217,119,6,0.14));
+  border-color: #f5c542;
+  color: #fde047;
+}
+.cos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cos-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(15,23,42,0.92);
+  border: 1px solid rgba(148,163,184,0.2);
+  border-radius: 14px;
+  padding: 10px;
+}
+.cos-card.equipped { border-color: #22c55e; box-shadow: 0 0 14px rgba(34,197,94,0.18); }
+.cos-preview-box {
+  height: 92px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #090d1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.cos-preview-board {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background-size: cover;
+  background-position: center;
+}
+.cos-preview-board span {
+  border-radius: 4px;
+  background: rgba(15,23,42,0.68);
+  border: 1px solid rgba(245,197,66,0.45);
+}
+.cos-preview-back {
+  width: 56px;
+  height: 76px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 2px solid rgba(245,197,66,0.55);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+}
+.cos-preview-frame {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  background: #131c36;
+  border: 2px solid rgba(148,163,184,0.35);
+}
+.cos-preview-name {
+  font-size: 0.92rem;
+  font-weight: 900;
+  padding: 6px 10px;
+}
+
+/* البطولات متعددة اللاعبين (8 لاعبين + مؤقت + جوائز المراحل) */
+.tourney-lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+@media (max-width: 480px) {
+  .tourney-lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tourney-seat {
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: rgba(15,23,42,0.85);
+  border: 1px solid rgba(148,163,184,0.2);
+  font-size: 0.71rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tourney-seat.filled { border-color: rgba(56,189,248,0.5); color: #e0f2fe; }
+.tourney-seat.me { border-color: #f5c542; color: #fde047; font-weight: 900; }
+.tourney-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(245,158,11,0.16);
+  border: 1px solid rgba(245,158,11,0.5);
+  color: #fde047;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.tourney-stage-prizes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 10px;
+}
+.tourney-prize-row {
+  background: rgba(15,23,42,0.88);
+  border: 1px solid rgba(148,163,184,0.2);
+  border-radius: 11px;
+  padding: 8px;
+  font-size: 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* أزرار التحكم السريعة في الملف الشخصي + نظام الأصدقاء والخصوصية */
+.profile-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.privacy-toggle-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(15,23,42,0.85);
+  border: 1px solid rgba(148,163,184,0.2);
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+}
+.online-friends-card {
+  background: rgba(15,23,42,0.88);
+  border: 1px solid rgba(34,197,94,0.28);
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(30,41,59,0.68);
+  border: 1px solid rgba(148,163,184,0.16);
+}
+.friend-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.online-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.online-status-dot.is-on { background: #22c55e; }
+.online-status-dot.is-off { background: #64748b; }
+.friend-gate-box {
+  margin: auto 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15,23,42,0.92);
+  border: 1px solid rgba(245,158,11,0.35);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}

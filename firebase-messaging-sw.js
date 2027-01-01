@@ -14,33 +14,26 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const notif = payload?.notification || {};
-  const data = payload?.data || {};
-  const title = notif.title || data.title || "Anime Card Legends";
-  const body = notif.body || data.body || "لديك إشعار جديد في اللعبة!";
-  const kind = data.kind || "challenge";
+  const n = payload?.notification || {};
+  const d = payload?.data || {};
+  const title = n.title || d.title || "Anime Card Legends";
+  const body = n.body || d.body || "لديك إشعار جديد في اللعبة!";
+  const kind = d.kind || "challenge";
   return self.registration.showNotification(title, {
     body,
-    icon: notif.icon || "./icon.png",
+    icon: n.icon || "./icon.png",
     badge: "./icon.png",
-    tag: data.tag || `monarch_fcm_${kind}_${Date.now()}`,
+    tag: `monarch_bg_${kind}_${Date.now()}`,
     renotify: true,
     vibrate: [180, 70, 180],
-    data: { ...data, kind }
+    data: { ...d, kind }
   });
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetData = event.notification?.data || {};
-  const qs = new URLSearchParams();
-  qs.set("autostart", "1");
-  qs.set("notif_kind", String(targetData.kind || "challenge"));
-  if (targetData.peerUid) qs.set("peerUid", String(targetData.peerUid));
-  if (targetData.peerName) qs.set("peerName", String(targetData.peerName));
-  if (targetData.peerAvatar) qs.set("peerAvatar", String(targetData.peerAvatar));
-  if (targetData.roomCode) qs.set("roomCode", String(targetData.roomCode));
-  const targetUrl = `./?${qs.toString()}`;
+  const kindParam = encodeURIComponent(targetData.kind || "challenge");
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
       for (const client of clientsList) {
@@ -53,7 +46,7 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
+        return self.clients.openWindow(`./?autostart=1&notif_kind=${kindParam}`);
       }
     })
   );
