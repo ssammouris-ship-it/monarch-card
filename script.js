@@ -5126,8 +5126,17 @@ function classifyStrictRarity(ch) {
   function openOfflineDb() {
     if (offlineDbPromise) return offlineDbPromise;
     offlineDbPromise = new Promise((resolve) => {
+      let settled = false;
+      const finish = (db) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (!db) offlineDbPromise = null;
+        resolve(db);
+      };
+      const timer = setTimeout(() => finish(null), 3000);
       try {
-        if (typeof indexedDB === "undefined") return resolve(null);
+        if (typeof indexedDB === "undefined") return finish(null);
         const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VER);
         req.onupgradeneeded = () => {
           const idb = req.result;
@@ -5135,10 +5144,11 @@ function classifyStrictRarity(ch) {
           if (!idb.objectStoreNames.contains("catalog")) idb.createObjectStore("catalog", { keyPath: "id" });
           if (!idb.objectStoreNames.contains("trans")) idb.createObjectStore("trans", { keyPath: "k" });
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
+        req.onsuccess = () => finish(req.result);
+        req.onerror = () => finish(null);
+        req.onblocked = () => finish(null);
       } catch (_) {
-        resolve(null);
+        finish(null);
       }
     });
     return offlineDbPromise;
@@ -5215,11 +5225,89 @@ function classifyStrictRarity(ch) {
     return true;
   }
 
+  let offlineEvictCheckTick = 0;
+  let offlineEvictRunning = false;
+
+  async function runOfflineImageEvictionSweep(idb) {
+    if (!idb || offlineEvictRunning) return;
+    offlineEvictRunning = true;
+    try {
+      const metaList = await new Promise((resolve) => {
+        const list = [];
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; resolve(list); } };
+        const tm = setTimeout(done, 4500);
+        try {
+          const tx = idb.transaction("images", "readonly");
+          const store = tx.objectStore("images");
+          const curReq = store.openCursor();
+          curReq.onsuccess = () => {
+            const cur = curReq.result;
+            if (!cur) return;
+            const v = cur.value;
+            if (v && v.url) {
+              list.push({
+                url: v.url,
+                size: Math.max(0, Number(v.size || v.blob?.size || 0)),
+                at: Number(v.at || 0),
+                kind: v.kind || "portrait"
+              });
+            }
+            cur.continue();
+          };
+          tx.oncomplete = () => { clearTimeout(tm); done(); };
+          tx.onerror = () => { clearTimeout(tm); done(); };
+          tx.onabort = () => { clearTimeout(tm); done(); };
+        } catch (_) {
+          clearTimeout(tm);
+          done();
+        }
+      });
+
+      const byteCapRes = evictOfflineImagesToByteCap(metaList, getOfflineCacheMaxBytes());
+      const delSet = new Set(byteCapRes.deletedKeys || []);
+      if (metaList.length > MAX_OFFLINE_IMG_CACHE) {
+        const protectedKeys = buildProtectedPortraitKeySet();
+        let excess = metaList.length - MAX_OFFLINE_IMG_CACHE;
+        metaList.sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+        for (let i = 0; i < metaList.length && excess > 0; i++) {
+          const rec = metaList[i];
+          if (!delSet.has(rec.url) && shouldEvictVaultRecord(rec, protectedKeys)) {
+            delSet.add(rec.url);
+            excess--;
+          }
+        }
+      }
+      if (delSet.size > 0) {
+        await new Promise((resolve) => {
+          try {
+            const delTx = idb.transaction("images", "readwrite");
+            const delStore = delTx.objectStore("images");
+            delSet.forEach((delUrl) => {
+              try {
+                delStore.delete(delUrl);
+                cachedImgKeySet.delete(upgradeImageUrl(delUrl));
+              } catch (_) {}
+            });
+            delTx.oncomplete = () => resolve();
+            delTx.onerror = () => resolve();
+            delTx.onabort = () => resolve();
+          } catch (_) {
+            resolve();
+          }
+        });
+      }
+    } catch (_) {
+    } finally {
+      offlineEvictRunning = false;
+    }
+  }
+
   async function saveImageBlobToVault(url, blob, kind = "portrait") {
     const clean = upgradeImageUrl(url);
     if (!clean || !blob || !blob.size) return;
     let bUrl = offlineBlobUrlMap.get(clean) || "";
-    if (!bUrl) {
+    if (!bUrl && offlineBlobUrlMap.size < 450) {
       try { bUrl = URL.createObjectURL(blob); } catch (_) { bUrl = ""; }
     }
     rememberCachedImageKey(clean, bUrl);
@@ -5229,31 +5317,12 @@ function classifyStrictRarity(ch) {
       const tx = idb.transaction("images", "readwrite");
       const store = tx.objectStore("images");
       store.put({ url: clean, blob, size: Number(blob.size || 0), at: Date.now(), kind: kind || "portrait" });
-      const metaReq = store.getAll();
-      metaReq.onsuccess = () => {
-        const all = Array.isArray(metaReq.result) ? metaReq.result : [];
-        const byteCapRes = evictOfflineImagesToByteCap(all, getOfflineCacheMaxBytes());
-        const delSet = new Set(byteCapRes.deletedKeys || []);
-        if (all.length > MAX_OFFLINE_IMG_CACHE) {
-          const protectedKeys = buildProtectedPortraitKeySet();
-          let excess = all.length - MAX_OFFLINE_IMG_CACHE;
-          all.sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
-          for (let i = 0; i < all.length && excess > 0; i++) {
-            const rec = all[i];
-            if (!delSet.has(rec.url) && shouldEvictVaultRecord(rec, protectedKeys)) {
-              delSet.add(rec.url);
-              excess--;
-            }
-          }
-        }
-        delSet.forEach((delUrl) => {
-          try {
-            const delTx = idb.transaction("images", "readwrite");
-            delTx.objectStore("images").delete(delUrl);
-            cachedImgKeySet.delete(upgradeImageUrl(delUrl));
-          } catch (_) {}
-        });
-      };
+      offlineEvictCheckTick++;
+      if ((offlineEvictCheckTick % 25 === 0 || cachedImgKeySet.size > MAX_OFFLINE_IMG_CACHE + 25) && !offlineEvictRunning) {
+        tx.oncomplete = () => {
+          setTimeout(() => { runOfflineImageEvictionSweep(idb); }, 60);
+        };
+      }
     } catch (_) {}
   }
 
@@ -5269,9 +5338,16 @@ function classifyStrictRarity(ch) {
           req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
           req.onerror = () => resolve([]);
         } else {
-          const req = st.getAll();
-          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result.map((r) => r?.url || r?.id || r?.k).filter(Boolean) : []);
-          req.onerror = () => resolve([]);
+          const keys = [];
+          const curReq = typeof st.openKeyCursor === "function" ? st.openKeyCursor() : st.openCursor();
+          curReq.onsuccess = () => {
+            const cur = curReq.result;
+            if (!cur) return;
+            if (cur.key != null) keys.push(cur.key);
+            cur.continue();
+          };
+          tx.oncomplete = () => resolve(keys);
+          tx.onerror = () => resolve(keys);
         }
       } catch (_) {
         resolve([]);
@@ -5570,33 +5646,41 @@ function classifyStrictRarity(ch) {
     if (!Array.isArray(items) || !items.length) return false;
     const idb = await openOfflineDb();
     if (!idb) return false;
-    return await new Promise((resolve) => {
-      let settled = false;
-      const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
-      const timer = setTimeout(() => done(true), 1600);
-      try {
-        const tx = idb.transaction("catalog", "readwrite");
-        const store = tx.objectStore("catalog");
-        for (let i = 0; i < items.length; i++) {
-          const c = items[i];
-          if (c && c.id) {
-            store.put({
-              ...c,
-              image: upgradeImageUrl(c.image),
-              origImage: c.origImage ? upgradeImageUrl(c.origImage) : undefined,
-              epicGallery: Array.isArray(c.epicGallery) ? c.epicGallery.map(upgradeImageUrl).filter(Boolean) : undefined,
-              bioEn: String(c.bioEn || "").slice(0, 420)
-            });
+    const CHUNK_SIZE = 150;
+    for (let offset = 0; offset < items.length; offset += CHUNK_SIZE) {
+      const chunk = items.slice(offset, offset + CHUNK_SIZE);
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+        const timer = setTimeout(() => done(true), 3200);
+        try {
+          const tx = idb.transaction("catalog", "readwrite");
+          const store = tx.objectStore("catalog");
+          for (let i = 0; i < chunk.length; i++) {
+            const c = chunk[i];
+            if (c && c.id) {
+              store.put({
+                ...c,
+                image: upgradeImageUrl(c.image),
+                origImage: c.origImage ? upgradeImageUrl(c.origImage) : undefined,
+                epicGallery: Array.isArray(c.epicGallery) ? c.epicGallery.map(upgradeImageUrl).filter(Boolean) : undefined,
+                bioEn: String(c.bioEn || "").slice(0, 420)
+              });
+            }
           }
+          tx.oncomplete = () => { clearTimeout(timer); done(true); };
+          tx.onerror = () => { clearTimeout(timer); done(false); };
+          tx.onabort = () => { clearTimeout(timer); done(false); };
+        } catch (_) {
+          clearTimeout(timer);
+          done(false);
         }
-        tx.oncomplete = () => { clearTimeout(timer); done(true); };
-        tx.onerror = () => { clearTimeout(timer); done(false); };
-        tx.onabort = () => { clearTimeout(timer); done(false); };
-      } catch (_) {
-        clearTimeout(timer);
-        done(false);
+      });
+      if (offset + CHUNK_SIZE < items.length) {
+        await new Promise((r) => setTimeout(r, 0));
       }
-    });
+    }
+    return true;
   }
 
   async function saveTransKeyToVault(k, v) {
@@ -5893,14 +5977,14 @@ function classifyStrictRarity(ch) {
         if (state?.avatar) pushPriority(state.avatar);
         if (Array.isArray(state?.inventory)) {
           const sortedInv = [...state.inventory].sort((a, b) => ((RANK_POWER[b?.rarity] || 0) - (RANK_POWER[a?.rarity] || 0)) || (Number(b?.favorites || 0) - Number(a?.favorites || 0)));
-          sortedInv.slice(0, 320).forEach((it) => { if (it?.image) pushPriority(it.image); });
+          sortedInv.slice(0, 60).forEach((it) => { if (it?.image) pushPriority(it.image); });
         }
         const catLimited = Array.from(characterCatalog.values())
           .filter((ch) => ch && LIMITED_CAPS[ch.rarity])
           .sort((a, b) => ((RANK_POWER[b.rarity] || 0) - (RANK_POWER[a.rarity] || 0)) || ((b.favorites || 0) - (a.favorites || 0)));
-        catLimited.slice(0, 320).forEach((ch) => { if (ch?.image) pushPriority(ch.image); });
+        catLimited.slice(0, 40).forEach((ch) => { if (ch?.image) pushPriority(ch.image); });
         if (typeof window.__monarchGetShadowCache === "function") {
-          Object.values(window.__monarchGetShadowCache() || {}).slice(0, 60).forEach((rec) => {
+          Object.values(window.__monarchGetShadowCache() || {}).slice(0, 25).forEach((rec) => {
             if (rec?.url) pushPriority(rec.url);
           });
         }
@@ -5910,9 +5994,10 @@ function classifyStrictRarity(ch) {
             while (pCursor < priorityUrls.length) {
               const targetUrl = priorityUrls[pCursor++];
               await ensureOfflineBlobUrl(targetUrl).catch(() => {});
+              if (pCursor % 12 === 0) await new Promise((r) => setTimeout(r, 0));
             }
           };
-          await Promise.all(Array.from({ length: Math.min(8, priorityUrls.length) }, () => pWorker()));
+          await Promise.all(Array.from({ length: Math.min(4, priorityUrls.length) }, () => pWorker()));
         }
 
         if (newCatalog > 0) {
@@ -43490,6 +43575,15 @@ function classifyStrictRarity(ch) {
         return Number(b.favorites || 0) - Number(a.favorites || 0);
       });
 
+      const transCachedCharIds = new Set();
+      if (lang !== "en" && transCacheMap && typeof transCacheMap === "object") {
+        const transKeys = Object.keys(transCacheMap);
+        for (let ti = 0; ti < transKeys.length; ti++) {
+          const m = /^(?:bio|tbio3|tclue3)_(\d+)_/.exec(transKeys[ti]);
+          if (m) transCachedCharIds.add(Number(m[1]));
+        }
+      }
+
       let cachedShadowCount = 0;
       let cachedShadowReadyCount = 0;
       let cachedPortraitReadyCount = 0;
@@ -43519,8 +43613,7 @@ function classifyStrictRarity(ch) {
         }
 
         if (lang !== "en" && translationItems.length < maxTransWarmup && !isInfoAttemptedRecently("tr", cid)) {
-          const hasTransKey = Object.keys(transCacheMap || {}).some((tk) => tk.startsWith(`bio_${cid}_`) || tk.startsWith(`tbio3_${cid}_`) || tk.startsWith(`tclue3_${cid}_`));
-          if (!hasTransKey) translationItems.push(c);
+          if (!transCachedCharIds.has(cid)) translationItems.push(c);
         }
 
         if (!effectiveSkipAlbums) {
@@ -43734,7 +43827,7 @@ function classifyStrictRarity(ch) {
     function saveBgQueueCheckpoint(force = false, active = true) {
       const now = Date.now();
       checkpointItemCounter++;
-      if (!force && checkpointItemCounter % 5 !== 0 && now - lastCheckpointWriteAt < 900) return;
+      if (!force && checkpointItemCounter % 25 !== 0 && now - lastCheckpointWriteAt < 4000) return;
       lastCheckpointWriteAt = now;
       const eff = typeof window !== "undefined" && window._monarchGetEffectiveAuthUser ? window._monarchGetEffectiveAuthUser() : null;
       const payload = serializeBgQueueCheckpoint({
@@ -43746,12 +43839,15 @@ function classifyStrictRarity(ch) {
         pendingUrls: Array.from(syncState.pendingImageUrls),
         updatedAt: now
       });
-      try { localStorage.setItem(OFFLINE_BG_QUEUE_KEY, JSON.stringify(payload)); } catch (_) {}
-      try {
-        if (typeof saveTransKeyToVault === "function") {
-          saveTransKeyToVault(IDB_BG_QUEUE_KEY, JSON.stringify(payload));
-        }
-      } catch (_) {}
+      const serialized = JSON.stringify(payload);
+      try { localStorage.setItem(OFFLINE_BG_QUEUE_KEY, serialized); } catch (_) {}
+      if (force) {
+        try {
+          if (typeof saveTransKeyToVault === "function") {
+            saveTransKeyToVault(IDB_BG_QUEUE_KEY, serialized);
+          }
+        } catch (_) {}
+      }
     }
 
     function readBgQueueCheckpoint() {
@@ -43887,6 +43983,7 @@ function classifyStrictRarity(ch) {
               if (msg.type !== "start") return;
               const list = Array.isArray(msg.urls) ? msg.urls : [];
               const imgKind = String(msg.kind || "portrait");
+              const workerCount = Math.max(1, Math.min(4, Number(msg.concurrency || 3)));
               const idb = await openDb();
               let idx = 0;
               const run = async () => {
@@ -43918,9 +44015,12 @@ function classifyStrictRarity(ch) {
                     new Promise((r) => setTimeout(() => r(false), 11000))
                   ]);
                   self.postMessage({ type: "item", url: clean, saved: Boolean(saved) });
+                  if (!cancelled && idx % 3 === 0) {
+                    await new Promise((r) => setTimeout(r, 10));
+                  }
                 }
               };
-              await Promise.all([run(), run(), run(), run()]);
+              await Promise.all(Array.from({ length: Math.min(workerCount, Math.max(1, list.length)) }, () => run()));
               self.postMessage({ type: "done" });
             };
           `;
@@ -43952,7 +44052,7 @@ function classifyStrictRarity(ch) {
             if (!effectiveYield && (Date.now() - lastProgressAt) > 12000) {
               finish(true);
             }
-          }, 300);
+          }, 350);
           worker.onmessage = (e) => {
             const d = e.data || {};
             if (d.type === "item") {
@@ -43965,16 +44065,21 @@ function classifyStrictRarity(ch) {
           worker.onerror = () => {
             finish(true);
           };
-          worker.postMessage({ type: "start", urls, kind: imgKind });
+          const adaptiveConcurrency = (typeof isWeakConnection === "function" && isWeakConnection()) ? 2 : 3;
+          worker.postMessage({ type: "start", urls, kind: imgKind, concurrency: adaptiveConcurrency });
         } catch (_) {
           finish(true);
         }
       });
     }
 
-    async function refreshLoaderStorageBar() {
+    let lastStorageBarRefreshAt = 0;
+    async function refreshLoaderStorageBar(force = false) {
       const ov = document.getElementById("monarchLegendaryOfflineLoader");
       if (!ov) return;
+      const now = Date.now();
+      if (!force && (now - lastStorageBarRefreshAt) < 1500) return;
+      lastStorageBarRefreshAt = now;
       const txtEl = ov.querySelector("#mloStorageText");
       const fillEl = ov.querySelector("#mloStorageFill");
       if (!txtEl || !fillEl) return;
@@ -43985,23 +44090,39 @@ function classifyStrictRarity(ch) {
         capLbl.textContent = pickLang({ ar: `مساحة التخزين (${capDisp})`, en: `Cache Usage (${capDisp} cap)`, fr: `Stockage (Max ${capDisp})`, ja: `キャッシュ容量 (上限${capDisp})` });
       }
       try {
+        if (navigator.storage?.estimate) {
+          const est = await navigator.storage.estimate();
+          const estUsage = Number(est?.usage || 0);
+          if (estUsage > 0) {
+            const usedMb = Math.round((estUsage / (1024 * 1024)) * 10) / 10;
+            const pct = Math.min(100, Math.max(2, Math.round((usedMb / Math.max(1, capMb)) * 100)));
+            fillEl.style.width = `${pct}%`;
+            txtEl.textContent = `${usedMb} MB / ${capMb} MB`;
+            return;
+          }
+        }
         if (typeof openOfflineDb === "function") {
           const idb = await openOfflineDb();
           if (idb) {
             const idbBytes = await new Promise((res) => {
               let sum = 0;
+              let settled = false;
+              const done = () => { if (!settled) { settled = true; res(sum); } };
+              const tm = setTimeout(done, 2500);
               try {
                 const tx = idb.transaction("images", "readonly");
-                const req = tx.objectStore("images").getAll();
-                req.onsuccess = () => {
-                  const arr = Array.isArray(req.result) ? req.result : [];
-                  for (let i = 0; i < arr.length; i++) {
-                    sum += Math.max(0, Number(arr[i]?.size || arr[i]?.blob?.size || 0));
-                  }
-                  res(sum);
+                const curReq = tx.objectStore("images").openCursor();
+                curReq.onsuccess = () => {
+                  const cur = curReq.result;
+                  if (!cur) return;
+                  const v = cur.value;
+                  sum += Math.max(0, Number(v?.size || v?.blob?.size || 0));
+                  cur.continue();
                 };
-                req.onerror = () => res(0);
-              } catch (_) { res(0); }
+                tx.oncomplete = () => { clearTimeout(tm); done(); };
+                tx.onerror = () => { clearTimeout(tm); done(); };
+                tx.onabort = () => { clearTimeout(tm); done(); };
+              } catch (_) { clearTimeout(tm); done(); }
             });
             const usedMb = Math.round((idbBytes / (1024 * 1024)) * 10) / 10;
             const pct = Math.min(100, Math.max(2, Math.round((usedMb / Math.max(1, capMb)) * 100)));
@@ -44009,14 +44130,6 @@ function classifyStrictRarity(ch) {
             txtEl.textContent = `${usedMb} MB / ${capMb} MB`;
             return;
           }
-        }
-        if (navigator.storage?.estimate) {
-          const est = await navigator.storage.estimate();
-          const usedMb = Math.round((Number(est.usage || 0) / (1024 * 1024)) * 10) / 10;
-          const pct = Math.min(100, Math.max(2, Math.round((usedMb / Math.max(1, capMb)) * 100)));
-          fillEl.style.width = `${pct}%`;
-          txtEl.textContent = `${usedMb} MB / ${capMb} MB`;
-          return;
         }
       } catch (_) {}
       txtEl.textContent = `0 MB / ${capMb} MB`;
@@ -44048,7 +44161,7 @@ function classifyStrictRarity(ch) {
             tx.onerror = () => resolve(count);
           } catch (_) { resolve(count); }
         });
-        await refreshLoaderStorageBar();
+        await refreshLoaderStorageBar(true);
         showToast(pickLang({
           ar: `🗑️ تم تنظيف ${removed} صورة من ألبوم الصور مع بقاء الشخصيات والظل محفوظة!`,
           en: `🗑️ Purged ${removed} album image(s) while preserving portraits & shadows!`,
@@ -44068,7 +44181,11 @@ function classifyStrictRarity(ch) {
       return;
     }
 
-    function refreshLoaderDom() {
+    let lastLoaderDomPaintAt = 0;
+    let deferredLoaderDomTimer = null;
+
+    function paintLoaderDomNow() {
+      lastLoaderDomPaintAt = Date.now();
       const ov = document.getElementById("monarchLegendaryOfflineLoader");
       if (!ov || ov.classList.contains("hidden")) {
         updateMiniPill();
@@ -44093,8 +44210,8 @@ function classifyStrictRarity(ch) {
         const cntEl = el.querySelector(".mlo-task-cnt");
         const baseReady = Number(boxData?.readyBase || 0);
         const dispDone = Number(boxData?.done || 0) + baseReady;
-        const dispTotal = Number(boxData?.total || 0) + baseReady;
-        if (cntEl) cntEl.textContent = `${dispDone}/${dispTotal}`;
+        const dispTotalBox = Number(boxData?.total || 0) + baseReady;
+        if (cntEl) cntEl.textContent = `${dispDone}/${dispTotalBox}`;
         el.classList.toggle("done", Number(boxData?.total || 0) === 0 || Number(boxData?.done || 0) >= Number(boxData?.total || 0));
       };
       updateTask("mloTaskPortraits", syncState.cats.portraits);
@@ -44115,6 +44232,30 @@ function classifyStrictRarity(ch) {
         }
       }
       updateMiniPill();
+    }
+
+    function refreshLoaderDom(force = false) {
+      const ov = document.getElementById("monarchLegendaryOfflineLoader");
+      if (!ov || ov.classList.contains("hidden")) {
+        updateMiniPill();
+        return;
+      }
+      const immediate = force || syncState.done || syncState.paused || !syncState.running;
+      if (immediate) {
+        if (deferredLoaderDomTimer) { clearTimeout(deferredLoaderDomTimer); deferredLoaderDomTimer = null; }
+        paintLoaderDomNow();
+        return;
+      }
+      const elapsed = Date.now() - lastLoaderDomPaintAt;
+      if (elapsed >= 180) {
+        if (deferredLoaderDomTimer) { clearTimeout(deferredLoaderDomTimer); deferredLoaderDomTimer = null; }
+        paintLoaderDomNow();
+      } else if (!deferredLoaderDomTimer) {
+        deferredLoaderDomTimer = setTimeout(() => {
+          deferredLoaderDomTimer = null;
+          paintLoaderDomNow();
+        }, Math.max(40, 180 - elapsed));
+      }
     }
 
     async function runOfflinePreloadWorker(forceRescan = false, runInBackground = false, clearCooldowns = false) {
@@ -44200,18 +44341,14 @@ function classifyStrictRarity(ch) {
         const flushOfflineProgressCheckpoint = () => {
           saveFailedUrlMap(failedUrlMap);
           saveAttemptedInfoMap(attemptedInfoMap);
-          if (typeof saveCatalogItemsToVault === "function") {
-            saveCatalogItemsToVault(Array.from(characterCatalog.values()));
-          }
-          if (typeof saveCharCache === "function") saveCharCache(false);
-          if (typeof flushSaveNow === "function") flushSaveNow();
-          saveBgQueueCheckpoint(true, true);
+          saveBgQueueCheckpoint(true, Boolean(syncState.running || syncState.pendingImageUrls.size > 0));
         };
         syncState.onFlushCallback = flushOfflineProgressCheckpoint;
         const tickPeriodicFlush = () => {
           checkpointFlushTick++;
-          if (checkpointFlushTick % 10 === 0) {
-            flushOfflineProgressCheckpoint();
+          if (checkpointFlushTick % 40 === 0) {
+            try { localStorage.setItem(OFFLINE_FAILED_URLS_KEY, JSON.stringify(failedUrlMap)); } catch (_) {}
+            try { localStorage.setItem(OFFLINE_ATTEMPTED_INFO_KEY, JSON.stringify(attemptedInfoMap)); } catch (_) {}
           }
         };
         syncState.pendingImageUrls = new Set([
@@ -44220,12 +44357,10 @@ function classifyStrictRarity(ch) {
           ...plan.photoAlbumUrls
         ]);
         saveBgQueueCheckpoint(true, plan.totalPending > 0);
-        scheduleHostServiceWorkerBackgroundDownload([
-          ...plan.shadowBlobUrls,
-          ...plan.portraitUrls,
-          ...plan.photoAlbumUrls
-        ]);
-        refreshLoaderDom();
+        if (runInBackground && syncState.pendingImageUrls.size > 0) {
+          scheduleHostServiceWorkerBackgroundDownload(Array.from(syncState.pendingImageUrls));
+        }
+        refreshLoaderDom(true);
 
         if (plan.totalPending === 0) {
           syncState.completed = 0;
@@ -44418,9 +44553,19 @@ function classifyStrictRarity(ch) {
         if (syncState.cancelToken !== token) return;
 
         if (typeof saveCatalogItemsToVault === "function") {
-          saveCatalogItemsToVault(Array.from(characterCatalog.values()));
+          const updatedIds = new Set([
+            ...(Array.isArray(plan.bioBatchIds) ? plan.bioBatchIds.map(Number) : []),
+            ...(Array.isArray(plan.translationItems) ? plan.translationItems.map((it) => Number(it?.charId || it?.id || 0)) : []),
+            ...(typeof dirtyCatalogIds !== "undefined" ? Array.from(dirtyCatalogIds) : [])
+          ].filter(Boolean));
+          const itemsToFlush = updatedIds.size > 0
+            ? Array.from(updatedIds).map((id) => characterCatalog.get(id)).filter(Boolean)
+            : [];
+          if (itemsToFlush.length) {
+            saveCatalogItemsToVault(itemsToFlush);
+          }
         }
-        if (typeof saveCharCache === "function") saveCharCache(true);
+        if (typeof saveCharCache === "function") saveCharCache(false);
 
         saveFailedUrlMap(failedUrlMap);
         saveAttemptedInfoMap(attemptedInfoMap);
@@ -44432,7 +44577,8 @@ function classifyStrictRarity(ch) {
         syncState.pendingImageUrls.clear();
         clearBgQueueCheckpoint();
         saveMetaInfo({ ...getMetaInfo(), initialPackDone: true, completedAt: Date.now(), catalogSize: characterCatalog.size });
-        refreshLoaderDom();
+        refreshLoaderDom(true);
+        refreshLoaderStorageBar(true);
         const readyTitle = pickLang({
           ar: "✅ اكتمل التحميل الأوفلاين!",
           en: "✅ Offline Pack Ready!",
@@ -44454,7 +44600,7 @@ function classifyStrictRarity(ch) {
       } catch (_) {
         syncState.running = false;
         saveBgQueueCheckpoint(true, true);
-        refreshLoaderDom();
+        refreshLoaderDom(true);
       }
     }
 
@@ -44469,9 +44615,15 @@ function classifyStrictRarity(ch) {
         return;
       }
       let ov = document.getElementById("monarchLegendaryOfflineLoader");
-      const bgImgs = Array.from(characterCatalog.values()).slice(0, 9)
-        .map((c) => `<img src="${resolveImgForOffline(c.image)}" alt="" />`)
-        .join("");
+      const cachedGridUrls = [];
+      for (const c of characterCatalog.values()) {
+        const resolved = resolveImgForOffline(c?.image);
+        if (resolved && /^blob:|^data:/i.test(resolved)) {
+          cachedGridUrls.push(resolved);
+          if (cachedGridUrls.length >= 6) break;
+        }
+      }
+      const bgImgs = cachedGridUrls.map((u) => `<img src="${u}" alt="" loading="lazy" decoding="async" />`).join("");
 
       if (!ov) {
         ov = document.createElement("div");
@@ -44559,6 +44711,9 @@ function classifyStrictRarity(ch) {
           syncState.minimized = true;
           saveMetaInfo({ ...getMetaInfo(), preferBackground: true });
           saveBgQueueCheckpoint(true, Boolean(syncState.running || syncState.pendingImageUrls.size > 0));
+          if (syncState.pendingImageUrls.size > 0 && navigator.onLine) {
+            scheduleHostServiceWorkerBackgroundDownload(Array.from(syncState.pendingImageUrls));
+          }
           updateMiniPill();
           if (typeof showQuickOnboardingIfFirstTime === "function") {
             setTimeout(showQuickOnboardingIfFirstTime, 250);
@@ -44570,7 +44725,7 @@ function classifyStrictRarity(ch) {
           cbtn.addEventListener("click", () => {
             const nextMb = setOfflineCacheMaxMb(Number(cbtn.dataset.mloCap || 200));
             ov.querySelectorAll("[data-mlo-cap]").forEach((b) => b.classList.toggle("active", Number(b.dataset.mloCap) === nextMb));
-            refreshLoaderStorageBar();
+            refreshLoaderStorageBar(true);
           });
         });
         ov.querySelectorAll("[data-mlo-mode]").forEach((mbtn) => {
@@ -44594,15 +44749,18 @@ function classifyStrictRarity(ch) {
             runOfflinePreloadWorker(true, false, true);
           } else {
             syncState.paused = !syncState.paused;
-            refreshLoaderDom();
+            if (syncState.paused && typeof syncState.onFlushCallback === "function") {
+              syncState.onFlushCallback();
+            }
+            refreshLoaderDom(true);
           }
         });
       }
       syncState.minimized = false;
       saveMetaInfo({ ...getMetaInfo(), preferBackground: false });
       ov.classList.remove("hidden");
-      refreshLoaderDom();
-      refreshLoaderStorageBar();
+      refreshLoaderDom(true);
+      refreshLoaderStorageBar(true);
       if (autoStart && !syncState.running) {
         runOfflinePreloadWorker(false, false, clearCooldowns);
       }
@@ -44713,16 +44871,13 @@ function classifyStrictRarity(ch) {
 
     if (typeof document !== "undefined") {
       const flushOnBackgroundExit = () => {
-        try { if (typeof flushSaveNow === "function") flushSaveNow(); } catch (_) {}
-        try { if (typeof saveCharCache === "function") saveCharCache(true); } catch (_) {}
+        try { if (saveDirty && typeof flushSaveNow === "function") flushSaveNow(); } catch (_) {}
+        try { if (charCacheDirty && typeof saveCharCache === "function") saveCharCache(true); } catch (_) {}
         try { if (typeof syncState.onFlushCallback === "function") syncState.onFlushCallback(); } catch (_) {}
         if (syncState.running || syncState.pendingImageUrls.size > 0) {
           saveBgQueueCheckpoint(true, true);
-          if (navigator.onLine && typeof fetch === "function") {
-            const burst = Array.from(syncState.pendingImageUrls).slice(0, 6);
-            burst.forEach((u) => {
-              try { fetch(u, { mode: "no-cors", keepalive: true }).catch(() => {}); } catch (_) {}
-            });
+          if (navigator.onLine && syncState.pendingImageUrls.size > 0) {
+            scheduleHostServiceWorkerBackgroundDownload(Array.from(syncState.pendingImageUrls));
           }
         }
       };
@@ -44735,12 +44890,12 @@ function classifyStrictRarity(ch) {
       });
     }
 
+    let bgStartupResumeTriggered = false;
     setTimeout(() => {
+      if (bgStartupResumeTriggered) return;
+      bgStartupResumeTriggered = true;
       maybeResumeBackgroundOfflinePack();
-    }, 850);
-    setTimeout(() => {
-      maybeResumeBackgroundOfflinePack();
-    }, 2400);
+    }, 1200);
 
     function renderOfflinePackSettingsRow(modal) {
       if (!modal) return;

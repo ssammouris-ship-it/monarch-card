@@ -1,4 +1,4 @@
-const CACHE_NAME = "anime-card-legends-v2026-11";
+const CACHE_NAME = "anime-card-legends-v2026-12";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -75,6 +75,27 @@ self.addEventListener("notificationclick", (event) => {
       }
     })
   );
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "MONARCH_BG_DOWNLOAD_QUEUE" && Array.isArray(data.urls) && data.urls.length) {
+    const urls = data.urls.filter((u) => typeof u === "string" && /^https:\/\//i.test(u)).slice(0, 24);
+    if (!urls.length) return;
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        for (const u of urls) {
+          try {
+            const hit = await cache.match(u);
+            if (!hit) {
+              const res = await fetch(u, { mode: "no-cors" }).catch(() => null);
+              if (res) await cache.put(u, res).catch(() => {});
+            }
+          } catch (_) {}
+        }
+      }).catch(() => {})
+    );
+  }
 });
 
 self.addEventListener("fetch", (event) => {
