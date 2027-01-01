@@ -809,3 +809,316 @@ html[data-art-royal="1"] .card-back-royal .duel-card-inner.face-down::after {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* ظهر زجاجي شفاف لبطاقات نزال الذاكرة + أسماء مزخرفة */
+.card-back-glass .duel-card-inner.face-down {
+  background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(15,23,42,0.22)) !important;
+  backdrop-filter: blur(8px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+  border: 1.5px solid rgba(186,230,253,0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 20px rgba(2,6,23,0.42) !important;
+}
+.card-back-glass .duel-card-inner.face-down::after {
+  content: "💠";
+  font-size: 1.55rem;
+  opacity: 0.85;
+  text-shadow: 0 2px 10px rgba(125,211,252,0.75);
+}
+.card-back-sakura .duel-card-inner.face-down {
+  background: linear-gradient(180deg, rgba(244,114,182,0.14), rgba(15,23,42,0.55)), var(--monarch-art-sakura, url("./assets/sakura_arena.webp")) center / cover no-repeat !important;
+  border-color: #f472b6 !important;
+}
+.card-back-sakura .duel-card-inner.face-down::after { content: "" !important; display: none !important; }
+
+@keyframes monarchNameShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.monarch-name-decorated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  max-width: 100%;
+}
+.monarch-name-ico {
+  flex-shrink: 0;
+  font-size: 0.92em;
+  line-height: 1;
+  filter: drop-shadow(0 1px 4px rgba(0,0,0,0.6));
+}
+.chat-name-gold {
+  background: linear-gradient(90deg, #fef08a, #f59e0b, #fde047, #fff7ed);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 0 12px rgba(251,191,36,0.38);
+  animation: monarchNameShimmer 4s linear infinite;
+}
+.chat-name-cyan {
+  background: linear-gradient(90deg, #a5f3fc, #22d3ee, #38bdf8, #e0f2fe);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 0 12px rgba(34,211,238,0.42);
+  animation: monarchNameShimmer 4s linear infinite;
+}
+.chat-name-crimson {
+  background: linear-gradient(90deg, #fecdd3, #fb7185, #ef4444, #fda4af);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 0 12px rgba(244,63,94,0.42);
+  animation: monarchNameShimmer 4s linear infinite;
+}
+.chat-name-royal {
+  background: linear-gradient(90deg, #e9d5ff, #c084fc, #f59e0b, #f3e8ff);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 0 12px rgba(192,132,252,0.44);
+  animation: monarchNameShimmer 4.5s linear infinite;
+}
+.chat-name-flame {
+  background: linear-gradient(90deg, #fed7aa, #fb923c, #ef4444, #fde047);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 0 12px rgba(249,115,22,0.45);
+  animation: monarchNameShimmer 3.6s linear infinite;
+}
+
+/* تبويبات نافذة تفاصيل البطاقة + شبكة 2×2 */
+.dossier-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.dossier-tab-btn {
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(148,163,184,0.28);
+  background: rgba(15,23,42,0.85);
+  color: #cbd5e1;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.dossier-tab-btn.active {
+  border-color: #f59e0b;
+  background: rgba(245,158,11,0.2);
+  color: #fde047;
+}
+.dossier-panel.hidden { display: none !important; }
+.dossier-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.dossier-actions-grid > .btn,
+.dossier-actions-grid > button {
+  width: 100% !important;
+  margin: 0 !important;
+  min-height: 40px;
+  font-size: 0.76rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 7px 8px;
+}
+.dossier-action-span2 {
+  grid-column: 1 / -1;
+}
+
+/* تذييل خافت لتنبيه الامتثال في المتجر والإعدادات */
+.compliance-muted-footer {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15,23,42,0.45);
+  border: 1px solid rgba(148,163,184,0.14);
+  font-size: 0.67rem;
+  line-height: 1.55;
+  color: #64748b;
+  text-align: center;
+}
+
+/* قصة الألغاز القابلة للتمرير */
+.trivia-lore {
+  max-height: 215px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  line-height: 1.85;
+  font-size: 0.86rem;
+  text-align: start;
+  border-radius: 12px;
+  background: rgba(7,11,24,0.72);
+  border: 1px solid rgba(148,163,184,0.18);
+  white-space: pre-line;
+}
+
+/* الدردشة الاحترافية وأزرار الأصدقاء الواضحة */
+.chat-shell-pro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(15,23,42,0.94), rgba(7,11,24,0.97));
+  border: 1px solid rgba(56,189,248,0.34);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 12px 30px rgba(2,6,23,0.55);
+}
+.chat-header-pro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(30,41,59,0.92), rgba(15,23,42,0.95));
+  border: 1px solid rgba(148,163,184,0.22);
+}
+.chat-stage-pro {
+  max-height: 310px;
+  min-height: 170px;
+  overflow-y: auto;
+  padding: 10px 8px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 20% 10%, rgba(56,189,248,0.08), transparent 55%), rgba(2,6,23,0.68);
+  border: 1px solid rgba(148,163,184,0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-msg-bubble {
+  max-width: 84%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(2,6,23,0.38);
+  transition: transform 0.12s ease;
+}
+.chat-msg-bubble.me {
+  background: linear-gradient(135deg, rgba(37,99,235,0.88), rgba(29,78,216,0.92));
+  border: 1px solid rgba(96,165,250,0.5);
+  border-end-end-radius: 4px;
+}
+.chat-msg-bubble.peer {
+  background: linear-gradient(135deg, rgba(30,41,59,0.94), rgba(15,23,42,0.96));
+  border: 1px solid rgba(148,163,184,0.26);
+  border-end-start-radius: 4px;
+}
+.chat-quick-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 5px;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+.chat-quick-bar::-webkit-scrollbar { display: none; }
+.chat-quick-chip {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(56,189,248,0.32);
+  background: rgba(15,23,42,0.88);
+  color: #bae6fd;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fr-act-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 9px !important;
+  border-radius: 8px !important;
+  font-size: 0.72rem !important;
+  font-weight: 900 !important;
+  opacity: 1 !important;
+}
+.fr-act-btn.fr-gift-done {
+  background: rgba(16,185,129,0.22) !important;
+  border: 1px solid rgba(52,211,153,0.75) !important;
+  color: #6ee7b7 !important;
+  cursor: default !important;
+}
+
+/* منتقي اللاعبين الذكي للمالك + بطولات مخصصة */
+.owner-player-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(2,6,23,0.55);
+  border: 1px solid rgba(56,189,248,0.28);
+}
+.owner-player-list {
+  max-height: 185px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.owner-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(15,23,42,0.9);
+  border: 1px solid rgba(148,163,184,0.2);
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+.owner-player-row.selected {
+  border-color: #22c55e;
+  background: rgba(22,163,74,0.16);
+}
+.owner-uid-tag {
+  font-family: monospace;
+  font-size: 0.65rem;
+  color: #93c5fd;
+  background: rgba(30,41,59,0.9);
+  padding: 1px 5px;
+  border-radius: 6px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.tourney-countdown-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(30,41,59,0.88));
+  border: 1px solid rgba(245,158,11,0.45);
+  margin: 8px 0;
+  font-size: 0.74rem;
+}
+.tourney-custom-form {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(15,23,42,0.9);
+  border: 1px solid rgba(56,189,248,0.34);
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
